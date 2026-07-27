@@ -1,0 +1,290 @@
+// DRAFT CONCEITUAL V10.
+// NÃO EXECUTAR COMO MIGRATION.
+// A configuração do datasource ainda usa o formato anterior ao Prisma ORM 7.
+// Consulte REVISAO_TECNICA_SCHEMA_V1.md.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum SituacaoContrato {
+  ATIVO
+  SUSPENSO
+  ENCERRADO
+  RESCINDIDO
+}
+
+enum StatusVigencia {
+  NAO_INICIADO
+  REGULAR
+  A_VENCER
+  VENCIDO
+}
+
+enum SemaforoVigencia {
+  VERDE
+  AMARELO
+  LARANJA
+  VERMELHO
+}
+
+enum CategoriaCargo {
+  GERENCIA
+  DIRETORIA
+  COORDENACAO
+  SUPERVISAO
+  ADMINISTRATIVO
+  OPERACIONAL
+  OUTRO
+}
+
+enum TipoUsuario {
+  REGULAR
+  ADMIN
+}
+
+enum StatusUsuario {
+  AGUARDANDO_ACESSO
+  ATIVO
+  INATIVO
+}
+
+enum TipoRedefinicaoSenha {
+  USUARIO_COMUM
+  ADMIN
+}
+
+enum StatusRedefinicaoSenha {
+  ATIVA
+  USADA
+  EXPIRADA
+  INVALIDADA
+}
+
+model Estado {
+  id         String     @id @default(uuid()) @db.Uuid
+  uf         String     @unique @db.Char(2)
+  nome       String
+  codigoIbge String?    @map("codigo_ibge")
+  contratos  Contrato[]
+
+  @@map("estados")
+}
+
+model Cliente {
+  id              String     @id @default(uuid()) @db.Uuid
+  nome            String
+  nomeNormalizado String     @unique @map("nome_normalizado")
+  ativo           Boolean    @default(true)
+  versao          Int        @default(1)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  contratos       Contrato[]
+
+  @@map("clientes")
+}
+
+model Cargo {
+  id           String          @id @default(uuid()) @db.Uuid
+  nome         String
+  categoria    CategoriaCargo
+  ativo        Boolean         @default(true)
+  versao       Int             @default(1)
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  funcionarios Funcionario[]
+
+  @@map("cargos")
+}
+
+model Funcionario {
+  id                    String      @id @default(uuid()) @db.Uuid
+  nome                  String
+  cpf                   String      @unique @db.Char(11)
+  cargoId               String?     @map("cargo_id") @db.Uuid
+  contratoId            String?     @map("contrato_id") @db.Uuid
+  ativo                 Boolean     @default(true)
+  versao                Int         @default(1)
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  cargo                 Cargo?      @relation(fields: [cargoId], references: [id])
+  contratoLotacao       Contrato?   @relation("FuncionarioContratoLotacao", fields: [contratoId], references: [id])
+  contratosComoGestor   Contrato[]  @relation("ContratoGestor")
+  contratosComoDiretor  Contrato[]  @relation("ContratoDiretor")
+  usuario               Usuario?
+
+  @@index([cargoId])
+  @@index([contratoId])
+  @@map("funcionarios")
+}
+
+model Contrato {
+  id                  String            @id @default(uuid()) @db.Uuid
+  codigo              String
+  estadoId            String            @map("estado_id") @db.Uuid
+  contrato            String
+  gestorId            String            @map("gestor_id") @db.Uuid
+  diretorId           String            @map("diretor_id") @db.Uuid
+  clienteId           String            @map("cliente_id") @db.Uuid
+  dtInicioCont        DateTime          @map("dt_inicio_cont") @db.Date
+  dtEncExec           DateTime          @map("dt_enc_exec") @db.Date
+  dtEncVigCont        DateTime          @map("dt_enc_vig_cont") @db.Date
+  situacao            SituacaoContrato  @default(ATIVO)
+  renovavel           Boolean?
+  reajusteDisp        Boolean?          @map("reajuste_disp")
+  adtRecomendado      Boolean?          @map("adt_recomendado")
+  valorContratual     Decimal           @map("valor_contratual") @db.Decimal(18, 2)
+  saldoEstimado       Decimal?          @map("saldo_estimado") @db.Decimal(18, 2)
+  percExecutado       Decimal?          @map("perc_executado") @db.Decimal(5, 2)
+  tpGarantia          String?           @map("tp_garantia")
+  valorGarantia       Decimal?          @map("valor_garantia") @db.Decimal(18, 2)
+  vigGarantia         DateTime?         @map("vig_garantia") @db.Date
+  nvAlerta            Int?              @map("nv_alerta") @db.SmallInt
+  obs                 String?           @db.Text
+  ativo               Boolean           @default(true)
+  versao              Int               @default(1)
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  estado              Estado            @relation(fields: [estadoId], references: [id])
+  cliente             Cliente           @relation(fields: [clienteId], references: [id])
+  gestor              Funcionario       @relation("ContratoGestor", fields: [gestorId], references: [id])
+  diretor             Funcionario       @relation("ContratoDiretor", fields: [diretorId], references: [id])
+  funcionariosLotados Funcionario[]     @relation("FuncionarioContratoLotacao")
+
+  @@index([estadoId])
+  @@index([clienteId])
+  @@index([gestorId])
+  @@index([diretorId])
+  @@index([ativo, situacao])
+  @@map("contratos")
+}
+
+model FaixaVigencia {
+  id             String             @id @default(uuid()) @db.Uuid
+  ordem          Int
+  diasMin        Int                @map("dias_min")
+  diasMax        Int?               @map("dias_max")
+  statusVigencia StatusVigencia     @map("status_vigencia")
+  semaforo       SemaforoVigencia
+  ativo          Boolean            @default(true)
+  versao         Int                @default(1)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([ativo, ordem])
+  @@map("faixas_vigencia")
+}
+
+model Usuario {
+  id                      String                    @id @default(uuid()) @db.Uuid
+  authUserId              String                    @unique @map("auth_user_id") @db.Uuid
+  funcionarioId           String?                   @unique @map("funcionario_id") @db.Uuid
+  tipoUsuario             TipoUsuario               @default(REGULAR) @map("tipo_usuario")
+  status                  StatusUsuario             @default(AGUARDANDO_ACESSO)
+  trocaSenhaObrigatoria   Boolean                   @default(false) @map("troca_senha_obrigatoria")
+  versao                  Int                       @default(1)
+  createdAt               DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  funcionario             Funcionario?              @relation(fields: [funcionarioId], references: [id])
+  perfis                  UsuarioPerfil[]
+  auditorias              Auditoria[]
+  redefinicoesRecebidas   RedefinicaoSenha[]        @relation("RedefinicaoUsuarioAlvo")
+  redefinicoesCriadas     RedefinicaoSenha[]        @relation("RedefinicaoCriadaPor")
+
+  @@index([status])
+  @@index([tipoUsuario, status])
+  @@map("usuarios")
+}
+
+model Perfil {
+  id         String             @id @default(uuid()) @db.Uuid
+  nome       String             @unique
+  descricao  String?
+  ativo      Boolean            @default(true)
+  versao     Int                @default(1)
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  usuarios   UsuarioPerfil[]
+  permissoes PerfilPermissao[]
+
+  @@map("perfis")
+}
+
+model Permissao {
+  id        String             @id @default(uuid()) @db.Uuid
+  codigo    String             @unique
+  descricao String?
+  perfis    PerfilPermissao[]
+
+  @@map("permissoes")
+}
+
+model UsuarioPerfil {
+  usuarioId String   @map("usuario_id") @db.Uuid
+  perfilId  String   @map("perfil_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  perfil    Perfil   @relation(fields: [perfilId], references: [id], onDelete: Cascade)
+
+  @@id([usuarioId, perfilId])
+  @@map("usuarios_perfis")
+}
+
+model PerfilPermissao {
+  perfilId    String    @map("perfil_id") @db.Uuid
+  permissaoId String    @map("permissao_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  perfil      Perfil    @relation(fields: [perfilId], references: [id], onDelete: Cascade)
+  permissao   Permissao @relation(fields: [permissaoId], references: [id], onDelete: Cascade)
+
+  @@id([perfilId, permissaoId])
+  @@map("perfis_permissoes")
+}
+
+model Auditoria {
+  id              String   @id @default(uuid()) @db.Uuid
+  modulo          String
+  entidade        String
+  entidadeId      String   @map("entidade_id") @db.Uuid
+  acao            String
+  dadosAnteriores Json?    @map("dados_anteriores")
+  dadosNovos      Json?    @map("dados_novos")
+  camposAlterados Json?    @map("campos_alterados")
+  usuarioId       String?  @map("usuario_id") @db.Uuid
+  requestId       String?  @map("request_id")
+  versaoEntidade  Int?     @map("versao_entidade")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  usuario         Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@index([modulo, entidade, entidadeId])
+  @@index([usuarioId])
+  @@index([createdAt])
+  @@map("auditorias")
+}
+
+
+model RedefinicaoSenha {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  usuarioAlvoId       String                   @map("usuario_alvo_id") @db.Uuid
+  criadoPorUsuarioId  String                   @map("criado_por_usuario_id") @db.Uuid
+  tipo                TipoRedefinicaoSenha
+  status              StatusRedefinicaoSenha  @default(ATIVA)
+  expiraEm            DateTime                 @map("expira_em") @db.Timestamptz(6)
+  tentativasFalhas    Int                      @default(0) @map("tentativas_falhas")
+  usadaEm             DateTime?                @map("usada_em") @db.Timestamptz(6)
+  invalidadaEm        DateTime?                @map("invalidada_em") @db.Timestamptz(6)
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  usuarioAlvo         Usuario                  @relation("RedefinicaoUsuarioAlvo", fields: [usuarioAlvoId], references: [id])
+  criadoPor           Usuario                  @relation("RedefinicaoCriadaPor", fields: [criadoPorUsuarioId], references: [id])
+
+  @@index([usuarioAlvoId, status])
+  @@index([criadoPorUsuarioId])
+  @@index([expiraEm])
+  @@map("redefinicoes_senha")
+}

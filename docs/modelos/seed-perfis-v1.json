@@ -1,0 +1,172 @@
+{
+  "version": 2,
+  "status": "draft_documental_v8",
+  "admin": {
+    "representation": "usuarios.tipo_usuario = ADMIN",
+    "is_assignable_profile": false,
+    "authorization": "full_access_when_active"
+  },
+  "permissions": [
+    "licitacoes.clientes.visualizar",
+    "licitacoes.clientes.criar",
+    "licitacoes.clientes.editar",
+    "licitacoes.clientes.inativar",
+    "licitacoes.clientes.reativar",
+    "licitacoes.contratos.visualizar",
+    "licitacoes.contratos.criar",
+    "licitacoes.contratos.editar",
+    "licitacoes.contratos.visualizar_valores",
+    "licitacoes.contratos.editar_valor",
+    "licitacoes.contratos.inativar",
+    "licitacoes.contratos.reativar",
+    "licitacoes.configuracoes_vigencia.visualizar",
+    "licitacoes.configuracoes_vigencia.editar",
+    "auditoria.visualizar_licitacoes",
+    "rh.funcionarios.visualizar",
+    "rh.funcionarios.criar",
+    "rh.funcionarios.editar",
+    "rh.funcionarios.inativar",
+    "rh.funcionarios.reativar",
+    "rh.funcionarios.importar",
+    "rh.funcionarios.exportar",
+    "rh.cargos.visualizar",
+    "rh.cargos.criar",
+    "rh.cargos.editar",
+    "rh.cargos.inativar",
+    "rh.cargos.reativar",
+    "auditoria.visualizar_rh",
+    "admin.usuarios.visualizar",
+    "admin.usuarios.ativar",
+    "admin.usuarios.inativar",
+    "admin.usuarios.atribuir_perfis",
+    "admin.perfis.visualizar",
+    "admin.perfis.criar",
+    "admin.perfis.editar",
+    "admin.perfis.inativar",
+    "admin.perfis.reativar",
+    "admin.perfis.atribuir_permissoes",
+    "admin.permissoes.visualizar",
+    "admin.alertas.visualizar",
+    "admin.alertas.configurar",
+    "auditoria.visualizar_admin",
+    "admin.usuarios.redefinir_senha_admin"
+  ],
+  "profiles": [
+    {
+      "name": "Consulta Licitações",
+      "active": true,
+      "permissions": [
+        "licitacoes.clientes.visualizar",
+        "licitacoes.contratos.visualizar",
+        "licitacoes.contratos.visualizar_valores",
+        "licitacoes.configuracoes_vigencia.visualizar"
+      ]
+    },
+    {
+      "name": "Operador Licitações",
+      "active": true,
+      "permissions": [
+        "licitacoes.clientes.visualizar",
+        "licitacoes.clientes.criar",
+        "licitacoes.clientes.editar",
+        "licitacoes.contratos.visualizar",
+        "licitacoes.contratos.criar",
+        "licitacoes.contratos.editar",
+        "licitacoes.contratos.visualizar_valores",
+        "licitacoes.contratos.editar_valor"
+      ]
+    },
+    {
+      "name": "Gestor Licitações",
+      "active": true,
+      "permissions": [
+        "licitacoes.clientes.visualizar",
+        "licitacoes.clientes.criar",
+        "licitacoes.clientes.editar",
+        "licitacoes.clientes.inativar",
+        "licitacoes.clientes.reativar",
+        "licitacoes.contratos.visualizar",
+        "licitacoes.contratos.criar",
+        "licitacoes.contratos.editar",
+        "licitacoes.contratos.visualizar_valores",
+        "licitacoes.contratos.editar_valor",
+        "licitacoes.contratos.inativar",
+        "licitacoes.contratos.reativar",
+        "licitacoes.configuracoes_vigencia.visualizar",
+        "licitacoes.configuracoes_vigencia.editar",
+        "auditoria.visualizar_licitacoes"
+      ]
+    },
+    {
+      "name": "Consulta RH",
+      "active": true,
+      "permissions": [
+        "rh.funcionarios.visualizar",
+        "rh.cargos.visualizar"
+      ]
+    },
+    {
+      "name": "Operador RH",
+      "active": true,
+      "permissions": [
+        "rh.funcionarios.visualizar",
+        "rh.funcionarios.criar",
+        "rh.funcionarios.editar",
+        "rh.funcionarios.inativar",
+        "rh.funcionarios.reativar",
+        "rh.funcionarios.importar",
+        "rh.funcionarios.exportar",
+        "rh.cargos.visualizar",
+        "rh.cargos.criar",
+        "rh.cargos.editar"
+      ]
+    },
+    {
+      "name": "Gestor RH",
+      "active": true,
+      "permissions": [
+        "rh.funcionarios.visualizar",
+        "rh.funcionarios.criar",
+        "rh.funcionarios.editar",
+        "rh.funcionarios.inativar",
+        "rh.funcionarios.reativar",
+        "rh.funcionarios.importar",
+        "rh.funcionarios.exportar",
+        "rh.cargos.visualizar",
+        "rh.cargos.criar",
+        "rh.cargos.editar",
+        "rh.cargos.inativar",
+        "rh.cargos.reativar",
+        "auditoria.visualizar_rh"
+      ]
+    },
+    {
+      "name": "Auditoria de Licitações",
+      "active": true,
+      "permissions": [
+        "auditoria.visualizar_licitacoes"
+      ]
+    },
+    {
+      "name": "Auditoria de RH",
+      "active": true,
+      "permissions": [
+        "auditoria.visualizar_rh"
+      ]
+    },
+    {
+      "name": "Auditoria Administrativa",
+      "active": true,
+      "permissions": [
+        "auditoria.visualizar_admin"
+      ]
+    },
+    {
+      "name": "Recuperação do Admin",
+      "active": true,
+      "permissions": [
+        "admin.usuarios.redefinir_senha_admin"
+      ]
+    }
+  ]
+}

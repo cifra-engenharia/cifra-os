@@ -1,0 +1,359 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SituacaoContrato {
+  ATIVO
+  SUSPENSO
+  ENCERRADO
+  RESCINDIDO
+}
+
+enum StatusVigencia {
+  NAO_INICIADO
+  REGULAR
+  A_VENCER
+  VENCIDO
+}
+
+enum SemaforoVigencia {
+  VERDE
+  AMARELO
+  LARANJA
+  VERMELHO
+}
+
+enum CategoriaCargo {
+  GERENCIA
+  DIRETORIA
+  COORDENACAO
+  SUPERVISAO
+  ADMINISTRATIVO
+  OPERACIONAL
+  OUTRO
+}
+
+enum TipoUsuario {
+  REGULAR
+  ADMIN
+}
+
+enum StatusUsuario {
+  AGUARDANDO_ACESSO
+  ATIVO
+  INATIVO
+}
+
+enum TipoRedefinicaoSenha {
+  USUARIO_COMUM
+  ADMIN
+}
+
+enum StatusRedefinicaoSenha {
+  ATIVA
+  USADA
+  EXPIRADA
+  INVALIDADA
+}
+
+enum StatusImportacaoFuncionario {
+  PENDENTE
+  VALIDADA
+  CONFIRMADA
+  CONCLUIDA
+  FALHOU
+}
+
+enum ResultadoLinhaImportacaoFuncionario {
+  NOVO
+  JA_CADASTRADO_ATIVO
+  JA_CADASTRADO_INATIVO
+  CPF_INVALIDO
+  CPF_DUPLICADO_NO_ARQUIVO
+  NOME_AUSENTE
+  IMPORTADO
+  REJEITADO
+}
+
+model Estado {
+  id         String     @id @default(uuid()) @db.Uuid
+  uf         String     @unique @db.VarChar(2)
+  nome       String     @db.VarChar(50)
+  codigoIbge String     @unique @map("codigo_ibge") @db.VarChar(2)
+  contratos  Contrato[]
+
+  @@map("estados")
+}
+
+model Cliente {
+  id              String     @id @default(uuid()) @db.Uuid
+  nome            String     @db.VarChar(200)
+  nomeNormalizado String     @unique @map("nome_normalizado") @db.VarChar(200)
+  ativo           Boolean    @default(true)
+  versao          Int        @default(1)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  contratos       Contrato[]
+
+  @@index([ativo])
+  @@map("clientes")
+}
+
+model Cargo {
+  id           String          @id @default(uuid()) @db.Uuid
+  nome         String          @db.VarChar(150)
+  categoria    CategoriaCargo
+  ativo        Boolean         @default(true)
+  versao       Int             @default(1)
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  funcionarios Funcionario[]
+
+  @@index([ativo, categoria])
+  @@map("cargos")
+}
+
+model Funcionario {
+  id                    String      @id @default(uuid()) @db.Uuid
+  nome                  String      @db.VarChar(200)
+  cpf                   String      @unique @db.VarChar(11)
+  cargoId               String?     @map("cargo_id") @db.Uuid
+  contratoId            String?     @map("contrato_id") @db.Uuid
+  ativo                 Boolean     @default(true)
+  versao                Int         @default(1)
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  cargo                 Cargo?      @relation(fields: [cargoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  contratoLotacao       Contrato?   @relation("FuncionarioContratoLotacao", fields: [contratoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  contratosComoGestor   Contrato[]  @relation("ContratoGestor")
+  contratosComoDiretor  Contrato[]  @relation("ContratoDiretor")
+  usuario               Usuario?
+
+  @@index([cargoId])
+  @@index([contratoId])
+  @@index([ativo])
+  @@map("funcionarios")
+}
+
+model Contrato {
+  id                   String            @id @default(uuid()) @db.Uuid
+  codigo               String            @db.VarChar(100)
+  estadoId             String            @map("estado_id") @db.Uuid
+  contrato             String            @db.VarChar(200)
+  gestorId             String            @map("gestor_id") @db.Uuid
+  diretorId            String            @map("diretor_id") @db.Uuid
+  clienteId            String            @map("cliente_id") @db.Uuid
+  dtInicioCont         DateTime          @map("dt_inicio_cont") @db.Date
+  dtEncExec            DateTime          @map("dt_enc_exec") @db.Date
+  dtEncVigCont         DateTime          @map("dt_enc_vig_cont") @db.Date
+  situacao             SituacaoContrato  @default(ATIVO)
+  renovavel            Boolean?
+  reajusteDisp         Boolean?          @map("reajuste_disp")
+  adtRecomendado       Boolean?          @map("adt_recomendado")
+  valorContratual      Decimal           @map("valor_contratual") @db.Decimal(18, 2)
+  saldoEstimado        Decimal?          @map("saldo_estimado") @db.Decimal(18, 2)
+  percExecutado        Decimal?          @map("perc_executado") @db.Decimal(5, 2)
+  tpGarantia           String?           @map("tp_garantia") @db.VarChar(100)
+  valorGarantia        Decimal?          @map("valor_garantia") @db.Decimal(18, 2)
+  vigGarantia          DateTime?         @map("vig_garantia") @db.Date
+  nvAlerta             Int?              @map("nv_alerta") @db.SmallInt
+  obs                  String?           @db.Text
+  ativo                Boolean           @default(true)
+  versao               Int               @default(1)
+  createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  estado               Estado            @relation(fields: [estadoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  cliente              Cliente           @relation(fields: [clienteId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  gestor               Funcionario       @relation("ContratoGestor", fields: [gestorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  diretor              Funcionario       @relation("ContratoDiretor", fields: [diretorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  funcionariosLotados  Funcionario[]     @relation("FuncionarioContratoLotacao")
+
+  @@index([estadoId])
+  @@index([clienteId])
+  @@index([gestorId])
+  @@index([diretorId])
+  @@index([ativo, situacao])
+  @@index([dtEncVigCont])
+  @@map("contratos")
+}
+
+model FaixaVigencia {
+  id             String             @id @default(uuid()) @db.Uuid
+  ordem          Int
+  diasMin        Int                @map("dias_min")
+  diasMax        Int?               @map("dias_max")
+  statusVigencia StatusVigencia     @map("status_vigencia")
+  semaforo       SemaforoVigencia
+  ativo          Boolean            @default(true)
+  versao         Int                @default(1)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([ativo, ordem])
+  @@map("faixas_vigencia")
+}
+
+model Usuario {
+  id                     String                    @id @default(uuid()) @db.Uuid
+  authUserId             String                    @unique @map("auth_user_id") @db.Uuid
+  funcionarioId          String?                   @unique @map("funcionario_id") @db.Uuid
+  email                  String                    @unique @db.VarChar(320)
+  tipoUsuario            TipoUsuario               @default(REGULAR) @map("tipo_usuario")
+  status                 StatusUsuario             @default(AGUARDANDO_ACESSO)
+  trocaSenhaObrigatoria  Boolean                   @default(false) @map("troca_senha_obrigatoria")
+  versao                 Int                       @default(1)
+  createdAt              DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  funcionario            Funcionario?              @relation(fields: [funcionarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  perfis                 UsuarioPerfil[]
+  auditorias             Auditoria[]
+  redefinicoesRecebidas  RedefinicaoSenha[]        @relation("RedefinicaoUsuarioAlvo")
+  redefinicoesCriadas    RedefinicaoSenha[]        @relation("RedefinicaoCriadaPor")
+  importacoesFuncionarios ImportacaoFuncionario[]
+
+  @@index([status])
+  @@index([tipoUsuario, status])
+  @@map("usuarios")
+}
+
+model Perfil {
+  id          String             @id @default(uuid()) @db.Uuid
+  nome        String             @unique @db.VarChar(100)
+  descricao   String?            @db.VarChar(500)
+  ativo       Boolean            @default(true)
+  versao      Int                @default(1)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  usuarios    UsuarioPerfil[]
+  permissoes  PerfilPermissao[]
+
+  @@index([ativo])
+  @@map("perfis")
+}
+
+model Permissao {
+  id          String             @id @default(uuid()) @db.Uuid
+  codigo      String             @unique @db.VarChar(150)
+  descricao   String?            @db.VarChar(500)
+  perfis      PerfilPermissao[]
+
+  @@map("permissoes")
+}
+
+model UsuarioPerfil {
+  usuarioId  String    @map("usuario_id") @db.Uuid
+  perfilId   String    @map("perfil_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  usuario    Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  perfil     Perfil    @relation(fields: [perfilId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([usuarioId, perfilId])
+  @@index([perfilId])
+  @@map("usuarios_perfis")
+}
+
+model PerfilPermissao {
+  perfilId     String     @map("perfil_id") @db.Uuid
+  permissaoId  String     @map("permissao_id") @db.Uuid
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  perfil       Perfil     @relation(fields: [perfilId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  permissao    Permissao  @relation(fields: [permissaoId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([perfilId, permissaoId])
+  @@index([permissaoId])
+  @@map("perfis_permissoes")
+}
+
+model Auditoria {
+  id               String    @id @default(uuid()) @db.Uuid
+  modulo           String    @db.VarChar(100)
+  entidade         String    @db.VarChar(100)
+  entidadeId       String    @map("entidade_id") @db.Uuid
+  acao             String    @db.VarChar(100)
+  dadosAnteriores  Json?     @map("dados_anteriores")
+  dadosNovos       Json?     @map("dados_novos")
+  camposAlterados  Json?     @map("campos_alterados")
+  usuarioId        String?   @map("usuario_id") @db.Uuid
+  requestId        String?   @map("request_id") @db.VarChar(100)
+  versaoEntidade   Int?      @map("versao_entidade")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  usuario          Usuario?  @relation(fields: [usuarioId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([modulo, entidade, entidadeId])
+  @@index([usuarioId])
+  @@index([createdAt])
+  @@map("auditorias")
+}
+
+model RedefinicaoSenha {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  usuarioAlvoId       String                   @map("usuario_alvo_id") @db.Uuid
+  criadoPorUsuarioId  String                   @map("criado_por_usuario_id") @db.Uuid
+  tipo                TipoRedefinicaoSenha
+  status              StatusRedefinicaoSenha  @default(ATIVA)
+  expiraEm            DateTime                 @map("expira_em") @db.Timestamptz(6)
+  tentativasFalhas    Int                      @default(0) @map("tentativas_falhas")
+  usadaEm             DateTime?                @map("usada_em") @db.Timestamptz(6)
+  invalidadaEm        DateTime?                @map("invalidada_em") @db.Timestamptz(6)
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  usuarioAlvo         Usuario                  @relation("RedefinicaoUsuarioAlvo", fields: [usuarioAlvoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  criadoPor           Usuario                  @relation("RedefinicaoCriadaPor", fields: [criadoPorUsuarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([usuarioAlvoId, status])
+  @@index([criadoPorUsuarioId])
+  @@index([expiraEm])
+  @@map("redefinicoes_senha")
+}
+
+model ImportacaoFuncionario {
+  id                       String                       @id @default(uuid()) @db.Uuid
+  nomeArquivo              String                       @map("nome_arquivo") @db.VarChar(255)
+  totalLinhas              Int                          @map("total_linhas")
+  totalImportadas          Int                          @default(0) @map("total_importadas")
+  totalJaCadastradas       Int                          @default(0) @map("total_ja_cadastradas")
+  totalInativasEncontradas Int                          @default(0) @map("total_inativas_encontradas")
+  totalInvalidas           Int                          @default(0) @map("total_invalidas")
+  status                   StatusImportacaoFuncionario  @default(PENDENTE)
+  usuarioId                String                       @map("usuario_id") @db.Uuid
+  createdAt                DateTime                     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  usuario                  Usuario                      @relation(fields: [usuarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  itens                    ItemImportacaoFuncionario[]
+
+  @@index([usuarioId])
+  @@index([status, createdAt])
+  @@map("importacoes_funcionarios")
+}
+
+model ItemImportacaoFuncionario {
+  id              String                               @id @default(uuid()) @db.Uuid
+  importacaoId    String                               @map("importacao_id") @db.Uuid
+  numeroLinha     Int                                  @map("numero_linha")
+  nomeOriginal    String?                              @map("nome_original") @db.VarChar(200)
+  cpfOriginal     String?                              @map("cpf_original") @db.VarChar(50)
+  cpfNormalizado  String?                              @map("cpf_normalizado") @db.VarChar(11)
+  resultado       ResultadoLinhaImportacaoFuncionario
+  mensagem        String?                              @db.Text
+  createdAt       DateTime                             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  importacao      ImportacaoFuncionario                @relation(fields: [importacaoId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([importacaoId, numeroLinha])
+  @@index([resultado])
+  @@map("itens_importacao_funcionarios")
+}

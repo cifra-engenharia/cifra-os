@@ -1,0 +1,43 @@
+# Testes de integração
+
+## Banco
+
+O mesmo projeto Supabase de desenvolvimento terá dois schemas:
+
+```text
+public
+test
+```
+
+## Variáveis
+
+```text
+DATABASE_URL
+DIRECT_URL
+
+TEST_DATABASE_URL
+TEST_DIRECT_URL
+```
+
+As URLs de teste devem usar o schema `test`.
+
+## Regras
+
+- testes automatizados nunca usam `public`;
+- migrations devem ser aplicáveis ao schema `test`;
+- cada teste cria os próprios dados;
+- a suíte limpa seus dados;
+- testes não dependem da ordem de execução;
+- falha na suíte não pode comprometer dados manuais.
+
+## Cobertura prioritária
+
+- constraints;
+- transações;
+- auditoria;
+- concorrência;
+- perfis e permissões;
+- bootstrap idempotente;
+- transições de status;
+- única conta Admin ativa;
+- RLS, quando as policies forem criadas.
