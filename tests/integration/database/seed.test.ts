@@ -1,0 +1,185 @@
+import { prismaTest } from "@/core/database/prisma-test";
+import { afterAll, describe, expect, it } from "vitest";
+import {
+  estados,
+  perfis,
+  permissoes,
+  runSeed,
+} from "../../../prisma/seed-core";
+
+const expectedProfileNames = perfis.map(({ nome }) => nome).sort();
+const expectedProfilePermissionCount = perfis.reduce(
+  (total, perfil) => total + perfil.permissoes.length,
+  0,
+);
+
+async function getCatalogCounts(): Promise<{
+  estados: number;
+  permissoes: number;
+  perfis: number;
+  vinculosPerfilPermissao: number;
+}> {
+  const [estadoCount, permissaoCount, perfilCount, perfilPermissaoCount] =
+    await Promise.all([
+      prismaTest.estado.count(),
+      prismaTest.permissao.count(),
+      prismaTest.perfil.count(),
+      prismaTest.perfilPermissao.count(),
+    ]);
+
+  return {
+    estados: estadoCount,
+    permissoes: permissaoCount,
+    perfis: perfilCount,
+    vinculosPerfilPermissao: perfilPermissaoCount,
+  };
+}
+
+afterAll(async () => {
+  await prismaTest.$disconnect();
+});
+
+describe("seed de referência", () => {
+  it("usa exclusivamente o schema test", async () => {
+    const result = await prismaTest.$queryRaw<
+      Array<{ current_schema: string }>
+    >`SELECT current_schema() AS current_schema`;
+
+    expect(result).toEqual([{ current_schema: "test" }]);
+  });
+
+  it("contém exatamente as 27 unidades federativas esperadas", async () => {
+    const databaseStates = await prismaTest.estado.findMany({
+      select: {
+        uf: true,
+        nome: true,
+        codigoIbge: true,
+      },
+      orderBy: { uf: "asc" },
+    });
+    const expectedStates = [...estados].sort((left, right) =>
+      left.uf.localeCompare(right.uf),
+    );
+
+    expect(databaseStates).toHaveLength(27);
+    expect(databaseStates).toEqual(expectedStates);
+    expect(databaseStates).toEqual(
+      expect.arrayContaining([
+        { nome: "Pernambuco", uf: "PE", codigoIbge: "26" },
+        { nome: "Alagoas", uf: "AL", codigoIbge: "27" },
+        { nome: "Distrito Federal", uf: "DF", codigoIbge: "53" },
+      ]),
+    );
+  });
+
+  it("contém todos os perfis iniciais", async () => {
+    const databaseProfiles = await prismaTest.perfil.findMany({
+      where: {
+        nome: { in: expectedProfileNames },
+      },
+      select: { nome: true },
+      orderBy: { nome: "asc" },
+    });
+
+    expect(databaseProfiles.map(({ nome }) => nome)).toEqual(
+      expectedProfileNames,
+    );
+  });
+
+  it("limita Recuperação do Admin à permissão esperada", async () => {
+    const profile = await prismaTest.perfil.findUniqueOrThrow({
+      where: { nome: "Recuperação do Admin" },
+      select: {
+        permissoes: {
+          select: {
+            permissao: {
+              select: { codigo: true },
+            },
+          },
+        },
+      },
+    });
+    const permissionCodes = profile.permissoes
+      .map(({ permissao }) => permissao.codigo)
+      .sort();
+
+    expect(permissionCodes).toEqual(["admin.usuarios.redefinir_senha_admin"]);
+  });
+
+  it("limita Auditoria de Licitações à permissão esperada", async () => {
+    const profile = await prismaTest.perfil.findUniqueOrThrow({
+      where: { nome: "Auditoria de Licitações" },
+      select: {
+        permissoes: {
+          select: {
+            permissao: {
+              select: { codigo: true },
+            },
+          },
+        },
+      },
+    });
+    const permissionCodes = profile.permissoes
+      .map(({ permissao }) => permissao.codigo)
+      .sort();
+
+    expect(permissionCodes).toEqual(["auditoria.visualizar_licitacoes"]);
+  });
+
+  it("não cria usuários nem conta Admin", async () => {
+    const [userCount, activeAdminCount] = await Promise.all([
+      prismaTest.usuario.count(),
+      prismaTest.usuario.count({
+        where: {
+          tipoUsuario: "ADMIN",
+          status: "ATIVO",
+        },
+      }),
+    ]);
+
+    expect(userCount).toBe(0);
+    expect(activeAdminCount).toBe(0);
+  });
+
+  it("permanece idempotente sem criar duplicidades", async () => {
+    const before = await getCatalogCounts();
+
+    await runSeed(prismaTest);
+
+    const after = await getCatalogCounts();
+    const [databaseStates, databasePermissions, databaseProfiles, links] =
+      await Promise.all([
+        prismaTest.estado.findMany({ select: { uf: true } }),
+        prismaTest.permissao.findMany({ select: { codigo: true } }),
+        prismaTest.perfil.findMany({ select: { nome: true } }),
+        prismaTest.perfilPermissao.findMany({
+          select: {
+            perfilId: true,
+            permissaoId: true,
+          },
+        }),
+      ]);
+
+    expect(after).toEqual(before);
+    expect(after).toEqual({
+      estados: estados.length,
+      permissoes: permissoes.length,
+      perfis: perfis.length,
+      vinculosPerfilPermissao: expectedProfilePermissionCount,
+    });
+    expect(new Set(databaseStates.map(({ uf }) => uf)).size).toBe(
+      databaseStates.length,
+    );
+    expect(new Set(databasePermissions.map(({ codigo }) => codigo)).size).toBe(
+      databasePermissions.length,
+    );
+    expect(new Set(databaseProfiles.map(({ nome }) => nome)).size).toBe(
+      databaseProfiles.length,
+    );
+    expect(
+      new Set(
+        links.map(({ perfilId, permissaoId }) => `${perfilId}:${permissaoId}`),
+      ).size,
+    ).toBe(links.length);
+  });
+});

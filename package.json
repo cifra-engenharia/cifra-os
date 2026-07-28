@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint src tests next.config.ts vitest.config.ts vitest.integration.config.ts",
+    "lint": "eslint src tests prisma/*.ts next.config.ts vitest.config.ts vitest.integration.config.ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -22,7 +22,8 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:test:status": "prisma migrate status --config prisma.test.config.ts",
-    "db:test:migrate": "prisma migrate deploy --config prisma.test.config.ts"
+    "db:test:migrate": "prisma migrate deploy --config prisma.test.config.ts",
+    "db:test:seed": "tsx prisma/seed-test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.9.1",
