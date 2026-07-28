@@ -1,6 +1,8 @@
-import "dotenv/config";
+import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+
+config({ path: ".env.local" });
 
 const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 
