@@ -1,0 +1,12 @@
+node_modules/
+.next/
+coverage/
+package-lock.json
+docs/
+implementacao-prisma-v1/
+public/
+src/generated/prisma/
+AGENTS.md
+README.md
+VERSION.md
+CONTRIBUTING.md
