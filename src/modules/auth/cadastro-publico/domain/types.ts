@@ -2,6 +2,8 @@ import type {
   CodigoFalhaCadastroPendente,
   ResultadoTentativaCadastroPublico,
   StatusCadastroPendente,
+  StatusUsuario,
+  TipoUsuario,
 } from "@/generated/prisma/client";
 
 export type RateLimitInput = {
@@ -109,4 +111,36 @@ export type OrquestrarCadastroPublicoInput = {
 
 export type OrquestrarCadastroPublicoOutput = {
   status: "AGUARDANDO_CONFIRMACAO_EMAIL";
+};
+
+export type ConfirmarCadastroPendenteInput = {
+  authUserId: string;
+  funcionarioId: string;
+  requestId: string;
+};
+
+export type ConfirmarCadastroPendenteOutput = {
+  cadastroPendenteId: string;
+  status: "CONFIRMADO";
+  reutilizada: boolean;
+};
+
+export type BootstrapUsuarioLocalInput = ConfirmarCadastroPendenteInput & {
+  email: string;
+};
+
+export type BootstrapUsuarioLocalOutput = {
+  usuarioId: string;
+  status: StatusUsuario;
+  criado: boolean;
+};
+
+export type UsuarioLocalRecord = {
+  id: string;
+  authUserId: string;
+  funcionarioId: string | null;
+  email: string;
+  tipoUsuario: TipoUsuario;
+  status: StatusUsuario;
+  versao: number;
 };

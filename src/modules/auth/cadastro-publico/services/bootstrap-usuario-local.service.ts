@@ -1,0 +1,202 @@
+import { Prisma, StatusUsuario, TipoUsuario } from "@/generated/prisma/client";
+
+import { InconsistenciaVinculoAuthError } from "../domain/errors";
+import type {
+  BootstrapUsuarioLocalInput,
+  BootstrapUsuarioLocalOutput,
+  UsuarioLocalRecord,
+} from "../domain/types";
+import type {
+  CadastroPublicoRepository,
+  CadastroPublicoTransaction,
+} from "../repositories/cadastro-publico.repository";
+import { normalizeCorporateEmail } from "../security/normalization";
+import { ConfirmarCadastroPendenteService } from "./confirmar-cadastro-pendente.service";
+
+type ResultadoBootstrapTransacional = {
+  status: "CONCLUIDO";
+  output: BootstrapUsuarioLocalOutput;
+};
+
+function isUniqueConstraintError(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2002"
+  );
+}
+
+function isSameUser(
+  left: UsuarioLocalRecord | null,
+  right: UsuarioLocalRecord | null,
+): boolean {
+  return left !== null && right !== null && left.id === right.id;
+}
+
+export class BootstrapUsuarioLocalService {
+  private readonly confirmationService: ConfirmarCadastroPendenteService;
+
+  constructor(private readonly repository: CadastroPublicoRepository) {
+    this.confirmationService = new ConfirmarCadastroPendenteService(repository);
+  }
+
+  async execute(
+    input: BootstrapUsuarioLocalInput,
+  ): Promise<BootstrapUsuarioLocalOutput> {
+    const identity = this.confirmationService.validateInput(input);
+    const email = normalizeCorporateEmail(input.email);
+
+    try {
+      const result = await this.repository.withTransaction(
+        async (transaction) => {
+          await this.confirmationService.acquireLocks(transaction, identity);
+
+          const confirmation =
+            await this.confirmationService.executeInTransaction(
+              transaction,
+              identity,
+            );
+
+          if (confirmation.status === "INCONSISTENTE") {
+            return confirmation;
+          }
+
+          return this.bootstrapInTransaction(transaction, {
+            ...identity,
+            email,
+          });
+        },
+      );
+
+      if (result.status === "INCONSISTENTE") {
+        throw new InconsistenciaVinculoAuthError(result.codigo);
+      }
+
+      return result.output;
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        throw new InconsistenciaVinculoAuthError("USUARIO_LOCAL_CONFLITANTE");
+      }
+
+      throw error;
+    }
+  }
+
+  private async bootstrapInTransaction(
+    transaction: CadastroPublicoTransaction,
+    input: BootstrapUsuarioLocalInput,
+  ): Promise<ResultadoBootstrapTransacional> {
+    const [byAuthUser, byFuncionario] = await Promise.all([
+      transaction.findLocalUserByAuthUserId(input.authUserId),
+      transaction.findLocalUserByFuncionarioId(input.funcionarioId),
+    ]);
+
+    if (byAuthUser || byFuncionario) {
+      if (
+        !isSameUser(byAuthUser, byFuncionario) ||
+        byAuthUser?.authUserId !== input.authUserId ||
+        byAuthUser.funcionarioId !== input.funcionarioId ||
+        byAuthUser.email !== input.email ||
+        byAuthUser.tipoUsuario !== TipoUsuario.REGULAR
+      ) {
+        throw new InconsistenciaVinculoAuthError("USUARIO_LOCAL_CONFLITANTE");
+      }
+
+      if (byAuthUser.status === StatusUsuario.INATIVO) {
+        return {
+          status: "CONCLUIDO",
+          output: {
+            usuarioId: byAuthUser.id,
+            status: StatusUsuario.INATIVO,
+            criado: false,
+          },
+        };
+      }
+
+      return this.reconcileExistingUser(transaction, byAuthUser, input);
+    }
+
+    const now = await transaction.getDatabaseNow();
+    const created = await transaction.createLocalUser({
+      authUserId: input.authUserId,
+      funcionarioId: input.funcionarioId,
+      email: input.email,
+      status: StatusUsuario.AGUARDANDO_ACESSO,
+      now,
+    });
+
+    await transaction.createUserAudit({
+      usuarioId: created.id,
+      acao: "CRIACAO",
+      requestId: input.requestId,
+      versaoEntidade: created.versao,
+      dadosNovos: {
+        tipo_usuario: TipoUsuario.REGULAR,
+        status: StatusUsuario.AGUARDANDO_ACESSO,
+      },
+      camposAlterados: ["tipo_usuario", "status"],
+    });
+
+    return {
+      status: "CONCLUIDO",
+      output: {
+        usuarioId: created.id,
+        status: created.status,
+        criado: true,
+      },
+    };
+  }
+
+  private async reconcileExistingUser(
+    transaction: CadastroPublicoTransaction,
+    user: UsuarioLocalRecord,
+    input: BootstrapUsuarioLocalInput,
+  ): Promise<ResultadoBootstrapTransacional> {
+    const activeProfiles = await transaction.countActiveProfiles(user.id);
+    const expectedStatus =
+      activeProfiles > 0
+        ? StatusUsuario.ATIVO
+        : StatusUsuario.AGUARDANDO_ACESSO;
+
+    if (user.status === expectedStatus) {
+      return {
+        status: "CONCLUIDO",
+        output: {
+          usuarioId: user.id,
+          status: user.status,
+          criado: false,
+        },
+      };
+    }
+
+    const now = await transaction.getDatabaseNow();
+    const updated = await transaction.updateLocalUserStatus({
+      usuarioId: user.id,
+      versao: user.versao,
+      status: expectedStatus,
+      now,
+    });
+
+    if (!updated) {
+      throw new InconsistenciaVinculoAuthError("USUARIO_LOCAL_CONFLITANTE");
+    }
+
+    await transaction.createUserAudit({
+      usuarioId: updated.id,
+      acao: "ALTERACAO_STATUS",
+      requestId: input.requestId,
+      versaoEntidade: updated.versao,
+      dadosAnteriores: { status: user.status },
+      dadosNovos: { status: updated.status },
+      camposAlterados: ["status"],
+    });
+
+    return {
+      status: "CONCLUIDO",
+      output: {
+        usuarioId: updated.id,
+        status: updated.status,
+        criado: false,
+      },
+    };
+  }
+}

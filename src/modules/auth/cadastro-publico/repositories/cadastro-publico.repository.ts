@@ -8,12 +8,16 @@ import {
   type ResultadoTentativaCadastroPublico,
   StatusCadastroPendente,
   type TentativaCadastroPublico,
+  type Usuario,
+  type StatusUsuario,
 } from "@/generated/prisma/client";
 
 import type {
   CadastroPendenteRecord,
   ReservaReenvioSnapshot,
+  UsuarioLocalRecord,
 } from "../domain/types";
+import type { CodigoInconsistenciaVinculoAuth } from "../domain/errors";
 
 export type TentativaCadastroRecord = {
   id: string;
@@ -33,6 +37,16 @@ export type FuncionarioCadastroRecord = {
 
 export type CriarAuditoriaInput = {
   cadastroPendenteId: string;
+  acao: "CRIACAO" | "ALTERACAO_STATUS";
+  requestId: string;
+  versaoEntidade: number;
+  dadosAnteriores?: Prisma.InputJsonValue;
+  dadosNovos?: Prisma.InputJsonValue;
+  camposAlterados?: Prisma.InputJsonValue;
+};
+
+export type CriarAuditoriaUsuarioInput = {
+  usuarioId: string;
   acao: "CRIACAO" | "ALTERACAO_STATUS";
   requestId: string;
   versaoEntidade: number;
@@ -77,6 +91,9 @@ export interface CadastroPublicoTransaction {
   findPendingById(
     cadastroPendenteId: string,
   ): Promise<CadastroPendenteRecord | null>;
+  findPendingByAuthUserId(
+    authUserId: string,
+  ): Promise<CadastroPendenteRecord | null>;
   createPending(input: {
     funcionarioId: string;
     email: string;
@@ -113,6 +130,32 @@ export interface CadastroPublicoTransaction {
     input: TransicaoPersistenciaInput,
   ): Promise<CadastroPendenteRecord | null>;
   createAudit(input: CriarAuditoriaInput): Promise<void>;
+
+  findLocalUserByAuthUserId(
+    authUserId: string,
+  ): Promise<UsuarioLocalRecord | null>;
+  findLocalUserByFuncionarioId(
+    funcionarioId: string,
+  ): Promise<UsuarioLocalRecord | null>;
+  countActiveProfiles(usuarioId: string): Promise<number>;
+  createLocalUser(input: {
+    authUserId: string;
+    funcionarioId: string;
+    email: string;
+    status: StatusUsuario;
+    now: Date;
+  }): Promise<UsuarioLocalRecord>;
+  updateLocalUserStatus(input: {
+    usuarioId: string;
+    versao: number;
+    status: StatusUsuario;
+    now: Date;
+  }): Promise<UsuarioLocalRecord | null>;
+  createUserAudit(input: CriarAuditoriaUsuarioInput): Promise<void>;
+  createTechnicalAuthAudit(input: {
+    requestId: string;
+    codigo: CodigoInconsistenciaVinculoAuth;
+  }): Promise<void>;
 }
 
 export interface CadastroPublicoRepository {
@@ -152,6 +195,18 @@ function toAttemptRecord(
     resultado: record.resultado,
     requestId: record.requestId,
     createdAt: record.createdAt,
+  };
+}
+
+function toLocalUserRecord(record: Usuario): UsuarioLocalRecord {
+  return {
+    id: record.id,
+    authUserId: record.authUserId,
+    funcionarioId: record.funcionarioId,
+    email: record.email,
+    tipoUsuario: record.tipoUsuario,
+    status: record.status,
+    versao: record.versao,
   };
 }
 
@@ -319,6 +374,16 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
   ): Promise<CadastroPendenteRecord | null> {
     const record = await this.transaction.cadastroPendente.findUnique({
       where: { id: cadastroPendenteId },
+    });
+
+    return record ? toPendingRecord(record) : null;
+  }
+
+  async findPendingByAuthUserId(
+    authUserId: string,
+  ): Promise<CadastroPendenteRecord | null> {
+    const record = await this.transaction.cadastroPendente.findUnique({
+      where: { authUserId },
     });
 
     return record ? toPendingRecord(record) : null;
@@ -494,6 +559,121 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
         usuarioId: null,
         requestId: input.requestId,
         versaoEntidade: input.versaoEntidade,
+      },
+    });
+  }
+
+  async findLocalUserByAuthUserId(
+    authUserId: string,
+  ): Promise<UsuarioLocalRecord | null> {
+    const record = await this.transaction.usuario.findUnique({
+      where: { authUserId },
+    });
+
+    return record ? toLocalUserRecord(record) : null;
+  }
+
+  async findLocalUserByFuncionarioId(
+    funcionarioId: string,
+  ): Promise<UsuarioLocalRecord | null> {
+    const record = await this.transaction.usuario.findUnique({
+      where: { funcionarioId },
+    });
+
+    return record ? toLocalUserRecord(record) : null;
+  }
+
+  async countActiveProfiles(usuarioId: string): Promise<number> {
+    return this.transaction.usuarioPerfil.count({
+      where: {
+        usuarioId,
+        perfil: { ativo: true },
+      },
+    });
+  }
+
+  async createLocalUser(input: {
+    authUserId: string;
+    funcionarioId: string;
+    email: string;
+    status: StatusUsuario;
+    now: Date;
+  }): Promise<UsuarioLocalRecord> {
+    const record = await this.transaction.usuario.create({
+      data: {
+        authUserId: input.authUserId,
+        funcionarioId: input.funcionarioId,
+        email: input.email,
+        tipoUsuario: "REGULAR",
+        status: input.status,
+        createdAt: input.now,
+        updatedAt: input.now,
+      },
+    });
+
+    return toLocalUserRecord(record);
+  }
+
+  async updateLocalUserStatus(input: {
+    usuarioId: string;
+    versao: number;
+    status: StatusUsuario;
+    now: Date;
+  }): Promise<UsuarioLocalRecord | null> {
+    const updated = await this.transaction.usuario.updateMany({
+      where: {
+        id: input.usuarioId,
+        versao: input.versao,
+      },
+      data: {
+        status: input.status,
+        versao: { increment: 1 },
+        updatedAt: input.now,
+      },
+    });
+
+    if (updated.count !== 1) {
+      return null;
+    }
+
+    const record = await this.transaction.usuario.findUniqueOrThrow({
+      where: { id: input.usuarioId },
+    });
+
+    return toLocalUserRecord(record);
+  }
+
+  async createUserAudit(input: CriarAuditoriaUsuarioInput): Promise<void> {
+    await this.transaction.auditoria.create({
+      data: {
+        modulo: "ADMIN",
+        entidade: "USUARIO",
+        entidadeId: input.usuarioId,
+        acao: input.acao,
+        dadosAnteriores: input.dadosAnteriores,
+        dadosNovos: input.dadosNovos,
+        camposAlterados: input.camposAlterados,
+        usuarioId: null,
+        requestId: input.requestId,
+        versaoEntidade: input.versaoEntidade,
+      },
+    });
+  }
+
+  async createTechnicalAuthAudit(input: {
+    requestId: string;
+    codigo: CodigoInconsistenciaVinculoAuth;
+  }): Promise<void> {
+    await this.transaction.auditoria.create({
+      data: {
+        modulo: "CORE",
+        entidade: "CADASTRO_PUBLICO_AUTH",
+        entidadeId: input.requestId,
+        acao: "INCONSISTENCIA_VINCULO_AUTH",
+        dadosNovos: { codigo: input.codigo },
+        camposAlterados: ["codigo"],
+        usuarioId: null,
+        requestId: input.requestId,
       },
     });
   }

@@ -1,0 +1,268 @@
+import {
+  StatusCadastroPendente,
+  StatusUsuario,
+  TipoUsuario,
+} from "@/generated/prisma/client";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { InconsistenciaVinculoAuthError } from "../domain/errors";
+import type {
+  CadastroPendenteRecord,
+  UsuarioLocalRecord,
+} from "../domain/types";
+import type {
+  CadastroPublicoRepository,
+  CadastroPublicoTransaction,
+} from "../repositories/cadastro-publico.repository";
+import { BootstrapUsuarioLocalService } from "./bootstrap-usuario-local.service";
+import { ConfirmarCadastroPendenteService } from "./confirmar-cadastro-pendente.service";
+
+const authUserId = "11111111-1111-4111-8111-111111111111";
+const funcionarioId = "22222222-2222-4222-8222-222222222222";
+const pendingId = "33333333-3333-4333-8333-333333333333";
+const requestId = "44444444-4444-4444-8444-444444444444";
+const userId = "55555555-5555-4555-8555-555555555555";
+const now = new Date("2026-07-30T15:00:00.000Z");
+const email = "danilo@cifraengenharia.com.br";
+
+function createPending(
+  status: StatusCadastroPendente = StatusCadastroPendente.PENDENTE,
+): CadastroPendenteRecord {
+  return {
+    id: pendingId,
+    funcionarioId,
+    authUserId,
+    email,
+    status,
+    expiraEm: new Date("2026-07-31T15:00:00.000Z"),
+    reenviosNaJanela: 0,
+    janelaReenviosIniciadaEm: null,
+    ultimoReenvioEm: null,
+    confirmadoEm: status === StatusCadastroPendente.CONFIRMADO ? now : null,
+    expiradoEm: status === StatusCadastroPendente.EXPIRADO ? now : null,
+    falhaEm: status === StatusCadastroPendente.FALHA ? now : null,
+    codigoFalha: null,
+    versao: status === StatusCadastroPendente.PENDENTE ? 1 : 2,
+    createdAt: new Date("2026-07-30T14:00:00.000Z"),
+    updatedAt: now,
+  };
+}
+
+function createUser(
+  status: StatusUsuario = StatusUsuario.AGUARDANDO_ACESSO,
+): UsuarioLocalRecord {
+  return {
+    id: userId,
+    authUserId,
+    funcionarioId,
+    email,
+    tipoUsuario: TipoUsuario.REGULAR,
+    status,
+    versao: 1,
+  };
+}
+
+function createTransaction() {
+  return {
+    acquireAdvisoryLocks: vi.fn().mockResolvedValue(undefined),
+    getDatabaseNow: vi.fn().mockResolvedValue(now),
+    findPendingByAuthUserId: vi.fn().mockResolvedValue(createPending()),
+    findFuncionarioById: vi.fn().mockResolvedValue({
+      id: funcionarioId,
+      nome: "Danilo Souza Brun",
+      ativo: true,
+      possuiUsuario: false,
+    }),
+    transitionPending: vi.fn().mockResolvedValue(createPending("CONFIRMADO")),
+    createAudit: vi.fn().mockResolvedValue(undefined),
+    findLocalUserByAuthUserId: vi.fn().mockResolvedValue(null),
+    findLocalUserByFuncionarioId: vi.fn().mockResolvedValue(null),
+    countActiveProfiles: vi.fn().mockResolvedValue(0),
+    createLocalUser: vi.fn().mockResolvedValue(createUser()),
+    updateLocalUserStatus: vi.fn(),
+    createUserAudit: vi.fn().mockResolvedValue(undefined),
+  } as unknown as CadastroPublicoTransaction;
+}
+
+function createRepository(transaction: CadastroPublicoTransaction) {
+  return {
+    withTransaction: vi.fn((operation) => operation(transaction)),
+  } as CadastroPublicoRepository;
+}
+
+const confirmationInput = {
+  authUserId,
+  funcionarioId,
+  requestId,
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("ConfirmarCadastroPendenteService", () => {
+  it("confirma PENDENTE e audita na mesma transação", async () => {
+    const transaction = createTransaction();
+    const service = new ConfirmarCadastroPendenteService(
+      createRepository(transaction),
+    );
+
+    await expect(service.execute(confirmationInput)).resolves.toEqual({
+      cadastroPendenteId: pendingId,
+      status: "CONFIRMADO",
+      reutilizada: false,
+    });
+    expect(transaction.transitionPending).toHaveBeenCalledWith({
+      cadastroPendenteId: pendingId,
+      versao: 1,
+      status: StatusCadastroPendente.CONFIRMADO,
+      now,
+    });
+    expect(transaction.createAudit).toHaveBeenCalledOnce();
+  });
+
+  it("reutiliza confirmação já concluída sem nova auditoria", async () => {
+    const transaction = createTransaction();
+    vi.mocked(transaction.findPendingByAuthUserId).mockResolvedValue(
+      createPending(StatusCadastroPendente.CONFIRMADO),
+    );
+    const service = new ConfirmarCadastroPendenteService(
+      createRepository(transaction),
+    );
+
+    await expect(service.execute(confirmationInput)).resolves.toMatchObject({
+      status: "CONFIRMADO",
+      reutilizada: true,
+    });
+    expect(transaction.transitionPending).not.toHaveBeenCalled();
+    expect(transaction.createAudit).not.toHaveBeenCalled();
+  });
+
+  it.each([StatusCadastroPendente.EXPIRADO, StatusCadastroPendente.FALHA])(
+    "rejeita status terminal incompatível %s",
+    async (status) => {
+      const transaction = createTransaction();
+      vi.mocked(transaction.findPendingByAuthUserId).mockResolvedValue(
+        createPending(status),
+      );
+      const service = new ConfirmarCadastroPendenteService(
+        createRepository(transaction),
+      );
+
+      await expect(service.execute(confirmationInput)).rejects.toMatchObject({
+        code: "STATUS_PENDENCIA_INCOMPATIVEL",
+      });
+      expect(transaction.createAudit).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejeita vínculo divergente sem transicionar", async () => {
+    const transaction = createTransaction();
+    vi.mocked(transaction.findPendingByAuthUserId).mockResolvedValue({
+      ...createPending(),
+      funcionarioId: "66666666-6666-4666-8666-666666666666",
+    });
+    const service = new ConfirmarCadastroPendenteService(
+      createRepository(transaction),
+    );
+
+    await expect(service.execute(confirmationInput)).rejects.toBeInstanceOf(
+      InconsistenciaVinculoAuthError,
+    );
+    expect(transaction.transitionPending).not.toHaveBeenCalled();
+  });
+});
+
+describe("BootstrapUsuarioLocalService", () => {
+  it("cria usuário regular em AGUARDANDO_ACESSO sem atribuir perfil", async () => {
+    const transaction = createTransaction();
+    vi.mocked(transaction.findPendingByAuthUserId).mockResolvedValue(
+      createPending(StatusCadastroPendente.CONFIRMADO),
+    );
+    const service = new BootstrapUsuarioLocalService(
+      createRepository(transaction),
+    );
+
+    await expect(
+      service.execute({ ...confirmationInput, email }),
+    ).resolves.toEqual({
+      usuarioId: userId,
+      status: StatusUsuario.AGUARDANDO_ACESSO,
+      criado: true,
+    });
+    expect(transaction.createLocalUser).toHaveBeenCalledWith({
+      authUserId,
+      funcionarioId,
+      email,
+      status: StatusUsuario.AGUARDANDO_ACESSO,
+      now,
+    });
+    expect(transaction.createUserAudit).toHaveBeenCalledOnce();
+    expect(transaction.countActiveProfiles).not.toHaveBeenCalled();
+  });
+
+  it("reutiliza usuário existente com vínculo correto", async () => {
+    const transaction = createTransaction();
+    const user = createUser();
+    vi.mocked(transaction.findPendingByAuthUserId).mockResolvedValue(
+      createPending(StatusCadastroPendente.CONFIRMADO),
+    );
+    vi.mocked(transaction.findLocalUserByAuthUserId).mockResolvedValue(user);
+    vi.mocked(transaction.findLocalUserByFuncionarioId).mockResolvedValue(user);
+    const service = new BootstrapUsuarioLocalService(
+      createRepository(transaction),
+    );
+
+    await expect(
+      service.execute({ ...confirmationInput, email }),
+    ).resolves.toEqual({
+      usuarioId: userId,
+      status: StatusUsuario.AGUARDANDO_ACESSO,
+      criado: false,
+    });
+    expect(transaction.createLocalUser).not.toHaveBeenCalled();
+    expect(transaction.createUserAudit).not.toHaveBeenCalled();
+  });
+
+  it("não reativa usuário INATIVO", async () => {
+    const transaction = createTransaction();
+    const user = createUser(StatusUsuario.INATIVO);
+    vi.mocked(transaction.findPendingByAuthUserId).mockResolvedValue(
+      createPending(StatusCadastroPendente.CONFIRMADO),
+    );
+    vi.mocked(transaction.findLocalUserByAuthUserId).mockResolvedValue(user);
+    vi.mocked(transaction.findLocalUserByFuncionarioId).mockResolvedValue(user);
+    const service = new BootstrapUsuarioLocalService(
+      createRepository(transaction),
+    );
+
+    await expect(
+      service.execute({ ...confirmationInput, email }),
+    ).resolves.toMatchObject({
+      status: StatusUsuario.INATIVO,
+      criado: false,
+    });
+    expect(transaction.updateLocalUserStatus).not.toHaveBeenCalled();
+  });
+
+  it("rejeita usuário existente com vínculo conflitante", async () => {
+    const transaction = createTransaction();
+    vi.mocked(transaction.findPendingByAuthUserId).mockResolvedValue(
+      createPending(StatusCadastroPendente.CONFIRMADO),
+    );
+    vi.mocked(transaction.findLocalUserByAuthUserId).mockResolvedValue(
+      createUser(),
+    );
+    vi.mocked(transaction.findLocalUserByFuncionarioId).mockResolvedValue(null);
+    const service = new BootstrapUsuarioLocalService(
+      createRepository(transaction),
+    );
+
+    await expect(
+      service.execute({ ...confirmationInput, email }),
+    ).rejects.toMatchObject({
+      code: "USUARIO_LOCAL_CONFLITANTE",
+    });
+    expect(transaction.createLocalUser).not.toHaveBeenCalled();
+  });
+});

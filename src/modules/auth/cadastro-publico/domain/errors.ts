@@ -10,6 +10,16 @@ export type CadastroPublicoErrorCode =
   | "AUTH_USER_ID_CONFLITANTE"
   | "CADASTRO_NAO_CONCLUIDO";
 
+export type CodigoInconsistenciaVinculoAuth =
+  | "METADATA_FUNCIONARIO_INVALIDA"
+  | "PENDENCIA_NAO_ENCONTRADA"
+  | "AUTH_USER_DIVERGENTE"
+  | "FUNCIONARIO_DIVERGENTE"
+  | "FUNCIONARIO_INATIVO"
+  | "STATUS_PENDENCIA_INCOMPATIVEL"
+  | "USUARIO_LOCAL_CONFLITANTE"
+  | "USUARIO_LOCAL_INATIVO";
+
 const errorMessages: Record<CadastroPublicoErrorCode, string> = {
   ENTRADA_INVALIDA: "Os dados internos da operação são inválidos.",
   REQUEST_ID_CONFLITANTE: "O identificador da requisição está em conflito.",
@@ -27,5 +37,12 @@ export class CadastroPublicoError extends Error {
   constructor(public readonly code: CadastroPublicoErrorCode) {
     super(errorMessages[code]);
     this.name = "CadastroPublicoError";
+  }
+}
+
+export class InconsistenciaVinculoAuthError extends Error {
+  constructor(public readonly code: CodigoInconsistenciaVinculoAuth) {
+    super("O vínculo de autenticação está inconsistente.");
+    this.name = "InconsistenciaVinculoAuthError";
   }
 }
