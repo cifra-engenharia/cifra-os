@@ -21,9 +21,10 @@ validar CPF
 → servidor preserva os metadados existentes
 → servidor grava funcionario_id em app_metadata
 → servidor remove signup_nonce
-→ usuário confirma e-mail
+→ /auth/confirm executa verifyOtp
+→ confirmar cadastros_pendentes de forma idempotente
 → primeira requisição autenticada
-→ bootstrap lê app_metadata
+→ bootstrap usa getClaims e lê app_metadata
 → confere a pendência operacional
 → valida novamente o funcionário ativo
 → cria usuarios com AGUARDANDO_ACESSO
@@ -44,6 +45,8 @@ confirmação; ela não é um usuário local e não concede acesso.
 - funcionário com qualquer usuário local vinculado não pode gerar outro cadastro;
 - falha parcial precisa de compensação;
 - operação deve ser idempotente;
+- confirmação já concluída não cria nova auditoria;
+- falha temporária após `verifyOtp` preserva a sessão para recuperação;
 - conta preexistente ou ambígua nunca pode ser alterada ou excluída;
 - somente conta comprovadamente nova pode ser removida em compensação;
 - nenhum usuário local é criado antes da confirmação e do primeiro acesso

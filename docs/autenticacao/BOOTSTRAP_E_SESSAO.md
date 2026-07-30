@@ -9,17 +9,25 @@ equivale a um registro em `usuarios`.
 
 Na primeira requisição autenticada após a confirmação:
 
-1. validar a sessão no Supabase Auth;
-2. obter `auth_user_id`;
+1. validar a identidade com `supabase.auth.getClaims()`;
+2. obter `sub`, e-mail e `app_metadata.funcionario_id`;
 3. procurar `usuarios.auth_user_id`;
 4. se já existir, continuar normalmente;
-5. se não existir, executar o bootstrap;
-6. localizar o funcionário associado ao cadastro;
+5. recuperar idempotentemente a confirmação da pendência, se necessário;
+6. detectar conflitos por `auth_user_id` e `funcionario_id`;
 7. validar que o funcionário existe e está ativo;
-8. criar o usuário com `AGUARDANDO_ACESSO`;
-9. redirecionar para `/acesso-pendente`.
+8. criar o usuário regular com `AGUARDANDO_ACESSO`, sem perfil automático;
+9. registrar criação e auditoria na mesma transação;
+10. redirecionar para `/acesso-pendente`.
 
 A operação deve ser idempotente e protegida contra concorrência.
+
+`getSession()` não é usado para estabelecer a identidade.
+
+Se o banco falhar temporariamente depois de `verifyOtp`, a sessão é preservada e
+o bootstrap tenta novamente. Vínculo inconsistente ou usuário local `INATIVO`
+encerra somente a sessão corrente e direciona para
+`/auth/confirmacao-invalida`.
 
 ## 2. Transições de status
 

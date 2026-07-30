@@ -49,3 +49,17 @@ Os dados da auditoria do cadastro público nunca incluem:
 - token;
 - nonce;
 - e-mail completo.
+
+Após autenticação validada, inconsistências de vínculo geram uma auditoria técnica:
+
+```text
+modulo = CORE
+entidade = CADASTRO_PUBLICO_AUTH
+acao = INCONSISTENCIA_VINCULO_AUTH
+usuario_id = null
+request_id obrigatório
+```
+
+Os dados contêm somente um código técnico controlado. Não são gravados token,
+sessão, CPF, e-mail, ID do Supabase, metadata completa, stack trace ou mensagem
+bruta do SDK.

@@ -52,3 +52,15 @@ de domínio `ip:` e `cpf:`. O segredo vem de
 Nenhum IP ou CPF bruto é persistido na tabela de tentativas. IP ausente ou
 inválido falha de forma fechada. Inicialmente, os registros ficam retidos sem
 exclusão automática.
+
+## Confirmação e bootstrap
+
+- token inválido, vencido ou já usado recebe mensagem genérica;
+- redirecionamentos usam somente a origem canônica de `APP_URL`;
+- token e parâmetros fornecidos pelo visitante não são propagados;
+- identidade autenticada vem de `getClaims`;
+- vínculo inconsistente encerra somente a sessão corrente;
+- falha temporária do banco preserva a sessão e permite recuperação idempotente;
+- usuário local `INATIVO` nunca é reativado automaticamente;
+- nenhum perfil é atribuído durante o bootstrap;
+- testes do Supabase Auth usam mocks e não acessam o provedor real.

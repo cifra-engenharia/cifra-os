@@ -14,6 +14,12 @@
   públicas;
 - aplicação da migration sem criação de conta Auth, usuário local ou Admin;
 - estado atual de services, repositories e orquestração registrado;
+- rota `/auth/confirm`, recuperação idempotente e bootstrap registrados;
+- sessão mantida após `verifyOtp` em sucesso ou falha temporária do banco;
+- inconsistências de vínculo e usuário `INATIVO` registradas como falhas fechadas;
+- páginas de acesso pendente, confirmação inválida e login institucional
+  registradas;
+- template manual **Confirm signup** registrado como pendente de configuração;
 - afirmação antiga de que o cadastro pré-confirmação existia somente no Supabase
   Auth corrigida.
 

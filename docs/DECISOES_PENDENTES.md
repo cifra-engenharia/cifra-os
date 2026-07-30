@@ -32,6 +32,10 @@ As regras de pendência, rate limit, HMAC, reenvio, compensações e vínculo po
 
 Continuam pendentes:
 
-- implementar e validar a rota `/auth/confirm`;
 - implementar formulário e Server Actions;
 - validar a integração com um projeto real do Supabase Auth;
+- configurar e validar manualmente o template **Confirm signup** com:
+
+```text
+{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
+```

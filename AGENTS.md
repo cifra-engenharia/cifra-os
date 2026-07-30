@@ -358,11 +358,16 @@ Fluxo:
 
 ```text
 Supabase Auth confirmado
-→ primeira requisição autenticada
+→ /auth/confirm executa verifyOtp e mantém a sessão
+→ primeira requisição autenticada usa getClaims
 → localizar usuário por auth_user_id
 → se não existir, validar vínculo do funcionário
 → criar com AGUARDANDO_ACESSO
 ```
+
+Falha temporária do banco após `verifyOtp` preserva a sessão para recuperação
+idempotente. Vínculo inconsistente ou usuário local `INATIVO` encerra somente a
+sessão corrente e não cria nem reativa usuário.
 
 ### Transições automáticas
 

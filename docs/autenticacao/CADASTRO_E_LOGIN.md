@@ -125,14 +125,34 @@ serão preservadas sem exclusão automática.
 
 ## 6. Orquestração com Supabase Auth
 
-A URL pública da aplicação vem de `APP_URL`. A confirmação será concluída por uma
-rota futura:
+A URL pública da aplicação vem de `APP_URL`. A confirmação é concluída pela rota:
 
 ```text
 /auth/confirm
 ```
 
-Essa rota receberá o token hash enviado pelo Supabase e chamará `verifyOtp`.
+Essa rota aceita somente `type=email`, recebe o token hash enviado pelo Supabase e
+chama `verifyOtp`. O token e os parâmetros da URL nunca são propagados para os
+redirecionamentos.
+
+O template **Confirm signup** do Supabase deverá apontar para:
+
+```text
+{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
+```
+
+Essa configuração manual ainda precisa ser realizada e validada no projeto
+Supabase.
+
+Quando `verifyOtp` retorna usuário e sessão válidos, a sessão é mantida nos
+cookies e a pendência é confirmada de forma idempotente:
+
+- sucesso direciona para `/acesso-pendente`;
+- falha temporária do banco preserva a sessão e também direciona para
+  `/acesso-pendente`, permitindo nova tentativa pelo bootstrap;
+- token inválido ou vínculo inconsistente direciona para
+  `/auth/confirmacao-invalida`;
+- inconsistência encerra somente a sessão corrente e nunca cria usuário local.
 
 Durante o `signUp`, o backend gera um nonce UUID temporário e o envia em:
 
@@ -227,14 +247,18 @@ Já estão implementados:
 - services e repositories;
 - HMAC e rate limit;
 - gestão e transição das pendências;
-- orquestração do cadastro com um gateway de Supabase Auth.
+- orquestração do cadastro com um gateway de Supabase Auth;
+- rota `/auth/confirm`;
+- confirmação e recuperação idempotentes;
+- bootstrap do usuário local;
+- páginas `/acesso-pendente`, `/auth/confirmacao-invalida` e `/login`
+  institucional.
 
 O gateway do Supabase foi validado somente com mocks. Nenhuma chamada real ao
 Supabase Auth foi executada.
 
 Ainda não foram implementados:
 
-- rota `/auth/confirm`;
 - formulário;
 - Server Actions do cadastro.
 

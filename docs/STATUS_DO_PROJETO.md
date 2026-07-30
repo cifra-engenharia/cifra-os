@@ -44,6 +44,10 @@ Implementado:
 - HMAC-SHA-256 e rate limit;
 - pendência operacional e auditoria;
 - orquestração e gateway do Supabase Auth;
+- rota `/auth/confirm` com `verifyOtp`;
+- confirmação e recuperação idempotentes;
+- bootstrap do usuário local por `getClaims`;
+- páginas de acesso pendente, confirmação inválida e login institucional;
 - testes unitários e de integração no schema `test`.
 
 O gateway do Supabase foi testado somente com mocks. Nenhuma chamada real ao
@@ -51,7 +55,6 @@ Supabase Auth foi executada.
 
 Ainda não implementado:
 
-- rota `/auth/confirm`;
 - formulário público;
 - Server Actions do cadastro.
 

@@ -76,6 +76,8 @@ implementacao-prisma-v1/
 
 permanece somente como pacote histórico de origem e não é a fonte executável.
 
-O cadastro público já possui persistência, serviços, rate limit e orquestração. A
-integração do gateway do Supabase Auth foi testada apenas com mocks; rota de
-confirmação, formulário e Server Actions ainda não foram implementados.
+O cadastro público já possui persistência, services, rate limit, orquestração,
+rota de confirmação, recuperação idempotente, bootstrap local e páginas
+institucionais. A integração do gateway do Supabase Auth foi testada apenas com
+mocks; formulário, Server Actions e validação real do template de confirmação
+continuam pendentes.

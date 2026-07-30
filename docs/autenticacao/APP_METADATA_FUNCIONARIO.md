@@ -22,10 +22,12 @@ O valor fica em `app_metadata`, não em `user_metadata`.
 7. preservar os metadados existentes;
 8. gravar `app_metadata.funcionario_id`;
 9. remover `user_metadata.signup_nonce`;
-10. aguardar a confirmação do e-mail;
-11. no primeiro acesso autenticado, validar novamente o funcionário;
-12. criar o registro local;
-13. manter `AGUARDANDO_ACESSO`.
+10. a rota `/auth/confirm` executar `verifyOtp`;
+11. confirmar a pendência e manter a sessão nos cookies;
+12. no primeiro acesso autenticado, usar `getClaims`;
+13. validar novamente o funcionário;
+14. criar o registro local;
+15. manter `AGUARDANDO_ACESSO`.
 
 ## Regras
 
@@ -35,6 +37,7 @@ O valor fica em `app_metadata`, não em `user_metadata`.
 - `signup_nonce` deve ser removido depois de validar a conta nova;
 - metadados preexistentes devem ser preservados;
 - bootstrap idempotente;
+- nunca usar `getSession()` para estabelecer a identidade;
 - `auth_user_id` único;
 - `funcionario_id` único em `usuarios`;
 - funcionário precisa continuar ativo;
