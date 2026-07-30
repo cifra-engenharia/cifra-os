@@ -4,7 +4,8 @@
 
 Após o autocadastro e a confirmação do e-mail:
 
-- usuário local está ativo;
+- o usuário local é criado na primeira requisição autenticada;
+- seu status inicial é `AGUARDANDO_ACESSO`;
 - usuário não possui perfil;
 - usuário não acessa módulos do ERP.
 
@@ -30,4 +31,5 @@ O Admin atribui um ou mais perfis.
 
 O usuário passa a receber a união das permissões.
 
-A estratégia exata de atualização da sessão ainda será definida.
+Com o primeiro perfil ativo, o status passa para `ATIVO`. A próxima requisição
+protegida considera o conjunto atualizado de permissões.

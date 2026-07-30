@@ -1,4 +1,4 @@
-# Vínculo entre cadastro confirmado e funcionário
+# Vínculo entre cadastro, pendência e funcionário
 
 ## Problema
 
@@ -9,45 +9,44 @@ Depois, o Supabase Auth envia o e-mail de confirmação.
 No primeiro login, o bootstrap precisa recuperar de forma confiável o funcionário
 validado anteriormente.
 
-## Opção A — App metadata
+## Decisão aprovada
 
-Fluxo:
+O fluxo utiliza os dois mecanismos, com responsabilidades diferentes:
 
 ```text
 validar CPF
+→ criar ou renovar cadastros_pendentes
 → criar usuário no Supabase Auth
+→ comprovar a conta nova com user_metadata.signup_nonce
+→ servidor preserva os metadados existentes
 → servidor grava funcionario_id em app_metadata
+→ servidor remove signup_nonce
 → usuário confirma e-mail
-→ primeiro login
+→ primeira requisição autenticada
 → bootstrap lê app_metadata
-→ valida novamente o funcionário
-→ cria usuarios
+→ confere a pendência operacional
+→ valida novamente o funcionário ativo
+→ cria usuarios com AGUARDANDO_ACESSO
 ```
 
-Não utilizar `user_metadata` para essa finalidade.
+`app_metadata.funcionario_id` é o vínculo confiável usado pelo backend.
+`user_metadata.signup_nonce` é temporário, não autoriza nenhuma ação e deve ser
+removido depois da validação. A pendência local registra o estado operacional até a
+confirmação; ela não é um usuário local e não concede acesso.
 
-## Opção B — Cadastro pendente
-
-Fluxo:
-
-```text
-validar CPF
-→ criar usuário no Supabase Auth
-→ criar cadastros_pendentes
-→ usuário confirma e-mail
-→ primeiro login
-→ consumir cadastro pendente
-→ criar usuarios
-```
-
-## Validações comuns
-
-Independentemente da alternativa:
+## Validações
 
 - `auth_user_id` precisa ser único;
-- `funcionario_id` precisa ser único no fluxo;
+- pode existir somente uma pendência ativa por funcionário;
+- pode existir somente uma pendência ativa por e-mail;
 - funcionário precisa continuar existindo;
 - funcionário precisa estar ativo no bootstrap;
-- CPF já vinculado não pode gerar segundo usuário;
+- funcionário com qualquer usuário local vinculado não pode gerar outro cadastro;
 - falha parcial precisa de compensação;
-- operação deve ser idempotente.
+- operação deve ser idempotente;
+- conta preexistente ou ambígua nunca pode ser alterada ou excluída;
+- somente conta comprovadamente nova pode ser removida em compensação;
+- nenhum usuário local é criado antes da confirmação e do primeiro acesso
+  autenticado.
+
+As regras completas do fluxo estão em `CADASTRO_E_LOGIN.md`.

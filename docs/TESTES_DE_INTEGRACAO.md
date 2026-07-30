@@ -41,3 +41,19 @@ As URLs de teste devem usar o schema `test`.
 - transições de status;
 - única conta Admin ativa;
 - RLS, quando as policies forem criadas.
+
+## Cadastro público
+
+No schema `test`, a suíte valida:
+
+- estrutura e constraints da migration `0003_cadastro_publico`;
+- RLS habilitada sem policies;
+- unicidade parcial das pendências ativas;
+- regras de status, expiração e reenvio;
+- HMACs e idempotência de `request_id`;
+- limites por IP e CPF;
+- transações, locks e auditoria;
+- compensações e concorrência da pendência.
+
+A orquestração do Supabase Auth usa mocks. Os testes não fazem chamadas reais ao
+Supabase Auth.

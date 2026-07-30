@@ -8,11 +8,10 @@
 - significado dos níveis de alerta;
 - limites finais do CSV;
 - algoritmo da senha temporária;
-- valores do rate limit.
+- retenção futura ou anonimização dos registros do rate limit.
 
-## Precisam ser resolvidas antes de aplicar migrations
+## Precisam ser resolvidas antes de novas migrations no public
 
-- URLs dos bancos;
 - shadow database separado;
 - confirmação do schema de destino;
 - revisão do SQL em banco descartável;
@@ -21,8 +20,19 @@
 
 ## Precisam ser resolvidas antes do Auth
 
-- compensação quando sign-up funciona e app metadata falha;
 - revogação efetiva de sessões de outro usuário;
 - sincronização do e-mail local;
 - tratamento de troca de e-mail no Supabase Auth;
 - enforcement técnico do uso único da senha temporária.
+
+## Cadastro público
+
+As regras de pendência, rate limit, HMAC, reenvio, compensações e vínculo por
+`app_metadata.funcionario_id` estão fechadas.
+
+Continuam pendentes:
+
+- implementar e validar a rota `/auth/confirm`;
+- implementar formulário e Server Actions;
+- validar a integração com um projeto real do Supabase Auth;
+- aplicar `0003_cadastro_publico` no schema `public` após revisão operacional.

@@ -71,15 +71,44 @@ após a criação de `contratos`.
 - ordem única entre faixas ativas;
 - checks de versão.
 
-## Migration 0003 — Alertas administrativos
+## Migration 0003 — Cadastro público
 
-Aguardar a modelagem final.
+### Enums
 
-Proposta de entidades:
+- `StatusCadastroPendente`;
+- `CodigoFalhaCadastroPendente`;
+- `ResultadoTentativaCadastroPublico`.
 
-- destinatarios_alerta;
-- alertas_administrativos;
-- resolucoes_alerta.
+### Tabelas
+
+- `cadastros_pendentes`;
+- `tentativas_cadastro_publico`.
+
+### SQL complementar
+
+- uma pendência `PENDENTE` por funcionário;
+- um e-mail em pendência `PENDENTE`;
+- e-mail lowercase e limitado a `@cifraengenharia.com.br`;
+- validade e janela de reenvios consistentes;
+- HMACs de IP e CPF em hexadecimal lowercase;
+- `request_id` UUID e único;
+- RLS habilitada sem policies públicas.
+
+Aplicação:
+
+```text
+schema test: aplicada e validada
+schema public: ainda não aplicada
+```
+
+## Alertas administrativos
+
+A migration de alertas administrativos permanece sem numeração reservada e deve
+aguardar a modelagem final:
+
+- destinatários de alerta;
+- alertas administrativos;
+- resoluções de alerta.
 
 ## RLS
 

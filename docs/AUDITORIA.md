@@ -19,3 +19,33 @@
 A alteração de negócio e a auditoria ocorrem na mesma transação.
 
 O envio de e-mail não possui regra transacional final definida.
+
+## Cadastro público
+
+São auditadas:
+
+- criação da pendência;
+- mudança de status da pendência.
+
+Esses registros são gravados na mesma transação da pendência, com:
+
+```text
+usuario_id = null
+request_id obrigatório no service
+```
+
+Não geram auditoria geral:
+
+- consulta de CPF;
+- decisão e persistência do rate limit;
+- reenvio de confirmação;
+- vínculo isolado do `auth_user_id`.
+
+Os dados da auditoria do cadastro público nunca incluem:
+
+- CPF ou IP;
+- HMAC de CPF ou IP;
+- senha;
+- token;
+- nonce;
+- e-mail completo.

@@ -19,7 +19,7 @@ Controles:
 
 - nome mascarado;
 - resposta genérica;
-- rate limit;
+- rate limit transacional;
 - confirmação de e-mail;
 - auditoria;
 - usuário sem acesso até Admin atribuir perfil.
@@ -35,4 +35,20 @@ Não informar explicitamente:
 
 ## Página pública
 
-A página pública exige proteção contra automação. A tecnologia exata continua pendente.
+A consulta de CPF aplica:
+
+- cinco consultas permitidas por IP em 15 minutos;
+- três consultas permitidas por CPF em 24 horas;
+- `request_id` UUID obrigatório e idempotente;
+- locks consultivos transacionais em ordem determinística.
+
+Tentativas bloqueadas são persistidas, mas não contam para prolongar as janelas.
+Esse rate limit não se aplica ao envio final nem ao reenvio.
+
+IP e CPF são protegidos com HMAC-SHA-256, saída hexadecimal lowercase e separação
+de domínio `ip:` e `cpf:`. O segredo vem de
+`AUTH_RATE_LIMIT_HMAC_SECRET`, em Base64, com no mínimo 32 bytes.
+
+Nenhum IP ou CPF bruto é persistido na tabela de tentativas. IP ausente ou
+inválido falha de forma fechada. Inicialmente, os registros ficam retidos sem
+exclusão automática.

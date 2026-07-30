@@ -6,4 +6,5 @@
 3B — migrations incrementais
 ```
 
-Essas decisões foram incorporadas à candidata de implementação da V11.
+Essas decisões foram incorporadas ao schema executável e às migrations na raiz do
+projeto.

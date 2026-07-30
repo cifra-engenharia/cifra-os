@@ -1,9 +1,13 @@
 # Revisão técnica do schema V1
 
+> Documento histórico da revisão anterior à implementação. A fonte executável
+> atual é `prisma/schema.prisma` e `prisma/migrations/`. As decisões bloqueadoras
+> descritas abaixo já foram encerradas.
+
 ## Resultado
 
-O modelo conceitual está coerente com as regras aprovadas, mas o arquivo Prisma
-ainda não deve ser transformado diretamente em migration.
+Na etapa registrada por este documento, o modelo conceitual estava coerente, mas
+o draft Prisma ainda não podia ser transformado diretamente em migration.
 
 Foram identificados bloqueadores de configuração, lacunas de modelagem e
 constraints que precisam ser incorporadas.
@@ -25,7 +29,8 @@ Essa estrutura corresponde ao padrão anterior do Prisma.
 Para uma adoção baseada no Prisma ORM 7, as URLs devem sair do `schema.prisma`
 e ir para `prisma.config.ts`.
 
-A versão principal do Prisma ainda precisa ser confirmada.
+A versão principal do Prisma ainda precisava ser confirmada nessa etapa. A decisão
+final adotou Prisma ORM 7.
 
 ## 2. Vínculo entre cadastro e funcionário
 
@@ -34,8 +39,8 @@ O usuário local nasce somente depois da confirmação do e-mail.
 Entretanto, o bootstrap precisa saber qual funcionário foi validado no início do
 cadastro.
 
-Hoje a documentação não define onde essa associação confiável fica armazenada
-entre:
+Naquele momento, a documentação ainda não definia onde essa associação confiável
+ficaria armazenada entre:
 
 ```text
 validação do CPF
@@ -44,7 +49,8 @@ validação do CPF
 → primeiro login
 ```
 
-As alternativas estão descritas em:
+A decisão atual combina a pendência operacional local com o vínculo confiável em
+`app_metadata.funcionario_id`, conforme:
 
 ```text
 docs/autenticacao/VINCULO_CADASTRO_FUNCIONARIO.md
@@ -174,5 +180,5 @@ tabela de ligação.
 
 ## 10. Conclusão
 
-O próximo artefato executável deve ser gerado somente depois das três decisões
-bloqueadoras registradas em `DECISOES_BLOQUEADORAS_SCHEMA.md`.
+As três decisões bloqueadoras foram encerradas e incorporadas ao schema executável
+e às migrations versionadas na raiz.

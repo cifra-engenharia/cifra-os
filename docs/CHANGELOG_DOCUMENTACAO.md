@@ -1,5 +1,20 @@
 # Changelog
 
+## Atualização do cadastro público
+
+- cadastro público em duas etapas detalhado;
+- pendência operacional local de 24 horas oficializada;
+- rate limit por IP e CPF com HMAC-SHA-256 oficializado;
+- regras de `request_id`, locks e concorrência documentadas;
+- vínculo por `app_metadata.funcionario_id` mantido como fonte confiável;
+- nonce temporário em `user_metadata.signup_nonce` documentado;
+- compensações e auditoria do fluxo consolidadas;
+- migration `0003_cadastro_publico` registrada como validada em `test` e pendente
+  em `public`;
+- estado atual de services, repositories e orquestração registrado;
+- afirmação antiga de que o cadastro pré-confirmação existia somente no Supabase
+  Auth corrigida.
+
 ## V11
 
 - Prisma ORM 7 confirmado;
@@ -16,7 +31,7 @@
 - RLS habilitada sem policies amplas;
 - seed TypeScript idempotente criado;
 - conta Admin excluída do seed;
-- migration 0003 mantida pendente;
+- migration de alertas administrativos mantida pendente, sem numeração reservada;
 - constraint de sobreposição implementada com `int4range`;
 - validação estática concluída com sucesso;
 - nenhuma conexão externa ou migration foi executada.

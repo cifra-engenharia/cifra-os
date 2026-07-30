@@ -48,29 +48,31 @@ As versões V1 a V6 devem ser tratadas como histórico e não devem ser consulta
 6. ADRs aplicáveis.
 
 
-## Situação do schema
+## Situação do schema e migrations
 
-A revisão técnica identificou ajustes obrigatórios antes da primeira migration.
+O schema executável está em `prisma/schema.prisma`. As migrations `0001` e `0002`
+foram aplicadas nos schemas `test` e `public`. A migration
+`0003_cadastro_publico` foi aplicada e validada somente no schema `test`.
 
-Consulte:
+Consulte o estado atual em:
 
 ```text
-docs/modelos/REVISAO_TECNICA_SCHEMA_V1.md
+docs/STATUS_DO_PROJETO.md
 docs/modelos/PLANO_MIGRACOES_V1.md
 docs/modelos/PLANO_SEEDS_V1.md
-docs/modelos/DECISOES_BLOQUEADORAS_SCHEMA.md
 ```
 
 
 ## Implementação Prisma V1
 
-A V11 inclui uma candidata de implementação em:
+A implementação foi incorporada à raiz do projeto. O diretório:
 
 ```text
 implementacao-prisma-v1/
 ```
 
-Ela contém schema, configuração Prisma 7, migrations incrementais, seed TypeScript
-e cliente PostgreSQL com driver adapter.
+permanece somente como pacote histórico de origem e não é a fonte executável.
 
-Nada foi aplicado ao Supabase.
+O cadastro público já possui persistência, serviços, rate limit e orquestração. A
+integração do gateway do Supabase Auth foi testada apenas com mocks; rota de
+confirmação, formulário e Server Actions ainda não foram implementados.

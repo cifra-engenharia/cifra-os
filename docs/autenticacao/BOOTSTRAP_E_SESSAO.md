@@ -2,7 +2,10 @@
 
 ## 1. Criação do usuário local
 
-O usuário local não é criado antes da confirmação do e-mail.
+O usuário local não é criado antes da confirmação do e-mail. Antes dela, o fluxo
+mantém uma pendência operacional em `cadastros_pendentes` e pode manter a conta
+ainda não confirmada no Supabase Auth. A pendência não concede acesso e não
+equivale a um registro em `usuarios`.
 
 Na primeira requisição autenticada após a confirmação:
 

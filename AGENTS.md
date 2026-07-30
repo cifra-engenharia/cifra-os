@@ -211,13 +211,30 @@ Faixas são globais e configuradas por Licitações.
 ## 12. Autocadastro
 
 - página pública;
+- duas etapas: consulta de CPF e, depois, e-mail, senha e confirmação;
 - CPF deve pertencer a funcionário ativo;
-- nome parcialmente mascarado;
-- e-mail deve terminar em `@cifraengenharia.com.br`;
+- nome mascarado no formato `Danilo S. B.`;
+- e-mail lowercase e exclusivo de `@cifraengenharia.com.br`;
 - senha mínima de 8 caracteres;
 - confirmação de e-mail obrigatória;
-- CPF já vinculado gera resposta genérica;
-- usuário novo não recebe perfil automático.
+- mensagens públicas sempre genéricas;
+- funcionário com qualquer usuário local vinculado não pode se cadastrar;
+- pendência local válida por 24 horas, com histórico preservado e expiração sob
+  demanda;
+- somente uma pendência `PENDENTE` por funcionário e por e-mail;
+- mesmo CPF e mesmo e-mail renova a pendência;
+- mesmo CPF e outro e-mail é bloqueado;
+- até 3 reenvios por janela de 24 horas; o envio inicial não conta;
+- consulta de CPF limitada a 5 por IP em 15 minutos e 3 por CPF em 24 horas;
+- rate limit usa HMAC-SHA-256 com separação `ip:` e `cpf:`;
+- nunca persistir IP ou CPF bruto na tabela de tentativas;
+- `request_id` é obrigatório e idempotente;
+- rate limit não se aplica ao envio final nem ao reenvio;
+- vínculo confiável somente em `app_metadata.funcionario_id`;
+- `user_metadata.signup_nonce` é temporário e nunca autoriza acesso;
+- nenhum usuário local é criado antes da confirmação;
+- usuário novo não recebe perfil automático;
+- regras completas em `docs/autenticacao/CADASTRO_E_LOGIN.md`.
 
 ## 13. TDD
 
@@ -271,7 +288,9 @@ INATIVO
 
 Não existe `PENDENTE_CONFIRMACAO` na tabela local.
 
-Antes da confirmação do e-mail, o cadastro existe somente no Supabase Auth.
+Antes da confirmação do e-mail, pode existir uma conta ainda não confirmada no
+Supabase Auth e existe uma pendência operacional em `cadastros_pendentes`. Ainda
+não existe registro em `usuarios`, e a pendência não concede acesso.
 
 ### Sincronização inicial
 
@@ -401,13 +420,9 @@ status = ATIVO
 
 ## 19. Revisão do schema e migrations
 
-O arquivo `docs/modelos/schema-prisma-v1.prisma` permanece um draft conceitual.
-
-Não executar enquanto não forem fechados:
-
-1. versão principal do Prisma;
-2. mecanismo confiável para vincular o cadastro confirmado ao funcionário;
-3. estratégia definitiva das migrations iniciais.
+O arquivo `docs/modelos/schema-prisma-v1.prisma` permanece um draft conceitual e
+não é fonte executável. A fonte de verdade é `prisma/schema.prisma` junto das
+migrations versionadas em `prisma/migrations/`.
 
 Regras:
 
@@ -416,10 +431,7 @@ Regras:
 - índices parciais e constraints especiais devem fazer parte da migration;
 - não criar Admin com senha fixa em seed;
 - testes automatizados nunca usam o schema `public`;
-- models ausentes no draft devem ser resolvidos antes da migration:
-  - importações de funcionários;
-  - destinatários de alertas;
-  - alertas ou pendências administrativas.
+- alertas administrativos aguardam modelagem final e migration própria.
 
 ## 20. Decisões finais do Prisma V1
 
@@ -435,7 +447,10 @@ Regras:
 - usar migrations incrementais:
   - `0001_core_admin_rh`;
   - `0002_licitacoes`;
+  - `0003_cadastro_publico`;
   - alertas administrativos somente após a modelagem final;
+- `0003_cadastro_publico` foi validada no schema `test` e ainda não foi aplicada
+  no schema `public`;
 - não usar `db push`;
 - não aplicar nenhuma migration sem revisão das variáveis e do banco alvo;
 - não usar o mesmo banco para desenvolvimento e shadow database;

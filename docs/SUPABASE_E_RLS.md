@@ -19,3 +19,18 @@
 RLS não deve depender apenas do menu.
 
 A autorização deve ser validada pelo backend antes do repository.
+
+## Cadastro público
+
+A migration `0003_cadastro_publico` habilita RLS em:
+
+```text
+cadastros_pendentes
+tentativas_cadastro_publico
+```
+
+Não existem policies públicas, para `anon` ou para `authenticated`. O fluxo escreve
+somente pelo backend.
+
+A migration foi aplicada e validada no schema automatizado `test`. Ela ainda não
+foi aplicada ao schema `public`.

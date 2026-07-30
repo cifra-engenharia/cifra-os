@@ -13,25 +13,38 @@ O valor fica em `app_metadata`, não em `user_metadata`.
 ## Fluxo
 
 1. validar CPF e funcionário ativo;
-2. criar o usuário no Supabase Auth;
-3. usar API administrativa no servidor;
-4. gravar `app_metadata.funcionario_id`;
-5. enviar/aguardar confirmação do e-mail;
-6. no primeiro login, ler o usuário autenticado;
-7. validar novamente o funcionário;
-8. criar o registro local;
-9. manter `AGUARDANDO_ACESSO`.
+2. criar ou renovar a pendência operacional local;
+3. gerar um nonce UUID temporário;
+4. criar o usuário no Supabase Auth com o nonce em
+   `user_metadata.signup_nonce`;
+5. comprovar que a resposta pertence à conta nova dessa tentativa;
+6. usar a API administrativa no servidor;
+7. preservar os metadados existentes;
+8. gravar `app_metadata.funcionario_id`;
+9. remover `user_metadata.signup_nonce`;
+10. aguardar a confirmação do e-mail;
+11. no primeiro acesso autenticado, validar novamente o funcionário;
+12. criar o registro local;
+13. manter `AGUARDANDO_ACESSO`.
 
 ## Regras
 
 - service/secret key somente no servidor;
 - nunca confiar em um UUID vindo do navegador;
+- `signup_nonce` não é fonte de autorização;
+- `signup_nonce` deve ser removido depois de validar a conta nova;
+- metadados preexistentes devem ser preservados;
 - bootstrap idempotente;
 - `auth_user_id` único;
 - `funcionario_id` único em `usuarios`;
 - funcionário precisa continuar ativo;
 - falha parcial precisa de compensação;
+- somente conta comprovadamente nova pode ser excluída em compensações;
+- conta preexistente ou ambígua nunca pode ser alterada nem excluída;
 - não usar app metadata como substituto do banco local após o bootstrap.
+
+Antes da confirmação existe uma pendência em `cadastros_pendentes`, mas ainda não
+existe registro em `usuarios`.
 
 ## E-mail local
 
