@@ -9,8 +9,10 @@
 - vínculo por `app_metadata.funcionario_id` mantido como fonte confiável;
 - nonce temporário em `user_metadata.signup_nonce` documentado;
 - compensações e auditoria do fluxo consolidadas;
-- migration `0003_cadastro_publico` registrada como validada em `test` e pendente
-  em `public`;
+- migration `0003_cadastro_publico` aplicada nos schemas `test` e `public`;
+- tabelas de cadastro público iniciadas vazias, com RLS habilitada e sem policies
+  públicas;
+- aplicação da migration sem criação de conta Auth, usuário local ou Admin;
 - estado atual de services, repositories e orquestração registrado;
 - afirmação antiga de que o cadastro pré-confirmação existia somente no Supabase
   Auth corrigida.

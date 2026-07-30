@@ -8,6 +8,6 @@ Prisma: ORM 7
 Vínculo de cadastro: app_metadata.funcionario_id
 Migrations: incrementais
 Aplicação no schema test: 0001, 0002 e 0003
-Aplicação no schema public: 0001 e 0002
+Aplicação no schema public: 0001, 0002 e 0003
 Cadastro público: backend implementado; interface e confirmação pendentes
 ```

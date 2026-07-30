@@ -22,10 +22,19 @@
 ```text
 0001_core_admin_rh      test e public
 0002_licitacoes         test e public
-0003_cadastro_publico   somente test
+0003_cadastro_publico   test e public
 ```
 
-O schema `public` ainda não possui a migration `0003_cadastro_publico`.
+Os schemas `test` e `public` estão atualizados com as migrations `0001`, `0002` e
+`0003`.
+
+A aplicação da `0003_cadastro_publico` no `public`:
+
+- criou `cadastros_pendentes` e `tentativas_cadastro_publico`;
+- habilitou RLS nas duas tabelas;
+- não criou policies públicas, para `anon` ou para `authenticated`;
+- iniciou as duas tabelas sem registros;
+- não criou conta no Supabase Auth, usuário local nem Admin.
 
 ## Cadastro público
 

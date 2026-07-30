@@ -449,8 +449,7 @@ Regras:
   - `0002_licitacoes`;
   - `0003_cadastro_publico`;
   - alertas administrativos somente após a modelagem final;
-- `0003_cadastro_publico` foi validada no schema `test` e ainda não foi aplicada
-  no schema `public`;
+- `0003_cadastro_publico` foi aplicada e validada nos schemas `test` e `public`;
 - não usar `db push`;
 - não aplicar nenhuma migration sem revisão das variáveis e do banco alvo;
 - não usar o mesmo banco para desenvolvimento e shadow database;

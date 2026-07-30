@@ -32,5 +32,6 @@ tentativas_cadastro_publico
 Não existem policies públicas, para `anon` ou para `authenticated`. O fluxo escreve
 somente pelo backend.
 
-A migration foi aplicada e validada no schema automatizado `test`. Ela ainda não
-foi aplicada ao schema `public`.
+A migration foi aplicada com sucesso nos schemas `test` e `public`. As duas
+tabelas foram iniciadas sem registros e a migration não criou conta Auth, usuário
+local nem Admin.

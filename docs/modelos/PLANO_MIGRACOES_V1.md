@@ -98,8 +98,11 @@ Aplicação:
 
 ```text
 schema test: aplicada e validada
-schema public: ainda não aplicada
+schema public: aplicada com sucesso
 ```
+
+As tabelas `cadastros_pendentes` e `tentativas_cadastro_publico` foram iniciadas
+sem registros. A migration não cria conta Auth, usuário local nem Admin.
 
 ## Alertas administrativos
 

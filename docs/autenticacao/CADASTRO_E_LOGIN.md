@@ -216,8 +216,9 @@ tentativas_cadastro_publico
 ```
 
 As duas tabelas possuem RLS habilitada e nenhuma policy pública, para `anon` ou
-para `authenticated`. A migration foi aplicada e validada no schema automatizado
-`test`, mas ainda não foi aplicada ao schema `public`.
+para `authenticated`. A migration foi aplicada com sucesso nos schemas `test` e
+`public`. No `public`, as tabelas foram iniciadas sem registros e nenhuma conta
+Auth, usuário local ou Admin foi criada.
 
 ## 10. Estado da implementação
 

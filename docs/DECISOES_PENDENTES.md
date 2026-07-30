@@ -35,4 +35,3 @@ Continuam pendentes:
 - implementar e validar a rota `/auth/confirm`;
 - implementar formulário e Server Actions;
 - validar a integração com um projeto real do Supabase Auth;
-- aplicar `0003_cadastro_publico` no schema `public` após revisão operacional.

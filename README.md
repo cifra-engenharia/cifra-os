@@ -50,9 +50,12 @@ As versões V1 a V6 devem ser tratadas como histórico e não devem ser consulta
 
 ## Situação do schema e migrations
 
-O schema executável está em `prisma/schema.prisma`. As migrations `0001` e `0002`
-foram aplicadas nos schemas `test` e `public`. A migration
-`0003_cadastro_publico` foi aplicada e validada somente no schema `test`.
+O schema executável está em `prisma/schema.prisma`. As migrations `0001`, `0002`
+e `0003_cadastro_publico` foram aplicadas nos schemas `test` e `public`.
+
+A `0003` criou `cadastros_pendentes` e `tentativas_cadastro_publico` vazias, com
+RLS habilitada e sem policies públicas. Nenhuma conta Auth, usuário local ou Admin
+foi criada pela migration.
 
 Consulte o estado atual em:
 
