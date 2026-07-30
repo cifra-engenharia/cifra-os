@@ -1,0 +1,480 @@
+import { randomUUID } from "node:crypto";
+
+import {
+  type CadastroPendente,
+  type CodigoFalhaCadastroPendente,
+  Prisma,
+  type PrismaClient,
+  type ResultadoTentativaCadastroPublico,
+  StatusCadastroPendente,
+  type TentativaCadastroPublico,
+} from "@/generated/prisma/client";
+
+import type { CadastroPendenteRecord } from "../domain/types";
+
+export type TentativaCadastroRecord = {
+  id: string;
+  ipHmac: string;
+  cpfHmac: string;
+  resultado: ResultadoTentativaCadastroPublico;
+  requestId: string;
+  createdAt: Date;
+};
+
+export type FuncionarioCadastroRecord = {
+  id: string;
+  nome: string;
+  ativo: boolean;
+  possuiUsuario: boolean;
+};
+
+export type CriarAuditoriaInput = {
+  cadastroPendenteId: string;
+  acao: "CRIACAO" | "ALTERACAO_STATUS";
+  requestId: string;
+  versaoEntidade: number;
+  dadosAnteriores?: Prisma.InputJsonValue;
+  dadosNovos?: Prisma.InputJsonValue;
+  camposAlterados?: Prisma.InputJsonValue;
+};
+
+export type TransicaoPersistenciaInput = {
+  cadastroPendenteId: string;
+  versao: number;
+  status: StatusCadastroPendente;
+  now: Date;
+  codigoFalha?: CodigoFalhaCadastroPendente;
+};
+
+export interface CadastroPublicoTransaction {
+  acquireAdvisoryLocks(keys: string[]): Promise<void>;
+  getDatabaseNow(): Promise<Date>;
+
+  findAttemptByRequestId(
+    requestId: string,
+  ): Promise<TentativaCadastroRecord | null>;
+  countAllowedByIpInLast15Minutes(ipHmac: string): Promise<number>;
+  countAllowedByCpfInLast24Hours(cpfHmac: string): Promise<number>;
+  createAttemptIfAbsent(input: {
+    ipHmac: string;
+    cpfHmac: string;
+    resultado: ResultadoTentativaCadastroPublico;
+    requestId: string;
+  }): Promise<TentativaCadastroRecord | null>;
+
+  findFuncionarioByCpf(cpf: string): Promise<FuncionarioCadastroRecord | null>;
+  findFuncionarioById(
+    funcionarioId: string,
+  ): Promise<FuncionarioCadastroRecord | null>;
+
+  findPendingByFuncionarioId(
+    funcionarioId: string,
+  ): Promise<CadastroPendenteRecord | null>;
+  findPendingByEmail(email: string): Promise<CadastroPendenteRecord | null>;
+  findPendingById(
+    cadastroPendenteId: string,
+  ): Promise<CadastroPendenteRecord | null>;
+  createPending(input: {
+    funcionarioId: string;
+    email: string;
+    expiraEm: Date;
+    now: Date;
+  }): Promise<CadastroPendenteRecord>;
+  expirePending(input: {
+    cadastroPendenteId: string;
+    versao: number;
+    now: Date;
+  }): Promise<CadastroPendenteRecord | null>;
+  renewPending(input: {
+    cadastroPendenteId: string;
+    versao: number;
+    expiraEm: Date;
+    reenviosNaJanela: number;
+    janelaReenviosIniciadaEm: Date;
+    ultimoReenvioEm: Date;
+    now: Date;
+  }): Promise<CadastroPendenteRecord | null>;
+  bindAuthUser(input: {
+    cadastroPendenteId: string;
+    authUserId: string;
+    versao: number;
+    now: Date;
+  }): Promise<CadastroPendenteRecord | null>;
+  transitionPending(
+    input: TransicaoPersistenciaInput,
+  ): Promise<CadastroPendenteRecord | null>;
+  createAudit(input: CriarAuditoriaInput): Promise<void>;
+}
+
+export interface CadastroPublicoRepository {
+  withTransaction<T>(
+    operation: (transaction: CadastroPublicoTransaction) => Promise<T>,
+  ): Promise<T>;
+}
+
+function toPendingRecord(record: CadastroPendente): CadastroPendenteRecord {
+  return {
+    id: record.id,
+    funcionarioId: record.funcionarioId,
+    authUserId: record.authUserId,
+    email: record.email,
+    status: record.status,
+    expiraEm: record.expiraEm,
+    reenviosNaJanela: record.reenviosNaJanela,
+    janelaReenviosIniciadaEm: record.janelaReenviosIniciadaEm,
+    ultimoReenvioEm: record.ultimoReenvioEm,
+    confirmadoEm: record.confirmadoEm,
+    expiradoEm: record.expiradoEm,
+    falhaEm: record.falhaEm,
+    codigoFalha: record.codigoFalha,
+    versao: record.versao,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+  };
+}
+
+function toAttemptRecord(
+  record: TentativaCadastroPublico,
+): TentativaCadastroRecord {
+  return {
+    id: record.id,
+    ipHmac: record.ipHmac,
+    cpfHmac: record.cpfHmac,
+    resultado: record.resultado,
+    requestId: record.requestId,
+    createdAt: record.createdAt,
+  };
+}
+
+class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
+  constructor(private readonly transaction: Prisma.TransactionClient) {}
+
+  async acquireAdvisoryLocks(keys: string[]): Promise<void> {
+    const orderedKeys = [...new Set(keys)].sort();
+
+    for (const key of orderedKeys) {
+      await this.transaction.$queryRaw<Array<{ acquired: string }>>`
+        SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))::text AS acquired
+      `;
+    }
+  }
+
+  async getDatabaseNow(): Promise<Date> {
+    const [result] = await this.transaction.$queryRaw<Array<{ now: Date }>>`
+      SELECT CURRENT_TIMESTAMP AS now
+    `;
+
+    return result.now;
+  }
+
+  async findAttemptByRequestId(
+    requestId: string,
+  ): Promise<TentativaCadastroRecord | null> {
+    const record = await this.transaction.tentativaCadastroPublico.findUnique({
+      where: { requestId },
+    });
+
+    return record ? toAttemptRecord(record) : null;
+  }
+
+  async countAllowedByIpInLast15Minutes(ipHmac: string): Promise<number> {
+    const [result] = await this.transaction.$queryRaw<Array<{ total: number }>>`
+      SELECT COUNT(*)::integer AS total
+      FROM "tentativas_cadastro_publico"
+      WHERE "ip_hmac" = ${ipHmac}
+        AND "resultado" = 'PERMITIDA'
+        AND "created_at" >= CURRENT_TIMESTAMP - INTERVAL '15 minutes'
+    `;
+
+    return result.total;
+  }
+
+  async countAllowedByCpfInLast24Hours(cpfHmac: string): Promise<number> {
+    const [result] = await this.transaction.$queryRaw<Array<{ total: number }>>`
+      SELECT COUNT(*)::integer AS total
+      FROM "tentativas_cadastro_publico"
+      WHERE "cpf_hmac" = ${cpfHmac}
+        AND "resultado" = 'PERMITIDA'
+        AND "created_at" >= CURRENT_TIMESTAMP - INTERVAL '24 hours'
+    `;
+
+    return result.total;
+  }
+
+  async createAttemptIfAbsent(input: {
+    ipHmac: string;
+    cpfHmac: string;
+    resultado: ResultadoTentativaCadastroPublico;
+    requestId: string;
+  }): Promise<TentativaCadastroRecord | null> {
+    const id = randomUUID();
+    const result = await this.transaction.tentativaCadastroPublico.createMany({
+      data: [
+        {
+          id,
+          ipHmac: input.ipHmac,
+          cpfHmac: input.cpfHmac,
+          resultado: input.resultado,
+          requestId: input.requestId,
+        },
+      ],
+      skipDuplicates: true,
+    });
+
+    if (result.count === 0) {
+      return null;
+    }
+
+    const record =
+      await this.transaction.tentativaCadastroPublico.findUniqueOrThrow({
+        where: { id },
+      });
+
+    return toAttemptRecord(record);
+  }
+
+  async findFuncionarioByCpf(
+    cpf: string,
+  ): Promise<FuncionarioCadastroRecord | null> {
+    const record = await this.transaction.funcionario.findUnique({
+      where: { cpf },
+      select: {
+        id: true,
+        nome: true,
+        ativo: true,
+        usuario: { select: { id: true } },
+      },
+    });
+
+    return record
+      ? {
+          id: record.id,
+          nome: record.nome,
+          ativo: record.ativo,
+          possuiUsuario: record.usuario !== null,
+        }
+      : null;
+  }
+
+  async findFuncionarioById(
+    funcionarioId: string,
+  ): Promise<FuncionarioCadastroRecord | null> {
+    const record = await this.transaction.funcionario.findUnique({
+      where: { id: funcionarioId },
+      select: {
+        id: true,
+        nome: true,
+        ativo: true,
+        usuario: { select: { id: true } },
+      },
+    });
+
+    return record
+      ? {
+          id: record.id,
+          nome: record.nome,
+          ativo: record.ativo,
+          possuiUsuario: record.usuario !== null,
+        }
+      : null;
+  }
+
+  async findPendingByFuncionarioId(
+    funcionarioId: string,
+  ): Promise<CadastroPendenteRecord | null> {
+    const record = await this.transaction.cadastroPendente.findFirst({
+      where: {
+        funcionarioId,
+        status: StatusCadastroPendente.PENDENTE,
+      },
+    });
+
+    return record ? toPendingRecord(record) : null;
+  }
+
+  async findPendingByEmail(
+    email: string,
+  ): Promise<CadastroPendenteRecord | null> {
+    const record = await this.transaction.cadastroPendente.findFirst({
+      where: {
+        email,
+        status: StatusCadastroPendente.PENDENTE,
+      },
+    });
+
+    return record ? toPendingRecord(record) : null;
+  }
+
+  async findPendingById(
+    cadastroPendenteId: string,
+  ): Promise<CadastroPendenteRecord | null> {
+    const record = await this.transaction.cadastroPendente.findUnique({
+      where: { id: cadastroPendenteId },
+    });
+
+    return record ? toPendingRecord(record) : null;
+  }
+
+  async createPending(input: {
+    funcionarioId: string;
+    email: string;
+    expiraEm: Date;
+    now: Date;
+  }): Promise<CadastroPendenteRecord> {
+    const record = await this.transaction.cadastroPendente.create({
+      data: {
+        funcionarioId: input.funcionarioId,
+        email: input.email,
+        expiraEm: input.expiraEm,
+        createdAt: input.now,
+        updatedAt: input.now,
+      },
+    });
+
+    return toPendingRecord(record);
+  }
+
+  async expirePending(input: {
+    cadastroPendenteId: string;
+    versao: number;
+    now: Date;
+  }): Promise<CadastroPendenteRecord | null> {
+    const result = await this.transaction.cadastroPendente.updateMany({
+      where: {
+        id: input.cadastroPendenteId,
+        status: StatusCadastroPendente.PENDENTE,
+        versao: input.versao,
+      },
+      data: {
+        status: StatusCadastroPendente.EXPIRADO,
+        expiradoEm: input.now,
+        versao: { increment: 1 },
+        updatedAt: input.now,
+      },
+    });
+
+    return result.count === 1
+      ? this.findPendingById(input.cadastroPendenteId)
+      : null;
+  }
+
+  async renewPending(input: {
+    cadastroPendenteId: string;
+    versao: number;
+    expiraEm: Date;
+    reenviosNaJanela: number;
+    janelaReenviosIniciadaEm: Date;
+    ultimoReenvioEm: Date;
+    now: Date;
+  }): Promise<CadastroPendenteRecord | null> {
+    const result = await this.transaction.cadastroPendente.updateMany({
+      where: {
+        id: input.cadastroPendenteId,
+        status: StatusCadastroPendente.PENDENTE,
+        versao: input.versao,
+      },
+      data: {
+        expiraEm: input.expiraEm,
+        reenviosNaJanela: input.reenviosNaJanela,
+        janelaReenviosIniciadaEm: input.janelaReenviosIniciadaEm,
+        ultimoReenvioEm: input.ultimoReenvioEm,
+        versao: { increment: 1 },
+        updatedAt: input.now,
+      },
+    });
+
+    return result.count === 1
+      ? this.findPendingById(input.cadastroPendenteId)
+      : null;
+  }
+
+  async bindAuthUser(input: {
+    cadastroPendenteId: string;
+    authUserId: string;
+    versao: number;
+    now: Date;
+  }): Promise<CadastroPendenteRecord | null> {
+    const result = await this.transaction.cadastroPendente.updateMany({
+      where: {
+        id: input.cadastroPendenteId,
+        status: StatusCadastroPendente.PENDENTE,
+        versao: input.versao,
+      },
+      data: {
+        authUserId: input.authUserId,
+        versao: { increment: 1 },
+        updatedAt: input.now,
+      },
+    });
+
+    return result.count === 1
+      ? this.findPendingById(input.cadastroPendenteId)
+      : null;
+  }
+
+  async transitionPending(
+    input: TransicaoPersistenciaInput,
+  ): Promise<CadastroPendenteRecord | null> {
+    const timestampFields =
+      input.status === StatusCadastroPendente.CONFIRMADO
+        ? { confirmadoEm: input.now }
+        : input.status === StatusCadastroPendente.EXPIRADO
+          ? { expiradoEm: input.now }
+          : {
+              falhaEm: input.now,
+              codigoFalha: input.codigoFalha,
+            };
+
+    const result = await this.transaction.cadastroPendente.updateMany({
+      where: {
+        id: input.cadastroPendenteId,
+        status: StatusCadastroPendente.PENDENTE,
+        versao: input.versao,
+      },
+      data: {
+        status: input.status,
+        ...timestampFields,
+        versao: { increment: 1 },
+        updatedAt: input.now,
+      },
+    });
+
+    return result.count === 1
+      ? this.findPendingById(input.cadastroPendenteId)
+      : null;
+  }
+
+  async createAudit(input: CriarAuditoriaInput): Promise<void> {
+    await this.transaction.auditoria.create({
+      data: {
+        modulo: "CORE",
+        entidade: "CADASTRO_PENDENTE",
+        entidadeId: input.cadastroPendenteId,
+        acao: input.acao,
+        dadosAnteriores: input.dadosAnteriores,
+        dadosNovos: input.dadosNovos,
+        camposAlterados: input.camposAlterados,
+        usuarioId: null,
+        requestId: input.requestId,
+        versaoEntidade: input.versaoEntidade,
+      },
+    });
+  }
+}
+
+export class PrismaCadastroPublicoRepository implements CadastroPublicoRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async withTransaction<T>(
+    operation: (transaction: CadastroPublicoTransaction) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction(
+      (transaction) =>
+        operation(new PrismaCadastroPublicoTransaction(transaction)),
+      {
+        maxWait: 5_000,
+        timeout: 30_000,
+      },
+    );
+  }
+}
