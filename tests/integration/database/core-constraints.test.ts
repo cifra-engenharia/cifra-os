@@ -28,9 +28,15 @@ const expectedTables = [
   "clientes",
   "contratos",
   "faixas_vigencia",
+  "cadastros_pendentes",
+  "tentativas_cadastro_publico",
 ] as const;
 
-const expectedMigrations = ["0001_core_admin_rh", "0002_licitacoes"] as const;
+const expectedMigrations = [
+  "0001_core_admin_rh",
+  "0002_licitacoes",
+  "0003_cadastro_publico",
+] as const;
 
 const trackedIds = {
   redefinicoes: new Set<string>(),

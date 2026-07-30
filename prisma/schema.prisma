@@ -81,6 +81,26 @@ enum ResultadoLinhaImportacaoFuncionario {
   REJEITADO
 }
 
+enum StatusCadastroPendente {
+  PENDENTE
+  CONFIRMADO
+  EXPIRADO
+  FALHA
+}
+
+enum CodigoFalhaCadastroPendente {
+  AUTH_SIGNUP_FALHOU
+  APP_METADATA_FALHOU
+  COMPENSACAO_AUTH_FALHOU
+}
+
+enum ResultadoTentativaCadastroPublico {
+  PERMITIDA
+  BLOQUEADA_LIMITE_IP
+  BLOQUEADA_LIMITE_CPF
+  BLOQUEADA_LIMITE_IP_E_CPF
+}
+
 model Estado {
   id         String     @id @default(uuid()) @db.Uuid
   uf         String     @unique @db.VarChar(2)
@@ -135,6 +155,7 @@ model Funcionario {
   contratosComoGestor   Contrato[]  @relation("ContratoGestor")
   contratosComoDiretor  Contrato[]  @relation("ContratoDiretor")
   usuario               Usuario?
+  cadastrosPendentes     CadastroPendente[]
 
   @@index([cargoId])
   @@index([contratoId])
@@ -317,6 +338,46 @@ model RedefinicaoSenha {
   @@index([criadoPorUsuarioId])
   @@index([expiraEm])
   @@map("redefinicoes_senha")
+}
+
+model CadastroPendente {
+  id                       String                       @id @default(uuid()) @db.Uuid
+  funcionarioId            String                       @map("funcionario_id") @db.Uuid
+  authUserId               String?                      @unique @map("auth_user_id") @db.Uuid
+  email                    String                       @db.VarChar(320)
+  status                   StatusCadastroPendente       @default(PENDENTE)
+  expiraEm                 DateTime                     @default(dbgenerated("(CURRENT_TIMESTAMP + '24:00:00'::interval)")) @map("expira_em") @db.Timestamptz(6)
+  reenviosNaJanela         Int                          @default(0) @map("reenvios_na_janela") @db.SmallInt
+  janelaReenviosIniciadaEm DateTime?                    @map("janela_reenvios_iniciada_em") @db.Timestamptz(6)
+  ultimoReenvioEm          DateTime?                    @map("ultimo_reenvio_em") @db.Timestamptz(6)
+  confirmadoEm             DateTime?                    @map("confirmado_em") @db.Timestamptz(6)
+  expiradoEm               DateTime?                    @map("expirado_em") @db.Timestamptz(6)
+  falhaEm                  DateTime?                    @map("falha_em") @db.Timestamptz(6)
+  codigoFalha              CodigoFalhaCadastroPendente? @map("codigo_falha")
+  versao                   Int                          @default(1)
+  createdAt                DateTime                     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  funcionario              Funcionario                  @relation(fields: [funcionarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([funcionarioId, status])
+  @@index([email, status])
+  @@index([status, expiraEm])
+  @@map("cadastros_pendentes")
+}
+
+model TentativaCadastroPublico {
+  id        String                             @id @default(uuid()) @db.Uuid
+  ipHmac    String                             @map("ip_hmac") @db.Char(64)
+  cpfHmac   String                             @map("cpf_hmac") @db.Char(64)
+  resultado ResultadoTentativaCadastroPublico
+  requestId String                             @unique @map("request_id") @db.Uuid
+  createdAt DateTime                           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([ipHmac, createdAt])
+  @@index([cpfHmac, createdAt])
+  @@index([resultado, createdAt])
+  @@map("tentativas_cadastro_publico")
 }
 
 model ImportacaoFuncionario {
