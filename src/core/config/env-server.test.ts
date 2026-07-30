@@ -1,21 +1,31 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { getAuthRateLimitHmacSecret } from "@/core/config/env-server";
+import {
+  getAppUrl,
+  getAuthRateLimitHmacSecret,
+} from "@/core/config/env-server";
 
 const variableName = "AUTH_RATE_LIMIT_HMAC_SECRET";
 const originalValue = process.env[variableName];
+const originalAppUrl = process.env.APP_URL;
 
 beforeEach(() => {
   delete process.env[variableName];
+  delete process.env.APP_URL;
 });
 
 afterAll(() => {
   if (originalValue === undefined) {
     delete process.env[variableName];
-    return;
+  } else {
+    process.env[variableName] = originalValue;
   }
 
-  process.env[variableName] = originalValue;
+  if (originalAppUrl === undefined) {
+    delete process.env.APP_URL;
+  } else {
+    process.env.APP_URL = originalAppUrl;
+  }
 });
 
 describe("getAuthRateLimitHmacSecret", () => {
@@ -50,6 +60,33 @@ describe("getAuthRateLimitHmacSecret", () => {
     } catch (error) {
       expect(error).toBeInstanceOf(Error);
       expect((error as Error).message).toContain(variableName);
+      expect((error as Error).message).not.toContain(sensitiveValue);
+    }
+  });
+});
+
+describe("getAppUrl", () => {
+  it("aceita HTTP e HTTPS e remove a barra final", () => {
+    process.env.APP_URL = " https://erp.cifraengenharia.com.br/ ";
+    expect(getAppUrl()).toBe("https://erp.cifraengenharia.com.br");
+
+    process.env.APP_URL = "http://localhost:3000///";
+    expect(getAppUrl()).toBe("http://localhost:3000");
+  });
+
+  it.each([
+    "ftp://erp.cifraengenharia.com.br",
+    "https://usuario:senha@erp.cifraengenharia.com.br",
+    "url-invalida",
+  ])("rejeita APP_URL inválida sem exibir o valor", (sensitiveValue) => {
+    process.env.APP_URL = sensitiveValue;
+
+    try {
+      getAppUrl();
+      throw new Error("A validação deveria ter falhado.");
+    } catch (error) {
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toContain("APP_URL");
       expect((error as Error).message).not.toContain(sensitiveValue);
     }
   });

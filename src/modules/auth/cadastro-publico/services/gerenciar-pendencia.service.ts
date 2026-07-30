@@ -3,6 +3,7 @@ import { Prisma, StatusCadastroPendente } from "@/generated/prisma/client";
 import { CadastroPublicoError } from "../domain/errors";
 import type {
   CadastroPendenteRecord,
+  CompensarReenvioInput,
   GerenciarPendenciaInput,
   GerenciarPendenciaOutput,
 } from "../domain/types";
@@ -111,6 +112,26 @@ export class GerenciarPendenciaCadastroPublicoService {
     }
   }
 
+  async compensarReenvio(input: CompensarReenvioInput): Promise<boolean> {
+    const cadastroPendenteId = validateUuid(input.cadastroPendenteId);
+
+    return this.repository.withTransaction(async (transaction) => {
+      await transaction.acquireAdvisoryLocks([
+        `cadastro-publico:pendencia:${cadastroPendenteId}`,
+      ]);
+
+      const now = await transaction.getDatabaseNow();
+      const restored = await transaction.restoreRenewal({
+        cadastroPendenteId,
+        versao: input.versao,
+        reservaAnterior: input.reservaAnterior,
+        now,
+      });
+
+      return restored !== null;
+    });
+  }
+
   private async renew(
     transaction: CadastroPublicoTransaction,
     pending: CadastroPendenteRecord,
@@ -143,6 +164,12 @@ export class GerenciarPendenciaCadastroPublicoService {
       cadastroPendenteId: renewed.id,
       versao: renewed.versao,
       acao: "REENVIAR_CONFIRMAR_EMAIL",
+      reservaAnterior: {
+        expiraEm: pending.expiraEm,
+        reenviosNaJanela: pending.reenviosNaJanela,
+        janelaReenviosIniciadaEm: pending.janelaReenviosIniciadaEm,
+        ultimoReenvioEm: pending.ultimoReenvioEm,
+      },
     };
   }
 

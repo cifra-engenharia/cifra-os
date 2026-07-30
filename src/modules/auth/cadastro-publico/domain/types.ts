@@ -39,10 +39,30 @@ export type GerenciarPendenciaInput = {
   requestId: string;
 };
 
-export type GerenciarPendenciaOutput = {
+export type ReservaReenvioSnapshot = {
+  expiraEm: Date;
+  reenviosNaJanela: number;
+  janelaReenviosIniciadaEm: Date | null;
+  ultimoReenvioEm: Date | null;
+};
+
+export type GerenciarPendenciaOutput =
+  | {
+      cadastroPendenteId: string;
+      versao: number;
+      acao: "CRIAR_USUARIO_AUTH";
+    }
+  | {
+      cadastroPendenteId: string;
+      versao: number;
+      acao: "REENVIAR_CONFIRMAR_EMAIL";
+      reservaAnterior: ReservaReenvioSnapshot;
+    };
+
+export type CompensarReenvioInput = {
   cadastroPendenteId: string;
   versao: number;
-  acao: "CRIAR_USUARIO_AUTH" | "REENVIAR_CONFIRMAR_EMAIL";
+  reservaAnterior: ReservaReenvioSnapshot;
 };
 
 export type VincularAuthUserInput = {
@@ -78,4 +98,15 @@ export type CadastroPendenteRecord = {
   versao: number;
   createdAt: Date;
   updatedAt: Date;
+};
+
+export type OrquestrarCadastroPublicoInput = {
+  funcionarioId: string;
+  email: string;
+  senha: string;
+  requestId: string;
+};
+
+export type OrquestrarCadastroPublicoOutput = {
+  status: "AGUARDANDO_CONFIRMACAO_EMAIL";
 };

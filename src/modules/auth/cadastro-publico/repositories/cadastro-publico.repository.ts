@@ -10,7 +10,10 @@ import {
   type TentativaCadastroPublico,
 } from "@/generated/prisma/client";
 
-import type { CadastroPendenteRecord } from "../domain/types";
+import type {
+  CadastroPendenteRecord,
+  ReservaReenvioSnapshot,
+} from "../domain/types";
 
 export type TentativaCadastroRecord = {
   id: string;
@@ -92,6 +95,12 @@ export interface CadastroPublicoTransaction {
     reenviosNaJanela: number;
     janelaReenviosIniciadaEm: Date;
     ultimoReenvioEm: Date;
+    now: Date;
+  }): Promise<CadastroPendenteRecord | null>;
+  restoreRenewal(input: {
+    cadastroPendenteId: string;
+    versao: number;
+    reservaAnterior: ReservaReenvioSnapshot;
     now: Date;
   }): Promise<CadastroPendenteRecord | null>;
   bindAuthUser(input: {
@@ -378,6 +387,34 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
         reenviosNaJanela: input.reenviosNaJanela,
         janelaReenviosIniciadaEm: input.janelaReenviosIniciadaEm,
         ultimoReenvioEm: input.ultimoReenvioEm,
+        versao: { increment: 1 },
+        updatedAt: input.now,
+      },
+    });
+
+    return result.count === 1
+      ? this.findPendingById(input.cadastroPendenteId)
+      : null;
+  }
+
+  async restoreRenewal(input: {
+    cadastroPendenteId: string;
+    versao: number;
+    reservaAnterior: ReservaReenvioSnapshot;
+    now: Date;
+  }): Promise<CadastroPendenteRecord | null> {
+    const result = await this.transaction.cadastroPendente.updateMany({
+      where: {
+        id: input.cadastroPendenteId,
+        status: StatusCadastroPendente.PENDENTE,
+        versao: input.versao,
+      },
+      data: {
+        expiraEm: input.reservaAnterior.expiraEm,
+        reenviosNaJanela: input.reservaAnterior.reenviosNaJanela,
+        janelaReenviosIniciadaEm:
+          input.reservaAnterior.janelaReenviosIniciadaEm,
+        ultimoReenvioEm: input.reservaAnterior.ultimoReenvioEm,
         versao: { increment: 1 },
         updatedAt: input.now,
       },

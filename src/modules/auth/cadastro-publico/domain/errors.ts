@@ -7,7 +7,8 @@ export type CadastroPublicoErrorCode =
   | "PENDENCIA_NAO_ENCONTRADA"
   | "TRANSICAO_INVALIDA"
   | "VERSAO_CONFLITANTE"
-  | "AUTH_USER_ID_CONFLITANTE";
+  | "AUTH_USER_ID_CONFLITANTE"
+  | "CADASTRO_NAO_CONCLUIDO";
 
 const errorMessages: Record<CadastroPublicoErrorCode, string> = {
   ENTRADA_INVALIDA: "Os dados internos da operação são inválidos.",
@@ -19,6 +20,7 @@ const errorMessages: Record<CadastroPublicoErrorCode, string> = {
   TRANSICAO_INVALIDA: "A transição da pendência não é permitida.",
   VERSAO_CONFLITANTE: "A pendência foi alterada por outra operação.",
   AUTH_USER_ID_CONFLITANTE: "O identificador de autenticação está em conflito.",
+  CADASTRO_NAO_CONCLUIDO: "Não foi possível concluir o cadastro.",
 };
 
 export class CadastroPublicoError extends Error {

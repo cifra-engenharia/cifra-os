@@ -8,6 +8,38 @@ const serverEnvSchema = z.object({
   SUPABASE_SECRET_KEY: z.string().trim().min(1),
 });
 
+const appUrlSchema = z
+  .string()
+  .trim()
+  .transform((value, context) => {
+    try {
+      const url = new URL(value);
+
+      if (
+        !["http:", "https:"].includes(url.protocol) ||
+        url.username.length > 0 ||
+        url.password.length > 0
+      ) {
+        context.addIssue({
+          code: "custom",
+          message: "URL inválida.",
+        });
+        return z.NEVER;
+      }
+
+      url.pathname = url.pathname.replace(/\/+$/, "");
+      const normalized = url.toString();
+
+      return normalized.endsWith("/") ? normalized.slice(0, -1) : normalized;
+    } catch {
+      context.addIssue({
+        code: "custom",
+        message: "URL inválida.",
+      });
+      return z.NEVER;
+    }
+  });
+
 const base64SecretSchema = z
   .string()
   .trim()
@@ -63,4 +95,14 @@ export function getAuthRateLimitHmacSecret(): Buffer {
   }
 
   return Buffer.from(result.data, "base64");
+}
+
+export function getAppUrl(): string {
+  const result = appUrlSchema.safeParse(process.env.APP_URL);
+
+  if (!result.success) {
+    throw new Error("Variáveis de ambiente inválidas: APP_URL.");
+  }
+
+  return result.data;
 }

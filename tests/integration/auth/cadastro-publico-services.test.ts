@@ -455,7 +455,7 @@ describe("gestão da pendência", () => {
     const pending = await prismaTest.cadastroPendente.findUniqueOrThrow({
       where: { id: created.cadastroPendenteId },
     });
-    expect(renewed).toEqual({
+    expect(renewed).toMatchObject({
       cadastroPendenteId: created.cadastroPendenteId,
       versao: 2,
       acao: "REENVIAR_CONFIRMAR_EMAIL",
