@@ -68,6 +68,7 @@ describe("ResolveSessionAccessService", () => {
       status: "AUTORIZADO",
       usuarioId,
       tipoUsuario: TipoUsuario.ADMIN,
+      identificacao: "a***@cifraengenharia.com.br",
     });
   });
 
@@ -90,6 +91,7 @@ describe("ResolveSessionAccessService", () => {
       status: "AUTORIZADO",
       usuarioId,
       tipoUsuario: TipoUsuario.REGULAR,
+      identificacao: "p***@cifraengenharia.com.br",
     });
   });
 

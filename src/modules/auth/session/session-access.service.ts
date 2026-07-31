@@ -11,6 +11,7 @@ export type SessionAccessResult =
       status: "AUTORIZADO";
       usuarioId: string;
       tipoUsuario: TipoUsuario;
+      identificacao: string;
     }
   | { status: "AGUARDANDO_ACESSO" }
   | { status: "NAO_AUTENTICADO" }
@@ -65,6 +66,7 @@ export class ResolveSessionAccessService {
         status: "AUTORIZADO",
         usuarioId: user.id,
         tipoUsuario: TipoUsuario.ADMIN,
+        identificacao: sanitizeAuthenticatedEmail(user.email),
       };
     }
 
@@ -94,6 +96,7 @@ export class ResolveSessionAccessService {
       status: "AUTORIZADO",
       usuarioId: user.id,
       tipoUsuario: TipoUsuario.REGULAR,
+      identificacao: sanitizeAuthenticatedEmail(user.email),
     };
   }
 
@@ -104,4 +107,14 @@ export class ResolveSessionAccessService {
       // A decisão de acesso permanece fechada mesmo se o logout falhar.
     }
   }
+}
+
+export function sanitizeAuthenticatedEmail(email: string): string {
+  const [localPart, domain] = email.split("@");
+
+  if (!localPart || !domain) {
+    return "Usuário autenticado";
+  }
+
+  return `${localPart.slice(0, 1)}***@${domain}`;
 }

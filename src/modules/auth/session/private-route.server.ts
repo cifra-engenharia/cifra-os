@@ -4,8 +4,14 @@ import { redirect } from "next/navigation";
 
 import { privateRouteDestination } from "./private-route";
 import { createSessionRuntime } from "./runtime";
+import type { SessionAccessResult } from "./session-access.service";
 
-export async function requirePrivateRouteAccess(): Promise<void> {
+type AuthorizedSessionAccess = Extract<
+  SessionAccessResult,
+  { status: "AUTORIZADO" }
+>;
+
+export async function requirePrivateRouteAccess(): Promise<AuthorizedSessionAccess> {
   const runtime = await createSessionRuntime();
   const access = await runtime.resolveAccess.execute();
   const destination = privateRouteDestination(access);
@@ -13,4 +19,6 @@ export async function requirePrivateRouteAccess(): Promise<void> {
   if (destination) {
     redirect(destination);
   }
+
+  return access as AuthorizedSessionAccess;
 }

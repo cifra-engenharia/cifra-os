@@ -1,15 +1,39 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { HomeContent } from "./home-content";
+const { requirePrivateRouteAccess } = vi.hoisted(() => ({
+  requirePrivateRouteAccess: vi.fn(),
+}));
 
-describe("Página inicial", () => {
-  it("preserva o conteúdo inicial do CIFRA OS", () => {
-    render(<HomeContent />);
+vi.mock("@/modules/auth/session/private-route.server", () => ({
+  requirePrivateRouteAccess,
+}));
 
+import Home from "./page";
+
+beforeEach(() => {
+  requirePrivateRouteAccess.mockReset();
+  requirePrivateRouteAccess.mockResolvedValue({
+    status: "AUTORIZADO",
+    usuarioId: "usuario-interno",
+    tipoUsuario: "ADMIN",
+    identificacao: "a***@cifraengenharia.com.br",
+  });
+});
+
+describe("Página inicial privada", () => {
+  it("preserva a proteção e renderiza o dashboard autenticado", async () => {
+    render(await Home());
+
+    expect(requirePrivateRouteAccess).toHaveBeenCalledOnce();
     expect(
-      screen.getByRole("heading", { name: "CIFRA OS" }),
+      screen.getByRole("heading", { name: "Dashboard", level: 1 }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Fundação inicial do projeto")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Bem-vindo ao CIFRA OS" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText("a***@cifraengenharia.com.br").length,
+    ).toBeGreaterThan(0);
   });
 });

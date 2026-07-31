@@ -115,6 +115,7 @@ describe("acesso da sessão com persistência real", () => {
       status: "AUTORIZADO",
       usuarioId: user.id,
       tipoUsuario: TipoUsuario.ADMIN,
+      identificacao: `i***@cifraengenharia.com.br`,
     });
     await expect(
       prismaTest.usuarioPerfil.count({ where: { usuarioId: user.id } }),

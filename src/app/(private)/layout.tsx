@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { AuthenticatedLayout } from "@/core/layout/authenticated-layout";
 import { requirePrivateRouteAccess } from "@/modules/auth/session/private-route.server";
 
 export default async function PrivateLayout({
@@ -7,7 +8,16 @@ export default async function PrivateLayout({
 }: {
   children: ReactNode;
 }) {
-  await requirePrivateRouteAccess();
+  const access = await requirePrivateRouteAccess();
 
-  return children;
+  return (
+    <AuthenticatedLayout
+      user={{
+        identificacao: access.identificacao,
+        tipoUsuario: access.tipoUsuario,
+      }}
+    >
+      {children}
+    </AuthenticatedLayout>
+  );
 }

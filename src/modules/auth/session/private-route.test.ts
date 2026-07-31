@@ -21,6 +21,7 @@ describe("privateRouteDestination", () => {
         status: "AUTORIZADO",
         usuarioId: "usuario",
         tipoUsuario: "ADMIN",
+        identificacao: "a***@cifraengenharia.com.br",
       }),
     ).toBeNull();
   });
