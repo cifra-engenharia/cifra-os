@@ -3,7 +3,7 @@
 ## Não bloqueiam o schema 0001 e 0002
 
 - provedor e fluxo dos alertas administrativos;
-- criação da primeira conta Admin;
+- execução operacional do bootstrap real do primeiro Admin;
 - faixas iniciais de vigência;
 - significado dos níveis de alerta;
 - limites finais do CSV;
@@ -39,3 +39,7 @@ Continuam pendentes:
 ```text
 {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
 ```
+
+O teste real do autocadastro também depende do módulo RH/DP possuir funcionários
+ativos com CPF. A sequência aprovada começa pelo bootstrap do Admin, seguido de
+login, proteção de rotas, dashboard, RH/DP e carga de funcionários.

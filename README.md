@@ -84,3 +84,8 @@ entre etapas e a página de orientação após o envio também estão implementa
 integração do gateway do Supabase Auth foi testada apenas com mocks; a configuração
 manual e a validação real de Site URL, Redirect URLs, SMTP e template de
 confirmação continuam pendentes.
+
+O bootstrap controlado do primeiro Admin está implementado como CLI servidor por
+meio de `npm run admin:bootstrap`, separado do seed e sem endpoint HTTP. O
+entrypoint é operacional, local e ignorado pelo Git. O comando ainda não foi
+executado e nenhuma conta Admin real foi criada por essa implementação.

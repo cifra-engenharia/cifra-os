@@ -1,5 +1,16 @@
 # Changelog
 
+## Bootstrap do primeiro Admin
+
+- fluxo CLI servidor separado do seed e de endpoints HTTP documentado;
+- e-mail corporativo, senha definitiva oculta e confirmação explícita definidos;
+- criação do Admin local sem funcionário e sem perfil registrada;
+- concorrência por advisory lock e índice parcial documentada;
+- auditoria transacional e compensação da conta Auth registradas;
+- entrypoint operacional local, ignorado pelo Git, explicitado;
+- execução real do bootstrap e criação do Admin mantidas como pendentes;
+- sequência até o teste real do autocadastro público consolidada.
+
 ## Identidade e tema visual
 
 - nome institucional consolidado como `CIFRA OS`;

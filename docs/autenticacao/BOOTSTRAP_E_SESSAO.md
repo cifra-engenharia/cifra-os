@@ -1,5 +1,9 @@
 # Bootstrap do usuário e sessão
 
+Este documento trata do bootstrap idempotente de usuários regulares após a
+confirmação do e-mail. O bootstrap excepcional do primeiro Admin é um fluxo CLI
+separado, documentado em `BOOTSTRAP_ADMIN_INICIAL.md`, e ainda não foi executado.
+
 ## 1. Criação do usuário local
 
 O usuário local não é criado antes da confirmação do e-mail. Antes dela, o fluxo

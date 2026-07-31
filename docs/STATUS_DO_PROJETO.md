@@ -16,6 +16,7 @@
 - somente um Admin ativo.
 - fundação SSR do Supabase Auth;
 - services, repositories, HMAC, rate limit e orquestração do cadastro público.
+- serviço, repository, gateway e CLI local do bootstrap do primeiro Admin.
 
 ## Estado das migrations
 
@@ -63,11 +64,28 @@ Ainda não validado em ambiente real:
 - fluxo completo contra o Supabase Auth;
 - configuração de Site URL, Redirect URLs, SMTP e template **Confirm signup**.
 
+## Bootstrap do primeiro Admin
+
+Implementado, mas ainda não executado:
+
+- comando local `npm run admin:bootstrap`;
+- entrada interativa em TTY, com senha oculta e confirmação explícita;
+- e-mail corporativo e senha definitiva de no mínimo 8 caracteres;
+- criação Auth com e-mail confirmado, sem sessão e sem metadata de papel;
+- criação local como `ADMIN` e `ATIVO`, sem funcionário e sem perfil;
+- advisory transaction lock, segunda verificação e índice parcial como proteções
+  contra múltiplos Admins ativos;
+- criação local e auditoria na mesma transação;
+- compensação da conta Auth em falha local.
+
+O entrypoint `scripts/bootstrap-admin.ts` é operacional, local e ignorado pelo
+Git. Nenhuma conta Admin real foi criada durante a implementação.
+
 ## Continua pendente
 
 - modelagem física dos alertas administrativos;
 - validação operacional do cadastro com Supabase Auth;
 - estratégia operacional da shadow database;
-- criação segura da primeira conta Admin;
+- execução controlada do bootstrap real do primeiro Admin;
 - faixas iniciais de vigência;
 - significado de `nv_alerta`.

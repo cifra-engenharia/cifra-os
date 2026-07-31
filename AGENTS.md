@@ -436,6 +436,12 @@ tipo_usuario = ADMIN
 status = ATIVO
 ```
 
+O primeiro Admin é criado por `npm run admin:bootstrap`, fora do seed e sem
+endpoint HTTP. O comando usa e-mail corporativo, senha definitiva oculta,
+`funcionario_id = null`, nenhum perfil e auditoria transacional. O entrypoint
+operacional é local e ignorado pelo Git; a existência da implementação não
+significa que o Admin real já tenha sido criado.
+
 ## 19. Revisão do schema e migrations
 
 O arquivo `docs/modelos/schema-prisma-v1.prisma` permanece um draft conceitual e
