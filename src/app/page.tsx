@@ -3,7 +3,7 @@ export default function Home() {
     <main className="flex min-h-screen items-center justify-center bg-background px-6">
       <section className="text-center">
         <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-          ERP CIFRA
+          CIFRA OS
         </h1>
         <p className="mt-3 text-base text-foreground/65">
           Fundação inicial do projeto

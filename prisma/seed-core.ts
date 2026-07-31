@@ -148,7 +148,7 @@ export const permissoes = [
 export const perfis = [
   {
     nome: "Consulta Licitações",
-    descricao: "Perfil inicial do ERP CIFRA.",
+    descricao: "Perfil inicial do CIFRA OS.",
     permissoes: [
       "licitacoes.clientes.visualizar",
       "licitacoes.contratos.visualizar",
@@ -158,7 +158,7 @@ export const perfis = [
   },
   {
     nome: "Operador Licitações",
-    descricao: "Perfil inicial do ERP CIFRA.",
+    descricao: "Perfil inicial do CIFRA OS.",
     permissoes: [
       "licitacoes.clientes.visualizar",
       "licitacoes.clientes.criar",
@@ -172,7 +172,7 @@ export const perfis = [
   },
   {
     nome: "Gestor Licitações",
-    descricao: "Perfil inicial do ERP CIFRA.",
+    descricao: "Perfil inicial do CIFRA OS.",
     permissoes: [
       "licitacoes.clientes.visualizar",
       "licitacoes.clientes.criar",
@@ -193,12 +193,12 @@ export const perfis = [
   },
   {
     nome: "Consulta RH",
-    descricao: "Perfil inicial do ERP CIFRA.",
+    descricao: "Perfil inicial do CIFRA OS.",
     permissoes: ["rh.funcionarios.visualizar", "rh.cargos.visualizar"],
   },
   {
     nome: "Operador RH",
-    descricao: "Perfil inicial do ERP CIFRA.",
+    descricao: "Perfil inicial do CIFRA OS.",
     permissoes: [
       "rh.funcionarios.visualizar",
       "rh.funcionarios.criar",
@@ -214,7 +214,7 @@ export const perfis = [
   },
   {
     nome: "Gestor RH",
-    descricao: "Perfil inicial do ERP CIFRA.",
+    descricao: "Perfil inicial do CIFRA OS.",
     permissoes: [
       "rh.funcionarios.visualizar",
       "rh.funcionarios.criar",
@@ -233,22 +233,22 @@ export const perfis = [
   },
   {
     nome: "Auditoria de Licitações",
-    descricao: "Perfil inicial do ERP CIFRA.",
+    descricao: "Perfil inicial do CIFRA OS.",
     permissoes: ["auditoria.visualizar_licitacoes"],
   },
   {
     nome: "Auditoria de RH",
-    descricao: "Perfil inicial do ERP CIFRA.",
+    descricao: "Perfil inicial do CIFRA OS.",
     permissoes: ["auditoria.visualizar_rh"],
   },
   {
     nome: "Auditoria Administrativa",
-    descricao: "Perfil inicial do ERP CIFRA.",
+    descricao: "Perfil inicial do CIFRA OS.",
     permissoes: ["auditoria.visualizar_admin"],
   },
   {
     nome: "Recuperação do Admin",
-    descricao: "Perfil inicial do ERP CIFRA.",
+    descricao: "Perfil inicial do CIFRA OS.",
     permissoes: ["admin.usuarios.redefinir_senha_admin"],
   },
 ] as const;

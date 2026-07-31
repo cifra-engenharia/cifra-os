@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ERP CIFRA",
+  title: "CIFRA OS",
   description: "Sistema interno da CIFRA Engenharia e Serviços",
 };
 

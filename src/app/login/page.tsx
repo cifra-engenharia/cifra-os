@@ -3,7 +3,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-background px-6">
       <section className="max-w-lg text-center">
         <p className="text-sm font-medium uppercase tracking-[0.18em] text-foreground/55">
-          ERP CIFRA
+          CIFRA OS
         </p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground">
           Acesso ao sistema

@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: oklch(0.985 0.004 250);
   --foreground: oklch(0.22 0.01 250);
+  color-scheme: light;
 }
 
 @theme inline {
@@ -10,11 +13,10 @@
   --color-foreground: var(--foreground);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.17 0.008 250);
-    --foreground: oklch(0.92 0.006 250);
-  }
+.dark {
+  --background: oklch(0.17 0.008 250);
+  --foreground: oklch(0.92 0.006 250);
+  color-scheme: dark;
 }
 
 body {

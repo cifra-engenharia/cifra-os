@@ -3,14 +3,18 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   getAppUrl,
   getAuthRateLimitHmacSecret,
+  getAuthRegistrationStepSecret,
 } from "@/core/config/env-server";
 
 const variableName = "AUTH_RATE_LIMIT_HMAC_SECRET";
+const registrationVariableName = "AUTH_REGISTRATION_STEP_SECRET";
 const originalValue = process.env[variableName];
+const originalRegistrationValue = process.env[registrationVariableName];
 const originalAppUrl = process.env.APP_URL;
 
 beforeEach(() => {
   delete process.env[variableName];
+  delete process.env[registrationVariableName];
   delete process.env.APP_URL;
 });
 
@@ -19,6 +23,12 @@ afterAll(() => {
     delete process.env[variableName];
   } else {
     process.env[variableName] = originalValue;
+  }
+
+  if (originalRegistrationValue === undefined) {
+    delete process.env[registrationVariableName];
+  } else {
+    process.env[registrationVariableName] = originalRegistrationValue;
   }
 
   if (originalAppUrl === undefined) {
@@ -60,6 +70,29 @@ describe("getAuthRateLimitHmacSecret", () => {
     } catch (error) {
       expect(error).toBeInstanceOf(Error);
       expect((error as Error).message).toContain(variableName);
+      expect((error as Error).message).not.toContain(sensitiveValue);
+    }
+  });
+});
+
+describe("getAuthRegistrationStepSecret", () => {
+  it("aceita segredo Base64 canônico com ao menos 32 bytes", () => {
+    const secret = Buffer.alloc(32, 13);
+    process.env[registrationVariableName] = secret.toString("base64");
+
+    expect(getAuthRegistrationStepSecret()).toEqual(secret);
+  });
+
+  it("rejeita segredo inválido sem exibir seu valor", () => {
+    const sensitiveValue = "segredo-de-etapa-invalido";
+    process.env[registrationVariableName] = sensitiveValue;
+
+    try {
+      getAuthRegistrationStepSecret();
+      throw new Error("A validação deveria ter falhado.");
+    } catch (error) {
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toContain(registrationVariableName);
       expect((error as Error).message).not.toContain(sensitiveValue);
     }
   });

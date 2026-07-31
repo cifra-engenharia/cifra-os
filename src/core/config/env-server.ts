@@ -97,6 +97,20 @@ export function getAuthRateLimitHmacSecret(): Buffer {
   return Buffer.from(result.data, "base64");
 }
 
+export function getAuthRegistrationStepSecret(): Buffer {
+  const result = base64SecretSchema.safeParse(
+    process.env.AUTH_REGISTRATION_STEP_SECRET,
+  );
+
+  if (!result.success) {
+    throw new Error(
+      "Variáveis de ambiente inválidas: AUTH_REGISTRATION_STEP_SECRET.",
+    );
+  }
+
+  return Buffer.from(result.data, "base64");
+}
+
 export function getAppUrl(): string {
   const result = appUrlSchema.safeParse(process.env.APP_URL);
 
