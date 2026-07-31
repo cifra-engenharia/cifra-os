@@ -41,6 +41,3 @@ next-env.d.ts
 
 # prisma generated client
 /src/generated/prisma/
-
-# local operational bootstrap
-/scripts/bootstrap-admin.ts
