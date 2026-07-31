@@ -1,7 +1,7 @@
 # Estrutura do projeto
 
 ```text
-erp-cifra/
+cifra-os/
 ├── src/
 │   ├── app/
 │   │   ├── (auth)/

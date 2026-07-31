@@ -1,6 +1,7 @@
-# ERP Interno CIFRA — Documentação oficial V11
+# CIFRA OS — Documentação oficial V11
 
-Esta é a versão consolidada e autossuficiente da documentação do ERP interno da CIFRA Engenharia e Serviços.
+Esta é a versão consolidada e autossuficiente da documentação do CIFRA OS,
+sistema interno da CIFRA Engenharia e Serviços.
 
 ## Fonte oficial
 
@@ -78,6 +79,8 @@ permanece somente como pacote histórico de origem e não é a fonte executável
 
 O cadastro público já possui persistência, services, rate limit, orquestração,
 rota de confirmação, recuperação idempotente, bootstrap local e páginas
-institucionais. A integração do gateway do Supabase Auth foi testada apenas com
-mocks; formulário, Server Actions e validação real do template de confirmação
-continuam pendentes.
+institucionais. O formulário em duas etapas, as Server Actions, o vínculo opaco
+entre etapas e a página de orientação após o envio também estão implementados. A
+integração do gateway do Supabase Auth foi testada apenas com mocks; a configuração
+manual e a validação real de Site URL, Redirect URLs, SMTP e template de
+confirmação continuam pendentes.

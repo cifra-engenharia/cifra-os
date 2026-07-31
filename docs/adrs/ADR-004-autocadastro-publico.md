@@ -18,6 +18,12 @@ O usuário local nasce de forma idempotente na requisição autenticada seguinte
 Inconsistências encerram somente a sessão corrente; falhas temporárias do banco
 preservam a sessão para recuperação.
 
+A interface usa TanStack Form e Server Actions. Entre a consulta do CPF e o envio
+final, o navegador mantém somente um token opaco autenticado e criptografado com
+AES-256-GCM, válido por 15 minutos. O segredo
+`AUTH_REGISTRATION_STEP_SECRET` é exclusivo do servidor, em Base64, com no mínimo
+32 bytes. O envio final sempre revalida o funcionário no banco.
+
 As regras completas estão em:
 
 ```text

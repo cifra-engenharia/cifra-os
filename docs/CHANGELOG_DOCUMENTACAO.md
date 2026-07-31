@@ -1,5 +1,13 @@
 # Changelog
 
+## Identidade e tema visual
+
+- nome institucional consolidado como `CIFRA OS`;
+- modo claro definido como padrão;
+- modo escuro deixou de seguir automaticamente o sistema operacional;
+- ativação futura do modo escuro vinculada ao botão da sidebar, por meio da
+  classe `.dark`.
+
 ## Atualização do cadastro público
 
 - cadastro público em duas etapas detalhado;
@@ -22,6 +30,16 @@
 - template manual **Confirm signup** registrado como pendente de configuração;
 - afirmação antiga de que o cadastro pré-confirmação existia somente no Supabase
   Auth corrigida.
+- formulário público em duas etapas e Server Actions registrados como
+  implementados;
+- token opaco AES-256-GCM de 15 minutos entre as etapas documentado;
+- segredo exclusivo `AUTH_REGISTRATION_STEP_SECRET` e revalidação final
+  documentados;
+- ordem de resolução do IP e requisito de confiança no proxy registrados;
+- página `/cadastro/verifique-seu-email` registrada;
+- configuração manual de Site URL, Redirect URLs, SMTP e template **Confirm
+  signup** mantida como pendência;
+- fluxo continua sem criação automática de usuário local ou perfil.
 
 ## V11
 

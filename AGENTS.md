@@ -1,4 +1,4 @@
-# AGENTS.md — ERP CIFRA
+# AGENTS.md — CIFRA OS
 
 ## 1. Regra principal
 
@@ -42,6 +42,13 @@ Antes de alterar código:
 - React Testing Library;
 - ESLint;
 - Prettier.
+
+### Tema visual
+
+- modo claro é o padrão do site;
+- preferência de tema do sistema operacional não altera o tema automaticamente;
+- modo escuro é ativado somente por ação explícita no botão da sidebar do sistema;
+- a variante escura usa a classe `.dark`, sem `prefers-color-scheme`.
 
 ## 4. Módulos
 
@@ -226,10 +233,16 @@ Faixas são globais e configuradas por Licitações.
 - mesmo CPF e outro e-mail é bloqueado;
 - até 3 reenvios por janela de 24 horas; o envio inicial não conta;
 - consulta de CPF limitada a 5 por IP em 15 minutos e 3 por CPF em 24 horas;
+- IP resolvido no servidor por `x-vercel-forwarded-for`, primeiro
+  `x-forwarded-for` e `x-real-ip`, com falha fechada;
 - rate limit usa HMAC-SHA-256 com separação `ip:` e `cpf:`;
 - nunca persistir IP ou CPF bruto na tabela de tentativas;
 - `request_id` é obrigatório e idempotente;
 - rate limit não se aplica ao envio final nem ao reenvio;
+- a primeira etapa entrega somente nome mascarado e token opaco AES-256-GCM;
+- token entre etapas expira em 15 minutos e usa
+  `AUTH_REGISTRATION_STEP_SECRET` Base64 com no mínimo 32 bytes;
+- o envio final revalida funcionário ativo e ausência de usuário local;
 - vínculo confiável somente em `app_metadata.funcionario_id`;
 - `user_metadata.signup_nonce` é temporário e nunca autoriza acesso;
 - nenhum usuário local é criado antes da confirmação;

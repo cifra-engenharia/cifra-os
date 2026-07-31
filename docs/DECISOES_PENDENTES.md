@@ -32,8 +32,8 @@ As regras de pendência, rate limit, HMAC, reenvio, compensações e vínculo po
 
 Continuam pendentes:
 
-- implementar formulário e Server Actions;
 - validar a integração com um projeto real do Supabase Auth;
+- configurar e validar manualmente a Site URL, as Redirect URLs e o SMTP;
 - configurar e validar manualmente o template **Confirm signup** com:
 
 ```text

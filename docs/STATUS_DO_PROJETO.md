@@ -47,21 +47,26 @@ Implementado:
 - rota `/auth/confirm` com `verifyOtp`;
 - confirmação e recuperação idempotentes;
 - bootstrap do usuário local por `getClaims`;
+- formulário público em duas etapas com TanStack Form;
+- Server Actions para consulta de CPF e envio final;
+- token opaco autenticado entre as etapas, com validade de 15 minutos;
+- resolução fechada do IP de origem para o rate limit;
+- página genérica `/cadastro/verifique-seu-email`;
 - páginas de acesso pendente, confirmação inválida e login institucional;
 - testes unitários e de integração no schema `test`.
 
 O gateway do Supabase foi testado somente com mocks. Nenhuma chamada real ao
 Supabase Auth foi executada.
 
-Ainda não implementado:
+Ainda não validado em ambiente real:
 
-- formulário público;
-- Server Actions do cadastro.
+- fluxo completo contra o Supabase Auth;
+- configuração de Site URL, Redirect URLs, SMTP e template **Confirm signup**.
 
 ## Continua pendente
 
 - modelagem física dos alertas administrativos;
-- integração real do cadastro com Supabase Auth;
+- validação operacional do cadastro com Supabase Auth;
 - estratégia operacional da shadow database;
 - criação segura da primeira conta Admin;
 - faixas iniciais de vigência;

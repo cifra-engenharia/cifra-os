@@ -10,9 +10,12 @@ público. Os detalhes do vínculo confiável com o funcionário estão em
 ### Etapa 1 — Consulta de CPF
 
 1. o visitante informa o CPF;
-2. o backend normaliza e consulta um funcionário ativo;
-3. o rate limit da consulta é aplicado;
-4. em caso permitido, a interface exibe somente o nome mascarado.
+2. a Server Action valida e normaliza a entrada;
+3. o backend extrai o IP da requisição e gera um `request_id` UUID;
+4. o rate limit da consulta é aplicado;
+5. o service consulta um funcionário ativo e sem usuário local;
+6. em caso permitido, a interface exibe somente o nome mascarado e recebe um
+   vínculo temporário opaco.
 
 O formato da máscara preserva o primeiro nome e reduz os sobrenomes a iniciais:
 
@@ -36,6 +39,15 @@ O e-mail deve estar em lowercase e pertencer exclusivamente ao domínio:
 ```
 
 A senha deve possuir no mínimo oito caracteres, e sua confirmação deve coincidir.
+
+A interface está disponível em:
+
+```text
+/cadastro
+```
+
+O formulário usa TanStack Form no Client Component. As duas etapas chamam Server
+Actions, mas toda regra de negócio continua nos services.
 
 ## 2. Regras de acesso
 
@@ -123,7 +135,50 @@ IP e CPF brutos nunca são persistidos na tabela de tentativas. IP ausente ou
 inválido falha de forma fechada, sem liberar a consulta. Inicialmente, as tentativas
 serão preservadas sem exclusão automática.
 
-## 6. Orquestração com Supabase Auth
+### Origem do IP
+
+A Server Action considera os headers nesta ordem:
+
+1. `x-vercel-forwarded-for`, quando fornecido pela plataforma confiável;
+2. primeiro endereço de `x-forwarded-for`;
+3. `x-real-ip`.
+
+Listas completas nunca são tratadas como um único IP. `127.0.0.1` e `::1` são
+aceitos explicitamente para desenvolvimento local. IP ausente ou inválido falha
+de forma fechada.
+
+Em produção, esses headers somente são confiáveis quando a aplicação está atrás
+do proxy ou da plataforma configurada. Não se deve expor diretamente uma origem
+que permita ao visitante forjá-los.
+
+## 6. Vínculo temporário entre as etapas
+
+O navegador nunca recebe `funcionario_id`, CPF normalizado, HMAC ou motivo interno
+da decisão.
+
+Depois de uma consulta elegível, o backend emite um identificador opaco protegido
+com AES-256-GCM. O conteúdo mínimo inclui:
+
+- versão do formato;
+- `funcionario_id`;
+- `request_id` da consulta aprovada;
+- emissão e expiração.
+
+O conteúdo é cifrado e autenticado, não apenas codificado. Alterações, tokens
+expirados ou formatos inválidos são rejeitados genericamente. A validade máxima é
+de 15 minutos.
+
+O segredo exclusivo:
+
+```text
+AUTH_REGISTRATION_STEP_SECRET
+```
+
+deve ser Base64 canônico e representar no mínimo 32 bytes. Ele é usado somente no
+servidor e não reutiliza o segredo do rate limit, a chave do Supabase ou a senha
+do banco.
+
+## 7. Orquestração com Supabase Auth
 
 A URL pública da aplicação vem de `APP_URL`. A confirmação é concluída pela rota:
 
@@ -173,13 +228,32 @@ Depois de comprovar que a conta é nova e pertence à tentativa:
 Uma sessão retornada pelo `signUp` indica configuração inválida: a confirmação de
 e-mail obrigatória não está habilitada como esperado.
 
+A Server Action da segunda etapa usa a implementação real do gateway e chama
+`signUp`. O envio efetivo da mensagem fica sob responsabilidade do SMTP
+configurado no Supabase. Os seguintes itens ainda exigem configuração e validação
+manual no projeto:
+
+- Site URL;
+- Redirect URL para `/auth/confirm`;
+- SMTP;
+- template **Confirm signup**.
+
+Após o envio aceito, a interface direciona para:
+
+```text
+/cadastro/verifique-seu-email
+```
+
+A página não exibe o e-mail completo e orienta a verificar a caixa de entrada e
+o spam. O fluxo não autentica automaticamente o visitante.
+
 Em compensações:
 
 - somente uma conta comprovadamente nova pode ser excluída;
 - uma conta preexistente ou de origem ambígua nunca pode ser alterada nem excluída;
 - nenhum usuário local é criado antes da confirmação.
 
-## 7. Falhas e compensações
+## 8. Falhas e compensações
 
 Os códigos de falha da pendência são:
 
@@ -200,7 +274,7 @@ Se o reenvio falhar, o sistema tenta restaurar contador, início da janela e
 validade anteriores. Se a restauração perder uma disputa de concorrência, a
 tentativa permanece consumida; o estado mais novo não é sobrescrito.
 
-## 8. Auditoria
+## 9. Auditoria
 
 A criação de uma pendência e cada mudança de status são auditadas na mesma
 transação da alteração:
@@ -226,7 +300,7 @@ Não podem entrar na auditoria:
 - nonce;
 - e-mail completo.
 
-## 9. Persistência e RLS
+## 10. Persistência e RLS
 
 A migration `0003_cadastro_publico` cria:
 
@@ -240,7 +314,7 @@ para `authenticated`. A migration foi aplicada com sucesso nos schemas `test` e
 `public`. No `public`, as tabelas foram iniciadas sem registros e nenhuma conta
 Auth, usuário local ou Admin foi criada.
 
-## 10. Estado da implementação
+## 11. Estado da implementação
 
 Já estão implementados:
 
@@ -251,18 +325,21 @@ Já estão implementados:
 - rota `/auth/confirm`;
 - confirmação e recuperação idempotentes;
 - bootstrap do usuário local;
+- página `/cadastro` em duas etapas;
+- Server Actions de consulta e criação;
+- vínculo opaco de 15 minutos entre as etapas;
+- extração segura do IP;
+- página `/cadastro/verifique-seu-email`;
 - páginas `/acesso-pendente`, `/auth/confirmacao-invalida` e `/login`
   institucional.
 
 O gateway do Supabase foi validado somente com mocks. Nenhuma chamada real ao
 Supabase Auth foi executada.
 
-Ainda não foram implementados:
+Continuam pendentes a configuração manual do Supabase e a validação do fluxo
+contra o Auth e SMTP reais.
 
-- formulário;
-- Server Actions do cadastro.
-
-## 11. Criação e estados do usuário local
+## 12. Criação e estados do usuário local
 
 Após a confirmação e na primeira requisição autenticada, o bootstrap cria o
 usuário local com:
@@ -291,7 +368,7 @@ remoção ou inativação de todos os perfis
 
 A transição automática não altera usuário `INATIVO`.
 
-## 12. Login e Admin
+## 13. Login e Admin
 
 Todo login passa por Server Action, e a próxima requisição protegida considera as
 permissões atuais.
