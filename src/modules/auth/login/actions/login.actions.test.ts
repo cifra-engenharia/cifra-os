@@ -1,0 +1,92 @@
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  executarLogin,
+  executarLogout,
+  LOGIN_GENERIC_ERROR,
+} from "../services/login.service";
+
+describe("ações de login e logout", () => {
+  it("autentica credenciais válidas e libera a rota privada", async () => {
+    const signInWithPassword = vi.fn().mockResolvedValue(undefined);
+    const resolveAccess = vi.fn().mockResolvedValue({
+      status: "AUTORIZADO",
+      usuarioId: "usuario-interno",
+      tipoUsuario: "ADMIN",
+    });
+
+    await expect(
+      executarLogin(
+        { email: "ADMIN@cifraengenharia.com.br ", senha: "senha-segura" },
+        { signInWithPassword, resolveAccess },
+      ),
+    ).resolves.toEqual({ status: "REDIRECIONAR", destino: "/" });
+
+    expect(signInWithPassword).toHaveBeenCalledWith({
+      email: "admin@cifraengenharia.com.br",
+      senha: "senha-segura",
+    });
+  });
+
+  it("retorna mensagem genérica para credenciais inválidas", async () => {
+    const providerMessage = "Invalid login for pessoa@cifraengenharia.com.br";
+    const signInWithPassword = vi
+      .fn()
+      .mockRejectedValue(new Error(providerMessage));
+
+    const result = await executarLogin(
+      { email: "pessoa@cifraengenharia.com.br", senha: "errada" },
+      {
+        signInWithPassword,
+        resolveAccess: vi.fn(),
+      },
+    );
+
+    expect(result).toEqual({ status: "ERRO", mensagem: LOGIN_GENERIC_ERROR });
+    expect(JSON.stringify(result)).not.toContain(providerMessage);
+    expect(JSON.stringify(result)).not.toContain(
+      "pessoa@cifraengenharia.com.br",
+    );
+  });
+
+  it("direciona usuário aguardando acesso", async () => {
+    const result = await executarLogin(
+      { email: "pessoa@cifraengenharia.com.br", senha: "senha-segura" },
+      {
+        signInWithPassword: vi.fn().mockResolvedValue(undefined),
+        resolveAccess: vi
+          .fn()
+          .mockResolvedValue({ status: "AGUARDANDO_ACESSO" }),
+      },
+    );
+
+    expect(result).toEqual({
+      status: "REDIRECIONAR",
+      destino: "/acesso-pendente",
+    });
+  });
+
+  it("bloqueia usuário inativo, inexistente ou conflitante genericamente", async () => {
+    const identificadorSensivel = "auth-user-id-nao-publico";
+    const result = await executarLogin(
+      { email: "pessoa@cifraengenharia.com.br", senha: "senha-segura" },
+      {
+        signInWithPassword: vi.fn().mockResolvedValue(undefined),
+        resolveAccess: vi.fn().mockResolvedValue({
+          status: "BLOQUEADO",
+          detalhe: identificadorSensivel,
+        }),
+      },
+    );
+
+    expect(result).toEqual({ status: "ERRO", mensagem: LOGIN_GENERIC_ERROR });
+    expect(JSON.stringify(result)).not.toContain(identificadorSensivel);
+  });
+
+  it("logout encerra somente a sessão atual", async () => {
+    const signOutCurrent = vi.fn().mockResolvedValue(undefined);
+
+    await expect(executarLogout({ signOutCurrent })).resolves.toBeUndefined();
+    expect(signOutCurrent).toHaveBeenCalledOnce();
+  });
+});

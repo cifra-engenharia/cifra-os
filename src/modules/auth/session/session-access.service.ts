@@ -1,0 +1,107 @@
+import { StatusUsuario, TipoUsuario } from "@/generated/prisma/client";
+
+import { normalizeCorporateEmail } from "../cadastro-publico/security/normalization";
+import { extractAuthenticatedCadastroIdentity } from "../cadastro-publico/services/auth-identity";
+import { validateUuid } from "../cadastro-publico/services/validation";
+import type { SessionAccessRepository } from "./session-access.repository";
+import type { SessionAuthGateway, SessionClaims } from "./session-auth.gateway";
+
+export type SessionAccessResult =
+  | {
+      status: "AUTORIZADO";
+      usuarioId: string;
+      tipoUsuario: TipoUsuario;
+    }
+  | { status: "AGUARDANDO_ACESSO" }
+  | { status: "NAO_AUTENTICADO" }
+  | { status: "BLOQUEADO" };
+
+export class ResolveSessionAccessService {
+  constructor(
+    private readonly repository: SessionAccessRepository,
+    private readonly authGateway: SessionAuthGateway,
+  ) {}
+
+  async execute(): Promise<SessionAccessResult> {
+    const claims = await this.authGateway.getClaims();
+
+    if (!claims) {
+      return { status: "NAO_AUTENTICADO" };
+    }
+
+    try {
+      return await this.resolveAuthenticatedClaims(claims);
+    } catch {
+      await this.invalidateCurrentSession();
+      return { status: "BLOQUEADO" };
+    }
+  }
+
+  private async resolveAuthenticatedClaims(
+    claims: SessionClaims,
+  ): Promise<SessionAccessResult> {
+    if (typeof claims.sub !== "string" || typeof claims.email !== "string") {
+      throw new Error("Identidade inválida.");
+    }
+
+    const authUserId = validateUuid(claims.sub);
+    const email = normalizeCorporateEmail(claims.email);
+    const user = await this.repository.findByAuthUserId(authUserId);
+
+    if (!user || user.authUserId !== authUserId || user.email !== email) {
+      throw new Error("Vínculo local inválido.");
+    }
+
+    if (user.status === StatusUsuario.INATIVO) {
+      throw new Error("Usuário inativo.");
+    }
+
+    if (user.tipoUsuario === TipoUsuario.ADMIN) {
+      if (user.status !== StatusUsuario.ATIVO || user.funcionarioId !== null) {
+        throw new Error("Admin inválido.");
+      }
+
+      return {
+        status: "AUTORIZADO",
+        usuarioId: user.id,
+        tipoUsuario: TipoUsuario.ADMIN,
+      };
+    }
+
+    if (user.tipoUsuario !== TipoUsuario.REGULAR) {
+      throw new Error("Tipo de usuário inválido.");
+    }
+
+    const identity = extractAuthenticatedCadastroIdentity(claims);
+
+    if (
+      user.funcionarioId !== identity.funcionarioId ||
+      user.authUserId !== identity.authUserId ||
+      user.email !== identity.email
+    ) {
+      throw new Error("Vínculo do funcionário inválido.");
+    }
+
+    if (user.status === StatusUsuario.AGUARDANDO_ACESSO) {
+      return { status: "AGUARDANDO_ACESSO" };
+    }
+
+    if (user.status !== StatusUsuario.ATIVO) {
+      throw new Error("Status inválido.");
+    }
+
+    return {
+      status: "AUTORIZADO",
+      usuarioId: user.id,
+      tipoUsuario: TipoUsuario.REGULAR,
+    };
+  }
+
+  private async invalidateCurrentSession(): Promise<void> {
+    try {
+      await this.authGateway.signOutCurrent();
+    } catch {
+      // A decisão de acesso permanece fechada mesmo se o logout falhar.
+    }
+  }
+}

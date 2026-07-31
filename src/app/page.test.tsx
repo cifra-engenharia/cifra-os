@@ -1,11 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import Home from "@/app/page";
+import { HomeContent } from "./home-content";
 
 describe("Página inicial", () => {
-  it("apresenta a fundação inicial do CIFRA OS", () => {
-    render(<Home />);
+  it("preserva o conteúdo inicial do CIFRA OS", () => {
+    render(<HomeContent />);
 
     expect(
       screen.getByRole("heading", { name: "CIFRA OS" }),
