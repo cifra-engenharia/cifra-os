@@ -40,6 +40,7 @@ Continuam pendentes:
 {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
 ```
 
-O primeiro Admin foi criado em 31/07/2026 e o mecanismo CLI foi encerrado. O
-próximo marco é login, proteção de rotas e dashboard. O teste real do autocadastro
-continua dependendo do módulo RH/DP possuir funcionários ativos com CPF.
+O primeiro Admin foi criado em 31/07/2026 e o mecanismo CLI foi encerrado. Login,
+logout e proteção inicial de rotas privadas estão implementados. O próximo marco
+é o dashboard e o layout autenticado. O teste real do autocadastro continua
+dependendo do módulo RH/DP possuir funcionários ativos com CPF.

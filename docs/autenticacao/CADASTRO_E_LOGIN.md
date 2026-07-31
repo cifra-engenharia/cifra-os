@@ -330,8 +330,9 @@ Já estão implementados:
 - vínculo opaco de 15 minutos entre as etapas;
 - extração segura do IP;
 - página `/cadastro/verifique-seu-email`;
-- páginas `/acesso-pendente`, `/auth/confirmacao-invalida` e `/login`
-  institucional.
+- páginas `/acesso-pendente` e `/auth/confirmacao-invalida`;
+- formulário funcional em `/login`, logout por Server Action e proteção inicial
+  das rotas privadas.
 
 O gateway do Supabase foi validado somente com mocks. Nenhuma chamada real ao
 Supabase Auth foi executada.
@@ -370,9 +371,25 @@ A transição automática não altera usuário `INATIVO`.
 
 ## 13. Login e Admin
 
-Todo login passa por Server Action, e a próxima requisição protegida considera as
-permissões atuais.
+Todo login passa por Server Action, chama `signInWithPassword` e valida a
+identidade com `getClaims()`. `getSession()` não é usado como fonte confiável para
+autorizar acesso.
+
+Depois da autenticação:
+
+- Admin `ATIVO` acessa `/` sem depender de funcionário ou perfil;
+- usuário regular `ATIVO`, com vínculo local consistente, acessa `/`;
+- usuário `AGUARDANDO_ACESSO` segue para `/acesso-pendente`;
+- usuário `INATIVO`, inexistente ou com vínculo conflitante tem a sessão atual
+  encerrada e recebe resposta genérica.
+
+A rota `/` está protegida no servidor. O proxy permanece limitado à renovação da
+sessão e não carrega Prisma, perfis ou permissões. O logout encerra somente a
+sessão atual e redireciona para `/login`.
 
 Admin não depende de perfil e pode existir histórico de contas Admin inativas.
 Somente uma conta Admin pode estar ativa. O cadastro público nunca cria uma conta
 Admin.
+
+O dashboard, o layout autenticado e o botão visual de logout permanecem
+pendentes.

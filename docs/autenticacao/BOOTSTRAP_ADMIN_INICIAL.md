@@ -106,8 +106,10 @@ sanitizada e orienta revisão manual no painel do Supabase antes de nova tentati
 
 ## Próximos marcos
 
-1. implementar login e proteção de rotas;
-2. implementar o dashboard;
-3. implementar o módulo RH/DP;
-4. importar ou cadastrar funcionários ativos com CPF;
-5. validar o autocadastro público contra o Supabase Auth real.
+Login, logout e proteção inicial das rotas privadas foram implementados após o
+bootstrap.
+
+1. implementar o dashboard e o layout autenticado;
+2. implementar o módulo RH/DP;
+3. importar ou cadastrar funcionários ativos com CPF;
+4. validar o autocadastro público contra o Supabase Auth real.

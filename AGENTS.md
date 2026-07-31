@@ -406,6 +406,31 @@ Todo login passa por Server Action do Next.js.
 
 O navegador não autentica diretamente pelo Supabase Client.
 
+Depois de `signInWithPassword`, a identidade é validada por `getClaims()` e o
+usuário local é localizado por `auth_user_id`. Não usar `getSession()` para
+autorizar acesso.
+
+- Admin `ATIVO` acessa rotas privadas sem funcionário ou perfil;
+- regular `ATIVO` exige vínculo consistente com
+  `app_metadata.funcionario_id`;
+- `AGUARDANDO_ACESSO` segue para `/acesso-pendente`;
+- `INATIVO`, inexistente ou conflitante é desconectado e bloqueado;
+- o proxy apenas atualiza a sessão e não consulta Prisma ou permissões;
+- logout encerra somente a sessão atual.
+
+Rotas públicas atuais:
+
+```text
+/login
+/cadastro
+/cadastro/verifique-seu-email
+/auth/confirm
+/auth/confirmacao-invalida
+```
+
+A rota `/` é privada. Futuras rotas privadas usam o helper servidor ou o layout
+do grupo privado. Dashboard e layout autenticado ainda não foram implementados.
+
 ### Redefinição temporária
 
 Ao gerar senha temporária:

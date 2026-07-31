@@ -17,6 +17,9 @@
 - fundação SSR do Supabase Auth;
 - services, repositories, HMAC, rate limit e orquestração do cadastro público.
 - primeiro Admin criado com sucesso em 31/07/2026 e mecanismo CLI encerrado.
+- login e logout por Server Actions;
+- validação de sessão por `getClaims` e usuário local;
+- proteção da rota `/` e base reutilizável para futuras rotas privadas.
 
 ## Estado das migrations
 
@@ -53,7 +56,7 @@ Implementado:
 - token opaco autenticado entre as etapas, com validade de 15 minutos;
 - resolução fechada do IP de origem para o rate limit;
 - página genérica `/cadastro/verifique-seu-email`;
-- páginas de acesso pendente, confirmação inválida e login institucional;
+- páginas de acesso pendente, confirmação inválida e login funcional;
 - testes unitários e de integração no schema `test`.
 
 O gateway do Supabase foi testado somente com mocks. Nenhuma chamada real ao
@@ -75,15 +78,15 @@ Concluído em 31/07/2026:
 - novas contas e operações administrativas serão realizadas exclusivamente por
   dentro do sistema.
 
-O próximo marco é login, proteção de rotas e dashboard. O teste real do
-autocadastro público continua dependendo da futura base de funcionários ativos
-com CPF do módulo RH/DP.
+O próximo marco é o dashboard e o layout autenticado. O teste real do autocadastro
+público continua dependendo da futura base de funcionários ativos com CPF do
+módulo RH/DP.
 
 ## Continua pendente
 
 - modelagem física dos alertas administrativos;
 - validação operacional do cadastro com Supabase Auth;
 - estratégia operacional da shadow database;
-- login, proteção de rotas e dashboard;
+- dashboard e layout autenticado;
 - faixas iniciais de vigência;
 - significado de `nv_alerta`.

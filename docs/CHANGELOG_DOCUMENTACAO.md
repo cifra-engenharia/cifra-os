@@ -1,5 +1,17 @@
 # Changelog
 
+## Login, logout e rotas privadas
+
+- formulário de login por Server Action registrado como implementado;
+- autenticação por `signInWithPassword` e validação por `getClaims()` registradas;
+- redirecionamentos de Admin ativo, regular ativo, acesso pendente e bloqueios
+  documentados;
+- independência do Admin em relação a funcionário e perfil confirmada;
+- rota `/` registrada como privada e lista de rotas públicas consolidada;
+- proxy mantido somente para atualização da sessão, sem Prisma ou permissões;
+- logout da sessão atual documentado;
+- dashboard, layout autenticado e botão visual de logout mantidos pendentes.
+
 ## Bootstrap do primeiro Admin
 
 - primeiro Admin registrado como criado em 31/07/2026;
@@ -7,7 +19,7 @@
 - comando npm, entrypoint local e módulos exclusivos registrados como removidos;
 - mecanismo CLI registrado como encerrado e não reutilizável;
 - novas contas e operações administrativas direcionadas para dentro do sistema;
-- login, proteção de rotas e dashboard definidos como próximo marco;
+- dashboard e layout autenticado definidos como próximo marco;
 - dependência do autocadastro em relação à futura base de funcionários mantida.
 
 ## Identidade e tema visual

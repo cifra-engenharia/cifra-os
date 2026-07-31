@@ -89,3 +89,10 @@ O primeiro Admin foi criado com sucesso em 31/07/2026. O mecanismo CLI temporár
 foi encerrado e removido. Nenhuma credencial, e-mail ou Auth ID é documentado;
 novas contas e operações administrativas deverão ocorrer exclusivamente por
 dentro do sistema.
+
+O login e o logout estão implementados por Server Actions. A identidade é
+validada com `getClaims()`, o usuário local é conferido por `auth_user_id`, e a
+rota `/` está protegida no servidor. Admin ativo acessa sem depender de
+funcionário ou perfil; regular ativo exige vínculo consistente; acesso pendente
+segue para `/acesso-pendente`. Dashboard e layout autenticado continuam
+pendentes.

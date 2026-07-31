@@ -23,13 +23,24 @@ Testar:
 
 ## Login
 
-Testar:
+Coberto:
 
-- fluxo pela Server Action;
+- credenciais válidas e inválidas pela camada da Server Action;
+- validação com `getClaims()` sem `getSession()`;
+- Admin ativo sem funcionário ou perfil;
+- regular ativo com vínculo consistente;
 - acesso pendente;
-- troca obrigatória;
-- usuário inativo;
-- permissões alteradas na próxima requisição.
+- usuário inativo, inexistente ou conflitante;
+- mensagens públicas sem e-mail, IDs ou erros brutos do Supabase;
+- rota privada sem sessão;
+- logout limitado à sessão atual;
+- estados locais validados com persistência real no schema `test`.
+
+Continuam para marcos futuros:
+
+- troca obrigatória de senha;
+- permissões alteradas na próxima requisição;
+- navegação e logout no layout autenticado.
 
 ## Sessões
 

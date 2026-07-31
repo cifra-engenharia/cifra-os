@@ -75,18 +75,27 @@ na sessão.
 
 ## 4. Login
 
-Todo login passa por uma Server Action.
+Todo login passa por uma Server Action e não cria usuário local inexistente.
 
 ```text
 formulário
 → Server Action
-→ Supabase Auth
-→ bootstrap local
-→ validar status
-→ validar troca obrigatória
-→ resolver permissões
+→ signInWithPassword
+→ getClaims
+→ localizar usuário por auth_user_id
+→ validar tipo, status e vínculo local
 → redirecionar
 ```
+
+Admin `ATIVO` não depende de funcionário nem de perfil. Regular `ATIVO` acessa a
+rota privada, `AGUARDANDO_ACESSO` segue para `/acesso-pendente`, e identidades
+inativas, inexistentes ou conflitantes são desconectadas e bloqueadas.
+
+O bootstrap idempotente do usuário regular continua no fluxo posterior à
+confirmação e na rota de acesso pendente; ele não é usado para aceitar uma
+identidade local inexistente durante o login comum.
+
+O logout encerra somente a sessão atual e redireciona para `/login`.
 
 ## 5. Usuário inativado
 
