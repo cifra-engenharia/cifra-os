@@ -19,7 +19,7 @@
 
 ## Autenticação
 
-- [Bootstrap do primeiro Admin](autenticacao/BOOTSTRAP_ADMIN_INICIAL.md)
+- [Registro histórico do primeiro Admin](autenticacao/BOOTSTRAP_ADMIN_INICIAL.md)
 - [Cadastro e login](autenticacao/CADASTRO_E_LOGIN.md)
 - [Riscos e controles](autenticacao/RISCOS_E_CONTROLES.md)
 - [Recuperação com senha temporária](autenticacao/RECUPERACAO_SENHA_TEMPORARIA.md)

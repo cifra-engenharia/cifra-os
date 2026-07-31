@@ -1,25 +1,25 @@
-# Bootstrap do primeiro Admin
+# Registro histórico do bootstrap do primeiro Admin
 
 ## Objetivo
 
-O primeiro acesso administrativo do CIFRA OS é criado por um comando CLI
-exclusivamente servidor:
+O primeiro acesso administrativo do CIFRA OS foi criado com sucesso em
+31/07/2026 por um comando CLI exclusivamente servidor. Nenhuma credencial, e-mail
+ou Auth ID dessa conta é registrada na documentação.
 
-```powershell
-npm run admin:bootstrap
-```
+O fluxo não pertencia ao seed e não possuía página, Server Action, Route Handler
+ou endpoint HTTP. Depois da criação do primeiro Admin, o mecanismo foi encerrado:
 
-O fluxo não pertence ao seed e não possui página, Server Action, Route Handler ou
-endpoint HTTP. A implementação existe, mas o bootstrap real ainda não foi
-executado.
+- o script npm foi removido;
+- o entrypoint local `scripts/bootstrap-admin.ts` foi apagado;
+- os módulos exclusivos do bootstrap foram removidos;
+- o comando não deve ser recriado ou reutilizado.
 
-O entrypoint interativo `scripts/bootstrap-admin.ts` é um arquivo operacional
-local, ignorado pelo Git por decisão explícita. O comando somente funciona em uma
-cópia de trabalho na qual esse arquivo tenha sido provisionado.
+Novos Admins e todas as demais operações administrativas deverão ocorrer
+exclusivamente por dentro do sistema, com autenticação e autorização próprias.
 
-## Entrada e validações
+## Controles utilizados na execução inicial
 
-O comando exige terminal TTY e solicita:
+O comando exigia terminal TTY e solicitava:
 
 1. e-mail do Admin;
 2. senha oculta;
@@ -36,7 +36,7 @@ Regras:
 - senha não é impressa, registrada ou retornada;
 - qualquer confirmação diferente de `CRIAR ADMIN` cancela sem alteração.
 
-## Segurança do ambiente
+## Segurança aplicada na execução inicial
 
 - `.env.local` é carregado somente durante a execução;
 - o Prisma deve confirmar `current_schema() = public` antes da chamada Auth;
@@ -46,7 +46,7 @@ Regras:
 - a conta Auth é criada com `email_confirm: true`, sem sessão ou e-mail de
   confirmação.
 
-## Registro local
+## Registro local criado
 
 Após a criação comprovadamente nova no Supabase Auth, o registro local utiliza:
 
@@ -67,9 +67,9 @@ O Admin:
 - não possui troca obrigatória automática;
 - é autorizado pela tabela local `usuarios`, não por metadata de papel no Auth.
 
-O seed continua sem criar Admin.
+O seed continua sem criar Admin e não deve assumir essa responsabilidade.
 
-## Concorrência e auditoria
+## Concorrência e auditoria aplicadas
 
 O fluxo verifica inicialmente se já existe Admin ativo e se o e-mail local está
 ocupado. Depois da criação Auth, uma transação PostgreSQL:
@@ -95,7 +95,7 @@ request_id = UUID gerado pelo comando
 Senha, e-mail completo, `auth_user_id`, chave Supabase, token e respostas do SDK
 não entram nos detalhes da auditoria.
 
-## Compensação
+## Compensação prevista na execução
 
 Se a conta Auth for criada, mas a transação local falhar, somente a conta criada
 naquela execução é excluída. Conta preexistente ou ambígua nunca é adotada,
@@ -104,11 +104,10 @@ alterada ou removida.
 Se a exclusão compensatória falhar, o comando encerra com mensagem crítica
 sanitizada e orienta revisão manual no painel do Supabase antes de nova tentativa.
 
-## Sequência de implantação
+## Próximos marcos
 
-1. executar o bootstrap controlado do primeiro Admin;
-2. implementar login e proteção de rotas;
-3. implementar o dashboard;
-4. implementar o módulo RH/DP;
-5. importar ou cadastrar funcionários ativos com CPF;
-6. validar o autocadastro público contra o Supabase Auth real.
+1. implementar login e proteção de rotas;
+2. implementar o dashboard;
+3. implementar o módulo RH/DP;
+4. importar ou cadastrar funcionários ativos com CPF;
+5. validar o autocadastro público contra o Supabase Auth real.

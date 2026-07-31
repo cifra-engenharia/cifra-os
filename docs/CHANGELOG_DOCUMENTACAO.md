@@ -2,14 +2,13 @@
 
 ## Bootstrap do primeiro Admin
 
-- fluxo CLI servidor separado do seed e de endpoints HTTP documentado;
-- e-mail corporativo, senha definitiva oculta e confirmação explícita definidos;
-- criação do Admin local sem funcionário e sem perfil registrada;
-- concorrência por advisory lock e índice parcial documentada;
-- auditoria transacional e compensação da conta Auth registradas;
-- entrypoint operacional local, ignorado pelo Git, explicitado;
-- execução real do bootstrap e criação do Admin mantidas como pendentes;
-- sequência até o teste real do autocadastro público consolidada.
+- primeiro Admin registrado como criado em 31/07/2026;
+- ausência de credenciais, e-mail e Auth ID na documentação confirmada;
+- comando npm, entrypoint local e módulos exclusivos registrados como removidos;
+- mecanismo CLI registrado como encerrado e não reutilizável;
+- novas contas e operações administrativas direcionadas para dentro do sistema;
+- login, proteção de rotas e dashboard definidos como próximo marco;
+- dependência do autocadastro em relação à futura base de funcionários mantida.
 
 ## Identidade e tema visual
 

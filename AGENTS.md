@@ -436,11 +436,10 @@ tipo_usuario = ADMIN
 status = ATIVO
 ```
 
-O primeiro Admin é criado por `npm run admin:bootstrap`, fora do seed e sem
-endpoint HTTP. O comando usa e-mail corporativo, senha definitiva oculta,
-`funcionario_id = null`, nenhum perfil e auditoria transacional. O entrypoint
-operacional é local e ignorado pelo Git; a existência da implementação não
-significa que o Admin real já tenha sido criado.
+O primeiro Admin foi criado em 31/07/2026. O mecanismo CLI temporário foi removido
+e não deve ser recriado ou reutilizado. Novos Admins e operações administrativas
+devem ocorrer exclusivamente por dentro do sistema. Nunca documentar credenciais,
+e-mail ou Auth ID da conta criada.
 
 ## 19. Revisão do schema e migrations
 

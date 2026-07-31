@@ -10,5 +10,5 @@ Migrations: incrementais
 Aplicação no schema test: 0001, 0002 e 0003
 Aplicação no schema public: 0001, 0002 e 0003
 Cadastro público: formulário, Actions, confirmação e bootstrap implementados
-Bootstrap do primeiro Admin: CLI implementado, execução real pendente
+Primeiro Admin: criado em 31/07/2026; mecanismo CLI encerrado
 ```

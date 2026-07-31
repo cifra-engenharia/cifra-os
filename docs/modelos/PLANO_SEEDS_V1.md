@@ -48,7 +48,9 @@ Não armazenar no repositório:
 - senha temporária;
 - secret key.
 
-A criação da primeira conta Admin deve ocorrer por procedimento seguro separado.
+A primeira conta Admin foi criada por procedimento seguro separado em 31/07/2026.
+O mecanismo temporário foi encerrado e o seed continua proibido de criar ou
+alterar contas administrativas.
 
 ## 6. Não seedar inicialmente
 

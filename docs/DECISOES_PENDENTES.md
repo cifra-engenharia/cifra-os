@@ -3,7 +3,7 @@
 ## Não bloqueiam o schema 0001 e 0002
 
 - provedor e fluxo dos alertas administrativos;
-- execução operacional do bootstrap real do primeiro Admin;
+- fluxo interno para criação e administração futura de contas;
 - faixas iniciais de vigência;
 - significado dos níveis de alerta;
 - limites finais do CSV;
@@ -40,6 +40,6 @@ Continuam pendentes:
 {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
 ```
 
-O teste real do autocadastro também depende do módulo RH/DP possuir funcionários
-ativos com CPF. A sequência aprovada começa pelo bootstrap do Admin, seguido de
-login, proteção de rotas, dashboard, RH/DP e carga de funcionários.
+O primeiro Admin foi criado em 31/07/2026 e o mecanismo CLI foi encerrado. O
+próximo marco é login, proteção de rotas e dashboard. O teste real do autocadastro
+continua dependendo do módulo RH/DP possuir funcionários ativos com CPF.

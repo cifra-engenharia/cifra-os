@@ -85,7 +85,7 @@ integração do gateway do Supabase Auth foi testada apenas com mocks; a configu
 manual e a validação real de Site URL, Redirect URLs, SMTP e template de
 confirmação continuam pendentes.
 
-O bootstrap controlado do primeiro Admin está implementado como CLI servidor por
-meio de `npm run admin:bootstrap`, separado do seed e sem endpoint HTTP. O
-entrypoint é operacional, local e ignorado pelo Git. O comando ainda não foi
-executado e nenhuma conta Admin real foi criada por essa implementação.
+O primeiro Admin foi criado com sucesso em 31/07/2026. O mecanismo CLI temporário
+foi encerrado e removido. Nenhuma credencial, e-mail ou Auth ID é documentado;
+novas contas e operações administrativas deverão ocorrer exclusivamente por
+dentro do sistema.

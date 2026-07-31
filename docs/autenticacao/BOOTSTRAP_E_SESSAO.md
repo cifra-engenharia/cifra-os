@@ -1,8 +1,9 @@
 # Bootstrap do usuário e sessão
 
 Este documento trata do bootstrap idempotente de usuários regulares após a
-confirmação do e-mail. O bootstrap excepcional do primeiro Admin é um fluxo CLI
-separado, documentado em `BOOTSTRAP_ADMIN_INICIAL.md`, e ainda não foi executado.
+confirmação do e-mail. O bootstrap excepcional do primeiro Admin foi concluído em
+31/07/2026 e seu mecanismo CLI foi removido. O registro histórico está em
+`BOOTSTRAP_ADMIN_INICIAL.md`.
 
 ## 1. Criação do usuário local
 

@@ -16,7 +16,7 @@
 - somente um Admin ativo.
 - fundação SSR do Supabase Auth;
 - services, repositories, HMAC, rate limit e orquestração do cadastro público.
-- serviço, repository, gateway e CLI local do bootstrap do primeiro Admin.
+- primeiro Admin criado com sucesso em 31/07/2026 e mecanismo CLI encerrado.
 
 ## Estado das migrations
 
@@ -66,26 +66,24 @@ Ainda não validado em ambiente real:
 
 ## Bootstrap do primeiro Admin
 
-Implementado, mas ainda não executado:
+Concluído em 31/07/2026:
 
-- comando local `npm run admin:bootstrap`;
-- entrada interativa em TTY, com senha oculta e confirmação explícita;
-- e-mail corporativo e senha definitiva de no mínimo 8 caracteres;
-- criação Auth com e-mail confirmado, sem sessão e sem metadata de papel;
-- criação local como `ADMIN` e `ATIVO`, sem funcionário e sem perfil;
-- advisory transaction lock, segunda verificação e índice parcial como proteções
-  contra múltiplos Admins ativos;
-- criação local e auditoria na mesma transação;
-- compensação da conta Auth em falha local.
+- o primeiro Admin já existe no Supabase Auth e na tabela local `usuarios`;
+- nenhuma credencial, e-mail ou Auth ID é documentado;
+- o comando npm, o entrypoint local e os módulos exclusivos foram removidos;
+- o mecanismo CLI não deve ser utilizado novamente;
+- novas contas e operações administrativas serão realizadas exclusivamente por
+  dentro do sistema.
 
-O entrypoint `scripts/bootstrap-admin.ts` é operacional, local e ignorado pelo
-Git. Nenhuma conta Admin real foi criada durante a implementação.
+O próximo marco é login, proteção de rotas e dashboard. O teste real do
+autocadastro público continua dependendo da futura base de funcionários ativos
+com CPF do módulo RH/DP.
 
 ## Continua pendente
 
 - modelagem física dos alertas administrativos;
 - validação operacional do cadastro com Supabase Auth;
 - estratégia operacional da shadow database;
-- execução controlada do bootstrap real do primeiro Admin;
+- login, proteção de rotas e dashboard;
 - faixas iniciais de vigência;
 - significado de `nv_alerta`.

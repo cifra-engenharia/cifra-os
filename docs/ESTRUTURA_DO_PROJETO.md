@@ -10,8 +10,6 @@ cifra-os/
 │   ├── core/
 │   ├── modules/
 │   └── shared/
-├── scripts/
-│   └── bootstrap-admin.ts  # entrypoint operacional local, ignorado pelo Git
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
