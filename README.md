@@ -94,5 +94,9 @@ O login e o logout estão implementados por Server Actions. A identidade é
 validada com `getClaims()`, o usuário local é conferido por `auth_user_id`, e a
 rota `/` está protegida no servidor. Admin ativo acessa sem depender de
 funcionário ou perfil; regular ativo exige vínculo consistente; acesso pendente
-segue para `/acesso-pendente`. Dashboard e layout autenticado continuam
-pendentes.
+segue para `/acesso-pendente`.
+
+O layout autenticado e o dashboard inicial estão implementados. A interface usa
+sidebar fixa no desktop, drawer no mobile, topbar e conteúdo com rolagem
+independente. Os módulos futuros aparecem como `Em breve`; métricas, gráficos,
+busca e notificações reais não foram antecipados.

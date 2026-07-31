@@ -41,6 +41,7 @@ Continuam pendentes:
 ```
 
 O primeiro Admin foi criado em 31/07/2026 e o mecanismo CLI foi encerrado. Login,
-logout e proteção inicial de rotas privadas estão implementados. O próximo marco
-é o dashboard e o layout autenticado. O teste real do autocadastro continua
-dependendo do módulo RH/DP possuir funcionários ativos com CPF.
+logout, proteção inicial de rotas privadas, layout autenticado e dashboard inicial
+estão implementados. Métricas, atalhos e navegação dos módulos aguardam a
+implementação de cada área. O teste real do autocadastro continua dependendo do
+módulo RH/DP possuir funcionários ativos com CPF.

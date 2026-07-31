@@ -16,6 +16,7 @@
 - [Testes de integração](TESTES_DE_INTEGRACAO.md)
 - [Supabase e RLS](SUPABASE_E_RLS.md)
 - [Auditoria](AUDITORIA.md)
+- [Dashboard e layout autenticado](DASHBOARD_E_LAYOUT_AUTENTICADO.md)
 
 ## Autenticação
 

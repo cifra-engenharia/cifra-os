@@ -20,6 +20,9 @@
 - login e logout por Server Actions;
 - validação de sessão por `getClaims` e usuário local;
 - proteção da rota `/` e base reutilizável para futuras rotas privadas.
+- layout autenticado responsivo com sidebar, topbar e drawer móvel;
+- dashboard inicial com estados vazios e sem métricas fictícias;
+- logout conectado ao layout privado.
 
 ## Estado das migrations
 
@@ -78,15 +81,15 @@ Concluído em 31/07/2026:
 - novas contas e operações administrativas serão realizadas exclusivamente por
   dentro do sistema.
 
-O próximo marco é o dashboard e o layout autenticado. O teste real do autocadastro
-público continua dependendo da futura base de funcionários ativos com CPF do
-módulo RH/DP.
+O dashboard e o layout autenticado foram implementados. O teste real do
+autocadastro público continua dependendo da futura base de funcionários ativos
+com CPF do módulo RH/DP.
 
 ## Continua pendente
 
 - modelagem física dos alertas administrativos;
 - validação operacional do cadastro com Supabase Auth;
 - estratégia operacional da shadow database;
-- dashboard e layout autenticado;
+- métricas e atalhos reais, após a ativação dos módulos correspondentes;
 - faixas iniciais de vigência;
 - significado de `nv_alerta`.

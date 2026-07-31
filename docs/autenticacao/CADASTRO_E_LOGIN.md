@@ -391,5 +391,6 @@ Admin não depende de perfil e pode existir histórico de contas Admin inativas.
 Somente uma conta Admin pode estar ativa. O cadastro público nunca cria uma conta
 Admin.
 
-O dashboard, o layout autenticado e o botão visual de logout permanecem
-pendentes.
+O dashboard e o layout autenticado estão implementados. O botão de logout encerra
+somente a sessão atual. A navegação funcional dos módulos, suas métricas e seus
+atalhos permanecem pendentes até a implementação de cada área.

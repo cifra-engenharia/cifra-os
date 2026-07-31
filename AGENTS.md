@@ -429,7 +429,9 @@ Rotas públicas atuais:
 ```
 
 A rota `/` é privada. Futuras rotas privadas usam o helper servidor ou o layout
-do grupo privado. Dashboard e layout autenticado ainda não foram implementados.
+do grupo privado. O layout autenticado e o dashboard inicial estão implementados;
+os demais módulos permanecem desabilitados e identificados como `Em breve` até
+receberem suas rotas e autorização próprias.
 
 ### Redefinição temporária
 

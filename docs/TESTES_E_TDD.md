@@ -34,13 +34,18 @@ Coberto:
 - mensagens públicas sem e-mail, IDs ou erros brutos do Supabase;
 - rota privada sem sessão;
 - logout limitado à sessão atual;
+- layout privado renderizado somente após autorização;
+- identificação do usuário sanitizada;
+- Dashboard ativo e módulos futuros desabilitados;
+- estados vazios sem dados fictícios;
+- logout conectado ao layout autenticado;
 - estados locais validados com persistência real no schema `test`.
 
 Continuam para marcos futuros:
 
 - troca obrigatória de senha;
 - permissões alteradas na próxima requisição;
-- navegação e logout no layout autenticado.
+- navegação funcional dos módulos após suas rotas serem implementadas.
 
 ## Sessões
 

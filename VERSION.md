@@ -12,5 +12,5 @@ Aplicação no schema public: 0001, 0002 e 0003
 Cadastro público: formulário, Actions, confirmação e bootstrap implementados
 Primeiro Admin: criado em 31/07/2026; mecanismo CLI encerrado
 Sessão: login, logout e proteção inicial de rotas privadas implementados
-Interface autenticada: dashboard e layout pendentes
+Interface autenticada: layout responsivo e dashboard inicial implementados
 ```

@@ -1,5 +1,21 @@
 # Changelog
 
+## Dashboard e layout autenticado
+
+- layout privado responsivo registrado como implementado;
+- sidebar fixa no desktop e drawer com overlay no mobile documentados;
+- topbar, identificação sanitizada e logout da sessão atual registrados;
+- Dashboard definido como único item navegável neste marco;
+- Licitações, RH/DP e Administração mantidos como `Em breve`, sem rotas vazias;
+- quatro resumos, visão geral, status dos módulos, atividades e atalhos
+  registrados com estados vazios;
+- ausência intencional de métricas, gráficos e atividades fictícias confirmada;
+- próximos passos organizados por módulo.
+- topbar alinhada à superfície cinza-clara do conteúdo;
+- identificação textual removida da topbar, mantendo somente o avatar de
+  iniciais;
+- controle de recolhimento da sidebar no desktop documentado.
+
 ## Login, logout e rotas privadas
 
 - formulário de login por Server Action registrado como implementado;
@@ -10,7 +26,7 @@
 - rota `/` registrada como privada e lista de rotas públicas consolidada;
 - proxy mantido somente para atualização da sessão, sem Prisma ou permissões;
 - logout da sessão atual documentado;
-- dashboard, layout autenticado e botão visual de logout mantidos pendentes.
+- dashboard, layout autenticado e botão visual de logout implementados.
 
 ## Bootstrap do primeiro Admin
 
@@ -19,7 +35,7 @@
 - comando npm, entrypoint local e módulos exclusivos registrados como removidos;
 - mecanismo CLI registrado como encerrado e não reutilizável;
 - novas contas e operações administrativas direcionadas para dentro do sistema;
-- dashboard e layout autenticado definidos como próximo marco;
+- dashboard e layout autenticado registrados como marco concluído;
 - dependência do autocadastro em relação à futura base de funcionários mantida.
 
 ## Identidade e tema visual
@@ -29,6 +45,11 @@
 - modo escuro deixou de seguir automaticamente o sistema operacional;
 - ativação futura do modo escuro vinculada ao botão da sidebar, por meio da
   classe `.dark`.
+- controle de expansão movido para o cabeçalho da sidebar, ao lado da marca;
+- estado compacto de 96 px documentado com ícones persistentes, tooltips e
+  painéis laterais para módulos com subdivisões.
+- painéis compactos limitados ao módulo apontado e às suas próprias subdivisões;
+- transição da marca e do controle sincronizada com a expansão da sidebar.
 
 ## Atualização do cadastro público
 

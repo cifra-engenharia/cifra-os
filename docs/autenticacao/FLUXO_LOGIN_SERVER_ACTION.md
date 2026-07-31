@@ -69,8 +69,8 @@ válida é enviado a `/login`.
 ## Logout
 
 O logout chama `supabase.auth.signOut({ scope: "local" })`, encerra somente a
-sessão corrente e redireciona para `/login`. O botão será conectado futuramente ao
-layout autenticado.
+sessão corrente e redireciona para `/login`. O botão está conectado à sidebar do
+layout autenticado no desktop e no drawer móvel.
 
 ## Restrições
 

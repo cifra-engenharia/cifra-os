@@ -107,9 +107,9 @@ sanitizada e orienta revisão manual no painel do Supabase antes de nova tentati
 ## Próximos marcos
 
 Login, logout e proteção inicial das rotas privadas foram implementados após o
-bootstrap.
+bootstrap. O dashboard e o layout autenticado também estão implementados.
 
-1. implementar o dashboard e o layout autenticado;
-2. implementar o módulo RH/DP;
-3. importar ou cadastrar funcionários ativos com CPF;
-4. validar o autocadastro público contra o Supabase Auth real.
+1. implementar o módulo RH/DP;
+2. importar ou cadastrar funcionários ativos com CPF;
+3. validar o autocadastro público contra o Supabase Auth real;
+4. ativar gradualmente os módulos e suas métricas reais.

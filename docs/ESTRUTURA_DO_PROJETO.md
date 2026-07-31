@@ -4,12 +4,18 @@
 cifra-os/
 ├── src/
 │   ├── app/
-│   │   ├── (auth)/
-│   │   ├── (erp)/
-│   │   └── api/
+│   │   ├── (private)/
+│   │   ├── auth/
+│   │   ├── cadastro/
+│   │   └── login/
+│   ├── components/
+│   │   ├── godui/
+│   │   └── ui/
 │   ├── core/
-│   ├── modules/
-│   └── shared/
+│   │   └── layout/
+│   └── modules/
+│       ├── auth/
+│       └── dashboard/
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
@@ -22,3 +28,7 @@ cifra-os/
 ├── AGENTS.md
 └── README.md
 ```
+
+O grupo `(private)` fornece o layout reutilizável para futuras rotas privadas. A
+rota raiz continua validando o acesso no servidor e usa o mesmo componente de
+layout enquanto permanece fora desse grupo.
