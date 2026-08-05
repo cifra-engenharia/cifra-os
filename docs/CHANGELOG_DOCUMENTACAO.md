@@ -1,5 +1,18 @@
 # Changelog
 
+## Fundação server-side de autorização
+
+- identidade autenticada reutilizada a partir do serviço de sessão existente;
+- Admin ativo registrado com acesso total, sem funcionário, perfil ou permissão;
+- permissões de perfis ativos registradas como aditivas e deduplicadas;
+- perfis inativos e estados sem acesso registrados com falha fechada;
+- helpers servidores de autenticação, Administração e permissões documentados;
+- verificações de uma, qualquer ou todas as permissões consolidadas;
+- ausência de cache persistente e efeito na requisição seguinte confirmados;
+- autorização mantida fora do proxy;
+- testes unitários e de integração no schema `test` registrados;
+- próximo marco definido como módulo RH/DP.
+
 ## Dashboard e layout autenticado
 
 - layout privado responsivo registrado como implementado;

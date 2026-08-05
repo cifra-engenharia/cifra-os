@@ -41,10 +41,24 @@ Coberto:
 - logout conectado ao layout autenticado;
 - estados locais validados com persistência real no schema `test`.
 
+## Autorização
+
+Coberto:
+
+- Admin ativo com acesso total e sem dependência de perfil;
+- Admin inativo bloqueado;
+- união e deduplicação de permissões de múltiplos perfis ativos;
+- perfil inativo sem concessão de acesso;
+- usuário sem perfil e permissão ausente;
+- `AGUARDANDO_ACESSO` e `INATIVO` bloqueados;
+- verificações de uma, qualquer ou todas as permissões;
+- alteração de perfil refletida na requisição seguinte;
+- erros sem IDs ou detalhes internos;
+- persistência real no schema `test`, sem chamada ao Supabase.
+
 Continuam para marcos futuros:
 
 - troca obrigatória de senha;
-- permissões alteradas na próxima requisição;
 - navegação funcional dos módulos após suas rotas serem implementadas.
 
 ## Sessões

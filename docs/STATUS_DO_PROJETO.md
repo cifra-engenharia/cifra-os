@@ -23,6 +23,11 @@
 - layout autenticado responsivo com sidebar, topbar e drawer móvel;
 - dashboard inicial com estados vazios e sem métricas fictícias;
 - logout conectado ao layout privado.
+- fundação server-side de autorização com helpers reutilizáveis;
+- acesso total do Admin ativo e resolução aditiva das permissões de perfis
+  ativos;
+- autorização consultada a cada requisição, sem cache persistente e fora do
+  proxy.
 
 ## Estado das migrations
 
@@ -84,6 +89,23 @@ Concluído em 31/07/2026:
 O dashboard e o layout autenticado foram implementados. O teste real do
 autocadastro público continua dependendo da futura base de funcionários ativos
 com CPF do módulo RH/DP.
+
+## Autorização server-side
+
+Implementado:
+
+- carregamento do usuário pela infraestrutura de sessão existente;
+- `requireAuthenticatedUser`, `requireAdmin`, `requirePermission` e
+  `hasPermission`;
+- verificações de qualquer permissão e de todas as permissões;
+- união e deduplicação das permissões de múltiplos perfis ativos;
+- bloqueio de perfis inativos, usuários sem acesso e permissões ausentes;
+- erros controlados sem exposição de dados internos;
+- testes unitários e de integração no schema `test`;
+- ausência de chamadas reais ao Supabase nos testes.
+
+O próximo marco funcional é o módulo RH/DP. Suas rotas e services deverão usar
+esta fundação com as permissões específicas do catálogo.
 
 ## Continua pendente
 

@@ -55,4 +55,21 @@ caso contrário:
     resolver permissões dos perfis ativos
 ```
 
-A forma exata do helper será definida na implementação.
+A fundação server-side está implementada em `src/modules/auth/authorization/`.
+Ela reutiliza a identidade validada pelo módulo de sessão e oferece os helpers:
+
+```text
+requireAuthenticatedUser
+requireAdmin
+requirePermission
+hasPermission
+hasAnyPermission
+hasAllPermissions
+requireAnyPermission
+requireAllPermissions
+```
+
+Cada chamada cria um runtime da requisição e consulta os vínculos atuais no
+PostgreSQL. Não existe cache persistente de autorização. O proxy permanece
+responsável somente pela atualização da sessão e não carrega usuário local,
+perfis ou permissões.

@@ -96,6 +96,12 @@ rota `/` está protegida no servidor. Admin ativo acessa sem depender de
 funcionário ou perfil; regular ativo exige vínculo consistente; acesso pendente
 segue para `/acesso-pendente`.
 
+A fundação server-side de autorização também está implementada. Admin ativo
+possui acesso total; usuários regulares recebem a união deduplicada das
+permissões de seus perfis ativos. Os helpers consultam o estado atual na próxima
+requisição, sem cache persistente e sem carregar permissões no proxy. O próximo
+marco funcional é o módulo RH/DP.
+
 O layout autenticado e o dashboard inicial estão implementados. A interface usa
 sidebar fixa no desktop, drawer no mobile, topbar e conteúdo com rolagem
 independente. Os módulos futuros aparecem como `Em breve`; métricas, gráficos,
