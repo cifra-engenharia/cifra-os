@@ -73,32 +73,44 @@ function accessInitials(type: AuthenticatedUserPresentation["tipoUsuario"]) {
   return type === "ADMIN" ? "AD" : "UR";
 }
 
-function Brand({ compact = false }: { compact?: boolean }) {
+function ApplicationBrand() {
   return (
     <Link
       href="/"
       aria-label="CIFRA OS"
-      className={`inline-flex min-w-0 items-center rounded-xl transition-[gap] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
-        compact ? "gap-0" : "gap-3"
-      }`}
+      className="inline-flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#19191a] text-sm font-bold tracking-tight text-white">
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#19191a] text-xs font-bold tracking-tight text-white">
         CO
       </span>
       <span
         aria-hidden="true"
-        className={`min-w-0 overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform] ease-out ${
-          compact
-            ? "max-w-0 -translate-x-2 opacity-0 duration-150"
-            : "max-w-40 translate-x-0 opacity-100 delay-75 duration-200"
-        }`}
+        className="whitespace-nowrap text-sm font-bold tracking-tight text-[#19191a] sm:text-base"
       >
-        <span className="block text-base font-bold tracking-tight text-[#19191a]">
-          CIFRA OS
-        </span>
-        <span className="block text-xs text-slate-500">Sistema interno</span>
+        CIFRA OS
       </span>
     </Link>
+  );
+}
+
+function SidebarToggleIcon({ expanded }: { expanded: boolean }) {
+  return (
+    <span className="relative size-5" aria-hidden="true">
+      <IconLayoutSidebarLeftExpand
+        size={20}
+        stroke={1.8}
+        className={`absolute inset-0 transition-[opacity,transform] duration-200 ease-out ${
+          expanded ? "-rotate-12 opacity-0" : "rotate-0 opacity-100"
+        }`}
+      />
+      <IconLayoutSidebarLeftCollapse
+        size={20}
+        stroke={1.8}
+        className={`absolute inset-0 transition-[opacity,transform] duration-200 ease-out ${
+          expanded ? "rotate-0 opacity-100" : "rotate-12 opacity-0"
+        }`}
+      />
+    </span>
   );
 }
 
@@ -159,7 +171,7 @@ function Navigation({
   compact?: boolean;
 }) {
   return (
-    <nav aria-label="Navegação principal" className="mt-9">
+    <nav aria-label="Navegação principal" className="mt-1">
       <p
         className={`text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400 ${
           compact ? "sr-only" : "px-3"
@@ -272,14 +284,12 @@ function SidebarContent({
   onNavigate,
   onClose,
   compact = false,
-  onToggleDesktop,
 }: {
   user: AuthenticatedUserPresentation;
   logoutAction: () => Promise<void>;
   onNavigate?: () => void;
   onClose?: () => void;
   compact?: boolean;
-  onToggleDesktop?: () => void;
 }) {
   return (
     <div
@@ -287,9 +297,8 @@ function SidebarContent({
         compact ? "px-3" : "px-5 sm:px-6"
       }`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <Brand compact={compact} />
-        {onClose ? (
+      {onClose ? (
+        <div className="flex min-h-10 items-center justify-end">
           <button
             type="button"
             aria-label="Fechar menu"
@@ -298,34 +307,8 @@ function SidebarContent({
           >
             <IconX aria-hidden="true" size={21} stroke={1.8} />
           </button>
-        ) : null}
-        {onToggleDesktop ? (
-          <button
-            type="button"
-            aria-label={compact ? "Expandir sidebar" : "Recolher sidebar"}
-            aria-expanded={!compact}
-            onClick={onToggleDesktop}
-            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-          >
-            <span className="relative size-5" aria-hidden="true">
-              <IconLayoutSidebarLeftExpand
-                size={20}
-                stroke={1.8}
-                className={`absolute inset-0 transition-[opacity,transform] duration-200 ease-out ${
-                  compact ? "rotate-0 opacity-100" : "-rotate-12 opacity-0"
-                }`}
-              />
-              <IconLayoutSidebarLeftCollapse
-                size={20}
-                stroke={1.8}
-                className={`absolute inset-0 transition-[opacity,transform] duration-200 ease-out ${
-                  compact ? "rotate-12 opacity-0" : "rotate-0 opacity-100"
-                }`}
-              />
-            </span>
-          </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       <Navigation onNavigate={onNavigate} compact={compact} />
       <div className="mt-auto pt-8">
         <CurrentUser
@@ -338,25 +321,55 @@ function SidebarContent({
   );
 }
 
-function Topbar({
-  user,
+function ApplicationBar({
+  isSidebarExpanded,
   onOpenMenu,
+  onToggleSidebar,
 }: {
-  user: AuthenticatedUserPresentation;
+  isSidebarExpanded: boolean;
   onOpenMenu: () => void;
+  onToggleSidebar: () => void;
 }) {
   return (
-    <header className="shrink-0 border-b border-slate-200 bg-[#f4f5f7] px-4 text-[#19191a] sm:px-6 lg:px-8">
-      <div className="flex min-h-16 items-center gap-3 sm:gap-5">
+    <div
+      data-testid="application-bar"
+      className="relative z-50 grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b border-slate-200 bg-white px-3 text-[#19191a] shadow-[0_1px_0_rgba(15,23,42,0.02)] sm:px-4"
+    >
+      <div className="justify-self-start">
         <button
           type="button"
           aria-label="Abrir menu"
           onClick={onOpenMenu}
-          className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-slate-600 transition-colors hover:bg-slate-200/70 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 lg:hidden"
+          className="grid size-9 cursor-pointer place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 lg:hidden"
         >
-          <IconMenu2 aria-hidden="true" size={22} stroke={1.8} />
+          <IconMenu2 aria-hidden="true" size={21} stroke={1.8} />
         </button>
+        <button
+          type="button"
+          aria-label={
+            isSidebarExpanded ? "Recolher sidebar" : "Expandir sidebar"
+          }
+          aria-expanded={isSidebarExpanded}
+          onClick={onToggleSidebar}
+          className="hidden size-9 cursor-pointer place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 lg:grid"
+        >
+          <SidebarToggleIcon expanded={isSidebarExpanded} />
+        </button>
+      </div>
 
+      <div className="justify-self-center">
+        <ApplicationBrand />
+      </div>
+
+      <div aria-hidden="true" />
+    </div>
+  );
+}
+
+function Topbar({ user }: { user: AuthenticatedUserPresentation }) {
+  return (
+    <header className="shrink-0 border-b border-slate-200 bg-[#f4f5f7] px-4 text-[#19191a] sm:px-6 lg:px-8">
+      <div className="flex min-h-16 items-center gap-3 sm:gap-5">
         <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight sm:text-xl">
           Dashboard
         </h1>
@@ -427,22 +440,14 @@ export function AuthenticatedLayout({
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
 
   return (
-    <div className="h-[100dvh] overflow-hidden bg-[#f4f5f7] text-[#19191a]">
-      <aside
-        data-testid="desktop-sidebar"
-        className={`fixed inset-y-0 left-0 z-40 hidden border-r border-slate-200 bg-white transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block ${
-          isSidebarExpanded ? "w-72" : "w-24"
-        }`}
-      >
-        <SidebarContent
-          user={user}
-          logoutAction={logoutAction}
-          compact={!isSidebarExpanded}
-          onToggleDesktop={() =>
-            setIsSidebarExpanded((isExpanded) => !isExpanded)
-          }
-        />
-      </aside>
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#f4f5f7] text-[#19191a]">
+      <ApplicationBar
+        isSidebarExpanded={isSidebarExpanded}
+        onOpenMenu={() => setIsMenuOpen(true)}
+        onToggleSidebar={() =>
+          setIsSidebarExpanded((isExpanded) => !isExpanded)
+        }
+      />
 
       <Drawer
         open={isMenuOpen}
@@ -458,15 +463,26 @@ export function AuthenticatedLayout({
         />
       </Drawer>
 
-      <div
-        className={`flex h-full min-w-0 flex-col transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isSidebarExpanded ? "lg:pl-72" : "lg:pl-24"
-        }`}
-      >
-        <Topbar user={user} onOpenMenu={() => setIsMenuOpen(true)} />
-        <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-          {children}
-        </main>
+      <div className="flex min-h-0 flex-1">
+        <aside
+          data-testid="desktop-sidebar"
+          className={`relative z-40 hidden h-full shrink-0 border-r border-slate-200 bg-white transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block ${
+            isSidebarExpanded ? "w-72" : "w-24"
+          }`}
+        >
+          <SidebarContent
+            user={user}
+            logoutAction={logoutAction}
+            compact={!isSidebarExpanded}
+          />
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Topbar user={user} />
+          <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+            {children}
+          </main>
+        </div>
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ métricas dos módulos.
 
 O modo claro permanece como padrão. A composição utiliza:
 
+- barra institucional branca e compacta no topo;
 - sidebar branca;
 - topbar com a mesma superfície cinza-clara do conteúdo;
 - fundo geral cinza-claro;
@@ -21,16 +22,19 @@ O modo claro permanece como padrão. A composição utiliza:
 
 O layout contém:
 
+- barra institucional global;
 - sidebar de navegação;
 - topbar;
 - área principal com rolagem independente;
 - identificação sanitizada do usuário;
 - ação de logout da sessão atual.
 
-No desktop, o controle fica no cabeçalho da sidebar, ao lado da marca `CIFRA OS`,
-e alterna a navegação entre os estados expandido e compacto. No estado compacto,
-a sidebar permanece visível com 96 px de largura e conserva os ícones dos módulos.
-No mobile, esse controle é substituído pelo botão do drawer.
+No desktop, uma barra institucional de 48 px ocupa toda a largura da janela. O
+controle da sidebar fica à esquerda e a marca `CIFRA OS` permanece centralizada,
+independentemente da largura da navegação. A sidebar começa abaixo dessa barra e
+alterna entre os estados expandido e compacto. No estado compacto, permanece
+visível com 96 px de largura e conserva os ícones dos módulos. No mobile, o
+controle é substituído pelo botão do drawer na mesma barra institucional.
 
 A identificação exibida preserva somente a primeira letra do e-mail e o domínio,
 por exemplo:
@@ -66,6 +70,20 @@ desabilitados e identificados como `Em breve`. As subdivisões iniciais são:
 - RH/DP: Funcionários e Cargos;
 - Administração: Usuários, Perfis e Permissões.
 
+A marca e o controle não ocupam espaço dentro da sidebar. Por isso, o título
+`Módulos` e os links começam no topo útil da navegação.
+
+## Barra institucional
+
+A barra superior global apresenta:
+
+- botão para expandir ou recolher a sidebar no desktop;
+- botão para abrir o drawer no mobile;
+- símbolo `CO` e título `CIFRA OS` centralizados em relação à janela.
+
+A marca permanece estável durante a animação da sidebar e não se desloca com o
+conteúdo privado.
+
 ## Topbar
 
 A topbar mostra:
@@ -99,16 +117,18 @@ números, gráficos ou atividades fictícias, nem consultas adicionais ao banco.
 
 No desktop:
 
-- a sidebar permanece fixa à esquerda;
+- a barra institucional ocupa toda a largura acima da interface privada;
+- a sidebar permanece à esquerda, abaixo da barra institucional;
 - a sidebar alterna entre 288 px no estado expandido e 96 px no estado compacto;
 - o estado compacto mantém os ícones, tooltips e painéis laterais dos módulos;
-- símbolo, título institucional e controle de expansão usam transição coordenada;
+- os links ocupam o topo útil da sidebar, sem cabeçalho institucional interno;
 - a topbar permanece no topo da região privada;
 - somente a área principal possui rolagem vertical;
 - o grid se adapta à largura disponível.
 
 No mobile:
 
+- a barra institucional mantém a marca centralizada e o botão do drawer à esquerda;
 - a sidebar é substituída por drawer lateral;
 - o drawer possui botão de abertura, fechamento e overlay;
 - os cards são empilhados;

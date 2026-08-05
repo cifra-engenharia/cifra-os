@@ -21,6 +21,30 @@ const user = {
 };
 
 describe("AuthenticatedLayout", () => {
+  it("mantém a marca e o controle da sidebar na barra institucional", () => {
+    render(
+      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+
+    const applicationBar = screen.getByTestId("application-bar");
+    expect(applicationBar).toHaveClass("h-12");
+    expect(
+      within(applicationBar).getByRole("link", { name: "CIFRA OS" }),
+    ).toBeInTheDocument();
+    expect(
+      within(applicationBar).getByRole("button", {
+        name: "Recolher sidebar",
+      }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(
+      within(screen.getByTestId("desktop-sidebar")).queryByRole("link", {
+        name: "CIFRA OS",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
   it("exibe a navegação autenticada e mantém somente o Dashboard ativo", () => {
     render(
       <AuthenticatedLayout user={user} logoutAction={vi.fn()}>

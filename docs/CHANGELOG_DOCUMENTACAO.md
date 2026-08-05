@@ -50,6 +50,9 @@
   painéis laterais para módulos com subdivisões.
 - painéis compactos limitados ao módulo apontado e às suas próprias subdivisões;
 - transição da marca e do controle sincronizada com a expansão da sidebar.
+- barra institucional global de 48 px registrada acima da sidebar e do conteúdo;
+- marca `CIFRA OS` centralizada e controle da sidebar movido para a nova barra;
+- cabeçalho interno da sidebar removido para aproximar os links do topo útil.
 
 ## Atualização do cadastro público
 
