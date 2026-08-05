@@ -17,8 +17,15 @@
 
 - cargos;
 - funcionarios;
+- vinculos_funcionarios;
+- movimentacoes_funcionarios;
 - importacoes_funcionarios;
 - itens_importacao_funcionarios.
+
+`funcionarios` representa a pessoa com CPF único. Vínculo empregatício e
+lotação/histórico pertencem, respectivamente, a `vinculos_funcionarios` e
+`movimentacoes_funcionarios`. A modelagem detalhada e vigente está em
+`docs/modulos/rh/FUNCIONARIOS.md`.
 
 ### Administrador
 

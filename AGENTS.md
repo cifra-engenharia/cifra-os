@@ -206,10 +206,11 @@ Faixas são globais e configuradas por Licitações.
 - inteiro de 1 a 5;
 - significado de cada nível ainda pendente.
 
-## 11. Funcionário e usuário
+## 11. Funcionário, vínculo empregatício e usuário
 
-- funcionário inativado não inativa o usuário automaticamente;
-- se houver usuário ativo vinculado, o sistema gera alerta;
+- encerramento do vínculo empregatício ativo não inativa o usuário
+  automaticamente;
+- se houver usuário ativo vinculado à pessoa, o sistema gera alerta;
 - destinatários são configurados pelo Admin;
 - Admin avalia e inativa o usuário manualmente;
 - usuário inativado perde acesso;
@@ -219,7 +220,7 @@ Faixas são globais e configuradas por Licitações.
 
 - página pública;
 - duas etapas: consulta de CPF e, depois, e-mail, senha e confirmação;
-- CPF deve pertencer a funcionário ativo;
+- CPF deve pertencer a funcionário com vínculo empregatício ativo;
 - nome mascarado no formato `Danilo S. B.`;
 - e-mail lowercase e exclusivo de `@cifraengenharia.com.br`;
 - senha mínima de 8 caracteres;
@@ -242,7 +243,7 @@ Faixas são globais e configuradas por Licitações.
 - a primeira etapa entrega somente nome mascarado e token opaco AES-256-GCM;
 - token entre etapas expira em 15 minutos e usa
   `AUTH_REGISTRATION_STEP_SECRET` Base64 com no mínimo 32 bytes;
-- o envio final revalida funcionário ativo e ausência de usuário local;
+- o envio final revalida vínculo empregatício ativo e ausência de usuário local;
 - vínculo confiável somente em `app_metadata.funcionario_id`;
 - `user_metadata.signup_nonce` é temporário e nunca autoriza acesso;
 - nenhum usuário local é criado antes da confirmação;
@@ -498,10 +499,38 @@ Regras:
   - `0001_core_admin_rh`;
   - `0002_licitacoes`;
   - `0003_cadastro_publico`;
+  - `0004_remodelagem_funcionarios`;
+  - `0005_campos_opcionais_funcionarios`;
   - alertas administrativos somente após a modelagem final;
 - `0003_cadastro_publico` foi aplicada e validada nos schemas `test` e `public`;
+- `0004_remodelagem_funcionarios` foi aplicada e validada somente no schema
+  `test`; o schema `public` permanece na `0003`;
+- `0005_campos_opcionais_funcionarios` foi aplicada e validada somente no schema
+  `test`;
 - não usar `db push`;
 - não aplicar nenhuma migration sem revisão das variáveis e do banco alvo;
 - não usar o mesmo banco para desenvolvimento e shadow database;
 - testes automatizados usam schema `test`;
 - a conta Admin não é criada pelo seed.
+
+## 21. Modelagem de funcionários
+
+- `Funcionario` representa a pessoa e mantém CPF único;
+- endereço, contatos, sexo, deficiência e data de nascimento pertencem à pessoa;
+- logradouro, endereço, bairro, cidade, telefone e celular são opcionais;
+- idade não é persistida;
+- vínculo empregatício pertence a `VinculoFuncionario`;
+- código de vínculo é único e nunca pode ser reutilizado;
+- vínculo ativo possui `data_desligamento = null`;
+- somente um vínculo ativo por funcionário, protegido por índice único parcial;
+- datas finais de experiência e prorrogação são armazenadas como importadas;
+- data de desligamento, prazo e fim de experiência, prorrogação e seu fim são
+  opcionais;
+- cargo e contrato pertencem ao histórico `MovimentacaoFuncionario`;
+- contrato, usado como centro de custo na movimentação, é opcional;
+- somente uma movimentação atual por vínculo, protegida por índice único parcial;
+- Cargo e Contrato usam FK `Restrict` nas movimentações;
+- `Funcionario` preserva usuário, cadastros pendentes e relações como gestor e
+  diretor de contratos;
+- a migration `0004_remodelagem_funcionarios` aborta se encontrar registros
+  legados em `funcionarios`, sem inventar conversão de dados.

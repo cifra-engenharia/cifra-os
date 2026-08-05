@@ -1,5 +1,26 @@
 # Changelog
 
+## RH/DP — Remodelagem de funcionários
+
+- `Funcionario` passou a representar a pessoa com CPF único e dados pessoais,
+  sem idade persistida;
+- vínculos empregatícios históricos foram separados em `VinculoFuncionario`;
+- lotação e histórico de Cargo/Contrato foram separados em
+  `MovimentacaoFuncionario`;
+- índices únicos parciais passaram a proteger um vínculo ativo por pessoa e uma
+  movimentação atual por vínculo;
+- migration `0004_remodelagem_funcionarios` passou a abortar diante de qualquer
+  funcionário legado, sem conversão automática;
+- `0004` aplicada e validada somente no schema `test`; `public` mantido na
+  `0003`;
+- campos pessoais e de experiência indicados foram tornados opcionais pela
+  `0005_campos_opcionais_funcionarios`, aplicada somente no schema `test`;
+- data de desligamento e centro de custo permaneceram opcionais;
+- autocadastro atualizado para exigir vínculo empregatício ativo;
+- vínculo `Usuario → Funcionario` e regras do Admin preservados;
+- telas, CRUD, CSV, resolução por nome, autorização e seed permaneceram fora do
+  escopo.
+
 ## Navegação recolhível da sidebar
 
 - módulos com subdivisões passaram a iniciar recolhidos, mantendo aberto o grupo

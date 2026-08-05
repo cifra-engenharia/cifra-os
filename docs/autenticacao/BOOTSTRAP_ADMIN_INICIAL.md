@@ -110,6 +110,6 @@ Login, logout e proteção inicial das rotas privadas foram implementados após 
 bootstrap. O dashboard e o layout autenticado também estão implementados.
 
 1. implementar o módulo RH/DP;
-2. importar ou cadastrar funcionários ativos com CPF;
+2. importar ou cadastrar pessoas e seus vínculos empregatícios com CPF;
 3. validar o autocadastro público contra o Supabase Auth real;
 4. ativar gradualmente os módulos e suas métricas reais.

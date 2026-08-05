@@ -16,4 +16,6 @@ O cadastro de Cargos está implementado em `/rh-dp/cargos`, com consulta,
 paginação, criação, edição, inativação e reativação. Consulte
 `docs/modulos/rh/CARGOS.md` para as regras, permissões e limitações atuais.
 
-Funcionários, importação e exportação continuam pendentes.
+A modelagem de funcionários, vínculos empregatícios e movimentações foi concluída
+em `docs/modulos/rh/FUNCIONARIOS.md`. Telas, CRUD, importação e exportação
+continuam pendentes.

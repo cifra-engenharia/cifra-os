@@ -61,6 +61,9 @@ funcionarios.contrato_id
 
 após a criação de `contratos`.
 
+Essa coluna histórica foi removida pela `0004`; a lotação passou a pertencer às
+movimentações do vínculo empregatício.
+
 ### SQL complementar
 
 - código único entre contratos ativos;
@@ -103,6 +106,49 @@ schema public: aplicada com sucesso
 
 As tabelas `cadastros_pendentes` e `tentativas_cadastro_publico` foram iniciadas
 sem registros. A migration não cria conta Auth, usuário local nem Admin.
+
+## Migration 0004 — Remodelagem de funcionários
+
+### Enums
+
+- `SexoFuncionario`;
+- `OrigemMovimentacaoFuncionario`.
+
+### Tabelas e alterações
+
+- `Funcionario` passa a representar a pessoa;
+- criação de `vinculos_funcionarios`;
+- criação de `movimentacoes_funcionarios`;
+- remoção de `funcionarios.cargo_id`, `funcionarios.contrato_id` e
+  `funcionarios.ativo`;
+- índice único parcial para um vínculo ativo por pessoa;
+- índice único parcial para uma movimentação atual por vínculo;
+- FKs restritivas de movimentação para Cargo e Contrato;
+- RLS habilitada nas novas tabelas, sem policies amplas.
+
+A migration aborta antes da remoção das colunas antigas se `funcionarios`
+contiver qualquer registro. Nenhuma conversão automática foi aprovada.
+
+Aplicação:
+
+```text
+schema test: aplicada e validada
+schema public: não aplicada
+```
+
+## Migration 0005 — Campos opcionais de funcionários
+
+- torna opcionais logradouro, endereço, bairro, cidade, telefone e celular;
+- torna opcionais prazo e fim de experiência, prorrogação e fim da prorrogação;
+- preserva `data_desligamento` e o centro de custo (`contrato_id`) como
+  opcionais.
+
+Aplicação:
+
+```text
+schema test: aplicada e validada
+schema public: não aplicada
+```
 
 ## Alertas administrativos
 

@@ -9,7 +9,7 @@
 - `app_metadata.funcionario_id`;
 - migrations incrementais;
 - schema Prisma incorporado ao projeto;
-- migrations SQL 0001, 0002 e 0003;
+- migrations SQL 0001, 0002, 0003, 0004 e 0005;
 - seed idempotente em TypeScript;
 - schema de testes `test`;
 - constraints e índices parciais em SQL;
@@ -30,6 +30,8 @@
   proxy.
 - módulo RH/DP — Cargos implementado com listagem, filtros, paginação, criação,
   edição, inativação, reativação e auditoria transacional.
+- modelagem de funcionários separada entre pessoa, vínculo empregatício e
+  histórico de cargo/centro de custo;
 
 ## Estado das migrations
 
@@ -37,10 +39,12 @@
 0001_core_admin_rh      test e public
 0002_licitacoes         test e public
 0003_cadastro_publico   test e public
+0004_remodelagem_funcionarios   somente test
+0005_campos_opcionais_funcionarios   somente test
 ```
 
-Os schemas `test` e `public` estão atualizados com as migrations `0001`, `0002` e
-`0003`.
+O schema `test` está atualizado até a `0005`. O schema `public` permanece na
+`0003`; a remodelagem de funcionários não foi aplicada nele neste ciclo.
 
 A aplicação da `0003_cadastro_publico` no `public`:
 
@@ -89,8 +93,8 @@ Concluído em 31/07/2026:
   dentro do sistema.
 
 O dashboard e o layout autenticado foram implementados. O teste real do
-autocadastro público continua dependendo da futura base de funcionários ativos
-com CPF do módulo RH/DP.
+autocadastro público continua dependendo da futura base de pessoas com vínculo
+ativo e CPF do módulo RH/DP.
 
 ## Autorização server-side
 
@@ -119,16 +123,16 @@ Implementado:
 - inativação e reativação sem exclusão física;
 - concorrência otimista por `versao`;
 - unicidade normalizada no service com advisory lock transacional;
-- preservação dos funcionários já vinculados durante a inativação;
-- validação reutilizável que admite somente cargo ativo em novos vínculos;
+- preservação das movimentações já vinculadas durante a inativação;
+- validação reutilizável que admite somente cargo ativo em novas movimentações;
 - auditoria na mesma transação da escrita;
 - interface responsiva com estados de carregamento, vazio e erro;
 - testes unitários e de integração no schema `test`.
 
-O schema atual não possui constraint de unicidade para o nome do cargo. Como não
-houve nova migration, escritas externas ao service não têm a mesma proteção e
-não são permitidas. O reforço dessa regra diretamente no PostgreSQL fica como
-evolução de banco.
+O schema atual não possui constraint de unicidade para o nome do cargo. A
+migration `0004` não altera essa limitação; escritas externas ao service não têm
+a mesma proteção e não são permitidas. O reforço dessa regra diretamente no
+PostgreSQL fica como evolução de banco.
 
 ## Continua pendente
 

@@ -48,6 +48,7 @@
 ## RH/DP
 
 - [Visão geral](modulos/rh/README.md)
+- [Modelagem de funcionários](modulos/rh/FUNCIONARIOS.md)
 - [Permissões](modulos/rh/PERMISSOES.md)
 - [Importação de funcionários](modulos/rh/IMPORTACAO_FUNCIONARIOS.md)
 

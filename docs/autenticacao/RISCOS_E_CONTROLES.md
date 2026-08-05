@@ -4,7 +4,7 @@
 
 O sistema valida:
 
-- CPF de funcionário ativo;
+- CPF de pessoa com vínculo empregatício ativo;
 - e-mail com domínio corporativo.
 
 Não existe, inicialmente, um e-mail cadastrado no funcionário para comprovar que o endereço pertence ao titular do CPF.
@@ -12,7 +12,7 @@ Não existe, inicialmente, um e-mail cadastrado no funcionário para comprovar q
 Risco residual:
 
 ```text
-uma pessoa com e-mail corporativo válido pode tentar usar o CPF de outro funcionário ativo
+uma pessoa com e-mail corporativo válido pode tentar usar o CPF de outra pessoa com vínculo ativo
 ```
 
 Controles:
@@ -29,7 +29,7 @@ Controles:
 Não informar explicitamente:
 
 - CPF inexistente;
-- CPF inativo;
+- CPF sem vínculo empregatício ativo;
 - CPF já vinculado;
 - conta existente.
 
@@ -74,7 +74,7 @@ internos e metadados temporais, expira em 15 minutos e usa o segredo exclusivo
 
 O CPF, o nome completo e o e-mail não são incluídos no token. A adulteração ou
 expiração gera resposta pública genérica. O envio final revalida no banco se o
-funcionário continua ativo e sem usuário local vinculado; o token não substitui
+funcionário continua com vínculo ativo e sem usuário local vinculado; o token não substitui
 essa validação.
 
 ## Confirmação e bootstrap

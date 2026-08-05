@@ -1,17 +1,17 @@
-# Alerta de funcionário inativo com usuário ativo
+# Alerta de vínculo empregatício encerrado com usuário ativo
 
 ## Regra
 
-RH controla funcionário.
+RH controla funcionário e vínculo empregatício.
 
 Admin controla usuário.
 
-A inativação do funcionário não inativa automaticamente a conta.
+O encerramento do vínculo ativo não inativa automaticamente a conta.
 
 ## Fluxo
 
 ```text
-RH inativa funcionário
+RH encerra vínculo empregatício
 → auditoria
 → verificar usuário vinculado
 → se usuário estiver ativo, gerar alerta
@@ -30,15 +30,15 @@ RH inativa funcionário
 
 ## Situações
 
-### Funcionário sem usuário
+### Pessoa sem usuário
 
 Não existe conta para inativar.
 
-### Funcionário com usuário já inativo
+### Pessoa com usuário já inativo
 
 Não existe pendência de acesso.
 
-### Funcionário com usuário ativo
+### Pessoa com usuário ativo
 
 Gerar alerta e manter acesso até a ação do Admin.
 

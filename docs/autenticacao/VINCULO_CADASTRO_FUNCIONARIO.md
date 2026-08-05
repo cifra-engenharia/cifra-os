@@ -26,7 +26,7 @@ validar CPF
 → primeira requisição autenticada
 → bootstrap usa getClaims e lê app_metadata
 → confere a pendência operacional
-→ valida novamente o funcionário ativo
+→ valida novamente a existência de vínculo empregatício ativo
 → cria usuarios com AGUARDANDO_ACESSO
 ```
 
@@ -41,7 +41,7 @@ confirmação; ela não é um usuário local e não concede acesso.
 - pode existir somente uma pendência ativa por funcionário;
 - pode existir somente uma pendência ativa por e-mail;
 - funcionário precisa continuar existindo;
-- funcionário precisa estar ativo no bootstrap;
+- funcionário precisa possuir vínculo empregatício ativo no bootstrap;
 - funcionário com qualquer usuário local vinculado não pode gerar outro cadastro;
 - falha parcial precisa de compensação;
 - operação deve ser idempotente;

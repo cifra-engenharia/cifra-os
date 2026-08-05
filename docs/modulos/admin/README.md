@@ -9,6 +9,6 @@ Responsabilidades:
 - associar permissões;
 - configurar destinatários de alertas;
 - visualizar auditoria administrativa;
-- tratar alertas de funcionários inativos com usuário ativo.
+- tratar alertas de vínculo empregatício encerrado com usuário ativo.
 
 Somente Admin acessa este módulo.

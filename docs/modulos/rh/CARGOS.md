@@ -37,10 +37,10 @@ OUTRO
 - criação e alteração concorrentes do mesmo nome usam advisory lock
   transacional;
 - edição e alteração de status usam concorrência otimista pelo campo `versao`;
-- inativar um cargo não altera funcionários já vinculados;
+- inativar um cargo não altera movimentações de funcionários já registradas;
 - cargos inativos não podem ser usados em novos vínculos;
 - a FK existente usa `Restrict` e impede excluir cargo referenciado por
-  funcionário;
+  movimentação de funcionário;
 - toda escrita efetiva e sua auditoria são confirmadas na mesma transação;
 - inativação e reativação não removem nem recriam o registro.
 
@@ -110,7 +110,7 @@ no servidor.
 
 Há testes unitários de service, Actions e interface, além de testes de integração
 exclusivos no schema `test`. A integração cobre filtros, paginação, ciclo de
-vida, duplicidade normalizada, vínculo com funcionário, bloqueio de exclusão,
+vida, duplicidade normalizada, vínculo por movimentação, bloqueio de exclusão,
 auditoria e rollback quando a auditoria falha.
 
 Nenhum teste do módulo usa o schema `public` ou realiza chamada ao Supabase.

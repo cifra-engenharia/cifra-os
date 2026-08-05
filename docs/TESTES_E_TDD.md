@@ -9,7 +9,22 @@ Testar:
 - chamadas simultâneas;
 - usuário já existente;
 - funcionário inexistente;
-- funcionário inativo.
+- funcionário sem vínculo empregatício ativo.
+
+## Modelagem de funcionários
+
+Coberto no schema `test`:
+
+- CPF único por pessoa;
+- vínculos históricos, desligamento e readmissão;
+- código de vínculo único;
+- um único vínculo ativo por pessoa;
+- uma única movimentação atual por vínculo;
+- histórico de movimentações;
+- FKs restritivas de Cargo e Contrato;
+- ausência de coluna de idade;
+- nulabilidade dos dados pessoais, de experiência e centro de custo opcionais;
+- autocadastro permitido somente com vínculo empregatício ativo.
 
 ## Transições
 

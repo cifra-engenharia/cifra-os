@@ -13,7 +13,7 @@ público. Os detalhes do vínculo confiável com o funcionário estão em
 2. a Server Action valida e normaliza a entrada;
 3. o backend extrai o IP da requisição e gera um `request_id` UUID;
 4. o rate limit da consulta é aplicado;
-5. o service consulta um funcionário ativo e sem usuário local;
+5. o service consulta uma pessoa com vínculo empregatício ativo e sem usuário local;
 6. em caso permitido, a interface exibe somente o nome mascarado e recebe um
    vínculo temporário opaco.
 
@@ -51,11 +51,12 @@ Actions, mas toda regra de negócio continua nos services.
 
 ## 2. Regras de acesso
 
-- somente funcionários ativos podem iniciar o cadastro;
+- somente pessoas com vínculo empregatício ativo podem iniciar o cadastro;
+- pessoa sem vínculo ou somente com vínculos encerrados não é elegível;
 - funcionário que já possua qualquer usuário local vinculado não pode se cadastrar
   novamente, independentemente do status desse usuário;
 - falhas públicas usam mensagem genérica e não revelam se o CPF existe, está
-  inativo, já possui usuário ou está relacionado a outra pendência;
+  sem vínculo ativo, já possui usuário ou está relacionado a outra pendência;
 - o e-mail precisa ser confirmado no Supabase Auth;
 - nenhum perfil é atribuído automaticamente;
 - nenhum registro em `usuarios` é criado antes da confirmação do e-mail;

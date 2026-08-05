@@ -3,6 +3,11 @@
 > Documento histórico da revisão anterior à implementação. A fonte executável
 > atual é `prisma/schema.prisma` e `prisma/migrations/`. As decisões bloqueadoras
 > descritas abaixo já foram encerradas.
+>
+> A migration `0004_remodelagem_funcionarios` substituiu a lotação direta e o
+> status de `Funcionario` por vínculos empregatícios e movimentações históricas.
+> As seções abaixo que descrevem o desenho anterior permanecem apenas como
+> registro histórico.
 
 ## Resultado
 

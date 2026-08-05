@@ -73,6 +73,7 @@
 - `docs/modulos/licitacoes/README.md`
 - `docs/modulos/licitacoes/REGRAS_DE_NEGOCIO.md`
 - `docs/modulos/rh/IMPORTACAO_FUNCIONARIOS.md`
+- `docs/modulos/rh/FUNCIONARIOS.md`
 - `docs/modulos/rh/PERMISSOES.md`
 - `docs/modulos/rh/README.md`
 - `implementacao-prisma-v1/.env.example`
