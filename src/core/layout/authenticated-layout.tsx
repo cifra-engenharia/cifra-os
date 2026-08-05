@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import {
   IconBell,
@@ -18,6 +18,7 @@ import {
   type Icon,
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { CifraLogo } from "@/components/brand/cifra-logo";
 import { Drawer } from "@/components/godui/drawer";
@@ -37,32 +38,37 @@ type AuthenticatedLayoutProps = {
 type NavigationItem = {
   label: string;
   icon: Icon;
-  active?: boolean;
   href?: string;
-  children?: string[];
+  children?: Array<{ label: string; href?: string }>;
 };
 
 const navigationItems: NavigationItem[] = [
   {
     label: "Dashboard",
     icon: IconLayoutDashboard,
-    active: true,
     href: "/",
   },
   {
     label: "Licitações",
     icon: IconFileDescription,
-    children: ["Contratos", "Clientes"],
+    children: [{ label: "Contratos" }, { label: "Clientes" }],
   },
   {
     label: "RH/DP",
     icon: IconUsersGroup,
-    children: ["Funcionários", "Cargos"],
+    children: [
+      { label: "Funcionários" },
+      { label: "Cargos", href: "/rh-dp/cargos" },
+    ],
   },
   {
     label: "Administração",
     icon: IconShieldLock,
-    children: ["Usuários", "Perfis", "Permissões"],
+    children: [
+      { label: "Usuários" },
+      { label: "Perfis" },
+      { label: "Permissões" },
+    ],
   },
 ];
 
@@ -117,7 +123,13 @@ function SidebarToggleIcon({ expanded }: { expanded: boolean }) {
   );
 }
 
-function CompactItemDetails({ item }: { item: NavigationItem }) {
+function CompactItemDetails({
+  item,
+  onNavigate,
+}: {
+  item: NavigationItem;
+  onNavigate?: () => void;
+}) {
   if (!item.children) {
     return (
       <span
@@ -140,26 +152,40 @@ function CompactItemDetails({ item }: { item: NavigationItem }) {
       <div className="w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
         <div className="flex items-center justify-between gap-3 px-3 py-2">
           <p className="text-sm font-semibold text-[#19191a]">{item.label}</p>
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-            Em breve
-          </span>
+          {!item.children.some((child) => child.href) ? (
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              Em breve
+            </span>
+          ) : null}
         </div>
         <div className="mt-1 grid gap-1 border-t border-slate-100 pt-1">
-          {item.children.map((child) => (
-            <button
-              key={child}
-              type="button"
-              role="menuitem"
-              disabled
-              aria-label={`${child}, em breve`}
-              className="flex min-h-10 w-full cursor-not-allowed items-center justify-between rounded-xl px-3 text-left text-sm text-slate-500"
-            >
-              {child}
-              <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                Em breve
-              </span>
-            </button>
-          ))}
+          {item.children.map((child) =>
+            child.href ? (
+              <Link
+                key={child.label}
+                href={child.href}
+                role="menuitem"
+                onClick={onNavigate}
+                className="flex min-h-10 items-center rounded-xl px-3 text-sm font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-900"
+              >
+                {child.label}
+              </Link>
+            ) : (
+              <button
+                key={child.label}
+                type="button"
+                role="menuitem"
+                disabled
+                aria-label={`${child.label}, em breve`}
+                className="flex min-h-10 w-full cursor-not-allowed items-center justify-between rounded-xl px-3 text-left text-sm text-slate-500"
+              >
+                {child.label}
+                <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                  Em breve
+                </span>
+              </button>
+            ),
+          )}
         </div>
       </div>
     </div>
@@ -173,6 +199,33 @@ function Navigation({
   onNavigate?: () => void;
   compact?: boolean;
 }) {
+  const pathname = usePathname() || "/";
+  const submenuIdPrefix = useId();
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(
+    () =>
+      new Set(
+        navigationItems
+          .filter((item) =>
+            item.children?.some((child) => child.href === pathname),
+          )
+          .map((item) => item.label),
+      ),
+  );
+
+  function toggleItem(label: string) {
+    setExpandedItems((currentItems) => {
+      const nextItems = new Set(currentItems);
+
+      if (nextItems.has(label)) {
+        nextItems.delete(label);
+      } else {
+        nextItems.add(label);
+      }
+
+      return nextItems;
+    });
+  }
+
   return (
     <nav aria-label="Navegação principal" className="mt-1">
       <p
@@ -185,17 +238,26 @@ function Navigation({
       <ul className={`${compact ? "mt-0" : "mt-3"} grid gap-1.5`}>
         {navigationItems.map((item) => {
           const ItemIcon = item.icon;
+          const itemIsActive = item.href
+            ? pathname === item.href
+            : item.children?.some((child) => child.href === pathname);
+          const itemIsExpanded = expandedItems.has(item.label);
+          const submenuId = `${submenuIdPrefix}-${item.label
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")}`;
 
           return (
             <li key={item.label} className="group/nav relative">
               {item.href ? (
                 <Link
                   href={item.href}
-                  aria-current={item.active ? "page" : undefined}
+                  aria-current={itemIsActive ? "page" : undefined}
                   onClick={onNavigate}
-                  className={`flex min-h-11 items-center rounded-xl bg-amber-50 text-sm font-semibold text-amber-900 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 ${
-                    compact ? "justify-center px-0" : "gap-3 px-3"
-                  }`}
+                  className={`flex min-h-11 items-center rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 ${
+                    itemIsActive
+                      ? "bg-amber-50 text-amber-900 hover:bg-amber-100"
+                      : "text-slate-600 hover:bg-amber-50 hover:text-amber-900"
+                  } ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
                 >
                   <ItemIcon aria-hidden="true" size={20} stroke={1.8} />
                   <span className={compact ? "sr-only" : "flex-1"}>
@@ -205,31 +267,83 @@ function Navigation({
               ) : (
                 <button
                   type="button"
-                  aria-disabled="true"
-                  aria-label={`${item.label}, em breve`}
-                  className={`flex min-h-11 w-full cursor-not-allowed items-center rounded-xl text-left text-sm font-medium text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 ${
-                    compact ? "justify-center px-0" : "gap-3 px-3"
-                  }`}
+                  aria-label={
+                    compact && !item.children?.some((child) => child.href)
+                      ? `${item.label}, em breve`
+                      : item.label
+                  }
+                  aria-expanded={!compact ? itemIsExpanded : undefined}
+                  aria-controls={!compact ? submenuId : undefined}
+                  aria-haspopup={compact ? "menu" : undefined}
+                  onClick={compact ? undefined : () => toggleItem(item.label)}
+                  className={`flex min-h-11 w-full cursor-pointer items-center rounded-xl text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 ${
+                    itemIsActive
+                      ? "bg-amber-50 text-amber-900"
+                      : "text-slate-500 hover:bg-amber-50 hover:text-amber-900"
+                  } ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
                 >
                   <ItemIcon aria-hidden="true" size={20} stroke={1.8} />
                   <span className={compact ? "sr-only" : "flex-1"}>
                     {item.label}
                   </span>
-                  {compact ? (
+                  {!compact ? (
+                    <IconChevronRight
+                      data-testid={`navigation-disclosure-${item.label.toLowerCase()}`}
+                      aria-hidden="true"
+                      size={16}
+                      stroke={2}
+                      className={`ml-auto shrink-0 transition-transform duration-200 ease-out ${
+                        itemIsExpanded ? "rotate-90" : "rotate-0"
+                      }`}
+                    />
+                  ) : (
                     <IconChevronRight
                       aria-hidden="true"
                       size={13}
                       stroke={2}
                       className="absolute right-1.5 text-slate-300"
                     />
-                  ) : (
-                    <span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Em breve
-                    </span>
                   )}
                 </button>
               )}
-              {compact ? <CompactItemDetails item={item} /> : null}
+              {!compact && item.children && itemIsExpanded ? (
+                <ul
+                  id={submenuId}
+                  data-testid={`navigation-submenu-${item.label.toLowerCase()}`}
+                  className="ml-8 mt-1 grid gap-1 border-l border-slate-200 pl-3"
+                >
+                  {item.children.map((child) => (
+                    <li key={child.label}>
+                      {child.href ? (
+                        <Link
+                          href={child.href}
+                          aria-current={
+                            pathname === child.href ? "page" : undefined
+                          }
+                          onClick={onNavigate}
+                          className={`flex min-h-9 items-center rounded-lg px-3 text-sm transition-colors ${
+                            pathname === child.href
+                              ? "bg-amber-50 font-semibold text-amber-900"
+                              : "text-slate-600 hover:bg-amber-50 hover:text-amber-900"
+                          }`}
+                        >
+                          {child.label}
+                        </Link>
+                      ) : (
+                        <span className="flex min-h-9 cursor-not-allowed items-center justify-between rounded-lg px-3 text-sm text-slate-400">
+                          {child.label}
+                          <span className="text-[9px] font-semibold uppercase tracking-wide">
+                            Em breve
+                          </span>
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {compact ? (
+                <CompactItemDetails item={item} onNavigate={onNavigate} />
+              ) : null}
             </li>
           );
         })}
@@ -296,7 +410,7 @@ function SidebarContent({
 }) {
   return (
     <div
-      className={`flex h-full flex-col py-5 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:py-6 ${
+      className={`flex h-full min-h-0 flex-col overflow-hidden pt-5 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:pt-6 ${
         compact ? "px-3" : "px-5 sm:px-6"
       }`}
     >
@@ -312,8 +426,16 @@ function SidebarContent({
           </button>
         </div>
       ) : null}
-      <Navigation onNavigate={onNavigate} compact={compact} />
-      <div className="mt-auto pt-8">
+      <div
+        data-testid="sidebar-navigation-scroll"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+      >
+        <Navigation onNavigate={onNavigate} compact={compact} />
+      </div>
+      <div
+        data-testid="sidebar-fixed-footer"
+        className="relative z-30 shrink-0 bg-white pb-5 pt-3 sm:pb-6"
+      >
         <CurrentUser
           user={user}
           logoutAction={logoutAction}
@@ -334,16 +456,16 @@ function ApplicationBar({
   onToggleSidebar: () => void;
 }) {
   return (
-    <div
+    <header
       data-testid="application-bar"
-      className="relative z-50 grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b border-slate-200 bg-white px-3 text-[#19191a] shadow-[0_1px_0_rgba(15,23,42,0.02)] sm:px-4"
+      className="relative z-50 flex h-12 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-3 text-[#19191a] shadow-[0_1px_0_rgba(15,23,42,0.02)] sm:px-4"
     >
-      <div className="justify-self-start">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <button
           type="button"
           aria-label="Abrir menu"
           onClick={onOpenMenu}
-          className="grid size-9 cursor-pointer place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 lg:hidden"
+          className="grid size-9 cursor-pointer place-items-center rounded-lg text-slate-600 transition-colors hover:bg-amber-50 hover:text-amber-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 active:bg-amber-100 lg:hidden"
         >
           <IconMenu2 aria-hidden="true" size={21} stroke={1.8} />
         </button>
@@ -354,81 +476,44 @@ function ApplicationBar({
           }
           aria-expanded={isSidebarExpanded}
           onClick={onToggleSidebar}
-          className="hidden size-9 cursor-pointer place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 lg:grid"
+          className="hidden size-9 cursor-pointer place-items-center rounded-lg text-slate-600 transition-colors hover:bg-amber-50 hover:text-amber-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 active:bg-amber-100 lg:grid"
         >
           <SidebarToggleIcon expanded={isSidebarExpanded} />
         </button>
-      </div>
 
-      <div className="justify-self-center">
         <ApplicationBrand />
       </div>
 
-      <div aria-hidden="true" />
-    </div>
-  );
-}
-
-function Topbar({ user }: { user: AuthenticatedUserPresentation }) {
-  return (
-    <header className="shrink-0 border-b border-slate-200 bg-[#f4f5f7] px-4 text-[#19191a] sm:px-6 lg:px-8">
-      <div className="flex min-h-16 items-center gap-3 sm:gap-5">
-        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight sm:text-xl">
-          Dashboard
-        </h1>
-
-        <div className="hidden w-full max-w-sm sm:block">
-          <label className="relative block">
+      <div
+        data-testid="application-bar-actions"
+        className="flex min-w-0 flex-1 items-center justify-center"
+      >
+        <div className="ml-auto flex w-full max-w-lg items-center gap-2 sm:gap-3">
+          <label className="relative block min-w-0 flex-1">
             <span className="sr-only">Busca em breve</span>
             <IconSearch
               aria-hidden="true"
-              size={18}
+              size={17}
               stroke={1.8}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
             <input
               type="search"
               disabled
               placeholder="Buscar no sistema"
-              className="h-10 w-full cursor-not-allowed rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-700 shadow-sm outline-none placeholder:text-slate-400 disabled:opacity-100"
+              className="h-9 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 disabled:opacity-100"
             />
           </label>
-        </div>
 
-        <button
-          type="button"
-          disabled
-          aria-label="Notificações, em breve"
-          className="grid size-10 shrink-0 cursor-not-allowed place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm"
-        >
-          <IconBell aria-hidden="true" size={20} stroke={1.8} />
-        </button>
-
-        <span
-          aria-label={`Perfil: ${accessLabel(user.tipoUsuario)}`}
-          title="Perfil do usuário"
-          className="grid size-10 shrink-0 place-items-center rounded-xl border border-amber-200 bg-amber-100 text-xs font-bold text-amber-900 shadow-sm"
-        >
-          {accessInitials(user.tipoUsuario)}
-        </span>
-      </div>
-
-      <div className="pb-3 sm:hidden">
-        <label className="relative block">
-          <span className="sr-only">Busca em breve</span>
-          <IconSearch
-            aria-hidden="true"
-            size={18}
-            stroke={1.8}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <input
-            type="search"
+          <button
+            type="button"
             disabled
-            placeholder="Buscar no sistema"
-            className="h-10 w-full cursor-not-allowed rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-700 shadow-sm outline-none placeholder:text-slate-400 disabled:opacity-100"
-          />
-        </label>
+            aria-label="Notificações, em breve"
+            className="grid size-9 shrink-0 cursor-not-allowed place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500"
+          >
+            <IconBell aria-hidden="true" size={19} stroke={1.8} />
+          </button>
+        </div>
       </div>
     </header>
   );
@@ -480,11 +565,11 @@ export function AuthenticatedLayout({
           />
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar user={user} />
-          <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-            {children}
-          </main>
+        <div
+          data-testid="authenticated-content-scroll"
+          className="min-w-0 flex-1 overflow-y-auto"
+        >
+          <main className="min-w-0 overflow-x-hidden">{children}</main>
         </div>
       </div>
     </div>

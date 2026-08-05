@@ -25,6 +25,16 @@ export async function requirePermission(
   return authorization.requirePermission(permission);
 }
 
+export async function requirePermissionContext(permission: string): Promise<{
+  user: AuthenticatedUser;
+  permissions: ReadonlySet<string>;
+}> {
+  const { authorization } = await createAuthorizationRuntime();
+  const user = await authorization.requirePermission(permission);
+  const permissions = await authorization.resolveEffectivePermissions(user);
+  return { user, permissions };
+}
+
 export async function hasAnyPermission(
   permissions: readonly string[],
 ): Promise<boolean> {

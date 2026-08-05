@@ -86,7 +86,11 @@ function EmptyState({
 export function DashboardContent() {
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <section aria-labelledby="dashboard-welcome-title">
+      <h1 className="text-2xl font-semibold tracking-tight text-[#19191a]">
+        Dashboard
+      </h1>
+
+      <section aria-labelledby="dashboard-welcome-title" className="mt-6">
         <p className="text-sm font-semibold text-amber-700">Visão geral</p>
         <h2
           id="dashboard-welcome-title"

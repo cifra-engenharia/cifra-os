@@ -1,5 +1,44 @@
 # Changelog
 
+## Navegação recolhível da sidebar
+
+- módulos com subdivisões passaram a iniciar recolhidos, mantendo aberto o grupo
+  correspondente à rota atual;
+- expansão independente permite manter vários módulos abertos simultaneamente;
+- setas à direita e linhas verticais passaram a sinalizar a hierarquia;
+- área dos módulos ganhou rolagem interna com scrollbar invisível;
+- identificação do usuário e logout permanecem fixos e sobrepostos no rodapé da
+  sidebar;
+- setas dos módulos foram alinhadas à extremidade direita, o rodapé ficou sem
+  sombra e os hovers da navegação passaram a usar amarelo claro explícito;
+- controles desktop e mobile de abertura da sidebar passaram a usar hover e
+  feedback de clique em amarelo.
+
+## Refinamento da topbar autenticada
+
+- busca e notificações alinhadas ao mesmo container horizontal da main;
+- topbar e main passaram a compartilhar o contêiner de rolagem, eliminando a
+  diferença de largura causada pelo scrollbar;
+- topbar mantida fixa durante a rolagem do conteúdo;
+- avatar com iniciais removido da topbar;
+- identificação do usuário preservada somente na sidebar.
+
+## RH/DP — Cargos
+
+- rota privada `/rh-dp/cargos` registrada como implementada;
+- busca, status, paginação e ciclo de criação, edição, inativação e reativação
+  documentados;
+- permissões existentes `rh.cargos.*` vinculadas às operações;
+- Admin ativo mantido como exceção de acesso total;
+- auditoria transacional, concorrência otimista e preservação dos vínculos com
+  funcionários registradas;
+- limitação atual da unicidade do nome sem constraint de banco explicitada;
+- interface responsiva e navegação de RH/DP atualizadas;
+- selects nativos de status e categoria substituídos pelo componente shadcn
+  baseado em Radix Select;
+- testes unitários e de integração no schema `test` documentados;
+- nenhuma migration, seed ou alteração do schema Prisma realizada.
+
 ## Fundação server-side de autorização
 
 - identidade autenticada reutilizada a partir do serviço de sessão existente;
@@ -11,15 +50,16 @@
 - ausência de cache persistente e efeito na requisição seguinte confirmados;
 - autorização mantida fora do proxy;
 - testes unitários e de integração no schema `test` registrados;
-- próximo marco definido como módulo RH/DP.
+- fundação registrada como consumida pelo módulo RH/DP — Cargos.
 
 ## Dashboard e layout autenticado
 
 - layout privado responsivo registrado como implementado;
 - sidebar fixa no desktop e drawer com overlay no mobile documentados;
 - topbar, identificação sanitizada e logout da sessão atual registrados;
-- Dashboard definido como único item navegável neste marco;
-- Licitações, RH/DP e Administração mantidos como `Em breve`, sem rotas vazias;
+- Dashboard e RH/DP — Cargos definidos como itens navegáveis neste marco;
+- Licitações, Funcionários e Administração mantidos como `Em breve`, sem rotas
+  vazias;
 - quatro resumos, visão geral, status dos módulos, atividades e atalhos
   registrados com estados vazios;
 - ausência intencional de métricas, gráficos e atividades fictícias confirmada;

@@ -25,7 +25,7 @@ O layout contém:
 - barra institucional global;
 - sidebar de navegação;
 - topbar;
-- área principal com rolagem independente;
+- coluna de conteúdo com rolagem independente e topbar fixa no topo;
 - identificação sanitizada do usuário;
 - ação de logout da sessão atual.
 
@@ -50,21 +50,32 @@ tipo.
 
 ## Navegação
 
-O item `Dashboard` é o único ativo e navegável neste marco. Os itens abaixo são
-visíveis, desabilitados e identificados como `Em breve`:
+Os itens navegáveis neste marco são:
+
+- Dashboard;
+- RH/DP → Cargos.
+
+Os módulos e funcionalidades ainda não implementados permanecem visíveis,
+desabilitados e identificados como `Em breve`:
 
 - Licitações;
-- RH/DP;
 - Administração.
 
 Não existem rotas vazias nem links quebrados para esses módulos. Ocultar ou
 desabilitar um item visual não substitui autorização de rota e de service.
 
+Na sidebar expandida, os módulos com subdivisões iniciam recolhidos, exceto o
+módulo que contém a rota atual. A seta posicionada no extremo direito abre ou
+fecha somente aquele módulo, permitindo manter vários grupos abertos ao mesmo tempo.
+As subdivisões aparecem abaixo do item principal e são conectadas visualmente por
+uma linha vertical.
+
 Na sidebar compacta, itens diretos apresentam tooltip ao receber hover ou foco.
 Módulos que possuem subdivisões apresentam um painel lateral contextual com seus
 itens. O painel mostra somente o módulo apontado e suas próprias subdivisões,
-sem repetir as demais opções principais. Todos os subitens continuam
-desabilitados e identificados como `Em breve`. As subdivisões iniciais são:
+sem repetir as demais opções principais. `Cargos` navega para a rota privada do
+módulo; os demais subitens continuam desabilitados e identificados como `Em
+breve`. As subdivisões iniciais são:
 
 - Licitações: Contratos e Clientes;
 - RH/DP: Funcionários e Cargos;
@@ -93,13 +104,14 @@ conteúdo privado.
 
 A topbar mostra:
 
-- título `Dashboard`;
+- título correspondente à rota atual (`Dashboard` ou `Cargos`);
 - busca apenas visual e desabilitada;
 - notificação apenas visual e desabilitada;
-- avatar com iniciais do tipo de acesso, preparado para futura foto de perfil.
+- alinhamento horizontal com o mesmo container da área principal da rota.
 
 Nome, tipo de acesso e identificação sanitizada permanecem na área de usuário da
-sidebar e não são repetidos na topbar.
+sidebar e não são repetidos na topbar. O avatar com iniciais também não aparece
+na topbar.
 
 Busca, notificações e menu de perfil ainda não possuem comportamento.
 
@@ -127,8 +139,14 @@ No desktop:
 - a sidebar alterna entre 288 px no estado expandido e 96 px no estado compacto;
 - o estado compacto mantém os ícones, tooltips e painéis laterais dos módulos;
 - os links ocupam o topo útil da sidebar, sem cabeçalho institucional interno;
+- a lista de módulos possui rolagem vertical própria quando necessário, com o
+  scrollbar oculto sem desabilitar mouse, touchpad, teclado ou toque;
+- a identificação do usuário e o logout permanecem fixos no rodapé da sidebar,
+  fora da área rolável e acima do conteúdo de navegação;
 - a topbar permanece no topo da região privada;
-- somente a área principal possui rolagem vertical;
+- topbar e main compartilham o mesmo contêiner de rolagem, preservando largura e
+  alinhamento idênticos mesmo com scrollbar;
+- a topbar permanece fixa no topo enquanto o conteúdo rola;
 - o grid se adapta à largura disponível.
 
 No mobile:
@@ -136,6 +154,8 @@ No mobile:
 - a barra institucional mantém a marca centralizada e o botão do drawer à esquerda;
 - a sidebar é substituída por drawer lateral;
 - o drawer possui botão de abertura, fechamento e overlay;
+- a navegação do drawer também rola sem exibir o scrollbar, preservando o bloco
+  do usuário no rodapé;
 - os cards são empilhados;
 - não existe overflow horizontal.
 
@@ -149,6 +169,7 @@ No mobile:
 
 ### RH/DP
 
+- evolução do cadastro de cargos e reforço futuro da unicidade no banco;
 - cadastro e importação de funcionários;
 - indicadores próprios do módulo.
 

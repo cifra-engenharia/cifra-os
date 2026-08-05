@@ -62,6 +62,7 @@ Ela reutiliza a identidade validada pelo módulo de sessão e oferece os helpers
 requireAuthenticatedUser
 requireAdmin
 requirePermission
+requirePermissionContext
 hasPermission
 hasAnyPermission
 hasAllPermissions

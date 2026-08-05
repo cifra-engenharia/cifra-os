@@ -28,6 +28,8 @@
   ativos;
 - autorização consultada a cada requisição, sem cache persistente e fora do
   proxy.
+- módulo RH/DP — Cargos implementado com listagem, filtros, paginação, criação,
+  edição, inativação, reativação e auditoria transacional.
 
 ## Estado das migrations
 
@@ -95,8 +97,8 @@ com CPF do módulo RH/DP.
 Implementado:
 
 - carregamento do usuário pela infraestrutura de sessão existente;
-- `requireAuthenticatedUser`, `requireAdmin`, `requirePermission` e
-  `hasPermission`;
+- `requireAuthenticatedUser`, `requireAdmin`, `requirePermission`,
+  `requirePermissionContext` e `hasPermission`;
 - verificações de qualquer permissão e de todas as permissões;
 - união e deduplicação das permissões de múltiplos perfis ativos;
 - bloqueio de perfis inativos, usuários sem acesso e permissões ausentes;
@@ -104,8 +106,29 @@ Implementado:
 - testes unitários e de integração no schema `test`;
 - ausência de chamadas reais ao Supabase nos testes.
 
-O próximo marco funcional é o módulo RH/DP. Suas rotas e services deverão usar
-esta fundação com as permissões específicas do catálogo.
+O módulo RH/DP passou a consumir esta fundação no cadastro de Cargos. A rota e
+as Server Actions usam as permissões específicas já existentes no catálogo.
+
+## RH/DP — Cargos
+
+Implementado:
+
+- rota privada `/rh-dp/cargos`;
+- busca por nome, filtro por status e paginação;
+- criação e edição com validação Zod;
+- inativação e reativação sem exclusão física;
+- concorrência otimista por `versao`;
+- unicidade normalizada no service com advisory lock transacional;
+- preservação dos funcionários já vinculados durante a inativação;
+- validação reutilizável que admite somente cargo ativo em novos vínculos;
+- auditoria na mesma transação da escrita;
+- interface responsiva com estados de carregamento, vazio e erro;
+- testes unitários e de integração no schema `test`.
+
+O schema atual não possui constraint de unicidade para o nome do cargo. Como não
+houve nova migration, escritas externas ao service não têm a mesma proteção e
+não são permitidas. O reforço dessa regra diretamente no PostgreSQL fica como
+evolução de banco.
 
 ## Continua pendente
 
@@ -113,5 +136,6 @@ esta fundação com as permissões específicas do catálogo.
 - validação operacional do cadastro com Supabase Auth;
 - estratégia operacional da shadow database;
 - métricas e atalhos reais, após a ativação dos módulos correspondentes;
+- cadastro, importação e exportação de funcionários;
 - faixas iniciais de vigência;
 - significado de `nv_alerta`.

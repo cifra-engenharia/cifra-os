@@ -9,3 +9,11 @@ Responsabilidades:
 - auditoria de RH.
 
 RH não administra usuários do ERP.
+
+## Estado atual
+
+O cadastro de Cargos está implementado em `/rh-dp/cargos`, com consulta,
+paginação, criação, edição, inativação e reativação. Consulte
+`docs/modulos/rh/CARGOS.md` para as regras, permissões e limitações atuais.
+
+Funcionários, importação e exportação continuam pendentes.

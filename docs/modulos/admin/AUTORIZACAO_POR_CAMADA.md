@@ -38,6 +38,7 @@ Os helpers de `authorization.server.ts` são exclusivos do servidor:
 | `requireAdmin()` | exige Admin ativo; regular recebe erro controlado |
 | `hasPermission(codigo)` | retorna booleano e falha de forma fechada |
 | `requirePermission(codigo)` | retorna o usuário autorizado ou lança erro controlado |
+| `requirePermissionContext(codigo)` | exige a permissão e retorna, em uma única resolução, o usuário e o conjunto efetivo para decisões adicionais da mesma página |
 | `hasAnyPermission(codigos)` | autoriza quando ao menos um código é efetivo |
 | `hasAllPermissions(codigos)` | autoriza somente quando todos os códigos são efetivos |
 | `requireAnyPermission(codigos)` | versão obrigatória da verificação de qualquer permissão |

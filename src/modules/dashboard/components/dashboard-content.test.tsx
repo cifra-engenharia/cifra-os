@@ -9,6 +9,10 @@ describe("DashboardContent", () => {
   it("exibe resumos sem inventar métricas", () => {
     render(<DashboardContent />);
 
+    expect(
+      screen.getByRole("heading", { name: "Dashboard", level: 1 }),
+    ).toBeInTheDocument();
+
     for (const summary of [
       "Contratos ativos",
       "Funcionários",
