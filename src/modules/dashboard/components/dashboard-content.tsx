@@ -72,7 +72,7 @@ function EmptyState({
 }) {
   return (
     <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-6 py-10 text-center">
-      <span className="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+      <span className="grid size-11 place-items-center rounded-xl bg-amber-50 text-amber-700">
         <EmptyIcon aria-hidden="true" size={23} stroke={1.7} />
       </span>
       <h3 className="mt-4 text-sm font-semibold text-[#19191a]">{title}</h3>
@@ -87,7 +87,7 @@ export function DashboardContent() {
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <section aria-labelledby="dashboard-welcome-title">
-        <p className="text-sm font-semibold text-emerald-700">Visão geral</p>
+        <p className="text-sm font-semibold text-amber-700">Visão geral</p>
         <h2
           id="dashboard-welcome-title"
           className="mt-2 text-2xl font-semibold tracking-tight text-[#19191a] sm:text-3xl"
@@ -110,7 +110,7 @@ export function DashboardContent() {
           return (
             <Card key={item.label} className="min-w-0">
               <CardContent className="flex items-start gap-4 pt-5 sm:pt-6">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700">
                   <SummaryIcon aria-hidden="true" size={22} stroke={1.7} />
                 </span>
                 <div className="min-w-0">
@@ -167,7 +167,7 @@ export function DashboardContent() {
                   <span
                     className={
                       module.available
-                        ? "rounded-md bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800"
+                        ? "rounded-md bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900"
                         : "rounded-md bg-slate-200/70 px-2.5 py-1 text-xs font-semibold text-slate-500"
                     }
                   >

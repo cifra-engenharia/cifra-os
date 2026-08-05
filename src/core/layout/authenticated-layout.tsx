@@ -19,6 +19,7 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 
+import { CifraLogo } from "@/components/brand/cifra-logo";
 import { Drawer } from "@/components/godui/drawer";
 import { logoutAction as defaultLogoutAction } from "@/modules/auth/login/actions/login.actions";
 
@@ -78,11 +79,13 @@ function ApplicationBrand() {
     <Link
       href="/"
       aria-label="CIFRA OS"
-      className="inline-flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+      className="inline-flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
     >
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#19191a] text-xs font-bold tracking-tight text-white">
-        CO
-      </span>
+      <CifraLogo
+        alt=""
+        className="h-8 w-auto shrink-0 object-contain"
+        preload
+      />
       <span
         aria-hidden="true"
         className="whitespace-nowrap text-sm font-bold tracking-tight text-[#19191a] sm:text-base"
@@ -190,7 +193,7 @@ function Navigation({
                   href={item.href}
                   aria-current={item.active ? "page" : undefined}
                   onClick={onNavigate}
-                  className={`flex min-h-11 items-center rounded-xl bg-emerald-50 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                  className={`flex min-h-11 items-center rounded-xl bg-amber-50 text-sm font-semibold text-amber-900 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 ${
                     compact ? "justify-center px-0" : "gap-3 px-3"
                   }`}
                 >
@@ -204,7 +207,7 @@ function Navigation({
                   type="button"
                   aria-disabled="true"
                   aria-label={`${item.label}, em breve`}
-                  className={`flex min-h-11 w-full cursor-not-allowed items-center rounded-xl text-left text-sm font-medium text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                  className={`flex min-h-11 w-full cursor-not-allowed items-center rounded-xl text-left text-sm font-medium text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 ${
                     compact ? "justify-center px-0" : "gap-3 px-3"
                   }`}
                 >
@@ -249,7 +252,7 @@ function CurrentUser({
       <div
         className={`flex min-w-0 items-center ${compact ? "justify-center" : "gap-3"}`}
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-xs font-bold text-emerald-800">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-xs font-bold text-amber-900">
           {accessInitials(user.tipoUsuario)}
         </span>
         <div className={compact ? "sr-only" : "min-w-0 flex-1"}>
@@ -266,7 +269,7 @@ function CurrentUser({
           type="submit"
           aria-label={compact ? "Sair" : undefined}
           title={compact ? "Sair" : undefined}
-          className={`inline-flex min-h-10 w-full cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 active:translate-y-px ${
+          className={`inline-flex min-h-10 w-full cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 active:translate-y-px ${
             compact ? "px-0" : "gap-2 px-3"
           }`}
         >
@@ -303,7 +306,7 @@ function SidebarContent({
             type="button"
             aria-label="Fechar menu"
             onClick={onClose}
-            className="grid size-10 cursor-pointer place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="grid size-10 cursor-pointer place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
           >
             <IconX aria-hidden="true" size={21} stroke={1.8} />
           </button>
@@ -340,7 +343,7 @@ function ApplicationBar({
           type="button"
           aria-label="Abrir menu"
           onClick={onOpenMenu}
-          className="grid size-9 cursor-pointer place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 lg:hidden"
+          className="grid size-9 cursor-pointer place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 lg:hidden"
         >
           <IconMenu2 aria-hidden="true" size={21} stroke={1.8} />
         </button>
@@ -351,7 +354,7 @@ function ApplicationBar({
           }
           aria-expanded={isSidebarExpanded}
           onClick={onToggleSidebar}
-          className="hidden size-9 cursor-pointer place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 lg:grid"
+          className="hidden size-9 cursor-pointer place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 lg:grid"
         >
           <SidebarToggleIcon expanded={isSidebarExpanded} />
         </button>
@@ -404,7 +407,7 @@ function Topbar({ user }: { user: AuthenticatedUserPresentation }) {
         <span
           aria-label={`Perfil: ${accessLabel(user.tipoUsuario)}`}
           title="Perfil do usuário"
-          className="grid size-10 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-emerald-100 text-xs font-bold text-emerald-800 shadow-sm"
+          className="grid size-10 shrink-0 place-items-center rounded-xl border border-amber-200 bg-amber-100 text-xs font-bold text-amber-900 shadow-sm"
         >
           {accessInitials(user.tipoUsuario)}
         </span>

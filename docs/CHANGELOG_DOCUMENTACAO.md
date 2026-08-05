@@ -54,6 +54,12 @@
 ## Identidade e tema visual
 
 - nome institucional consolidado como `CIFRA OS`;
+- destaques verdes do layout autenticado substituídos por amarelo claro, usando
+  a mesma família cromática das telas de autenticação e da marca CIFRA;
+- placeholder textual `CO` substituído pela logo oficial da CIFRA na barra
+  institucional;
+- componente reutilizável `CifraLogo` definido como fonte para novos usos da
+  marca no sistema;
 - modo claro definido como padrão;
 - modo escuro deixou de seguir automaticamente o sistema operacional;
 - ativação futura do modo escuro vinculada ao botão da sidebar, por meio da

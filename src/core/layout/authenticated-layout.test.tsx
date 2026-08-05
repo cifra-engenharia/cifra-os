@@ -33,6 +33,11 @@ describe("AuthenticatedLayout", () => {
     expect(
       within(applicationBar).getByRole("link", { name: "CIFRA OS" }),
     ).toBeInTheDocument();
+    expect(applicationBar.querySelector("img")).toHaveAttribute(
+      "src",
+      expect.stringContaining("logo-cifra-transparent.png"),
+    );
+    expect(within(applicationBar).queryByText("CO")).not.toBeInTheDocument();
     expect(
       within(applicationBar).getByRole("button", {
         name: "Recolher sidebar",

@@ -12,7 +12,7 @@ O modo claro permanece como padrão. A composição utiliza:
 - sidebar branca;
 - topbar com a mesma superfície cinza-clara do conteúdo;
 - fundo geral cinza-claro;
-- verde como destaque moderado;
+- amarelo claro como destaque moderado, alinhado à identidade visual da CIFRA;
 - bordas, sombras e cantos arredondados discretos;
 - cards no padrão aberto do shadcn/ui;
 - drawer móvel adaptado do componente aberto do GodUI;
@@ -79,7 +79,12 @@ A barra superior global apresenta:
 
 - botão para expandir ou recolher a sidebar no desktop;
 - botão para abrir o drawer no mobile;
-- símbolo `CO` e título `CIFRA OS` centralizados em relação à janela.
+- logo oficial da CIFRA e título `CIFRA OS` centralizados em relação à janela.
+
+A imagem institucional é servida por
+`public/images/logo-cifra-transparent.png` e renderizada pelo componente
+reutilizável `CifraLogo`. Novos usos da marca devem consumir esse componente,
+evitando caminhos, dimensões e textos alternativos duplicados.
 
 A marca permanece estável durante a animação da sidebar e não se desloca com o
 conteúdo privado.
