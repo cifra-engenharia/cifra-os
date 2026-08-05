@@ -12,6 +12,7 @@ import type {
   SessionClaims,
 } from "@/modules/auth/session/session-auth.gateway";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { createFuncionarioPessoaData } from "../funcionario-fixtures";
 
 const trackedUserIds = new Set<string>();
 const trackedEmployeeIds = new Set<string>();
@@ -25,6 +26,7 @@ function uniqueValue(prefix: string): string {
 async function createEmployee() {
   const employee = await prismaTest.funcionario.create({
     data: {
+      ...createFuncionarioPessoaData(),
       nome: "Funcionário Autorização Integração",
       cpf: randomInt(10_000_000_000, 99_999_999_999).toString(),
     },

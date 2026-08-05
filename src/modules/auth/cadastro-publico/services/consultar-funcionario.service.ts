@@ -31,7 +31,11 @@ export class ConsultarFuncionarioCadastroPublicoService {
         rateLimit.cpfNormalizado,
       );
 
-      if (!funcionario || !funcionario.ativo || funcionario.possuiUsuario) {
+      if (
+        !funcionario ||
+        !funcionario.possuiVinculoAtivo ||
+        funcionario.possuiUsuario
+      ) {
         return { status: "NAO_ELEGIVEL" };
       }
 

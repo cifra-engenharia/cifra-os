@@ -15,6 +15,10 @@ import { GerenciarPendenciaCadastroPublicoService } from "@/modules/auth/cadastr
 import { ConsumirRateLimitCadastroPublicoService } from "@/modules/auth/cadastro-publico/services/rate-limit.service";
 import { TransicionarCadastroPendenteService } from "@/modules/auth/cadastro-publico/services/transicionar-cadastro.service";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
+import {
+  createFuncionarioPessoaData,
+  createVinculoFuncionarioData,
+} from "../funcionario-fixtures";
 
 const repository = new PrismaCadastroPublicoRepository(prismaTest);
 const hmac = new CadastroPublicoHmac(() => Buffer.alloc(32, 0x5a));
@@ -64,9 +68,18 @@ async function createEmployee(options?: {
 }) {
   const employee = await prismaTest.funcionario.create({
     data: {
+      ...createFuncionarioPessoaData(),
       nome: options?.name ?? "Danilo Souza Brun",
       cpf: options?.cpf ?? createCpf(),
-      ativo: options?.active ?? true,
+      vinculos: {
+        create: {
+          ...createVinculoFuncionarioData(),
+          dataDesligamento:
+            options?.active === false
+              ? new Date("2026-01-31T00:00:00.000Z")
+              : null,
+        },
+      },
     },
   });
   trackedEmployeeIds.add(employee.id);
@@ -152,6 +165,9 @@ async function cleanupOwnRecords() {
   }
 
   if (employeeIds.length > 0) {
+    await prismaTest.vinculoFuncionario.deleteMany({
+      where: { funcionarioId: { in: employeeIds } },
+    });
     await prismaTest.funcionario.deleteMany({
       where: { id: { in: employeeIds } },
     });
@@ -372,13 +388,13 @@ describe("consulta pública do funcionário", () => {
 
   it.each([
     ["inexistente", "INEXISTENTE"],
-    ["inativo", "INATIVO"],
+    ["sem vínculo ativo", "SEM_VINCULO_ATIVO"],
   ] as const)(
     "retorna resposta genérica para funcionário %s",
     async (_, type) => {
       const cpf = createCpf();
 
-      if (type === "INATIVO") {
+      if (type === "SEM_VINCULO_ATIVO") {
         await createEmployee({ cpf, active: false });
       }
 

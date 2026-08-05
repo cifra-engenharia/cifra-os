@@ -21,6 +21,10 @@ import { OrquestrarCadastroPublicoService } from "@/modules/auth/cadastro-public
 import { ConsumirRateLimitCadastroPublicoService } from "@/modules/auth/cadastro-publico/services/rate-limit.service";
 import { TransicionarCadastroPendenteService } from "@/modules/auth/cadastro-publico/services/transicionar-cadastro.service";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
+import {
+  createFuncionarioPessoaData,
+  createVinculoFuncionarioData,
+} from "../funcionario-fixtures";
 
 const repository = new PrismaCadastroPublicoRepository(prismaTest);
 const rateLimit = new ConsumirRateLimitCadastroPublicoService(
@@ -103,9 +107,17 @@ function createEmail(): string {
 async function createEmployee(active = true) {
   const employee = await prismaTest.funcionario.create({
     data: {
+      ...createFuncionarioPessoaData(),
       nome: "Danilo Souza Brun",
       cpf: createCpf(),
-      ativo: active,
+      vinculos: {
+        create: {
+          ...createVinculoFuncionarioData(),
+          dataDesligamento: active
+            ? null
+            : new Date("2026-01-31T00:00:00.000Z"),
+        },
+      },
     },
   });
   trackedEmployeeIds.add(employee.id);
@@ -197,6 +209,9 @@ async function cleanupOwnRecords() {
   }
 
   if (employeeIds.length > 0) {
+    await prismaTest.vinculoFuncionario.deleteMany({
+      where: { funcionarioId: { in: employeeIds } },
+    });
     await prismaTest.funcionario.deleteMany({
       where: { id: { in: employeeIds } },
     });
@@ -261,7 +276,7 @@ describe("fluxo de interface do cadastro público no schema test", () => {
     ).resolves.toBe(0);
   });
 
-  it("etapa final revalida funcionário ativo", async () => {
+  it("etapa final revalida vínculo empregatício ativo", async () => {
     const employee = await createEmployee();
     const consultationResult = await consultEmployee(employee);
 
@@ -269,9 +284,9 @@ describe("fluxo de interface do cadastro público no schema test", () => {
       throw new Error("A consulta deveria ser elegível.");
     }
 
-    await prismaTest.funcionario.update({
-      where: { id: employee.id },
-      data: { ativo: false },
+    await prismaTest.vinculoFuncionario.updateMany({
+      where: { funcionarioId: employee.id, dataDesligamento: null },
+      data: { dataDesligamento: new Date("2026-08-05T00:00:00.000Z") },
     });
     const gateway = new InterfaceFlowAuthGateway();
     const result = await finishRegistration(

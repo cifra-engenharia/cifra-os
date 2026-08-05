@@ -8,6 +8,7 @@ import {
   TipoUsuario,
 } from "@/generated/prisma/client";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { createFuncionarioPessoaData } from "../funcionario-fixtures";
 
 const TEST_PREFIX = "it-cadastro-publico-";
 const VALID_HMAC = "a".repeat(64);
@@ -33,6 +34,7 @@ async function createFuncionario(): Promise<string> {
 
   await prismaTest.funcionario.create({
     data: {
+      ...createFuncionarioPessoaData(),
       id: funcionarioId,
       nome: `${TEST_PREFIX}${funcionarioId}`,
       cpf: uniqueCpf(),

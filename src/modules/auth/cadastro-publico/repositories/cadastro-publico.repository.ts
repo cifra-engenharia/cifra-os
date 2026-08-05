@@ -31,7 +31,7 @@ export type TentativaCadastroRecord = {
 export type FuncionarioCadastroRecord = {
   id: string;
   nome: string;
-  ativo: boolean;
+  possuiVinculoAtivo: boolean;
   possuiUsuario: boolean;
 };
 
@@ -305,7 +305,11 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
       select: {
         id: true,
         nome: true,
-        ativo: true,
+        vinculos: {
+          where: { dataDesligamento: null },
+          select: { id: true },
+          take: 1,
+        },
         usuario: { select: { id: true } },
       },
     });
@@ -314,7 +318,7 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
       ? {
           id: record.id,
           nome: record.nome,
-          ativo: record.ativo,
+          possuiVinculoAtivo: record.vinculos.length > 0,
           possuiUsuario: record.usuario !== null,
         }
       : null;
@@ -328,7 +332,11 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
       select: {
         id: true,
         nome: true,
-        ativo: true,
+        vinculos: {
+          where: { dataDesligamento: null },
+          select: { id: true },
+          take: 1,
+        },
         usuario: { select: { id: true } },
       },
     });
@@ -337,7 +345,7 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
       ? {
           id: record.id,
           nome: record.nome,
-          ativo: record.ativo,
+          possuiVinculoAtivo: record.vinculos.length > 0,
           possuiUsuario: record.usuario !== null,
         }
       : null;

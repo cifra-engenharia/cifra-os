@@ -16,6 +16,10 @@ import { PrismaSessionAccessRepository } from "@/modules/auth/session/session-ac
 import { ResolveSessionAccessService } from "@/modules/auth/session/session-access.service";
 import type { SessionAuthGateway } from "@/modules/auth/session/session-auth.gateway";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import {
+  createFuncionarioPessoaData,
+  createVinculoFuncionarioData,
+} from "../funcionario-fixtures";
 
 const testPrefix = `it-cargos-${randomUUID()}`;
 const trackedCargoIds = new Set<string>();
@@ -27,12 +31,31 @@ const service = new CargoService(new PrismaCargoRepository(prismaTest));
 async function createEmployee(cargoId?: string) {
   const employee = await prismaTest.funcionario.create({
     data: {
+      ...createFuncionarioPessoaData(),
       nome: `${testPrefix}-funcionario`,
       cpf: randomInt(10_000_000_000, 99_999_999_999).toString(),
-      cargoId,
     },
   });
   trackedEmployeeIds.add(employee.id);
+
+  if (cargoId) {
+    await prismaTest.vinculoFuncionario.create({
+      data: {
+        ...createVinculoFuncionarioData(),
+        funcionarioId: employee.id,
+        movimentacoes: {
+          create: {
+            cargoId,
+            contratoId: null,
+            inicioEm: new Date(),
+            fimEm: null,
+            origem: "MANUAL",
+          },
+        },
+      },
+    });
+  }
+
   return employee;
 }
 
@@ -135,6 +158,12 @@ async function cleanupOwnRecords() {
     await prismaTest.usuario.deleteMany({ where: { id: { in: userIds } } });
   }
   if (employeeIds.length > 0) {
+    await prismaTest.movimentacaoFuncionario.deleteMany({
+      where: { vinculo: { funcionarioId: { in: employeeIds } } },
+    });
+    await prismaTest.vinculoFuncionario.deleteMany({
+      where: { funcionarioId: { in: employeeIds } },
+    });
     await prismaTest.funcionario.deleteMany({
       where: { id: { in: employeeIds } },
     });
@@ -271,7 +300,12 @@ describe("módulo RH/DP — Cargos no schema test", () => {
       service.requireActiveForAssignment(inactive.id),
     ).rejects.toEqual(new CargoError("CARGO_INATIVO"));
     await expect(
-      prismaTest.funcionario.findUnique({ where: { id: linkedEmployee.id } }),
+      prismaTest.movimentacaoFuncionario.findFirst({
+        where: {
+          vinculo: { funcionarioId: linkedEmployee.id },
+          fimEm: null,
+        },
+      }),
     ).resolves.toMatchObject({ cargoId: inactive.id });
     await expect(
       prismaTest.cargo.delete({ where: { id: inactive.id } }),

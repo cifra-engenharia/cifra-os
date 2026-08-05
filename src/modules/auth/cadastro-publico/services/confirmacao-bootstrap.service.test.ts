@@ -70,7 +70,7 @@ function createTransaction() {
     findFuncionarioById: vi.fn().mockResolvedValue({
       id: funcionarioId,
       nome: "Danilo Souza Brun",
-      ativo: true,
+      possuiVinculoAtivo: true,
       possuiUsuario: false,
     }),
     transitionPending: vi.fn().mockResolvedValue(createPending("CONFIRMADO")),

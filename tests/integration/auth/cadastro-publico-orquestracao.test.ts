@@ -18,6 +18,10 @@ import { GerenciarPendenciaCadastroPublicoService } from "@/modules/auth/cadastr
 import { OrquestrarCadastroPublicoService } from "@/modules/auth/cadastro-publico/services/orquestrar-cadastro-publico.service";
 import { TransicionarCadastroPendenteService } from "@/modules/auth/cadastro-publico/services/transicionar-cadastro.service";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
+import {
+  createFuncionarioPessoaData,
+  createVinculoFuncionarioData,
+} from "../funcionario-fixtures";
 
 const repository = new PrismaCadastroPublicoRepository(prismaTest);
 const pendingManager = new GerenciarPendenciaCadastroPublicoService(repository);
@@ -114,9 +118,10 @@ function createEmail(): string {
 async function createEmployee() {
   const employee = await prismaTest.funcionario.create({
     data: {
+      ...createFuncionarioPessoaData(),
       nome: "Danilo Souza Brun",
       cpf: createCpf(),
-      ativo: true,
+      vinculos: { create: createVinculoFuncionarioData() },
     },
   });
   trackedEmployeeIds.add(employee.id);
@@ -184,6 +189,9 @@ async function cleanupOwnRecords() {
   }
 
   if (employeeIds.length > 0) {
+    await prismaTest.vinculoFuncionario.deleteMany({
+      where: { funcionarioId: { in: employeeIds } },
+    });
     await prismaTest.funcionario.deleteMany({
       where: { id: { in: employeeIds } },
     });

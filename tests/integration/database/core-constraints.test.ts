@@ -8,6 +8,7 @@ import {
 } from "@/generated/prisma/client";
 import { prismaTest } from "@/core/database/prisma-test";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { createFuncionarioPessoaData } from "../funcionario-fixtures";
 
 const TEST_PREFIX = "it-core-";
 
@@ -16,6 +17,8 @@ const expectedTables = [
   "estados",
   "cargos",
   "funcionarios",
+  "vinculos_funcionarios",
+  "movimentacoes_funcionarios",
   "usuarios",
   "perfis",
   "permissoes",
@@ -36,6 +39,8 @@ const expectedMigrations = [
   "0001_core_admin_rh",
   "0002_licitacoes",
   "0003_cadastro_publico",
+  "0004_remodelagem_funcionarios",
+  "0005_campos_opcionais_funcionarios",
 ] as const;
 
 const trackedIds = {
@@ -87,6 +92,7 @@ async function createRegularUserFixture(): Promise<string> {
 
   await prismaTest.funcionario.create({
     data: {
+      ...createFuncionarioPessoaData(),
       id: funcionarioId,
       nome: `${TEST_PREFIX}funcionario-${funcionarioId}`,
       cpf: uniqueDigits(11),
@@ -222,6 +228,7 @@ describe("constraints centrais do banco", () => {
       () =>
         prismaTest.funcionario.create({
           data: {
+            ...createFuncionarioPessoaData(),
             id: funcionarioId,
             nome: `${TEST_PREFIX}cpf-invalido-${funcionarioId}`,
             cpf: uniqueDigits(10),

@@ -42,7 +42,11 @@ export class GerenciarPendenciaCadastroPublicoService {
         const funcionario =
           await transaction.findFuncionarioById(funcionarioId);
 
-        if (!funcionario || !funcionario.ativo || funcionario.possuiUsuario) {
+        if (
+          !funcionario ||
+          !funcionario.possuiVinculoAtivo ||
+          funcionario.possuiUsuario
+        ) {
           throw new CadastroPublicoError("FUNCIONARIO_NAO_ELEGIVEL");
         }
 

@@ -114,7 +114,7 @@ export class ConfirmarCadastroPendenteService {
       input.funcionarioId,
     );
 
-    if (!funcionario?.ativo) {
+    if (!funcionario?.possuiVinculoAtivo) {
       return {
         status: "INCONSISTENTE",
         codigo: "FUNCIONARIO_INATIVO",

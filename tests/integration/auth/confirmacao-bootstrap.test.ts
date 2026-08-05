@@ -12,6 +12,10 @@ import { BootstrapUsuarioLocalService } from "@/modules/auth/cadastro-publico/se
 import { ConfirmarCadastroPendenteService } from "@/modules/auth/cadastro-publico/services/confirmar-cadastro-pendente.service";
 import { RegistrarInconsistenciaAuthService } from "@/modules/auth/cadastro-publico/services/registrar-inconsistencia-auth.service";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
+import {
+  createFuncionarioPessoaData,
+  createVinculoFuncionarioData,
+} from "../funcionario-fixtures";
 
 const repository = new PrismaCadastroPublicoRepository(prismaTest);
 const confirmationService = new ConfirmarCadastroPendenteService(repository);
@@ -42,9 +46,17 @@ function createRequestId(): string {
 async function createEmployee(active = true) {
   const employee = await prismaTest.funcionario.create({
     data: {
+      ...createFuncionarioPessoaData(),
       nome: "Funcionário Confirmação Integração",
       cpf: createCpf(),
-      ativo: active,
+      vinculos: {
+        create: {
+          ...createVinculoFuncionarioData(),
+          dataDesligamento: active
+            ? null
+            : new Date("2026-01-31T00:00:00.000Z"),
+        },
+      },
     },
   });
   trackedEmployeeIds.add(employee.id);
@@ -128,6 +140,9 @@ async function cleanupOwnRecords() {
   }
 
   if (employeeIds.length > 0) {
+    await prismaTest.vinculoFuncionario.deleteMany({
+      where: { funcionarioId: { in: employeeIds } },
+    });
     await prismaTest.funcionario.deleteMany({
       where: { id: { in: employeeIds } },
     });
@@ -357,7 +372,7 @@ describe("confirmação e bootstrap do cadastro público", () => {
     ).rejects.toMatchObject({ code: "USUARIO_LOCAL_CONFLITANTE" });
   });
 
-  it("rejeita funcionário inativo sem criar usuário", async () => {
+  it("rejeita funcionário sem vínculo ativo sem criar usuário", async () => {
     const employee = await createEmployee(false);
     const pending = await createPending({ employeeId: employee.id });
 
