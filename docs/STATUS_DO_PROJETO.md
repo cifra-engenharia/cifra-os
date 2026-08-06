@@ -32,6 +32,8 @@
   edição, inativação, reativação e auditoria transacional.
 - modelagem de funcionários separada entre pessoa, vínculo empregatício e
   histórico de cargo/centro de custo;
+- módulo RH/DP de Funcionários implementado com ciclo cadastral, desligamento,
+  readmissão, lotação, histórico, autorização e auditoria transacional;
 
 ## Estado das migrations
 
@@ -110,8 +112,9 @@ Implementado:
 - testes unitários e de integração no schema `test`;
 - ausência de chamadas reais ao Supabase nos testes.
 
-O módulo RH/DP passou a consumir esta fundação no cadastro de Cargos. A rota e
-as Server Actions usam as permissões específicas já existentes no catálogo.
+O módulo RH/DP passou a consumir esta fundação nos cadastros de Cargos e
+Funcionários. As rotas e Server Actions usam somente as permissões específicas
+já existentes no catálogo.
 
 ## RH/DP — Cargos
 
@@ -134,12 +137,32 @@ migration `0004` não altera essa limitação; escritas externas ao service não
 a mesma proteção e não são permitidas. O reforço dessa regra diretamente no
 PostgreSQL fica como evolução de banco.
 
+## RH/DP — Funcionários
+
+Implementado:
+
+- rota privada `/rh-dp/funcionarios`;
+- busca por nome, CPF ou código, filtros e paginação;
+- cadastro e edição da pessoa com CPF único e concorrência por `versao`;
+- primeira admissão, edição do vínculo, desligamento e readmissão com novo
+  código;
+- movimentação inicial e alteração histórica de cargo e centro de custo;
+- validação de Cargo e Contrato ativos quando informados;
+- histórico completo de vínculos e movimentações;
+- autorização com as permissões `rh.funcionarios.*` existentes;
+- auditoria na mesma transação, sem detalhes pessoais sensíveis;
+- interface responsiva com loading, vazio e erro;
+- testes unitários e de integração no schema `test`.
+
+O código do vínculo é imutável na interface e no service para preservar a regra
+de não reutilização. Idade é derivada da data de nascimento e não é coluna.
+
 ## Continua pendente
 
 - modelagem física dos alertas administrativos;
 - validação operacional do cadastro com Supabase Auth;
 - estratégia operacional da shadow database;
 - métricas e atalhos reais, após a ativação dos módulos correspondentes;
-- cadastro, importação e exportação de funcionários;
+- importação CSV e exportação de funcionários;
 - faixas iniciais de vigência;
 - significado de `nv_alerta`.

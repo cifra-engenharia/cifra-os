@@ -2,9 +2,11 @@
 
 ## Estado atual
 
-A modelagem de banco foi concluída antes da implementação do módulo. Telas,
-CRUD, importação CSV, exportação e resolução de cargo ou contrato por nome ainda
-não foram implementados.
+O módulo está implementado na rota privada `/rh-dp/funcionarios`, com listagem,
+busca, filtros, paginação, cadastro, consulta, edição, desligamento, readmissão,
+alteração de lotação e histórico. O CRUD não possui exclusão física: vínculos e
+movimentações permanecem preservados. Importação CSV e exportação continuam
+pendentes.
 
 ## Pessoa
 
@@ -38,6 +40,14 @@ referência.
 relações com usuário, cadastros pendentes e contratos nos papéis de gestor e
 diretor.
 
+São obrigatórios `nome`, `cpf`, `cep`, `sexo`, `possui_deficiencia` e
+`data_nascimento`. São opcionais `logradouro`, `endereco`, `bairro`, `cidade`,
+`telefone` e `celular`.
+
+O CPF é normalizado para 11 dígitos. Uma nova admissão com CPF já cadastrado
+reutiliza a pessoa existente, sem duplicar `Funcionario`. A edição usa `versao`
+para concorrência otimista.
+
 ## Vínculo empregatício
 
 `VinculoFuncionario` registra cada admissão da pessoa:
@@ -67,6 +77,15 @@ updated_at
 - as datas finais de experiência e prorrogação são persistidas como recebidas,
   sem recálculo pelo sistema.
 
+`codigo` e `data_admissao` são obrigatórios. Os demais campos de experiência e
+`data_desligamento` são opcionais. O código original é imutável no módulo, o que
+impede que um código antigo volte a ficar disponível. Os demais dados usam
+controle otimista por `versao`.
+
+O desligamento preenche `data_desligamento`, que não pode ser anterior à
+admissão, e encerra a movimentação atual. A readmissão cria outro vínculo, com
+novo código, para a mesma pessoa.
+
 ## Histórico de cargo e centro de custo
 
 `MovimentacaoFuncionario` registra a lotação de cada vínculo:
@@ -93,6 +112,57 @@ A chave primária é composta por `vinculo_id` e `inicio_em`. `origem` aceita
 - `contrato_id`, que representa o centro de custo, é opcional;
 - as FKs de `cargo_id` e `contrato_id` usam `ON DELETE RESTRICT`.
 
+No cadastro e na readmissão, a movimentação inicial usa origem `MANUAL`. Uma
+alteração encerra a movimentação atual e cria a seguinte no mesmo instante.
+Cargo e Contrato são opcionais, mas, quando informados, precisam estar ativos.
+Não há criação automática nem correspondência por nome.
+
+## Consulta, arquitetura e autorização
+
+A listagem busca por nome, CPF ou código do vínculo, filtra por situação, cargo
+e centro de custo atual e pagina dez registros por vez. A tela mostra situação,
+vínculo, cargo e centro de custo atuais. O drawer de detalhes apresenta todos os
+vínculos e movimentações.
+
+O cadastro e as demais operações são exibidos em drawer lateral baseado no
+shadcn/ui. Os campos de sexo usam `Select`; nascimento, admissão e datas finais
+de experiência usam `DatePicker`, com seletores de mês e ano lado a lado e sem
+setas de navegação; desligamento permanece com o controle nativo de data do
+navegador; cargo e centro de custo usam `Combobox` com busca. Os campos mantêm os
+nomes enviados às Server Actions e não alteram a nulabilidade definida no schema
+Prisma.
+
+CPF, CEP, telefone e celular possuem máscaras brasileiras durante a digitação e
+na edição de valores existentes. A máscara limita a entrada ao tamanho visual de
+cada campo; CPF e CEP continuam normalizados pelos schemas Zod antes da escrita.
+
+O fluxo de escrita é:
+
+```text
+Server Action → Zod → autorização → service → repository → transação → auditoria
+```
+
+Permissões existentes utilizadas:
+
+```text
+rh.funcionarios.visualizar   listagem e histórico
+rh.funcionarios.criar        pessoa e primeira admissão
+rh.funcionarios.editar       pessoa, vínculo e lotação
+rh.funcionarios.inativar     desligamento
+rh.funcionarios.reativar     readmissão
+```
+
+O Admin ativo continua com acesso total pelo helper central. Falhas inesperadas
+retornam mensagem sanitizada, sem constraints ou detalhes do banco.
+
+## Auditoria
+
+Criação e edição da pessoa, admissão, readmissão, edição e desligamento do
+vínculo e alterações de cargo ou centro de custo são auditadas na mesma
+transação. Os detalhes registram apenas metadados, versão e nomes de campos
+alterados. CPF, telefone, celular, endereço e valores completos de outros dados
+pessoais não são persistidos nos detalhes da auditoria.
+
 ## Autocadastro
 
 A elegibilidade depende da existência de vínculo empregatício ativo, e não de um
@@ -113,3 +183,14 @@ preenchimento inventado.
 de experiência confirmados como opcionais. As migrations `0004` e `0005` foram
 aplicadas somente no schema `test`. O schema `public` permanece na `0003` até
 aplicação operacional posterior e revisão do banco alvo.
+
+Nenhuma alteração de schema, migration, seed ou catálogo de permissões foi
+realizada durante a implementação do módulo.
+
+## Fora deste ciclo
+
+- importação CSV;
+- exportação;
+- criação automática de Cargo ou Contrato;
+- resolução ou correspondência aproximada por nome;
+- gestão de usuários, perfis ou permissões.

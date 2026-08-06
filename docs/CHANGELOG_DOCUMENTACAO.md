@@ -1,5 +1,24 @@
 # Changelog
 
+## RH/DP — Funcionários
+
+- rota privada `/rh-dp/funcionarios` registrada como implementada;
+- listagem, busca, filtros, paginação e histórico documentados;
+- cadastro de pessoa e vínculo, edição, desligamento, readmissão e alteração de
+  lotação documentados;
+- obrigatoriedade e nulabilidade alinhadas ao schema atual;
+- permissões existentes e acesso total do Admin ativo registrados;
+- auditoria transacional sem dados pessoais sensíveis documentada;
+- importação CSV e exportação mantidas como pendentes;
+- schema Prisma, migrations, seed e catálogo de permissões mantidos inalterados;
+- testes unitários e de integração no schema `test` registrados;
+- campos de nascimento, admissão e datas finais de experiência registrados com
+  `DatePicker`, seletores de mês e ano lado a lado e sem setas de navegação;
+- data de desligamento mantida com o controle nativo de data do navegador;
+- componentes compartilhados `DatePicker` e `Calendar`, seus testes e a
+  dependência `react-day-picker` restaurados após revisão da interface;
+- `date-fns` preservado para formatação e manipulação de datas.
+
 ## RH/DP — Remodelagem de funcionários
 
 - `Funcionario` passou a representar a pessoa com CPF único e dados pessoais,
@@ -18,8 +37,8 @@
 - data de desligamento e centro de custo permaneceram opcionais;
 - autocadastro atualizado para exigir vínculo empregatício ativo;
 - vínculo `Usuario → Funcionario` e regras do Admin preservados;
-- telas, CRUD, CSV, resolução por nome, autorização e seed permaneceram fora do
-  escopo.
+- naquele ciclo de remodelagem, telas, CRUD, CSV, resolução por nome,
+  autorização e seed permaneceram fora do escopo.
 
 ## Navegação recolhível da sidebar
 
@@ -78,9 +97,9 @@
 - layout privado responsivo registrado como implementado;
 - sidebar fixa no desktop e drawer com overlay no mobile documentados;
 - topbar, identificação sanitizada e logout da sessão atual registrados;
-- Dashboard e RH/DP — Cargos definidos como itens navegáveis neste marco;
-- Licitações, Funcionários e Administração mantidos como `Em breve`, sem rotas
-  vazias;
+- Dashboard, RH/DP — Funcionários e RH/DP — Cargos definidos como itens
+  navegáveis no estado atual;
+- Licitações e Administração mantidos como `Em breve`, sem rotas vazias;
 - quatro resumos, visão geral, status dos módulos, atividades e atalhos
   registrados com estados vazios;
 - ausência intencional de métricas, gráficos e atividades fictícias confirmada;

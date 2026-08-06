@@ -53,6 +53,7 @@ tipo.
 Os itens navegáveis neste marco são:
 
 - Dashboard;
+- RH/DP → Funcionários;
 - RH/DP → Cargos.
 
 Os módulos e funcionalidades ainda não implementados permanecem visíveis,
@@ -73,9 +74,9 @@ uma linha vertical.
 Na sidebar compacta, itens diretos apresentam tooltip ao receber hover ou foco.
 Módulos que possuem subdivisões apresentam um painel lateral contextual com seus
 itens. O painel mostra somente o módulo apontado e suas próprias subdivisões,
-sem repetir as demais opções principais. `Cargos` navega para a rota privada do
-módulo; os demais subitens continuam desabilitados e identificados como `Em
-breve`. As subdivisões iniciais são:
+sem repetir as demais opções principais. `Funcionários` e `Cargos` navegam para
+suas rotas privadas; os demais subitens continuam desabilitados e identificados
+como `Em breve`. As subdivisões iniciais são:
 
 - Licitações: Contratos e Clientes;
 - RH/DP: Funcionários e Cargos;
@@ -104,7 +105,7 @@ conteúdo privado.
 
 A topbar mostra:
 
-- título correspondente à rota atual (`Dashboard` ou `Cargos`);
+- título correspondente à rota atual (`Dashboard`, `Funcionários` ou `Cargos`);
 - busca apenas visual e desabilitada;
 - notificação apenas visual e desabilitada;
 - alinhamento horizontal com o mesmo container da área principal da rota.
