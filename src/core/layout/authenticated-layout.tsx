@@ -57,7 +57,7 @@ const navigationItems: NavigationItem[] = [
     label: "RH/DP",
     icon: IconUsersGroup,
     children: [
-      { label: "Funcionários" },
+      { label: "Funcionários", href: "/rh-dp/funcionarios" },
       { label: "Cargos", href: "/rh-dp/cargos" },
     ],
   },

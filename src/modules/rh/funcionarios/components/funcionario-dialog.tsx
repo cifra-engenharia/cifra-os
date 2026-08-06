@@ -1,0 +1,644 @@
+"use client";
+
+import { useActionState, useCallback, useEffect, useState } from "react";
+import { useFormStatus } from "react-dom";
+
+import { IconX } from "@tabler/icons-react";
+import { useRouter } from "next/navigation";
+
+import { Combobox } from "@/components/ui/combobox";
+import { DatePicker } from "@/components/ui/date-picker";
+import {
+  Drawer,
+  DRAWER_ANIMATION_DURATION_MS,
+  DrawerBody,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import { MaskedInput } from "@/components/ui/masked-input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+import {
+  alterarLotacaoAction,
+  createFuncionarioAction,
+  desligarFuncionarioAction,
+  INITIAL_FUNCIONARIO_ACTION_STATE,
+  readmitirFuncionarioAction,
+  updatePessoaAction,
+  updateVinculoAction,
+} from "../funcionarios.actions";
+import type {
+  FuncionarioPresentation,
+  FuncionarioReferencePresentation,
+  VinculoPresentation,
+} from "./funcionarios-page-content";
+
+export type FuncionarioDialogMode =
+  | { type: "NOVO" }
+  | { type: "EDITAR_PESSOA"; funcionario: FuncionarioPresentation }
+  | {
+      type: "EDITAR_VINCULO";
+      funcionario: FuncionarioPresentation;
+      vinculo: VinculoPresentation;
+    }
+  | {
+      type: "DESLIGAR";
+      funcionario: FuncionarioPresentation;
+      vinculo: VinculoPresentation;
+    }
+  | { type: "READMITIR"; funcionario: FuncionarioPresentation }
+  | {
+      type: "LOTACAO";
+      funcionario: FuncionarioPresentation;
+      vinculo: VinculoPresentation;
+    }
+  | { type: "DETALHES"; funcionario: FuncionarioPresentation };
+
+const actionByType = {
+  NOVO: createFuncionarioAction,
+  EDITAR_PESSOA: updatePessoaAction,
+  EDITAR_VINCULO: updateVinculoAction,
+  DESLIGAR: desligarFuncionarioAction,
+  READMITIR: readmitirFuncionarioAction,
+  LOTACAO: alterarLotacaoAction,
+} as const;
+
+type DrawerLifecycle = {
+  open: boolean;
+  requestClose(): void;
+  handleOpenChange(open: boolean): void;
+};
+
+export function FuncionarioDialog({
+  mode,
+  references,
+  onClose,
+}: {
+  mode: FuncionarioDialogMode;
+  references: FuncionarioReferencePresentation;
+  onClose(): void;
+}) {
+  const [open, setOpen] = useState(true);
+  const requestClose = useCallback(() => setOpen(false), []);
+  useEffect(() => {
+    if (open) {
+      return;
+    }
+
+    const closeTimer = window.setTimeout(onClose, DRAWER_ANIMATION_DURATION_MS);
+    return () => window.clearTimeout(closeTimer);
+  }, [onClose, open]);
+  const lifecycle: DrawerLifecycle = {
+    open,
+    requestClose,
+    handleOpenChange: setOpen,
+  };
+
+  if (mode.type === "DETALHES") {
+    return (
+      <DetailsDialog funcionario={mode.funcionario} lifecycle={lifecycle} />
+    );
+  }
+  return (
+    <MutationDialog mode={mode} references={references} lifecycle={lifecycle} />
+  );
+}
+
+function MutationDialog({
+  mode,
+  references,
+  lifecycle,
+}: {
+  mode: Exclude<FuncionarioDialogMode, { type: "DETALHES" }>;
+  references: FuncionarioReferencePresentation;
+  lifecycle: DrawerLifecycle;
+}) {
+  const router = useRouter();
+  const { requestClose } = lifecycle;
+  const [state, formAction] = useActionState(
+    actionByType[mode.type],
+    INITIAL_FUNCIONARIO_ACTION_STATE,
+  );
+  useEffect(() => {
+    if (state.status === "SUCESSO") {
+      router.refresh();
+      requestClose();
+    }
+  }, [requestClose, router, state.status]);
+
+  const title = {
+    NOVO: "Novo funcionário",
+    EDITAR_PESSOA: "Editar dados pessoais",
+    EDITAR_VINCULO: "Editar vínculo",
+    DESLIGAR: "Registrar desligamento",
+    READMITIR: "Readmitir funcionário",
+    LOTACAO: "Alterar lotação",
+  }[mode.type];
+  const person = "funcionario" in mode ? mode.funcionario : null;
+  const link = "vinculo" in mode ? mode.vinculo : null;
+
+  return (
+    <DialogShell
+      title={title}
+      lifecycle={lifecycle}
+      wide={mode.type === "NOVO" || mode.type === "EDITAR_PESSOA"}
+    >
+      <form action={formAction} className="grid gap-5">
+        {mode.type === "NOVO" ? (
+          <>
+            <SectionTitle
+              title="Dados pessoais"
+              description="A pessoa será identificada pelo CPF normalizado."
+            />
+            <PersonFields />
+            <SectionTitle
+              title="Primeiro vínculo"
+              description="As datas de experiência serão salvas exatamente como informadas."
+            />
+            <LinkFields includeCode />
+            <AssignmentFields references={references} />
+          </>
+        ) : null}
+        {mode.type === "EDITAR_PESSOA" && person ? (
+          <>
+            <input type="hidden" name="id" value={person.id} />
+            <input type="hidden" name="versao" value={person.versao} />
+            <PersonFields person={person} />
+          </>
+        ) : null}
+        {mode.type === "EDITAR_VINCULO" && link ? (
+          <>
+            <input type="hidden" name="id" value={link.id} />
+            <input type="hidden" name="versao" value={link.versao} />
+            <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+              Código <strong className="text-slate-900">{link.codigo}</strong>.
+              O código original é permanente.
+            </p>
+            <LinkFields link={link} />
+          </>
+        ) : null}
+        {mode.type === "DESLIGAR" && link ? (
+          <>
+            <input type="hidden" name="id" value={link.id} />
+            <input type="hidden" name="versao" value={link.versao} />
+            <p className="text-sm leading-6 text-slate-600">
+              O vínculo{" "}
+              <strong className="text-slate-900">{link.codigo}</strong> será
+              encerrado e sua lotação atual passará para o histórico.
+            </p>
+            <Field
+              label="Data de desligamento"
+              name="dataDesligamento"
+              type="date"
+              required
+            />
+          </>
+        ) : null}
+        {mode.type === "READMITIR" && person ? (
+          <>
+            <input type="hidden" name="funcionarioId" value={person.id} />
+            <LinkFields includeCode />
+            <AssignmentFields references={references} />
+          </>
+        ) : null}
+        {mode.type === "LOTACAO" && link ? (
+          <>
+            <input type="hidden" name="vinculoId" value={link.id} />
+            <p className="text-sm leading-6 text-slate-600">
+              A lotação atual será encerrada no momento da alteração e
+              permanecerá no histórico.
+            </p>
+            <AssignmentFields
+              references={references}
+              movement={link.movimentacoes.find((item) => !item.fimEm)}
+            />
+          </>
+        ) : null}
+
+        {state.status === "ERRO" ? (
+          <p role="alert" className="text-sm font-semibold text-red-700">
+            {state.mensagem}
+          </p>
+        ) : null}
+        <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
+          <button
+            type="button"
+            onClick={lifecycle.requestClose}
+            className="h-10 cursor-pointer rounded-xl px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100 active:translate-y-px"
+          >
+            Cancelar
+          </button>
+          <SubmitButton
+            label={
+              mode.type === "DESLIGAR"
+                ? "Confirmar desligamento"
+                : mode.type === "READMITIR"
+                  ? "Confirmar readmissão"
+                  : "Salvar"
+            }
+            danger={mode.type === "DESLIGAR"}
+          />
+        </div>
+      </form>
+    </DialogShell>
+  );
+}
+
+function DialogShell({
+  title,
+  lifecycle,
+  wide = false,
+  children,
+}: {
+  title: string;
+  lifecycle: DrawerLifecycle;
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Drawer open={lifecycle.open} onOpenChange={lifecycle.handleOpenChange}>
+      <DrawerContent className={wide ? "max-w-3xl" : "max-w-xl"}>
+        <DrawerHeader>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-700">
+              RH/DP
+            </p>
+            <DrawerTitle className="mt-1">{title}</DrawerTitle>
+            <DrawerDescription className="sr-only">
+              Formulário do módulo de funcionários
+            </DrawerDescription>
+          </div>
+          <DrawerClose asChild>
+            <button
+              type="button"
+              aria-label="Fechar"
+              className="grid size-10 cursor-pointer place-items-center rounded-xl text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+            >
+              <IconX aria-hidden="true" size={20} />
+            </button>
+          </DrawerClose>
+        </DrawerHeader>
+        <DrawerBody>{children}</DrawerBody>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+function SectionTitle({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="border-b border-slate-100 pb-3">
+      <h3 className="font-semibold text-[#19191a]">{title}</h3>
+      <p className="mt-1 text-sm text-slate-500">{description}</p>
+    </div>
+  );
+}
+
+function PersonFields({ person }: { person?: FuncionarioPresentation }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Field
+        label="Nome"
+        name="nome"
+        required
+        defaultValue={person?.nome}
+        className="sm:col-span-2"
+      />
+      <MaskedInput
+        label="CPF"
+        name="cpf"
+        mask="cpf"
+        required
+        defaultValue={person?.cpf}
+      />
+      <DatePicker
+        label="Data de nascimento"
+        name="dataNascimento"
+        required
+        defaultValue={person?.dataNascimento}
+      />
+      <div className="grid gap-2 text-sm font-semibold text-slate-700">
+        <span>Sexo</span>
+        <Select name="sexo" defaultValue={person?.sexo ?? "MASCULINO"} required>
+          <SelectTrigger aria-label="Sexo">
+            <SelectValue placeholder="Selecione o sexo" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="MASCULINO">Masculino</SelectItem>
+            <SelectItem value="FEMININO">Feminino</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <MaskedInput
+        label="CEP"
+        name="cep"
+        mask="cep"
+        required
+        defaultValue={person?.cep}
+      />
+      <Field
+        label="Logradouro"
+        name="logradouro"
+        defaultValue={person?.logradouro ?? ""}
+      />
+      <Field
+        label="Endereço"
+        name="endereco"
+        defaultValue={person?.endereco ?? ""}
+      />
+      <Field label="Bairro" name="bairro" defaultValue={person?.bairro ?? ""} />
+      <Field label="Cidade" name="cidade" defaultValue={person?.cidade ?? ""} />
+      <MaskedInput
+        label="Telefone"
+        name="telefone"
+        mask="telefone"
+        defaultValue={person?.telefone ?? ""}
+      />
+      <MaskedInput
+        label="Celular"
+        name="celular"
+        mask="celular"
+        defaultValue={person?.celular ?? ""}
+      />
+      <label className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700 sm:col-span-2">
+        <input
+          type="checkbox"
+          name="possuiDeficiencia"
+          defaultChecked={person?.possuiDeficiencia}
+          className="size-4 accent-amber-500"
+        />
+        Pessoa com deficiência
+      </label>
+    </div>
+  );
+}
+
+function LinkFields({
+  includeCode = false,
+  link,
+}: {
+  includeCode?: boolean;
+  link?: VinculoPresentation;
+}) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {includeCode ? (
+        <Field
+          label="Código do vínculo"
+          name="codigo"
+          required
+          defaultValue={link?.codigo}
+        />
+      ) : null}
+      <DatePicker
+        label="Data de admissão"
+        name="dataAdmissao"
+        required
+        defaultValue={link?.dataAdmissao}
+      />
+      <Field
+        label="Prazo de experiência (dias)"
+        name="prazoExperienciaDias"
+        type="number"
+        min="0"
+        defaultValue={link?.prazoExperienciaDias ?? ""}
+      />
+      <DatePicker
+        label="Fim do prazo de experiência"
+        name="fimPrazoExperiencia"
+        defaultValue={link?.fimPrazoExperiencia ?? ""}
+      />
+      <Field
+        label="Prorrogação (dias)"
+        name="prorrogacaoDias"
+        type="number"
+        min="0"
+        defaultValue={link?.prorrogacaoDias ?? ""}
+      />
+      <DatePicker
+        label="Fim da prorrogação"
+        name="fimProrrogacao"
+        defaultValue={link?.fimProrrogacao ?? ""}
+      />
+    </div>
+  );
+}
+
+function AssignmentFields({
+  references,
+  movement,
+}: {
+  references: FuncionarioReferencePresentation;
+  movement?: VinculoPresentation["movimentacoes"][number];
+}) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-2 text-sm font-semibold text-slate-700">
+        <span>
+          Cargo <span className="sr-only">opcional</span>
+        </span>
+        <Combobox
+          name="cargoId"
+          defaultValue={movement?.cargo?.id ?? ""}
+          placeholder="Sem cargo"
+          searchPlaceholder="Buscar cargo..."
+          emptyMessage="Nenhum cargo encontrado."
+          ariaLabel="Cargo opcional"
+          options={[
+            { value: "", label: "Sem cargo" },
+            ...references.cargos.map((cargo) => ({
+              value: cargo.id,
+              label: cargo.nome,
+            })),
+          ]}
+        />
+      </div>
+      <div className="grid gap-2 text-sm font-semibold text-slate-700">
+        <span>
+          Centro de custo <span className="sr-only">opcional</span>
+        </span>
+        <Combobox
+          name="contratoId"
+          defaultValue={movement?.contrato?.id ?? ""}
+          placeholder="Sem centro de custo"
+          searchPlaceholder="Buscar centro de custo..."
+          emptyMessage="Nenhum centro de custo encontrado."
+          ariaLabel="Centro de custo opcional"
+          options={[
+            { value: "", label: "Sem centro de custo" },
+            ...references.contratos.map((contract) => ({
+              value: contract.id,
+              label: `${contract.codigo} | ${contract.nome}`,
+              keywords: [contract.codigo, contract.nome],
+            })),
+          ]}
+        />
+      </div>
+    </div>
+  );
+}
+
+const inputClass =
+  "h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#19191a] outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15";
+
+function Field({
+  label,
+  className = "",
+  ...props
+}: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  return (
+    <label
+      className={`grid gap-2 text-sm font-semibold text-slate-700 ${className}`}
+    >
+      {label}
+      <input {...props} name={props.name} className={inputClass} />
+    </label>
+  );
+}
+
+function SubmitButton({
+  label,
+  danger = false,
+}: {
+  label: string;
+  danger?: boolean;
+}) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className={`h-10 min-w-32 cursor-pointer rounded-xl px-4 text-sm font-bold disabled:cursor-wait disabled:opacity-60 active:translate-y-px ${danger ? "bg-red-700 text-white hover:bg-red-600" : "bg-amber-400 text-slate-950 hover:bg-amber-300"}`}
+    >
+      {pending ? "Salvando..." : label}
+    </button>
+  );
+}
+
+function DetailsDialog({
+  funcionario,
+  lifecycle,
+}: {
+  funcionario: FuncionarioPresentation;
+  lifecycle: DrawerLifecycle;
+}) {
+  return (
+    <DialogShell title="Histórico do funcionário" lifecycle={lifecycle} wide>
+      <div className="space-y-7">
+        <section>
+          <h3 className="text-lg font-semibold text-[#19191a]">
+            {funcionario.nome}
+          </h3>
+          <p className="mt-1 text-sm text-slate-500">
+            CPF {formatCpf(funcionario.cpf)} · {funcionario.idade} anos
+          </p>
+        </section>
+        <section>
+          <h3 className="font-semibold text-[#19191a]">
+            Vínculos e movimentações
+          </h3>
+          <div className="mt-3 space-y-4">
+            {funcionario.vinculos.length === 0 ? (
+              <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+                Nenhum vínculo registrado.
+              </p>
+            ) : (
+              funcionario.vinculos.map((link) => (
+                <article
+                  key={link.id}
+                  className="rounded-2xl border border-slate-200 p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-slate-900">
+                        {link.codigo}
+                      </p>
+                      <p className="text-sm text-slate-500">
+                        Admissão {formatDate(link.dataAdmissao)}
+                        {link.dataDesligamento
+                          ? ` · Desligamento ${formatDate(link.dataDesligamento)}`
+                          : ""}
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${link.dataDesligamento ? "bg-slate-100 text-slate-600" : "bg-amber-100 text-amber-900"}`}
+                    >
+                      {link.dataDesligamento ? "Encerrado" : "Ativo"}
+                    </span>
+                  </div>
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="w-full min-w-[560px] text-left text-sm">
+                      <thead className="text-xs uppercase tracking-wide text-slate-500">
+                        <tr>
+                          <th className="pb-2">Início</th>
+                          <th className="pb-2">Fim</th>
+                          <th className="pb-2">Cargo</th>
+                          <th className="pb-2">Centro de custo</th>
+                          <th className="pb-2">Origem</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {link.movimentacoes.map((movement) => (
+                          <tr key={movement.inicioEm}>
+                            <td className="py-2">
+                              {formatDateTime(movement.inicioEm)}
+                            </td>
+                            <td className="py-2">
+                              {movement.fimEm
+                                ? formatDateTime(movement.fimEm)
+                                : "Atual"}
+                            </td>
+                            <td className="py-2">
+                              {movement.cargo?.nome ?? "Não informado"}
+                            </td>
+                            <td className="py-2">
+                              {movement.contrato?.codigo ?? "Não informado"}
+                            </td>
+                            <td className="py-2">
+                              {movement.origem === "MANUAL"
+                                ? "Manual"
+                                : "Importação"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+        </section>
+      </div>
+    </DialogShell>
+  );
+}
+
+function formatCpf(cpf: string) {
+  return cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+}
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(
+    new Date(`${value}T00:00:00.000Z`),
+  );
+}
+function formatDateTime(value: string) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(new Date(value));
+}

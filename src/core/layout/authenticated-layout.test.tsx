@@ -104,6 +104,9 @@ describe("AuthenticatedLayout", () => {
     expect(
       screen.queryByRole("link", { name: "Cargos" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Funcionários" }),
+    ).not.toBeInTheDocument();
 
     await browserUser.click(screen.getByRole("button", { name: "RH/DP" }));
 
@@ -114,6 +117,10 @@ describe("AuthenticatedLayout", () => {
     expect(screen.getByRole("link", { name: "Cargos" })).toHaveAttribute(
       "href",
       "/rh-dp/cargos",
+    );
+    expect(screen.getByRole("link", { name: "Funcionários" })).toHaveAttribute(
+      "href",
+      "/rh-dp/funcionarios",
     );
   });
 

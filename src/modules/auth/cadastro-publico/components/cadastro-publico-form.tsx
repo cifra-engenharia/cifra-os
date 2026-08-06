@@ -6,6 +6,8 @@ import { useForm } from "@tanstack/react-form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { formatCpfInput } from "@/core/forms/input-masks";
+
 import {
   consultarFuncionarioCadastroPublicoAction,
   criarCadastroPublicoAction,
@@ -54,28 +56,6 @@ function validateCredentials(value: CredentialsFormValue) {
   }
 
   return fields;
-}
-
-export function formatCpfInput(value: string): string {
-  const digits = value.replace(/\D/g, "").slice(0, 11);
-  const first = digits.slice(0, 3);
-  const second = digits.slice(3, 6);
-  const third = digits.slice(6, 9);
-  const verifier = digits.slice(9, 11);
-
-  if (digits.length <= 3) {
-    return first;
-  }
-
-  if (digits.length <= 6) {
-    return `${first}.${second}`;
-  }
-
-  if (digits.length <= 9) {
-    return `${first}.${second}.${third}`;
-  }
-
-  return `${first}.${second}.${third}-${verifier}`;
 }
 
 function FieldError({ id, errors }: { id: string; errors: unknown[] }) {
