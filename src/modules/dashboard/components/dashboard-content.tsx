@@ -17,6 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PageContainer } from "@/core/layout/page-container";
 
 type SummaryItem = {
   label: string;
@@ -85,7 +86,7 @@ function EmptyState({
 
 export function DashboardContent() {
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <PageContainer className="sm:py-8">
       <h1 className="text-2xl font-semibold tracking-tight text-[#19191a]">
         Dashboard
       </h1>
@@ -242,6 +243,6 @@ export function DashboardContent() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </PageContainer>
   );
 }

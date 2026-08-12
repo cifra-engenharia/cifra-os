@@ -4,7 +4,7 @@ import { useActionState, useEffect } from "react";
 import { useFormStatus } from "react-dom";
 
 import { IconX } from "@tabler/icons-react";
-import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 
 import type { CategoriaCargo } from "@/generated/prisma/client";
 import {
@@ -21,6 +21,8 @@ import {
   updateCargoAction,
 } from "../cargos.actions";
 import { CARGO_CATEGORY_LABELS } from "../cargos.constants";
+import { cargoQueryKeys } from "../cargos.queries";
+import { funcionarioQueryKeys } from "../../funcionarios/funcionarios.queries";
 
 export type EditableCargo = {
   id: string;
@@ -36,7 +38,7 @@ export function CargoFormDialog({
   cargo: EditableCargo | null;
   onClose(): void;
 }) {
-  const router = useRouter();
+  const queryClient = useQueryClient();
   const action = cargo ? updateCargoAction : createCargoAction;
   const [state, formAction] = useActionState(
     action,
@@ -45,10 +47,13 @@ export function CargoFormDialog({
 
   useEffect(() => {
     if (state.status === "SUCESSO") {
-      router.refresh();
+      void queryClient.invalidateQueries({ queryKey: cargoQueryKeys.all });
+      void queryClient.invalidateQueries({
+        queryKey: funcionarioQueryKeys.all,
+      });
       onClose();
     }
-  }, [onClose, router, state.status]);
+  }, [onClose, queryClient, state.status]);
 
   return (
     <div className="fixed inset-0 z-[80] grid place-items-center bg-slate-950/40 p-4">

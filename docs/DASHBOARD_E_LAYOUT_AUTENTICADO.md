@@ -29,6 +29,19 @@ O layout contém:
 - identificação sanitizada do usuário;
 - ação de logout da sessão atual.
 
+As views privadas utilizam o componente compartilhado `PageContainer`, que
+centraliza o conteúdo com largura máxima de 1400 px e aplica os mesmos paddings
+responsivos e espaçamento vertical. Novas views devem reutilizar esse componente
+para manter o alinhamento entre títulos, filtros, tabelas e estados de
+carregamento.
+
+O layout autenticado também mantém uma única instância do `QueryClient` durante
+a navegação entre as rotas privadas. A rota raiz do Dashboard pertence ao mesmo
+grupo de layout de Cargos e Funcionários; por isso, alternar entre essas views
+preserva consultas ainda frescas. O Dashboard permanece sem consulta remota
+artificial até existirem métricas reais, mas novos dados devem usar o provider e
+as query keys compartilhadas pelo padrão do projeto.
+
 No desktop, uma barra institucional de 48 px ocupa toda a largura da janela. O
 controle da sidebar fica à esquerda e a marca `CIFRA OS` permanece centralizada,
 independentemente da largura da navegação. A sidebar começa abaixo dessa barra e

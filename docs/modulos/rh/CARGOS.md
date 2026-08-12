@@ -66,9 +66,10 @@ Admin ativo possui acesso total pela regra transversal de autorização. Usuári
 regular precisa estar ativo e possuir a permissão correspondente por meio de ao
 menos um perfil ativo.
 
-A página resolve as permissões atuais em cada requisição. As Server Actions
-revalidam a permissão específica antes de chamar o service. O proxy não carrega
-perfis nem permissões.
+O Route Handler GET resolve as permissões atuais em cada requisição e devolve
+somente as capacidades necessárias à interface. As Server Actions revalidam a
+permissão específica antes de chamar o service. O proxy não carrega perfis nem
+permissões.
 
 ## Organização do código
 
@@ -77,6 +78,7 @@ src/modules/rh/cargos/
 ├── cargos.actions.ts
 ├── cargos.errors.ts
 ├── cargos.permissions.ts
+├── cargos.queries.ts
 ├── cargos.repository.ts
 ├── cargos.schemas.ts
 ├── cargos.service.ts
@@ -87,8 +89,11 @@ src/modules/rh/cargos/
 - schemas Zod validam e normalizam entradas;
 - service concentra regras e transações;
 - repository concentra Prisma, locks e auditoria;
-- Server Actions tratam autorização, `request_id`, revalidação e mensagens
-  públicas;
+- Route Handler GET trata autorização da leitura e retorna resposta privada com
+  `no-store`;
+- TanStack Query mantém filtros, páginas e respostas frescas em memória;
+- Server Actions tratam autorização, `request_id` e mensagens públicas e, após
+  sucesso, a interface invalida as query keys afetadas;
 - componentes tratam somente apresentação e interação.
 
 ## Interface

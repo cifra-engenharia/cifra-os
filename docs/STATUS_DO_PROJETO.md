@@ -34,6 +34,9 @@
   histórico de cargo/centro de custo;
 - módulo RH/DP de Funcionários implementado com ciclo cadastral, desligamento,
   readmissão, lotação, histórico, autorização e auditoria transacional;
+- TanStack Query configurado no layout privado para Cargos, Funcionários,
+  Dashboard e módulos futuros, com cache de memória, paginação por query key e
+  invalidação após escritas;
 
 ## Estado das migrations
 

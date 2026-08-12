@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { QueryProvider } from "@/core/query/query-provider";
+
 import { CargosPageContent } from "./cargos-page-content";
 
 vi.mock("../cargos.actions", () => ({
@@ -23,13 +25,17 @@ const fullCapabilities = {
   reativar: true,
 };
 
+function renderWithQuery(ui: React.ReactNode) {
+  return render(ui, { wrapper: QueryProvider });
+}
+
 afterEach(cleanup);
 
 describe("CargosPageContent", () => {
   it("exibe listagem, filtros, status e ações permitidas", async () => {
     const browserUser = userEvent.setup();
 
-    render(
+    renderWithQuery(
       <CargosPageContent
         items={[
           {
@@ -70,7 +76,7 @@ describe("CargosPageContent", () => {
   });
 
   it("abre o modal de criação e preserva o estado vazio", () => {
-    render(
+    renderWithQuery(
       <CargosPageContent
         items={[]}
         total={0}
@@ -94,7 +100,7 @@ describe("CargosPageContent", () => {
   });
 
   it("oculta comandos sem permissão", () => {
-    render(
+    renderWithQuery(
       <CargosPageContent
         items={[
           {

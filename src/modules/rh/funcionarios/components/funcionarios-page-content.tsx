@@ -13,6 +13,7 @@ import {
   IconUsersGroup,
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import {
   Breadcrumb,
@@ -29,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PageContainer } from "@/core/layout/page-container";
 
 import {
   FuncionarioDialog,
@@ -80,22 +82,14 @@ export type FuncionarioReferencePresentation = {
   contratos: Array<{ id: string; codigo: string; nome: string }>;
 };
 
-type Capabilities = {
+export type FuncionarioCapabilities = {
   criar: boolean;
   editar: boolean;
   desligar: boolean;
   readmitir: boolean;
 };
 
-export function FuncionariosPageContent({
-  items,
-  references,
-  total,
-  pagina,
-  totalPages,
-  filters,
-  capabilities,
-}: {
+export type FuncionariosPageData = {
   items: FuncionarioPresentation[];
   references: FuncionarioReferencePresentation;
   total: number;
@@ -107,13 +101,39 @@ export function FuncionariosPageContent({
     cargoId: string | null;
     contratoId: string | null;
   };
-  capabilities: Capabilities;
-}) {
+};
+
+export function FuncionariosPageContent({
+  items,
+  references,
+  total,
+  pagina,
+  totalPages,
+  filters,
+  capabilities,
+}: FuncionariosPageData & { capabilities: FuncionarioCapabilities }) {
+  const router = useRouter();
   const [dialog, setDialog] = useState<FuncionarioDialogMode | null>(null);
   const closeDialog = useCallback(() => setDialog(null), []);
 
+  const submitFilters = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const params = new URLSearchParams();
+    const busca = String(data.get("busca") ?? "").trim();
+    const situacao = String(data.get("situacao") ?? "TODOS");
+    const cargoId = String(data.get("cargoId") ?? "");
+    const contratoId = String(data.get("contratoId") ?? "");
+    if (busca) params.set("busca", busca);
+    if (situacao !== "TODOS") params.set("situacao", situacao);
+    if (cargoId) params.set("cargoId", cargoId);
+    if (contratoId) params.set("contratoId", contratoId);
+    const query = params.toString();
+    router.push(`/rh-dp/funcionarios${query ? `?${query}` : ""}`);
+  };
+
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+    <PageContainer>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Breadcrumb>
@@ -145,7 +165,10 @@ export function FuncionariosPageContent({
         ) : null}
       </header>
 
-      <form className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-2 xl:grid-cols-[minmax(260px,1fr)_190px_220px_240px_auto]">
+      <form
+        onSubmit={submitFilters}
+        className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-2 xl:grid-cols-[minmax(260px,1fr)_190px_220px_240px_auto]"
+      >
         <label className="relative md:col-span-2 xl:col-span-1">
           <span className="sr-only">Buscar por nome, CPF ou código</span>
           <IconSearch
@@ -292,7 +315,7 @@ export function FuncionariosPageContent({
           onClose={closeDialog}
         />
       ) : null}
-    </div>
+    </PageContainer>
   );
 }
 
@@ -305,7 +328,7 @@ function DesktopRow({
   open,
 }: {
   employee: FuncionarioPresentation;
-  capabilities: Capabilities;
+  capabilities: FuncionarioCapabilities;
   open(value: FuncionarioDialogMode): void;
 }) {
   const active = activeLink(employee);
@@ -347,7 +370,7 @@ function MobileCard({
   open,
 }: {
   employee: FuncionarioPresentation;
-  capabilities: Capabilities;
+  capabilities: FuncionarioCapabilities;
   open(value: FuncionarioDialogMode): void;
 }) {
   const active = activeLink(employee);
@@ -402,7 +425,7 @@ function EmployeeActions({
   open,
 }: {
   employee: FuncionarioPresentation;
-  capabilities: Capabilities;
+  capabilities: FuncionarioCapabilities;
   open(value: FuncionarioDialogMode): void;
 }) {
   const active = activeLink(employee);

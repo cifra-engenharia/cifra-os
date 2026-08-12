@@ -1,39 +1,16 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-const { requirePrivateRouteAccess } = vi.hoisted(() => ({
-  requirePrivateRouteAccess: vi.fn(),
-}));
-
-vi.mock("@/modules/auth/session/private-route.server", () => ({
-  requirePrivateRouteAccess,
-}));
-
-import Home from "./page";
-
-beforeEach(() => {
-  requirePrivateRouteAccess.mockReset();
-  requirePrivateRouteAccess.mockResolvedValue({
-    status: "AUTORIZADO",
-    usuarioId: "usuario-interno",
-    tipoUsuario: "ADMIN",
-    identificacao: "a***@cifraengenharia.com.br",
-  });
-});
+import Home from "./(private)/page";
 
 describe("Página inicial privada", () => {
-  it("preserva a proteção e renderiza o dashboard autenticado", async () => {
-    render(await Home());
-
-    expect(requirePrivateRouteAccess).toHaveBeenCalledOnce();
+  it("renderiza o dashboard dentro do layout privado compartilhado", () => {
+    render(<Home />);
     expect(
       screen.getByRole("heading", { name: "Dashboard", level: 1 }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Bem-vindo ao CIFRA OS" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getAllByText("a***@cifraengenharia.com.br").length,
-    ).toBeGreaterThan(0);
   });
 });

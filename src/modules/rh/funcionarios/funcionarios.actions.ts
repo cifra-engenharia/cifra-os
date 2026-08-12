@@ -2,7 +2,6 @@
 
 import { randomUUID } from "node:crypto";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requirePermission } from "@/modules/auth/authorization/authorization.server";
@@ -107,7 +106,6 @@ async function runFuncionarioAction(
       },
     },
   );
-  if (result.status === "SUCESSO") revalidatePath("/rh-dp/funcionarios");
   return result;
 }
 

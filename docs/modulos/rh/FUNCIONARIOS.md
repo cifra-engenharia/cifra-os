@@ -124,6 +124,13 @@ e centro de custo atual e pagina dez registros por vez. A tela mostra situação
 vínculo, cargo e centro de custo atuais. O drawer de detalhes apresenta todos os
 vínculos e movimentações.
 
+A leitura da view usa TanStack Query e um Route Handler GET privado. A query key
+inclui busca, situação, cargo, centro de custo e página, permitindo reutilizar em
+memória uma combinação ainda fresca ao navegar entre as views. O endpoint
+revalida `rh.funcionarios.visualizar` e as capacidades atuais no servidor e não
+autoriza cache HTTP persistente. Depois de uma escrita bem-sucedida, a interface
+invalida a família de queries de Funcionários para buscar o estado confirmado.
+
 O cadastro e as demais operações são exibidos em drawer lateral baseado no
 shadcn/ui. Os campos de sexo usam `Select`; nascimento, admissão e datas finais
 de experiência usam `DatePicker`, com seletores de mês e ano lado a lado e sem

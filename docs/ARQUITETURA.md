@@ -74,3 +74,32 @@ Cada chamada cria um runtime da requisição e consulta os vínculos atuais no
 PostgreSQL. Não existe cache persistente de autorização. O proxy permanece
 responsável somente pela atualização da sessão e não carrega usuário local,
 perfis ou permissões.
+
+## Leituras privadas e cache no cliente
+
+As views privadas que consultam dados operacionais seguem este fluxo:
+
+```text
+View cliente
+  → TanStack Query
+  → Route Handler GET privado
+  → autenticação e autorização
+  → service
+  → repository
+  → Prisma
+```
+
+O provider compartilhado vive no layout autenticado, de modo que a troca entre
+Dashboard, Cargos, Funcionários e os módulos futuros não descarte imediatamente
+o cache. Query keys incluem filtros e paginação; ao retornar para uma combinação
+ainda fresca, a resposta em memória é reutilizada sem nova requisição.
+
+Novos módulos devem manter `query keys` e `query options` em arquivo próprio,
+usar um Route Handler GET autorizado e invalidar as chaves afetadas após uma
+escrita bem-sucedida. A API privada usa `no-store`, pois o cache permitido é o
+cache efêmero do TanStack Query, isolado na sessão visual atual. Não existe
+persistência em `localStorage`, IndexedDB ou cache compartilhado.
+
+O Dashboard já participa do mesmo provider e preserva o cache durante a
+navegação, mas não cria requisição artificial enquanto não possuir métricas
+reais. Dados remotos futuros do Dashboard devem seguir o mesmo padrão.

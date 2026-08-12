@@ -1,5 +1,26 @@
 # Changelog
 
+## Cache privado com TanStack Query
+
+- TanStack Query instalado e configurado no layout autenticado compartilhado;
+- leituras de Cargos e Funcionários migradas para Route Handlers GET privados,
+  com autorização server-side e respostas HTTP `no-store`;
+- filtros e paginação passam a compor as query keys, preservando consultas
+  frescas durante a navegação entre views;
+- Server Actions continuam responsáveis pelas escritas e a interface invalida
+  as famílias de queries impactadas após sucesso;
+- Dashboard integrado ao mesmo provider, sem requisições fictícias enquanto não
+  houver métricas reais;
+- padrão registrado para os próximos módulos.
+
+## Container compartilhado das views privadas
+
+- `PageContainer` registrado como moldura padrão das novas views privadas;
+- largura máxima de 1400 px, paddings responsivos e espaçamento vertical
+  centralizados em um único componente;
+- views e estados de carregamento de Cargos e Funcionários alinhados ao mesmo
+  container.
+
 ## RH/DP — Funcionários
 
 - rota privada `/rh-dp/funcionarios` registrada como implementada;

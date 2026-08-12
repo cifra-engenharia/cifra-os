@@ -4,7 +4,7 @@ import { useActionState, useCallback, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import { IconX } from "@tabler/icons-react";
-import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { Combobox } from "@/components/ui/combobox";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -36,6 +36,7 @@ import {
   updatePessoaAction,
   updateVinculoAction,
 } from "../funcionarios.actions";
+import { funcionarioQueryKeys } from "../funcionarios.queries";
 import type {
   FuncionarioPresentation,
   FuncionarioReferencePresentation,
@@ -122,7 +123,7 @@ function MutationDialog({
   references: FuncionarioReferencePresentation;
   lifecycle: DrawerLifecycle;
 }) {
-  const router = useRouter();
+  const queryClient = useQueryClient();
   const { requestClose } = lifecycle;
   const [state, formAction] = useActionState(
     actionByType[mode.type],
@@ -130,10 +131,12 @@ function MutationDialog({
   );
   useEffect(() => {
     if (state.status === "SUCESSO") {
-      router.refresh();
+      void queryClient.invalidateQueries({
+        queryKey: funcionarioQueryKeys.all,
+      });
       requestClose();
     }
-  }, [requestClose, router, state.status]);
+  }, [queryClient, requestClose, state.status]);
 
   const title = {
     NOVO: "Novo funcionário",

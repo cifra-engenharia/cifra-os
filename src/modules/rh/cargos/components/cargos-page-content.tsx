@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import {
@@ -12,6 +12,8 @@ import {
   IconToggleLeft,
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 
 import {
   Select,
@@ -27,6 +29,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { PageContainer } from "@/core/layout/page-container";
 
 import {
   inactivateCargoAction,
@@ -34,15 +37,26 @@ import {
   reactivateCargoAction,
 } from "../cargos.actions";
 import { CARGO_CATEGORY_LABELS } from "../cargos.constants";
+import { cargoQueryKeys } from "../cargos.queries";
+import { funcionarioQueryKeys } from "../../funcionarios/funcionarios.queries";
 import { CargoFormDialog, type EditableCargo } from "./cargo-form-dialog";
 
 export type CargoListItem = EditableCargo & { ativo: boolean };
 
-type CargoCapabilities = {
+export type CargoCapabilities = {
   criar: boolean;
   editar: boolean;
   inativar: boolean;
   reativar: boolean;
+};
+
+export type CargosPageData = {
+  items: CargoListItem[];
+  total: number;
+  pagina: number;
+  totalPages: number;
+  busca: string;
+  status: "TODOS" | "ATIVO" | "INATIVO";
 };
 
 export function CargosPageContent({
@@ -53,21 +67,26 @@ export function CargosPageContent({
   busca,
   status,
   capabilities,
-}: {
-  items: CargoListItem[];
-  total: number;
-  pagina: number;
-  totalPages: number;
-  busca: string;
-  status: "TODOS" | "ATIVO" | "INATIVO";
-  capabilities: CargoCapabilities;
-}) {
+}: CargosPageData & { capabilities: CargoCapabilities }) {
+  const router = useRouter();
   const [dialogCargo, setDialogCargo] = useState<EditableCargo | null | false>(
     false,
   );
 
+  const submitFilters = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const params = new URLSearchParams();
+    const nextSearch = String(data.get("busca") ?? "").trim();
+    const nextStatus = String(data.get("status") ?? "TODOS");
+    if (nextSearch) params.set("busca", nextSearch);
+    if (nextStatus !== "TODOS") params.set("status", nextStatus);
+    const query = params.toString();
+    router.push(`/rh-dp/cargos${query ? `?${query}` : ""}`);
+  };
+
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+    <PageContainer>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Breadcrumb>
@@ -100,7 +119,10 @@ export function CargosPageContent({
         ) : null}
       </header>
 
-      <form className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_180px_auto]">
+      <form
+        onSubmit={submitFilters}
+        className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_180px_auto]"
+      >
         <label className="relative">
           <span className="sr-only">Buscar por nome</span>
           <IconSearch
@@ -214,7 +236,7 @@ export function CargosPageContent({
           onClose={() => setDialogCargo(false)}
         />
       ) : null}
-    </div>
+    </PageContainer>
   );
 }
 
@@ -317,10 +339,17 @@ function StatusActionForm({
   cargo: CargoListItem;
   action: typeof inactivateCargoAction;
 }) {
+  const queryClient = useQueryClient();
   const [state, formAction] = useActionState(
     action,
     INITIAL_CARGO_ACTION_STATE,
   );
+  useEffect(() => {
+    if (state.status !== "SUCESSO") return;
+    void queryClient.invalidateQueries({ queryKey: cargoQueryKeys.all });
+    void queryClient.invalidateQueries({ queryKey: funcionarioQueryKeys.all });
+  }, [queryClient, state.status]);
+
   return (
     <form action={formAction} className="text-right">
       <input type="hidden" name="id" value={cargo.id} />

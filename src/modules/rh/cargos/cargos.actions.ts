@@ -2,7 +2,6 @@
 
 import { randomUUID } from "node:crypto";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requirePermission } from "@/modules/auth/authorization/authorization.server";
@@ -96,7 +95,6 @@ async function runCargoAction(
     },
   );
 
-  if (result.status === "SUCESSO") revalidatePath("/rh-dp/cargos");
   return result;
 }
 

@@ -22,6 +22,7 @@ import { usePathname } from "next/navigation";
 
 import { CifraLogo } from "@/components/brand/cifra-logo";
 import { Drawer } from "@/components/godui/drawer";
+import { QueryProvider } from "@/core/query/query-provider";
 import { logoutAction as defaultLogoutAction } from "@/modules/auth/login/actions/login.actions";
 
 export type AuthenticatedUserPresentation = {
@@ -528,50 +529,52 @@ export function AuthenticatedLayout({
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#f4f5f7] text-[#19191a]">
-      <ApplicationBar
-        isSidebarExpanded={isSidebarExpanded}
-        onOpenMenu={() => setIsMenuOpen(true)}
-        onToggleSidebar={() =>
-          setIsSidebarExpanded((isExpanded) => !isExpanded)
-        }
-      />
-
-      <Drawer
-        open={isMenuOpen}
-        onOpenChange={setIsMenuOpen}
-        side="left"
-        title="Navegação principal"
-      >
-        <SidebarContent
-          user={user}
-          logoutAction={logoutAction}
-          onNavigate={() => setIsMenuOpen(false)}
-          onClose={() => setIsMenuOpen(false)}
+    <QueryProvider>
+      <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#f4f5f7] text-[#19191a]">
+        <ApplicationBar
+          isSidebarExpanded={isSidebarExpanded}
+          onOpenMenu={() => setIsMenuOpen(true)}
+          onToggleSidebar={() =>
+            setIsSidebarExpanded((isExpanded) => !isExpanded)
+          }
         />
-      </Drawer>
 
-      <div className="flex min-h-0 flex-1">
-        <aside
-          data-testid="desktop-sidebar"
-          className={`relative z-40 hidden h-full shrink-0 border-r border-slate-200 bg-white transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block ${
-            isSidebarExpanded ? "w-72" : "w-24"
-          }`}
+        <Drawer
+          open={isMenuOpen}
+          onOpenChange={setIsMenuOpen}
+          side="left"
+          title="Navegação principal"
         >
           <SidebarContent
             user={user}
             logoutAction={logoutAction}
-            compact={!isSidebarExpanded}
+            onNavigate={() => setIsMenuOpen(false)}
+            onClose={() => setIsMenuOpen(false)}
           />
-        </aside>
+        </Drawer>
 
-        <div
-          data-testid="authenticated-content-scroll"
-          className="min-w-0 flex-1 overflow-y-auto"
-        >
-          <main className="min-w-0 overflow-x-hidden">{children}</main>
+        <div className="flex min-h-0 flex-1">
+          <aside
+            data-testid="desktop-sidebar"
+            className={`relative z-40 hidden h-full shrink-0 border-r border-slate-200 bg-white transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block ${
+              isSidebarExpanded ? "w-72" : "w-24"
+            }`}
+          >
+            <SidebarContent
+              user={user}
+              logoutAction={logoutAction}
+              compact={!isSidebarExpanded}
+            />
+          </aside>
+
+          <div
+            data-testid="authenticated-content-scroll"
+            className="min-w-0 flex-1 overflow-y-auto"
+          >
+            <main className="min-w-0 overflow-x-hidden">{children}</main>
+          </div>
         </div>
       </div>
-    </div>
+    </QueryProvider>
   );
 }

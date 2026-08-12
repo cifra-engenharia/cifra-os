@@ -16,6 +16,8 @@ import {
   vi,
 } from "vitest";
 
+import { QueryProvider } from "@/core/query/query-provider";
+
 import {
   FuncionariosPageContent,
   type FuncionarioPresentation,
@@ -111,20 +113,22 @@ function employee(active = true): FuncionarioPresentation {
 
 function renderPage(item = employee()) {
   return render(
-    <FuncionariosPageContent
-      items={[item]}
-      references={references}
-      total={1}
-      pagina={1}
-      totalPages={1}
-      filters={{
-        busca: "",
-        situacao: "TODOS",
-        cargoId: null,
-        contratoId: null,
-      }}
-      capabilities={capabilities}
-    />,
+    <QueryProvider>
+      <FuncionariosPageContent
+        items={[item]}
+        references={references}
+        total={1}
+        pagina={1}
+        totalPages={1}
+        filters={{
+          busca: "",
+          situacao: "TODOS",
+          cargoId: null,
+          contratoId: null,
+        }}
+        capabilities={capabilities}
+      />
+    </QueryProvider>,
   );
 }
 
@@ -272,11 +276,13 @@ describe("FuncionariosPageContent", () => {
     vi.useFakeTimers();
     const onClose = vi.fn();
     render(
-      <FuncionarioDialog
-        mode={{ type: "NOVO" }}
-        references={references}
-        onClose={onClose}
-      />,
+      <QueryProvider>
+        <FuncionarioDialog
+          mode={{ type: "NOVO" }}
+          references={references}
+          onClose={onClose}
+        />
+      </QueryProvider>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
