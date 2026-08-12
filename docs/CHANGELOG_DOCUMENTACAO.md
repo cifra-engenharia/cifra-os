@@ -1,5 +1,14 @@
 # Changelog
 
+## Flyout da sidebar compacta
+
+- módulos com subitens passaram a abrir o painel lateral por clique;
+- painel flutuante alinhado ao topo do item, fora da área recortada da sidebar;
+- fechamento por segundo clique, navegação, clique externo, saída de foco ou
+  tecla `Escape`;
+- estado `aria-expanded`, associação por `aria-controls` e foco por teclado
+  preservados.
+
 ## Cache privado com TanStack Query
 
 - TanStack Query instalado e configurado no layout autenticado compartilhado;

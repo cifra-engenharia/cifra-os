@@ -10,9 +10,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AuthenticatedLayout } from "./authenticated-layout";
 
+const navigationMocks = vi.hoisted(() => ({ pathname: "/" }));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => navigationMocks.pathname,
+}));
+
 afterEach(() => {
   cleanup();
   document.body.style.overflow = "";
+  navigationMocks.pathname = "/";
 });
 
 const user = {
@@ -122,6 +129,171 @@ describe("AuthenticatedLayout", () => {
       "href",
       "/rh-dp/funcionarios",
     );
+  });
+
+  it("usa linha animada no hover dos subitens sem fundo persistente", async () => {
+    const browserUser = userEvent.setup();
+    render(
+      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+
+    await browserUser.click(screen.getByRole("button", { name: "RH/DP" }));
+    const funcionariosLink = screen.getByRole("link", {
+      name: "Funcionários",
+    });
+    const funcionariosLabel = funcionariosLink.querySelector("span");
+
+    expect(funcionariosLink).not.toHaveClass("hover:bg-amber-50");
+    expect(funcionariosLink).toHaveClass(
+      "group/subitem",
+      "hover:text-amber-900",
+    );
+    expect(funcionariosLabel).toHaveClass(
+      "after:origin-left",
+      "after:h-0.5",
+      "after:bg-amber-200",
+      "after:scale-x-0",
+      "group-hover/subitem:after:scale-x-100",
+      "after:duration-200",
+      "motion-reduce:after:transition-none",
+    );
+
+    await browserUser.click(
+      screen.getByRole("button", { name: "Recolher sidebar" }),
+    );
+    await browserUser.click(screen.getByRole("button", { name: "RH/DP" }));
+    const compactMenu = screen.getByTestId("navigation-flyout-rh/dp");
+    const compactLink = within(compactMenu).getByRole("menuitem", {
+      name: "Funcionários",
+    });
+
+    expect(compactLink).not.toHaveClass("hover:bg-amber-50");
+    expect(compactLink.querySelector("span")).toHaveClass(
+      "group-hover/subitem:after:scale-x-100",
+    );
+
+    await browserUser.click(screen.getByRole("button", { name: "Abrir menu" }));
+    const mobileMenu = screen.getByRole("dialog", {
+      name: "Navegação principal",
+    });
+    await browserUser.click(
+      within(mobileMenu).getByRole("button", { name: "RH/DP" }),
+    );
+    const mobileLink = within(mobileMenu).getByRole("link", {
+      name: "Funcionários",
+    });
+
+    expect(mobileLink).not.toHaveClass("hover:bg-amber-50");
+    expect(mobileLink.querySelector("span")).toHaveClass(
+      "group-hover/subitem:after:scale-x-100",
+    );
+  });
+
+  it("marca a rota ativa com uma bolinha âmbar no extremo direito", async () => {
+    navigationMocks.pathname = "/rh-dp/funcionarios";
+    const browserUser = userEvent.setup();
+    render(
+      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+
+    const funcionariosLink = screen.getByRole("link", {
+      name: "Funcionários",
+    });
+    const cargosLink = screen.getByRole("link", { name: "Cargos" });
+    const activeIndicator = funcionariosLink.querySelector(
+      "[data-active-route-indicator]",
+    );
+
+    expect(funcionariosLink).toHaveAttribute("aria-current", "page");
+    expect(funcionariosLink).not.toHaveClass("bg-amber-50");
+    expect(funcionariosLink).toHaveClass("font-semibold", "text-amber-900");
+    expect(activeIndicator).toHaveClass(
+      "ml-auto",
+      "size-1.5",
+      "rounded-full",
+      "bg-amber-200",
+    );
+    expect(cargosLink).not.toHaveAttribute("aria-current");
+    expect(
+      cargosLink.querySelector("[data-active-route-indicator]"),
+    ).not.toBeInTheDocument();
+
+    await browserUser.click(
+      screen.getByRole("button", { name: "Recolher sidebar" }),
+    );
+    await browserUser.click(screen.getByRole("button", { name: "RH/DP" }));
+    const compactMenu = screen.getByTestId("navigation-flyout-rh/dp");
+    const compactLink = within(compactMenu).getByRole("menuitem", {
+      name: "Funcionários",
+    });
+
+    expect(compactLink).toHaveAttribute("aria-current", "page");
+    expect(
+      compactLink.querySelector("[data-active-route-indicator]"),
+    ).toHaveClass("ml-auto", "size-1.5", "bg-amber-200");
+  });
+
+  it("abre o submenu compacto por clique alinhado ao item e controla seu fechamento", async () => {
+    const browserUser = userEvent.setup();
+    render(
+      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+
+    await browserUser.click(
+      screen.getByRole("button", { name: "Recolher sidebar" }),
+    );
+    const rhButton = screen.getByRole("button", { name: "RH/DP" });
+    vi.spyOn(rhButton, "getBoundingClientRect").mockReturnValue({
+      top: 120,
+      right: 96,
+      bottom: 164,
+      left: 52,
+      width: 44,
+      height: 44,
+      x: 52,
+      y: 120,
+      toJSON: () => ({}),
+    });
+
+    expect(rhButton).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByTestId("navigation-flyout-rh/dp"),
+    ).not.toBeInTheDocument();
+
+    await browserUser.click(rhButton);
+
+    const flyout = screen.getByTestId("navigation-flyout-rh/dp");
+    expect(rhButton).toHaveAttribute("aria-expanded", "true");
+    expect(flyout).toHaveStyle({ top: "120px", left: "108px" });
+    expect(flyout.parentElement).toBe(document.body);
+    expect(
+      within(flyout).getByRole("menuitem", { name: "Cargos" }),
+    ).toHaveAttribute("href", "/rh-dp/cargos");
+
+    await browserUser.keyboard("{Escape}");
+    expect(
+      screen.queryByTestId("navigation-flyout-rh/dp"),
+    ).not.toBeInTheDocument();
+    expect(rhButton).toHaveFocus();
+
+    await browserUser.click(rhButton);
+    await browserUser.click(screen.getByText("Conteúdo privado"));
+    expect(
+      screen.queryByTestId("navigation-flyout-rh/dp"),
+    ).not.toBeInTheDocument();
+
+    await browserUser.click(rhButton);
+    await browserUser.click(rhButton);
+    expect(rhButton).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByTestId("navigation-flyout-rh/dp"),
+    ).not.toBeInTheDocument();
   });
 
   it("permite abrir vários módulos com rolagem invisível e rodapé fixo", async () => {
@@ -234,6 +406,9 @@ describe("AuthenticatedLayout", () => {
       screen.getByTestId("navigation-tooltip-dashboard"),
     ).toHaveTextContent("Dashboard");
 
+    await browserUser.click(
+      screen.getByRole("button", { name: "Licitações, em breve" }),
+    );
     const licitacoesMenu = screen.getByTestId("navigation-flyout-licitações");
     expect(
       within(licitacoesMenu).getByRole("menuitem", {

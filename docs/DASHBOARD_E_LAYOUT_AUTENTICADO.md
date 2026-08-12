@@ -85,11 +85,14 @@ As subdivisões aparecem abaixo do item principal e são conectadas visualmente 
 uma linha vertical.
 
 Na sidebar compacta, itens diretos apresentam tooltip ao receber hover ou foco.
-Módulos que possuem subdivisões apresentam um painel lateral contextual com seus
-itens. O painel mostra somente o módulo apontado e suas próprias subdivisões,
-sem repetir as demais opções principais. `Funcionários` e `Cargos` navegam para
-suas rotas privadas; os demais subitens continuam desabilitados e identificados
-como `Em breve`. As subdivisões iniciais são:
+Ao clicar em um módulo com subdivisões, o sistema abre um único painel flutuante
+à direita da sidebar, com o topo alinhado ao item acionado. Um segundo clique no
+mesmo módulo fecha o painel; outro módulo substitui o conteúdo aberto. O painel
+também fecha ao selecionar um subitem, clicar fora, mover o foco para fora ou
+pressionar `Escape`. O painel mostra somente o módulo acionado e suas próprias
+subdivisões, sem repetir as demais opções principais. `Funcionários` e `Cargos`
+navegam para suas rotas privadas; os demais subitens continuam desabilitados e
+identificados como `Em breve`. As subdivisões iniciais são:
 
 - Licitações: Contratos e Clientes;
 - RH/DP: Funcionários e Cargos;

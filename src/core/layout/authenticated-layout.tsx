@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import {
   IconBell,
@@ -41,6 +42,12 @@ type NavigationItem = {
   icon: Icon;
   href?: string;
   children?: Array<{ label: string; href?: string }>;
+};
+
+type CompactFlyoutState = {
+  label: string;
+  left: number;
+  top: number;
 };
 
 const navigationItems: NavigationItem[] = [
@@ -124,13 +131,48 @@ function SidebarToggleIcon({ expanded }: { expanded: boolean }) {
   );
 }
 
+function SubitemHoverLabel({ children }: { children: ReactNode }) {
+  return (
+    <span className="relative inline-flex after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-amber-200 after:transition-transform after:duration-200 after:ease-[cubic-bezier(0.22,1,0.36,1)] after:content-[''] group-hover/subitem:after:scale-x-100 group-focus-visible/subitem:after:scale-x-100 motion-reduce:after:transition-none">
+      {children}
+    </span>
+  );
+}
+
+function ActiveRouteIndicator() {
+  return (
+    <span
+      data-active-route-indicator
+      aria-hidden="true"
+      className="ml-auto size-1.5 shrink-0 rounded-full bg-amber-200"
+    />
+  );
+}
+
 function CompactItemDetails({
   item,
   onNavigate,
+  pathname,
+  open,
+  position,
+  submenuId,
 }: {
   item: NavigationItem;
   onNavigate?: () => void;
+  pathname: string;
+  open: boolean;
+  position: Pick<CompactFlyoutState, "left" | "top"> | null;
+  submenuId: string;
 }) {
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current
+      ?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')
+      ?.focus();
+  }, [open]);
+
   if (!item.children) {
     return (
       <span
@@ -143,53 +185,64 @@ function CompactItemDetails({
     );
   }
 
-  return (
+  if (!open || !position || typeof document === "undefined") return null;
+
+  return createPortal(
     <div
+      ref={menuRef}
+      id={submenuId}
       role="menu"
       aria-label={`Submenu de ${item.label}`}
       data-testid={`navigation-flyout-${item.label.toLowerCase()}`}
-      className="invisible absolute left-full top-0 z-50 pl-3 opacity-0 transition-[opacity,visibility] duration-150 group-hover/nav:visible group-hover/nav:opacity-100 group-focus-within/nav:visible group-focus-within/nav:opacity-100"
+      data-compact-navigation-flyout="true"
+      className="fixed z-50 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10"
+      style={{ left: position.left, top: position.top }}
     >
-      <div className="w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
-        <div className="flex items-center justify-between gap-3 px-3 py-2">
-          <p className="text-sm font-semibold text-[#19191a]">{item.label}</p>
-          {!item.children.some((child) => child.href) ? (
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              Em breve
-            </span>
-          ) : null}
-        </div>
-        <div className="mt-1 grid gap-1 border-t border-slate-100 pt-1">
-          {item.children.map((child) =>
-            child.href ? (
-              <Link
-                key={child.label}
-                href={child.href}
-                role="menuitem"
-                onClick={onNavigate}
-                className="flex min-h-10 items-center rounded-xl px-3 text-sm font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-900"
-              >
-                {child.label}
-              </Link>
-            ) : (
-              <button
-                key={child.label}
-                type="button"
-                role="menuitem"
-                disabled
-                aria-label={`${child.label}, em breve`}
-                className="flex min-h-10 w-full cursor-not-allowed items-center justify-between rounded-xl px-3 text-left text-sm text-slate-500"
-              >
-                {child.label}
-                <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                  Em breve
-                </span>
-              </button>
-            ),
-          )}
-        </div>
+      <div className="flex items-center justify-between gap-3 px-3 py-2">
+        <p className="text-sm font-semibold text-[#19191a]">{item.label}</p>
+        {!item.children.some((child) => child.href) ? (
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+            Em breve
+          </span>
+        ) : null}
       </div>
-    </div>
+      <div className="mt-1 grid gap-1 border-t border-slate-100 pt-1">
+        {item.children.map((child) => {
+          const childIsActive = child.href === pathname;
+
+          return child.href ? (
+            <Link
+              key={child.label}
+              href={child.href}
+              role="menuitem"
+              aria-current={childIsActive ? "page" : undefined}
+              onClick={onNavigate}
+              className={`group/subitem flex min-h-10 items-center rounded-xl px-3 text-sm font-semibold transition-colors hover:text-amber-900 ${
+                childIsActive ? "text-amber-900" : "text-slate-700"
+              }`}
+            >
+              <SubitemHoverLabel>{child.label}</SubitemHoverLabel>
+              {childIsActive ? <ActiveRouteIndicator /> : null}
+            </Link>
+          ) : (
+            <button
+              key={child.label}
+              type="button"
+              role="menuitem"
+              disabled
+              aria-label={`${child.label}, em breve`}
+              className="flex min-h-10 w-full cursor-not-allowed items-center justify-between rounded-xl px-3 text-left text-sm text-slate-500"
+            >
+              {child.label}
+              <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                Em breve
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -202,6 +255,10 @@ function Navigation({
 }) {
   const pathname = usePathname() || "/";
   const submenuIdPrefix = useId();
+  const compactButtonRefs = useRef(new Map<string, HTMLButtonElement>());
+  const [compactFlyout, setCompactFlyout] = useState<CompactFlyoutState | null>(
+    null,
+  );
   const [expandedItems, setExpandedItems] = useState<Set<string>>(
     () =>
       new Set(
@@ -226,6 +283,65 @@ function Navigation({
       return nextItems;
     });
   }
+
+  function toggleCompactItem(label: string) {
+    setCompactFlyout((currentFlyout) => {
+      if (currentFlyout?.label === label) return null;
+      const button = compactButtonRefs.current.get(label);
+      if (!button) return null;
+      const rect = button.getBoundingClientRect();
+      return { label, left: rect.right + 12, top: rect.top };
+    });
+  }
+
+  const compactOpenLabel = compactFlyout?.label ?? null;
+
+  useEffect(() => {
+    if (!compact || !compactOpenLabel) return;
+
+    const updatePosition = () => {
+      const button = compactButtonRefs.current.get(compactOpenLabel);
+      if (!button) return;
+      const rect = button.getBoundingClientRect();
+      setCompactFlyout((currentFlyout) => {
+        if (currentFlyout?.label !== compactOpenLabel) return currentFlyout;
+        const left = rect.right + 12;
+        const top = rect.top;
+        if (currentFlyout.left === left && currentFlyout.top === top) {
+          return currentFlyout;
+        }
+        return { ...currentFlyout, left, top };
+      });
+    };
+    const closeFromOutside = (event: Event) => {
+      const target = event.target as Node;
+      const trigger = compactButtonRefs.current.get(compactOpenLabel);
+      const flyout = document.querySelector(
+        '[data-compact-navigation-flyout="true"]',
+      );
+      if (trigger?.contains(target) || flyout?.contains(target)) return;
+      setCompactFlyout(null);
+    };
+    const closeFromKeyboard = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setCompactFlyout(null);
+      compactButtonRefs.current.get(compactOpenLabel)?.focus();
+    };
+
+    document.addEventListener("pointerdown", closeFromOutside, true);
+    document.addEventListener("focusin", closeFromOutside);
+    document.addEventListener("keydown", closeFromKeyboard);
+    document.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+    return () => {
+      document.removeEventListener("pointerdown", closeFromOutside, true);
+      document.removeEventListener("focusin", closeFromOutside);
+      document.removeEventListener("keydown", closeFromKeyboard);
+      document.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [compact, compactOpenLabel]);
 
   return (
     <nav aria-label="Navegação principal" className="mt-1">
@@ -267,16 +383,31 @@ function Navigation({
                 </Link>
               ) : (
                 <button
+                  ref={(button) => {
+                    if (button) {
+                      compactButtonRefs.current.set(item.label, button);
+                    } else {
+                      compactButtonRefs.current.delete(item.label);
+                    }
+                  }}
                   type="button"
                   aria-label={
                     compact && !item.children?.some((child) => child.href)
                       ? `${item.label}, em breve`
                       : item.label
                   }
-                  aria-expanded={!compact ? itemIsExpanded : undefined}
-                  aria-controls={!compact ? submenuId : undefined}
+                  aria-expanded={
+                    compact
+                      ? compactFlyout?.label === item.label
+                      : itemIsExpanded
+                  }
+                  aria-controls={submenuId}
                   aria-haspopup={compact ? "menu" : undefined}
-                  onClick={compact ? undefined : () => toggleItem(item.label)}
+                  onClick={
+                    compact
+                      ? () => toggleCompactItem(item.label)
+                      : () => toggleItem(item.label)
+                  }
                   className={`flex min-h-11 w-full cursor-pointer items-center rounded-xl text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 ${
                     itemIsActive
                       ? "bg-amber-50 text-amber-900"
@@ -322,13 +453,16 @@ function Navigation({
                             pathname === child.href ? "page" : undefined
                           }
                           onClick={onNavigate}
-                          className={`flex min-h-9 items-center rounded-lg px-3 text-sm transition-colors ${
+                          className={`group/subitem flex min-h-9 items-center rounded-lg px-3 text-sm transition-colors hover:text-amber-900 ${
                             pathname === child.href
-                              ? "bg-amber-50 font-semibold text-amber-900"
-                              : "text-slate-600 hover:bg-amber-50 hover:text-amber-900"
+                              ? "font-semibold text-amber-900"
+                              : "text-slate-600"
                           }`}
                         >
-                          {child.label}
+                          <SubitemHoverLabel>{child.label}</SubitemHoverLabel>
+                          {pathname === child.href ? (
+                            <ActiveRouteIndicator />
+                          ) : null}
                         </Link>
                       ) : (
                         <span className="flex min-h-9 cursor-not-allowed items-center justify-between rounded-lg px-3 text-sm text-slate-400">
@@ -343,7 +477,19 @@ function Navigation({
                 </ul>
               ) : null}
               {compact ? (
-                <CompactItemDetails item={item} onNavigate={onNavigate} />
+                <CompactItemDetails
+                  item={item}
+                  onNavigate={() => {
+                    setCompactFlyout(null);
+                    onNavigate?.();
+                  }}
+                  pathname={pathname}
+                  open={compactFlyout?.label === item.label}
+                  position={
+                    compactFlyout?.label === item.label ? compactFlyout : null
+                  }
+                  submenuId={submenuId}
+                />
               ) : null}
             </li>
           );
