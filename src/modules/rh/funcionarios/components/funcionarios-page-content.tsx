@@ -221,7 +221,7 @@ export function FuncionariosPageContent({
             { value: "", label: "Todos os centros de custo" },
             ...references.contratos.map((item) => ({
               value: item.id,
-              label: `${item.codigo} | ${item.nome}`,
+              label: `${item.nome} | ${item.codigo}`,
               keywords: [item.codigo, item.nome],
             })),
           ]}
@@ -351,7 +351,7 @@ function DesktopRow({
         {movement?.cargo?.nome ?? "Não informado"}
       </td>
       <td className="px-5 py-4 text-slate-600">
-        {movement?.contrato?.codigo ?? "Não informado"}
+        {movement?.contrato?.nome ?? "Não informado"}
       </td>
       <td className="px-5 py-4">
         <EmployeeActions
@@ -396,7 +396,7 @@ function MobileCard({
         <div>
           <dt className="text-xs text-slate-500">Centro de custo</dt>
           <dd className="mt-1 font-medium text-slate-700">
-            {movement?.contrato?.codigo ?? "Não informado"}
+            {movement?.contrato?.nome ?? "Não informado"}
           </dd>
         </div>
       </dl>

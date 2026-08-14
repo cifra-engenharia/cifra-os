@@ -74,6 +74,7 @@ async function contract(responsibleId: string, active = true) {
       codigo: `${prefix}-${randomUUID()}`,
       estadoId: state.id,
       contrato: `${prefix}-centro-custo`,
+      nomeFantasia: `${prefix}-obra`,
       gestorId: responsibleId,
       diretorId: responsibleId,
       clienteId: client.id,

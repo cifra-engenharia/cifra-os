@@ -485,7 +485,7 @@ function AssignmentFields({
             { value: "", label: "Sem centro de custo" },
             ...references.contratos.map((contract) => ({
               value: contract.id,
-              label: `${contract.codigo} | ${contract.nome}`,
+              label: `${contract.nome} | ${contract.codigo}`,
               keywords: [contract.codigo, contract.nome],
             })),
           ]}
@@ -609,7 +609,7 @@ function DetailsDialog({
                               {movement.cargo?.nome ?? "Não informado"}
                             </td>
                             <td className="py-2">
-                              {movement.contrato?.codigo ?? "Não informado"}
+                              {movement.contrato?.nome ?? "Não informado"}
                             </td>
                             <td className="py-2">
                               {movement.origem === "MANUAL"

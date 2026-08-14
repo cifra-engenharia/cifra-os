@@ -316,6 +316,7 @@ describe("modelagem de funcionários no schema test", () => {
         codigo: `contrato-${randomUUID()}`,
         estadoId: estado.id,
         contrato: `Contrato ${randomUUID()}`,
+        nomeFantasia: `Obra ${randomUUID()}`,
         gestorId: funcionario.id,
         diretorId: funcionario.id,
         clienteId: cliente.id,

@@ -15,7 +15,13 @@ import type {
 const currentAssignmentInclude = {
   cargo: { select: { id: true, nome: true, ativo: true } },
   contrato: {
-    select: { id: true, codigo: true, contrato: true, ativo: true },
+    select: {
+      id: true,
+      codigo: true,
+      contrato: true,
+      nomeFantasia: true,
+      ativo: true,
+    },
   },
 } satisfies Prisma.MovimentacaoFuncionarioInclude;
 
@@ -60,7 +66,12 @@ export type FuncionarioListResult = {
 
 export type FuncionarioReferenceData = {
   cargos: Array<{ id: string; nome: string }>;
-  contratos: Array<{ id: string; codigo: string; contrato: string }>;
+  contratos: Array<{
+    id: string;
+    codigo: string;
+    contrato: string;
+    nomeFantasia: string;
+  }>;
 };
 
 export type FuncionarioAuditInput = {
@@ -352,8 +363,13 @@ export class PrismaFuncionarioRepository implements FuncionarioRepository {
       }),
       this.prisma.contrato.findMany({
         where: { ativo: true },
-        select: { id: true, codigo: true, contrato: true },
-        orderBy: [{ codigo: "asc" }, { id: "asc" }],
+        select: {
+          id: true,
+          codigo: true,
+          contrato: true,
+          nomeFantasia: true,
+        },
+        orderBy: [{ nomeFantasia: "asc" }, { id: "asc" }],
       }),
     ]);
     return { cargos, contratos };

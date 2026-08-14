@@ -223,6 +223,7 @@ model Contrato {
   codigo          String           @db.VarChar(100)
   estadoId        String           @map("estado_id") @db.Uuid
   contrato        String           @db.VarChar(200)
+  nomeFantasia    String           @map("nome_fantasia") @db.VarChar(200)
   gestorId        String           @map("gestor_id") @db.Uuid
   diretorId       String           @map("diretor_id") @db.Uuid
   clienteId       String           @map("cliente_id") @db.Uuid

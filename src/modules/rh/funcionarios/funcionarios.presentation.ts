@@ -48,7 +48,7 @@ export function presentFuncionario(
           ? {
               id: movement.contrato.id,
               codigo: movement.contrato.codigo,
-              nome: movement.contrato.contrato,
+              nome: movement.contrato.nomeFantasia,
             }
           : null,
       })),
@@ -64,7 +64,7 @@ export function presentFuncionarioReferences(
     contratos: references.contratos.map((contract) => ({
       id: contract.id,
       codigo: contract.codigo,
-      nome: contract.contrato,
+      nome: contract.nomeFantasia,
     })),
   };
 }

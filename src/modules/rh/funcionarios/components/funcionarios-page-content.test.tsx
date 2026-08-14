@@ -171,7 +171,7 @@ describe("FuncionariosPageContent", () => {
     ).toBe(references.cargos[0]?.id);
 
     expect(screen.getAllByText("Analista").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("cc-01").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Obra Recife").length).toBeGreaterThan(0);
     expect(
       screen.getAllByRole("button", { name: "Desligar" }).length,
     ).toBeGreaterThan(0);
