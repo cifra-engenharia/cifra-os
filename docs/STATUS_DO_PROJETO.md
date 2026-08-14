@@ -1,6 +1,17 @@
 # Status do projeto
 
-## Fechado
+## Objetivo deste documento
+
+Este arquivo registra um snapshot do estado conhecido da implementação.
+
+Ele não é fonte normativa de regras de negócio, arquitetura ou segurança.
+
+Quando houver divergência, valide o código, schema, migrations e ambiente
+correspondente.
+
+Pendências operacionais serão migradas futuramente para o Trello.
+
+## Implementado
 
 - Prisma ORM 7;
 - `prisma.config.ts`;
@@ -160,7 +171,10 @@ Implementado:
 O código do vínculo é imutável na interface e no service para preservar a regra
 de não reutilização. Idade é derivada da data de nascimento e não é coluna.
 
-## Continua pendente
+## Pendências conhecidas — temporário
+
+> Esta seção será descontinuada após a migração das pendências
+> para o Trello. O Trello será a fonte operacional do backlog.
 
 - modelagem física dos alertas administrativos;
 - validação operacional do cadastro com Supabase Auth;

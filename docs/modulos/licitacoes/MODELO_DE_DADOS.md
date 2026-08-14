@@ -9,6 +9,7 @@ id UUID
 codigo
 estado_id
 contrato
+nome_fantasia
 gestor_id
 diretor_id
 cliente_id
@@ -32,6 +33,8 @@ versao
 created_at
 updated_at
 ```
+
+`nome_fantasia` é obrigatório, não único e serve como rótulo operacional padrão. `contrato` preserva a identificação formal/oficial.
 
 ## Faixa de vigência
 

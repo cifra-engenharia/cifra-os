@@ -1,5 +1,31 @@
 # Índice
 
+## Como consultar esta documentação
+
+Este diretório é a fonte de documentação versionada do projeto.
+
+Use carregamento progressivo de contexto:
+
+1. comece por este índice;
+2. identifique a área relacionada à tarefa;
+3. leia primeiro o `README.md` do módulo correspondente, quando existir;
+4. carregue somente os documentos necessários para a alteração atual;
+5. consulte ADRs apenas quando a tarefa envolver a decisão registrada;
+6. consulte `STATUS_DO_PROJETO.md` para verificar o estado conhecido da implementação;
+7. consulte `DECISOES_PENDENTES.md` quando a tarefa depender de uma regra ainda não fechada.
+
+Não leia toda a pasta `docs/` sem necessidade.
+
+### Tipos de documentação
+
+- documentação de arquitetura, autenticação e módulos define o comportamento vigente;
+- `adrs/` registra decisões arquiteturais e seus motivos;
+- `STATUS_DO_PROJETO.md` registra um snapshot do estado conhecido da implementação;
+- `DECISOES_PENDENTES.md` contém questões ainda não aprovadas;
+- `CHANGELOG_DOCUMENTACAO.md` registra mudanças relevantes na documentação;
+
+Em caso de divergência entre documentação de estado e o sistema executável, valide o código, schema, migrations e ambiente correspondente e atualize a documentação.
+
 ## Estado do projeto
 
 - [Status do projeto](STATUS_DO_PROJETO.md)

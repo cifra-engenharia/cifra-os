@@ -17,6 +17,7 @@
 codigo
 estado_id
 contrato
+nome_fantasia
 gestor_id
 diretor_id
 cliente_id
@@ -97,3 +98,12 @@ Durante a vigência, usar faixas globais.
 ### Nível de alerta
 
 Inteiro opcional de 1 a 5.
+
+### Nome fantasia
+
+- obrigatório;
+- representa o nome operacional e amigável do contrato;
+- não possui restrição de unicidade;
+- é utilizado como rótulo padrão quando outros módulos exibem ou selecionam um contrato;
+- o campo `contrato` permanece como identificação formal do contrato;
+- interfaces operacionais devem priorizar `nome_fantasia` para exibição.
