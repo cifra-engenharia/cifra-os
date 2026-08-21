@@ -95,6 +95,36 @@ data_atual > fim → VENCIDO
 
 Durante a vigência, usar faixas globais.
 
+Não existe seed obrigatório de faixas iniciais. As faixas são configuradas por
+Licitações.
+
+Antes da criação do primeiro Contrato deve existir uma configuração global de
+vigência válida. Sem essa configuração, a criação deve ser rejeitada pelo
+backend.
+
+Na interface:
+
+- usuário com `licitacoes.configuracoes_vigencia.editar` deve ser direcionado
+  para configurar as faixas;
+- usuário sem essa permissão deve receber bloqueio informativo.
+
+### Campos financeiros protegidos
+
+```text
+valorContratual
+saldoEstimado
+percExecutado
+valorGarantia
+```
+
+- valores reais somente podem ser retornados com
+  `licitacoes.contratos.visualizar_valores`;
+- criar Contrato exige `licitacoes.contratos.criar` e
+  `licitacoes.contratos.editar_valor`;
+- alterar qualquer campo financeiro protegido exige
+  `licitacoes.contratos.editar` e `licitacoes.contratos.editar_valor`;
+- a proteção e a remoção de valores não autorizados devem ocorrer no backend.
+
 ### Nível de alerta
 
 Inteiro opcional de 1 a 5.

@@ -4,7 +4,6 @@
 
 - provedor e fluxo dos alertas administrativos;
 - fluxo interno para criação e administração futura de contas;
-- faixas iniciais de vigência;
 - significado dos níveis de alerta;
 - limites finais do CSV;
 - algoritmo da senha temporária;

@@ -20,6 +20,15 @@ A alteração de negócio e a auditoria ocorrem na mesma transação.
 
 O envio de e-mail não possui regra transacional final definida.
 
+## Licitações e valores financeiros
+
+`auditoria.visualizar_licitacoes` autoriza consultar a auditoria do módulo, mas
+não concede acesso financeiro.
+
+Valores financeiros em eventos de auditoria somente podem ser retornados quando
+o usuário também possuir `licitacoes.contratos.visualizar_valores`. A redaction
+deve ocorrer no backend antes da resposta ao cliente.
+
 ## Cadastro público
 
 São auditadas:

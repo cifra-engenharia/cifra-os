@@ -70,6 +70,7 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 - [Modelo de dados](modulos/licitacoes/MODELO_DE_DADOS.md)
 - [API e fluxos](modulos/licitacoes/API_E_FLUXOS.md)
 - [Permissões](modulos/licitacoes/PERMISSOES.md)
+- [Interface e fluxos](modulos/licitacoes/INTERFACE_E_FLUXOS.MD)
 
 ## RH/DP
 
