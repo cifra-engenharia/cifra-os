@@ -26,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { toast } from "@/components/ui/toast";
 
 import {
   alterarLotacaoAction,
@@ -130,13 +131,19 @@ function MutationDialog({
     INITIAL_FUNCIONARIO_ACTION_STATE,
   );
   useEffect(() => {
-    if (state.status === "SUCESSO") {
-      void queryClient.invalidateQueries({
-        queryKey: funcionarioQueryKeys.all,
-      });
-      requestClose();
+    if (state.status === "ERRO") {
+      toast.error(state.mensagem);
+      return;
     }
-  }, [queryClient, requestClose, state.status]);
+
+    if (state.status !== "SUCESSO") return;
+
+    void queryClient.invalidateQueries({
+      queryKey: funcionarioQueryKeys.all,
+    });
+    toast.success(state.mensagem);
+    requestClose();
+  }, [queryClient, requestClose, state]);
 
   const title = {
     NOVO: "Novo funcionário",
@@ -227,11 +234,6 @@ function MutationDialog({
           </>
         ) : null}
 
-        {state.status === "ERRO" ? (
-          <p role="alert" className="text-sm font-semibold text-red-700">
-            {state.mensagem}
-          </p>
-        ) : null}
         <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
           <button
             type="button"

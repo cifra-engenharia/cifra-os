@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { toast } from "@/components/ui/toast";
 
 import { createCargoAction, updateCargoAction } from "../cargos.actions";
 import { INITIAL_CARGO_ACTION_STATE } from "../cargos.action-state";
@@ -43,14 +44,20 @@ export function CargoFormDialog({
   );
 
   useEffect(() => {
-    if (state.status === "SUCESSO") {
-      void queryClient.invalidateQueries({ queryKey: cargoQueryKeys.all });
-      void queryClient.invalidateQueries({
-        queryKey: funcionarioQueryKeys.all,
-      });
-      onClose();
+    if (state.status === "ERRO") {
+      toast.error(state.mensagem);
+      return;
     }
-  }, [onClose, queryClient, state.status]);
+
+    if (state.status !== "SUCESSO") return;
+
+    void queryClient.invalidateQueries({ queryKey: cargoQueryKeys.all });
+    void queryClient.invalidateQueries({
+      queryKey: funcionarioQueryKeys.all,
+    });
+    toast.success(state.mensagem);
+    onClose();
+  }, [onClose, queryClient, state]);
 
   return (
     <div className="fixed inset-0 z-[80] grid place-items-center bg-slate-950/40 p-4">
@@ -118,12 +125,6 @@ export function CargoFormDialog({
               </SelectContent>
             </Select>
           </div>
-
-          {state.status === "ERRO" ? (
-            <p role="alert" className="text-sm font-medium text-red-700">
-              {state.mensagem}
-            </p>
-          ) : null}
 
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
             <button

@@ -29,6 +29,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { toast } from "@/components/ui/toast";
 import { PageContainer } from "@/core/layout/page-container";
 
 import {
@@ -345,24 +346,23 @@ function StatusActionForm({
     INITIAL_CARGO_ACTION_STATE,
   );
   useEffect(() => {
+    if (state.status === "ERRO") {
+      toast.error(state.mensagem);
+      return;
+    }
+
     if (state.status !== "SUCESSO") return;
+
     void queryClient.invalidateQueries({ queryKey: cargoQueryKeys.all });
     void queryClient.invalidateQueries({ queryKey: funcionarioQueryKeys.all });
-  }, [queryClient, state.status]);
+    toast.success(state.mensagem);
+  }, [queryClient, state]);
 
   return (
     <form action={formAction} className="text-right">
       <input type="hidden" name="id" value={cargo.id} />
       <input type="hidden" name="versao" value={cargo.versao} />
       <StatusSubmitButton active={cargo.ativo} />
-      {state.status === "ERRO" ? (
-        <span
-          className="mt-1 block max-w-52 text-xs font-medium text-red-700"
-          role="alert"
-        >
-          {state.mensagem}
-        </span>
-      ) : null}
     </form>
   );
 }

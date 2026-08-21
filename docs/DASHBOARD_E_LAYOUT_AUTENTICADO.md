@@ -176,6 +176,18 @@ No mobile:
 - os cards são empilhados;
 - não existe overflow horizontal.
 
+## Feedback transitório
+
+Resultados transitórios de ações autenticadas, como criar, editar, inativar e
+reativar registros, usam o componente global de toast baseado em Base UI. O
+feedback possui variantes semânticas de sucesso, erro, aviso e informação,
+fechamento automático e controle explícito para fechar.
+
+O toast não oferece ação de desfazer (`Undo`/`Desfazer`). Validações associadas
+a campos e falhas persistentes de carregamento continuam apresentadas no
+contexto do formulário ou da página, onde podem ser consultadas enquanto o
+usuário corrige o problema.
+
 ## Próximos passos por módulo
 
 ### Administração
