@@ -45,9 +45,12 @@ Pendências operacionais serão migradas futuramente para o Trello.
   histórico de cargo/centro de custo;
 - módulo RH/DP de Funcionários implementado com ciclo cadastral, desligamento,
   readmissão, lotação, histórico, autorização e auditoria transacional;
+- módulo de Licitações — Clientes implementado com listagem, busca, filtro por
+  status, paginação, criação e edição em modal, inativação, reativação,
+  autorização e auditoria transacional;
 - TanStack Query configurado no layout privado para Cargos, Funcionários,
-  Dashboard e módulos futuros, com cache de memória, paginação por query key e
-  invalidação após escritas;
+  Clientes, Dashboard e módulos futuros, com cache de memória, paginação por
+  query key e invalidação após escritas;
 
 ## Estado das migrations
 
@@ -127,8 +130,27 @@ Implementado:
 - ausência de chamadas reais ao Supabase nos testes.
 
 O módulo RH/DP passou a consumir esta fundação nos cadastros de Cargos e
-Funcionários. As rotas e Server Actions usam somente as permissões específicas
-já existentes no catálogo.
+Funcionários, e Licitações passou a consumi-la no cadastro de Clientes. As rotas
+e Server Actions usam somente as permissões específicas já existentes no
+catálogo.
+
+## Licitações — Clientes
+
+Implementado:
+
+- rota privada `/licitacoes/clientes` e consulta privada em
+  `/api/licitacoes/clientes`;
+- busca por nome, filtro por status e paginação determinística;
+- criação e edição exclusivamente em modal, com validação Zod;
+- inativação e reativação com confirmação, sem exclusão física;
+- concorrência otimista por `versao`;
+- unicidade normalizada entre registros ativos e inativos;
+- orientação para reativar o cadastro quando o nome pertence a Cliente inativo;
+- autorização pelas permissões `licitacoes.clientes.*` existentes;
+- auditoria na mesma transação da escrita;
+- interface responsiva com loading, vazio, resultado vazio de filtros, erro e
+  feedback das ações;
+- testes unitários, de interface, de rota e de integração no schema `test`.
 
 ## RH/DP — Cargos
 
@@ -181,5 +203,4 @@ de não reutilização. Idade é derivada da data de nascimento e não é coluna
 - estratégia operacional da shadow database;
 - métricas e atalhos reais, após a ativação dos módulos correspondentes;
 - importação CSV e exportação de funcionários;
-- faixas iniciais de vigência;
 - significado de `nv_alerta`.
