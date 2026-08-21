@@ -6,17 +6,9 @@ import { z } from "zod";
 
 import { requirePermission } from "@/modules/auth/authorization/authorization.server";
 
+import type { CargoActionState } from "./cargos.action-state";
 import { CargoError } from "./cargos.errors";
 import { CARGO_PERMISSIONS } from "./cargos.permissions";
-
-export type CargoActionState =
-  | { status: "INICIAL" }
-  | { status: "SUCESSO"; mensagem: string }
-  | { status: "ERRO"; mensagem: string };
-
-export const INITIAL_CARGO_ACTION_STATE: CargoActionState = {
-  status: "INICIAL",
-};
 
 type CargoMutation = "CRIAR" | "EDITAR" | "INATIVAR" | "REATIVAR";
 

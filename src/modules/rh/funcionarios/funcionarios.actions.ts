@@ -6,17 +6,9 @@ import { z } from "zod";
 
 import { requirePermission } from "@/modules/auth/authorization/authorization.server";
 
+import type { FuncionarioActionState } from "./funcionarios.action-state";
 import { FuncionarioError } from "./funcionarios.errors";
 import { FUNCIONARIO_PERMISSIONS } from "./funcionarios.permissions";
-
-export type FuncionarioActionState =
-  | { status: "INICIAL" }
-  | { status: "SUCESSO"; mensagem: string }
-  | { status: "ERRO"; mensagem: string };
-
-export const INITIAL_FUNCIONARIO_ACTION_STATE: FuncionarioActionState = {
-  status: "INICIAL",
-};
 
 export type FuncionarioMutation =
   | "CRIAR"

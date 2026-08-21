@@ -33,9 +33,9 @@ import { PageContainer } from "@/core/layout/page-container";
 
 import {
   inactivateCargoAction,
-  INITIAL_CARGO_ACTION_STATE,
   reactivateCargoAction,
 } from "../cargos.actions";
+import { INITIAL_CARGO_ACTION_STATE } from "../cargos.action-state";
 import { CARGO_CATEGORY_LABELS } from "../cargos.constants";
 import { cargoQueryKeys } from "../cargos.queries";
 import { funcionarioQueryKeys } from "../../funcionarios/funcionarios.queries";

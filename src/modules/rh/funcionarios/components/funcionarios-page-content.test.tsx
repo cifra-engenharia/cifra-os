@@ -25,7 +25,6 @@ import {
 import { FuncionarioDialog } from "./funcionario-dialog";
 
 vi.mock("../funcionarios.actions", () => ({
-  INITIAL_FUNCIONARIO_ACTION_STATE: { status: "INICIAL" },
   createFuncionarioAction: vi.fn(),
   updatePessoaAction: vi.fn(),
   updateVinculoAction: vi.fn(),

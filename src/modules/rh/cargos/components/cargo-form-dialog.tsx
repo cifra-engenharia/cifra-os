@@ -15,11 +15,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import {
-  createCargoAction,
-  INITIAL_CARGO_ACTION_STATE,
-  updateCargoAction,
-} from "../cargos.actions";
+import { createCargoAction, updateCargoAction } from "../cargos.actions";
+import { INITIAL_CARGO_ACTION_STATE } from "../cargos.action-state";
 import { CARGO_CATEGORY_LABELS } from "../cargos.constants";
 import { cargoQueryKeys } from "../cargos.queries";
 import { funcionarioQueryKeys } from "../../funcionarios/funcionarios.queries";

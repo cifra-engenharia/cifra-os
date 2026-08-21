@@ -7,7 +7,6 @@ import { QueryProvider } from "@/core/query/query-provider";
 import { CargosPageContent } from "./cargos-page-content";
 
 vi.mock("../cargos.actions", () => ({
-  INITIAL_CARGO_ACTION_STATE: { status: "INICIAL" },
   createCargoAction: vi.fn(),
   updateCargoAction: vi.fn(),
   inactivateCargoAction: vi.fn(),

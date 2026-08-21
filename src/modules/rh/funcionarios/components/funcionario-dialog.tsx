@@ -31,11 +31,11 @@ import {
   alterarLotacaoAction,
   createFuncionarioAction,
   desligarFuncionarioAction,
-  INITIAL_FUNCIONARIO_ACTION_STATE,
   readmitirFuncionarioAction,
   updatePessoaAction,
   updateVinculoAction,
 } from "../funcionarios.actions";
+import { INITIAL_FUNCIONARIO_ACTION_STATE } from "../funcionarios.action-state";
 import { funcionarioQueryKeys } from "../funcionarios.queries";
 import type {
   FuncionarioPresentation,

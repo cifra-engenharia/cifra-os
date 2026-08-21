@@ -4,10 +4,17 @@ vi.mock("@/modules/auth/authorization/authorization.server", () => ({
   requirePermission: vi.fn(),
 }));
 
+import * as cargoActions from "./cargos.actions";
 import { executeCargoMutation } from "./cargos.actions";
 import { CARGO_PERMISSIONS } from "./cargos.permissions";
 
 describe("actions de cargos", () => {
+  it("exporta somente funções no módulo use server", () => {
+    expect(
+      Object.values(cargoActions).every((value) => typeof value === "function"),
+    ).toBe(true);
+  });
+
   it.each([
     ["CRIAR", CARGO_PERMISSIONS.criar],
     ["EDITAR", CARGO_PERMISSIONS.editar],

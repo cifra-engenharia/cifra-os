@@ -4,10 +4,19 @@ vi.mock("@/modules/auth/authorization/authorization.server", () => ({
   requirePermission: vi.fn(),
 }));
 
+import * as funcionarioActions from "./funcionarios.actions";
 import { executeFuncionarioMutation } from "./funcionarios.actions";
 import { FUNCIONARIO_PERMISSIONS } from "./funcionarios.permissions";
 
 describe("actions de funcionários", () => {
+  it("exporta somente funções no módulo use server", () => {
+    expect(
+      Object.values(funcionarioActions).every(
+        (value) => typeof value === "function",
+      ),
+    ).toBe(true);
+  });
+
   it.each([
     ["CRIAR", FUNCIONARIO_PERMISSIONS.criar],
     ["EDITAR_PESSOA", FUNCIONARIO_PERMISSIONS.editar],
