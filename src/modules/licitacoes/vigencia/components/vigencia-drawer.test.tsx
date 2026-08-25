@@ -1,4 +1,10 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterAll,
@@ -170,6 +176,28 @@ describe("VigenciaDrawer", () => {
     expect(screen.getByLabelText("Dias máximos")).toBeInTheDocument();
     expect(screen.getByLabelText("Status de vigência")).toBeInTheDocument();
     expect(screen.getByLabelText("Semáforo")).toBeInTheDocument();
+
+    const intervalHelp = screen.getByRole("button", {
+      name: "Como configurar os intervalos",
+    });
+    await browserUser.hover(intervalHelp);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "As faixas precisam cobrir todos os dias sem lacunas.",
+    );
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      "A primeira começa em 0 e a última fica sem limite máximo.",
+    );
+    expect(intervalHelp).toHaveAttribute(
+      "aria-describedby",
+      screen.getByRole("tooltip").id,
+    );
+
+    fireEvent.pointerLeave(intervalHelp);
+    await waitFor(() =>
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
+    );
+    intervalHelp.focus();
+    expect(await screen.findByRole("tooltip")).toBeInTheDocument();
   });
 
   it("trata a ausência de faixa ativa como configuração necessária", async () => {

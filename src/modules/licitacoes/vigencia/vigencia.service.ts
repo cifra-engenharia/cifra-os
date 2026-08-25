@@ -1,4 +1,7 @@
-import { validateVigenciaConfiguration } from "./vigencia.configuration";
+import {
+  formatFaixaInterval,
+  validateVigenciaConfiguration,
+} from "./vigencia.configuration";
 import { VigenciaError } from "./vigencia.errors";
 import type {
   FaixaVigenciaFields,
@@ -168,12 +171,17 @@ function ensureNoOverlap(
   active: FaixaVigenciaRecord[],
   candidate: FaixaVigenciaFields,
 ) {
-  const overlaps = active.some((faixa) => {
+  const overlapping = active.find((faixa) => {
     const faixaMax = faixa.diasMax ?? Number.POSITIVE_INFINITY;
     const candidateMax = candidate.diasMax ?? Number.POSITIVE_INFINITY;
     return candidate.diasMin <= faixaMax && faixa.diasMin <= candidateMax;
   });
-  if (overlaps) throw new VigenciaError("VIGENCIA_INTERVALO_SOBREPOSTO");
+  if (overlapping) {
+    throw new VigenciaError(
+      "VIGENCIA_INTERVALO_SOBREPOSTO",
+      `As faixas de ${formatFaixaInterval(overlapping)} e ${formatFaixaInterval(candidate)} dias estão sobrepostas.`,
+    );
+  }
 }
 
 function ensureSameVersionedSet(

@@ -36,23 +36,51 @@ export function validateVigenciaConfiguration(
         faixa.diasMin >= 0 &&
         (faixa.diasMax === null || faixa.diasMax >= faixa.diasMin),
     )
-    .sort((left, right) => left.diasMin - right.diasMin);
+    .sort(
+      (left, right) => left.diasMin - right.diasMin || left.ordem - right.ordem,
+    );
+
+  const first = validIntervals[0];
+  if (first && first.diasMin !== 0) {
+    problemas.add("A primeira faixa precisa começar em 0 dias.");
+  }
+
   for (let index = 1; index < validIntervals.length; index += 1) {
     const previous = validIntervals[index - 1];
     const current = validIntervals[index];
-    if (
-      previous &&
-      current &&
-      (previous.diasMax === null || current.diasMin <= previous.diasMax)
-    ) {
+    if (!previous || !current) continue;
+
+    if (previous.diasMax === null || current.diasMin <= previous.diasMax) {
       problemas.add(
-        "As faixas ativas não podem possuir intervalos sobrepostos.",
+        `As faixas de ${formatFaixaInterval(previous)} e ${formatFaixaInterval(current)} dias estão sobrepostas.`,
       );
       break;
     }
+
+    if (current.diasMin > previous.diasMax + 1) {
+      const missingStart = previous.diasMax + 1;
+      const missingEnd = current.diasMin - 1;
+      problemas.add(
+        missingStart === missingEnd
+          ? `Faltou cobrir o dia ${missingStart}.`
+          : `Faltou cobrir o intervalo de ${missingStart} a ${missingEnd} dias.`,
+      );
+    }
+  }
+
+  const last = validIntervals.at(-1);
+  if (last && last.diasMax !== null) {
+    problemas.add("A última faixa precisa ficar sem limite máximo.");
   }
 
   return problemas.size > 0
     ? { status: "INVALIDA", problemas: [...problemas] }
     : { status: "VALIDA", problemas: [] };
+}
+
+export function formatFaixaInterval(
+  faixa: Pick<FaixaVigenciaRecord, "diasMin" | "diasMax">,
+): string {
+  if (faixa.diasMax === null) return `${faixa.diasMin} ou mais`;
+  return `${faixa.diasMin}–${faixa.diasMax}`;
 }

@@ -1,6 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import {
+  useActionState,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useFormStatus } from "react-dom";
 
 import {
@@ -15,6 +22,7 @@ import {
   IconPower,
   IconX,
 } from "@tabler/icons-react";
+import { Tooltip } from "@base-ui/react/tooltip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -376,6 +384,10 @@ function FaixaForm({
             <input type="hidden" name="versao" value={faixa.versao} />
           </>
         ) : null}
+        <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 sm:col-span-2">
+          <span>Intervalo da faixa</span>
+          <IntervalHelpTooltip />
+        </div>
         <NumberField
           name="diasMin"
           label="Dias mínimos"
@@ -420,6 +432,47 @@ function FaixaForm({
         </div>
       </form>
     </section>
+  );
+}
+
+function IntervalHelpTooltip() {
+  const portalContainerRef = useRef<HTMLSpanElement>(null);
+  const tooltipId = useId();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <span ref={portalContainerRef} className="inline-grid">
+      <Tooltip.Provider delay={250}>
+        <Tooltip.Root open={open} onOpenChange={setOpen}>
+          <Tooltip.Trigger
+            type="button"
+            delay={0}
+            aria-label="Como configurar os intervalos"
+            aria-describedby={open ? tooltipId : undefined}
+            onPointerEnter={() => setOpen(true)}
+            onPointerLeave={() => setOpen(false)}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setOpen(false)}
+            className="grid size-6 cursor-help place-items-center rounded-md text-slate-500 hover:bg-slate-200 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+          >
+            <IconInfoCircle aria-hidden="true" size={17} />
+          </Tooltip.Trigger>
+          <Tooltip.Portal container={portalContainerRef}>
+            <Tooltip.Positioner side="top" sideOffset={8} className="z-[120]">
+              <Tooltip.Popup
+                id={tooltipId}
+                role="tooltip"
+                className="max-w-80 rounded-xl bg-slate-950 px-3 py-2.5 text-xs leading-5 text-slate-50 shadow-xl shadow-slate-950/20 transition-[transform,opacity] duration-150 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
+              >
+                As faixas precisam cobrir todos os dias sem lacunas. Exemplo:
+                0–15, 16–30, 31–60 e 61 ou mais. A primeira começa em 0 e a
+                última fica sem limite máximo.
+              </Tooltip.Popup>
+            </Tooltip.Positioner>
+          </Tooltip.Portal>
+        </Tooltip.Root>
+      </Tooltip.Provider>
+    </span>
   );
 }
 

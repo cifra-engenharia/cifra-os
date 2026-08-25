@@ -47,9 +47,11 @@ describe("VigenciaService", () => {
 
   it("retorna as faixas e o estado calculado da configuração", async () => {
     const runtime = createRuntime();
+    const complete = { ...current, diasMax: null };
+    vi.mocked(runtime.repository.list).mockResolvedValue([complete]);
 
     await expect(runtime.service.getConfiguration()).resolves.toEqual({
-      faixas: [current],
+      faixas: [complete],
       configuracao: { status: "VALIDA", problemas: [] },
     });
   });
@@ -125,7 +127,7 @@ describe("VigenciaService", () => {
     );
   });
 
-  it("rejeita criação que sobrepõe outra faixa ativa", async () => {
+  it("rejeita sobreposição explicando quais intervalos precisam ser corrigidos", async () => {
     const runtime = createRuntime();
 
     await expect(
@@ -138,7 +140,7 @@ describe("VigenciaService", () => {
         },
         context,
       ),
-    ).rejects.toEqual(new VigenciaError("VIGENCIA_INTERVALO_SOBREPOSTO"));
+    ).rejects.toThrow("As faixas de 0–30 e 20–40 dias estão sobrepostas.");
     expect(runtime.transaction.create).not.toHaveBeenCalled();
   });
 

@@ -23,8 +23,11 @@ const messages: Record<VigenciaErrorCode, string> = {
 };
 
 export class VigenciaError extends Error {
-  constructor(readonly code: VigenciaErrorCode) {
-    super(messages[code]);
+  constructor(
+    readonly code: VigenciaErrorCode,
+    message = messages[code],
+  ) {
+    super(message);
     this.name = "VigenciaError";
   }
 }
