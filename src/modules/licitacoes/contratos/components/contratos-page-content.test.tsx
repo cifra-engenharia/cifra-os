@@ -1,0 +1,253 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+
+import { ContratosPageContent } from "./contratos-page-content";
+
+const navigation = vi.hoisted(() => ({ push: vi.fn() }));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: navigation.push }),
+}));
+
+vi.mock("@/modules/licitacoes/vigencia/vigencia.actions", () => ({
+  createFaixaVigenciaAction: vi.fn(),
+  updateFaixaVigenciaAction: vi.fn(),
+  inactivateFaixaVigenciaAction: vi.fn(),
+  reorderFaixasVigenciaAction: vi.fn(),
+}));
+
+const item = {
+  id: "contrato-id",
+  codigo: "ct-001",
+  nomeFantasia: "Operação Agreste",
+  contrato: "Contrato Administrativo nº 001/2026",
+  cliente: { id: "cliente-id", nome: "Compesa" },
+  estado: { id: "estado-id", uf: "PE", nome: "Pernambuco" },
+  gestor: { id: "gestor-id", nome: "Maria Gestora" },
+  situacao: "ATIVO" as const,
+  dtInicioCont: "2026-01-01T00:00:00.000Z",
+  dtEncVigCont: "2026-12-31T00:00:00.000Z",
+  ativo: true,
+  valorContratual: null,
+};
+
+const baseProps = {
+  items: [item],
+  total: 1,
+  pagina: 1,
+  totalPages: 1,
+  filters: {
+    busca: "",
+    status: "TODOS" as const,
+    situacao: "TODAS" as const,
+    estadoId: null,
+    clienteId: null,
+    gestorId: null,
+    diretorId: null,
+    pagina: 1,
+  },
+  references: {
+    estados: [{ id: "estado-id", uf: "PE", nome: "Pernambuco" }],
+    clientes: [{ id: "cliente-id", nome: "Compesa" }],
+    gestores: [{ id: "gestor-id", nome: "Maria Gestora" }],
+    diretores: [{ id: "diretor-id", nome: "João Diretor" }],
+  },
+  canViewVigencia: false,
+};
+
+beforeAll(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class ResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
+afterEach(cleanup);
+beforeEach(() => vi.clearAllMocks());
+
+describe("ContratosPageContent", () => {
+  it("prioriza nome fantasia, preserva identificação formal e navega para detalhes", () => {
+    render(<ContratosPageContent {...baseProps} canViewValues={false} />);
+
+    expect(
+      screen.getByRole("heading", { name: "Contratos" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Operação Agreste")).not.toHaveLength(0);
+    expect(
+      screen.getAllByText("Contrato Administrativo nº 001/2026"),
+    ).not.toHaveLength(0);
+    expect(
+      screen.getAllByRole("link", { name: /visualizar operação agreste/i })[0],
+    ).toHaveAttribute("href", "/licitacoes/contratos/contrato-id");
+    expect(
+      screen.getByPlaceholderText(
+        "Buscar por código, nome fantasia ou contrato...",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("oferece a configuração de vigência somente quando autorizada", () => {
+    const { rerender } = render(
+      <ContratosPageContent {...baseProps} canViewValues={false} />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Configuração de vigência" }),
+    ).toBeNull();
+
+    rerender(
+      <ContratosPageContent
+        {...baseProps}
+        canViewValues={false}
+        canViewVigencia
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Configuração de vigência" }),
+    ).toBeInTheDocument();
+  });
+
+  it("mantém a coluna financeira mascarada e explica a restrição", () => {
+    render(<ContratosPageContent {...baseProps} canViewValues={false} />);
+
+    expect(screen.getAllByText("R$ ••••••••")).not.toHaveLength(0);
+    expect(
+      screen.getAllByTitle(
+        "Você não possui permissão para visualizar valores contratuais.",
+      ),
+    ).not.toHaveLength(0);
+    expect(screen.queryByText("R$ 125.000,50")).toBeNull();
+  });
+
+  it("formata o valor quando o backend autoriza sua visualização", () => {
+    render(
+      <ContratosPageContent
+        {...baseProps}
+        items={[{ ...item, valorContratual: "125000.50" }]}
+        canViewValues
+      />,
+    );
+
+    expect(screen.getAllByText("R$ 125.000,50")).not.toHaveLength(0);
+    expect(screen.queryByText("R$ ••••••••")).toBeNull();
+  });
+
+  it("coloca Estado em Mais filtros e permite pesquisar pelo nome", async () => {
+    const browserUser = userEvent.setup();
+    render(<ContratosPageContent {...baseProps} canViewValues={false} />);
+
+    expect(
+      screen.queryByRole("combobox", { name: "Filtrar por estado" }),
+    ).toBeNull();
+
+    await browserUser.click(
+      screen.getByRole("button", { name: "Mais filtros" }),
+    );
+    const estadoFilter = screen.getByRole("combobox", {
+      name: "Filtrar por estado",
+    });
+    await browserUser.click(estadoFilter);
+    await browserUser.type(
+      screen.getByPlaceholderText("Buscar por nome do Estado..."),
+      "Pernambuco",
+    );
+
+    expect(
+      screen.getByRole("option", { name: "Pernambuco" }),
+    ).toBeInTheDocument();
+  });
+
+  it("oferece os filtros principais e preserva seu estado na paginação", () => {
+    render(
+      <ContratosPageContent
+        {...baseProps}
+        pagina={2}
+        totalPages={3}
+        filters={{
+          ...baseProps.filters,
+          busca: "agreste",
+          status: "ATIVO",
+          situacao: "SUSPENSO",
+          estadoId: "estado-id",
+          clienteId: "cliente-id",
+          gestorId: "gestor-id",
+          diretorId: "diretor-id",
+          pagina: 2,
+        }}
+        canViewValues={false}
+      />,
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por status do registro" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por situação" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por estado" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por cliente" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por gestor" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por diretor" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Anterior" })).toHaveAttribute(
+      "href",
+      expect.stringContaining(
+        "busca=agreste&status=ATIVO&situacao=SUSPENSO&estadoId=estado-id&clienteId=cliente-id&gestorId=gestor-id&diretorId=diretor-id&pagina=1",
+      ),
+    );
+    expect(screen.getByRole("link", { name: "Próxima" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("pagina=3"),
+    );
+  });
+
+  it("diferencia ausência de cadastro de resultado vazio dos filtros", () => {
+    const { rerender } = render(
+      <ContratosPageContent
+        {...baseProps}
+        items={[]}
+        total={0}
+        canViewValues={false}
+      />,
+    );
+    expect(screen.getByText("Nenhum contrato cadastrado")).toBeInTheDocument();
+
+    rerender(
+      <ContratosPageContent
+        {...baseProps}
+        items={[]}
+        total={0}
+        filters={{ ...baseProps.filters, busca: "agreste" }}
+        canViewValues={false}
+      />,
+    );
+    expect(
+      screen.getByText("Nenhum contrato corresponde aos filtros"),
+    ).toBeInTheDocument();
+  });
+});

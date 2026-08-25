@@ -1,0 +1,66 @@
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+
+import { requestJson } from "@/core/query/query-request";
+
+import type { ContratoListInput } from "./contratos.schemas";
+
+export type ContratoListItem = {
+  id: string;
+  codigo: string;
+  nomeFantasia: string;
+  contrato: string;
+  cliente: { id: string; nome: string };
+  estado: { id: string; uf: string; nome: string };
+  gestor: { id: string; nome: string };
+  situacao: "ATIVO" | "SUSPENSO" | "ENCERRADO" | "RESCINDIDO";
+  dtInicioCont: string;
+  dtEncVigCont: string;
+  ativo: boolean;
+  valorContratual: string | null;
+};
+
+export type ContratoFilterReferences = {
+  estados: Array<{ id: string; uf: string; nome: string }>;
+  clientes: Array<{ id: string; nome: string }>;
+  gestores: Array<{ id: string; nome: string }>;
+  diretores: Array<{ id: string; nome: string }>;
+};
+
+export type ContratosQueryData = {
+  items: ContratoListItem[];
+  total: number;
+  pagina: number;
+  totalPages: number;
+  filters: ContratoListInput;
+  references: ContratoFilterReferences;
+  canViewValues: boolean;
+  canViewVigencia: boolean;
+};
+
+export const contratoQueryKeys = {
+  all: ["licitacoes", "contratos"] as const,
+  list: (filters: ContratoListInput) =>
+    [...contratoQueryKeys.all, "list", filters] as const,
+};
+
+export function contratosQueryOptions(filters: ContratoListInput) {
+  return queryOptions({
+    queryKey: contratoQueryKeys.list(filters),
+    queryFn: () => requestJson<ContratosQueryData>(contratoQueryUrl(filters)),
+    placeholderData: keepPreviousData,
+  });
+}
+
+function contratoQueryUrl(filters: ContratoListInput) {
+  const params = new URLSearchParams();
+  if (filters.busca) params.set("busca", filters.busca);
+  if (filters.status !== "TODOS") params.set("status", filters.status);
+  if (filters.situacao !== "TODAS") params.set("situacao", filters.situacao);
+  if (filters.estadoId) params.set("estadoId", filters.estadoId);
+  if (filters.clienteId) params.set("clienteId", filters.clienteId);
+  if (filters.gestorId) params.set("gestorId", filters.gestorId);
+  if (filters.diretorId) params.set("diretorId", filters.diretorId);
+  if (filters.pagina !== 1) params.set("pagina", String(filters.pagina));
+  const query = params.toString();
+  return `/api/licitacoes/contratos${query ? `?${query}` : ""}`;
+}

@@ -1,0 +1,106 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { PrismaContratoRepository } from "./contratos.repository";
+
+function createRuntime() {
+  const prisma = {
+    contrato: {
+      findMany: vi.fn().mockResolvedValue([]),
+      count: vi.fn().mockResolvedValue(0),
+    },
+    estado: { findMany: vi.fn().mockResolvedValue([]) },
+    cliente: { findMany: vi.fn().mockResolvedValue([]) },
+    funcionario: { findMany: vi.fn().mockResolvedValue([]) },
+  };
+
+  return {
+    prisma,
+    repository: new PrismaContratoRepository(prisma as never),
+  };
+}
+
+const filters = {
+  busca: "agreste",
+  status: "ATIVO" as const,
+  situacao: "SUSPENSO" as const,
+  estadoId: crypto.randomUUID(),
+  clienteId: crypto.randomUUID(),
+  gestorId: crypto.randomUUID(),
+  diretorId: crypto.randomUUID(),
+  pagina: 2,
+  pageSize: 10,
+};
+
+describe("PrismaContratoRepository", () => {
+  let runtime: ReturnType<typeof createRuntime>;
+
+  beforeEach(() => {
+    runtime = createRuntime();
+  });
+
+  it("aplica busca e filtros operacionais no backend", async () => {
+    await runtime.repository.list({ ...filters, includeFinancial: false });
+
+    expect(runtime.prisma.contrato.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: [
+            { codigo: { contains: "agreste", mode: "insensitive" } },
+            {
+              nomeFantasia: {
+                contains: "agreste",
+                mode: "insensitive",
+              },
+            },
+            { contrato: { contains: "agreste", mode: "insensitive" } },
+          ],
+          ativo: true,
+          situacao: "SUSPENSO",
+          estadoId: filters.estadoId,
+          clienteId: filters.clienteId,
+          gestorId: filters.gestorId,
+          diretorId: filters.diretorId,
+        },
+        skip: 10,
+        take: 10,
+      }),
+    );
+  });
+
+  it("não seleciona valor contratual quando a leitura financeira não foi autorizada", async () => {
+    await runtime.repository.list({ ...filters, includeFinancial: false });
+
+    const call = runtime.prisma.contrato.findMany.mock.calls[0]?.[0];
+    expect(call.select).not.toHaveProperty("valorContratual");
+  });
+
+  it("seleciona valor contratual somente quando a leitura financeira foi autorizada", async () => {
+    await runtime.repository.list({ ...filters, includeFinancial: true });
+
+    const call = runtime.prisma.contrato.findMany.mock.calls[0]?.[0];
+    expect(call.select).toHaveProperty("valorContratual", true);
+  });
+
+  it("carrega todos os Estados e limita as demais referências aos Contratos", async () => {
+    await runtime.repository.references();
+
+    expect(runtime.prisma.estado.findMany).toHaveBeenCalledWith(
+      expect.not.objectContaining({ where: expect.anything() }),
+    );
+    expect(runtime.prisma.cliente.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { contratos: { some: {} } } }),
+    );
+    expect(runtime.prisma.funcionario.findMany).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: { contratosComoGestor: { some: {} } },
+      }),
+    );
+    expect(runtime.prisma.funcionario.findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: { contratosComoDiretor: { some: {} } },
+      }),
+    );
+  });
+});
