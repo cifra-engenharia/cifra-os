@@ -22,6 +22,38 @@ mesma transação.
 Quando já existir um Cliente inativo com o mesmo nome normalizado, uma nova
 criação deve ser rejeitada e o cadastro existente deve ser reativado.
 
+## Consulta de Contratos
+
+A consulta privada `GET /api/licitacoes/contratos` exige
+`licitacoes.contratos.visualizar` e aceita:
+
+```text
+busca
+status
+situacao
+estadoId
+clienteId
+gestorId
+diretorId
+pagina
+```
+
+A busca textual considera código, nome fantasia e identificação formal do
+Contrato. A resposta inclui os registros paginados, os filtros normalizados e as
+referências utilizadas nos filtros relacionais.
+
+`nomeFantasia` é retornado como rótulo operacional principal, enquanto
+`contrato` permanece disponível como identificação formal.
+
+O repositório somente seleciona `valorContratual` quando a consulta também está
+autorizada por `licitacoes.contratos.visualizar_valores`. Sem essa permissão, a
+resposta devolve `valorContratual: null`; a interface aplica apenas a máscara de
+apresentação sobre esse DTO já sanitizado.
+
+A classificação derivada de vigência e o semáforo não são recalculados por essa
+consulta ou pela interface; sua integração pertence ao fluxo específico de
+classificação de vigência.
+
 ## Criação de Contrato
 
 A criação exige conjuntamente:
@@ -82,6 +114,41 @@ A permissão de reativação também autoriza alterar o código nesse fluxo.
 
 Não existe seed obrigatório de faixas iniciais.
 
+A consulta privada `GET /api/licitacoes/configuracoes-vigencia` exige
+`licitacoes.configuracoes_vigencia.visualizar`. A resposta contém somente os
+campos operacionais das faixas:
+
+```text
+id
+ordem
+diasMin
+diasMax
+statusVigencia
+semaforo
+ativo
+versao
+```
+
+Faixas ativas são retornadas antes das inativas. Dentro de cada grupo, a ordem
+persistida é respeitada, com o identificador usado apenas como desempate
+determinístico. A versão é retornada para sustentar o controle de concorrência
+das mutações; timestamps não são expostos.
+
+A resposta também informa `canEdit` e o estado calculado da configuração:
+
+```text
+VAZIA     nenhuma faixa ativa
+INVALIDA  intervalo inválido, ordem ativa repetida ou sobreposição
+VALIDA    existe faixa ativa e as invariantes do conjunto são atendidas
+```
+
+Quando inválida, a resposta inclui os problemas operacionais do conjunto. O
+service expõe a mesma validação por `requireValidConfiguration()`, que deve ser
+usada pelo fluxo de criação de Contratos antes da persistência.
+
+Quando nenhuma faixa ativa existir, a interface indica que a configuração é
+necessária e que a criação de Contratos permanece indisponível.
+
 `licitacoes.configuracoes_vigencia.editar` autoriza:
 
 ```text
@@ -92,7 +159,25 @@ reordenar faixa
 ```
 
 As operações permanecem sujeitas às validações de intervalo, ordem,
-concorrência e auditoria transacional.
+concorrência e auditoria transacional. Todas usam a mesma permissão de edição,
+independentemente dos controles apresentados no frontend.
+
+As mutações são executadas por Server Actions e seguem o fluxo:
+
+```text
+autorizar licitacoes.configuracoes_vigencia.editar
+→ validar payload Zod
+→ adquirir lock transacional global da configuração
+→ validar o conjunto ativo
+→ persistir com controle otimista por versao
+→ registrar auditoria na mesma transação
+→ invalidar a consulta do drawer
+```
+
+A criação adiciona a faixa ao final da ordem ativa. A edição altera limites,
+status e semáforo. A inativação preserva a faixa como histórico. A reordenação
+recebe o conjunto ativo completo com suas versões, rejeitando listas ausentes,
+duplicadas ou desatualizadas. Não existe reativação nesse fluxo.
 
 ## Auditoria e valores financeiros
 

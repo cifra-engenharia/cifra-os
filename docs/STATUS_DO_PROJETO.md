@@ -48,9 +48,11 @@ Pendências operacionais serão migradas futuramente para o Trello.
 - módulo de Licitações — Clientes implementado com listagem, busca, filtro por
   status, paginação, criação e edição em modal, inativação, reativação,
   autorização e auditoria transacional;
+- módulo de Licitações — Contratos com consulta privada, listagem responsiva,
+  filtros operacionais, paginação e redaction financeira no backend;
 - TanStack Query configurado no layout privado para Cargos, Funcionários,
-  Clientes, Dashboard e módulos futuros, com cache de memória, paginação por
-  query key e invalidação após escritas;
+  Clientes, Contratos, Dashboard e módulos futuros, com cache de memória,
+  paginação por query key e invalidação após escritas;
 
 ## Estado das migrations
 
@@ -130,9 +132,9 @@ Implementado:
 - ausência de chamadas reais ao Supabase nos testes.
 
 O módulo RH/DP passou a consumir esta fundação nos cadastros de Cargos e
-Funcionários, e Licitações passou a consumi-la no cadastro de Clientes. As rotas
-e Server Actions usam somente as permissões específicas já existentes no
-catálogo.
+Funcionários, e Licitações passou a consumi-la no cadastro de Clientes e na
+consulta de Contratos. As rotas e Server Actions usam somente as permissões
+específicas já existentes no catálogo.
 
 ## Licitações — Clientes
 
@@ -151,6 +153,59 @@ Implementado:
 - interface responsiva com loading, vazio, resultado vazio de filtros, erro e
   feedback das ações;
 - testes unitários, de interface, de rota e de integração no schema `test`.
+
+## Licitações — Contratos
+
+Implementado:
+
+- rota privada `/licitacoes/contratos` e consulta privada em
+  `/api/licitacoes/contratos`;
+- busca por código, nome fantasia ou identificação formal;
+- filtros por status do registro, situação, Estado, Cliente, Gestor e Diretor;
+- paginação determinística com preservação dos filtros na URL;
+- `nomeFantasia` como rótulo operacional principal e `contrato` como
+  identificação formal complementar;
+- tabela desktop com rolagem horizontal e cartões responsivos em viewports
+  menores;
+- navegação preparada para a futura página de detalhes de cada Contrato;
+- valor contratual selecionado e retornado somente quando o usuário possui
+  `licitacoes.contratos.visualizar_valores`, com máscara e explicação na
+  interface quando não autorizado;
+- autorização server-side obrigatória por
+  `licitacoes.contratos.visualizar`;
+- estados de loading, erro, cadastro vazio e resultado vazio de filtros;
+- testes unitários de service e repository, testes de rota e interface e teste
+  de integração no schema `test`.
+
+A integração da classificação, do status derivado e do semáforo de vigência
+permanece reservada à LIC-004; a interface não recalcula essas regras.
+
+## Licitações — Configuração global de vigência
+
+Implementado:
+
+- consulta privada das faixas globais com autorização server-side por
+  `licitacoes.configuracoes_vigencia.visualizar`;
+- acesso em drawer lateral, a partir da listagem de Contratos, somente para
+  usuários autorizados;
+- apresentação de ordem, limites, status, semáforo e estado ativo ou inativo;
+- faixas ativas antes das inativas, preservando a ordem de cada grupo;
+- estados de loading, erro, configuração vazia, inválida e válida;
+- criação, edição e inativação das faixas no mesmo drawer;
+- reordenação por controles explícitos de subir e descer, sem dependência de
+  arrastar;
+- modo somente leitura para usuário sem permissão de edição;
+- autorização server-side única por
+  `licitacoes.configuracoes_vigencia.editar` para todas as mutações;
+- validação Zod dos payloads e validação das invariantes do conjunto ativo;
+- serialização das mutações por advisory lock global;
+- concorrência otimista por `versao` em edição, inativação e reordenação;
+- auditoria gravada na mesma transação de cada escrita;
+- contrato `requireValidConfiguration()` disponível para o futuro fluxo de
+  criação de Contratos.
+
+Não existe seed automático, página independente ou reativação de faixa. A
+classificação derivada dos Contratos permanece reservada à LIC-004.
 
 ## RH/DP — Cargos
 
