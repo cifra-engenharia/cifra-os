@@ -138,13 +138,22 @@ A resposta também informa `canEdit` e o estado calculado da configuração:
 
 ```text
 VAZIA     nenhuma faixa ativa
-INVALIDA  intervalo inválido, ordem ativa repetida ou sobreposição
-VALIDA    existe faixa ativa e as invariantes do conjunto são atendidas
+INVALIDA  intervalo inválido, ordem repetida, lacuna, sobreposição ou cobertura incompleta
+VALIDA    cobertura contínua de 0 até uma última faixa sem limite máximo
 ```
 
 Quando inválida, a resposta inclui os problemas operacionais do conjunto. O
 service expõe a mesma validação por `requireValidConfiguration()`, que deve ser
 usada pelo fluxo de criação de Contratos antes da persistência.
+
+As mensagens devem identificar a causa e orientar a correção. Exemplos:
+
+```text
+A primeira faixa precisa começar em 0 dias.
+Faltou cobrir o intervalo de 16 a 19 dias.
+As faixas de 10–20 e 15–30 dias estão sobrepostas.
+A última faixa precisa ficar sem limite máximo.
+```
 
 Quando nenhuma faixa ativa existir, a interface indica que a configuração é
 necessária e que a criação de Contratos permanece indisponível.
@@ -198,3 +207,19 @@ semaforo
 gestor_inativo
 diretor_inativo
 ```
+
+A classificação de vigência utiliza o dia civil de `America/Sao_Paulo` e
+calcula `dias_restantes_vigencia` pela diferença entre a data final da vigência
+e a data atual. O dia do encerramento retorna `0`; dias posteriores retornam
+valores negativos.
+
+O contrato derivado da classificação segue:
+
+```text
+data atual anterior ao início → NAO_INICIADO, semaforo null
+data atual posterior ao fim   → VENCIDO, semaforo null
+durante a vigência            → status e semáforo da faixa ativa aplicável
+```
+
+Os limites de cada faixa são inclusivos. A classificação não é persistida no
+Contrato e deve ser produzida no backend por uma única regra de domínio.

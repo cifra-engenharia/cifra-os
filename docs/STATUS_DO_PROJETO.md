@@ -197,15 +197,22 @@ Implementado:
 - modo somente leitura para usuário sem permissão de edição;
 - autorização server-side única por
   `licitacoes.configuracoes_vigencia.editar` para todas as mutações;
-- validação Zod dos payloads e validação das invariantes do conjunto ativo;
+- validação Zod dos payloads e validação da cobertura completa do conjunto
+  ativo, do dia 0 em diante, sem lacunas nem sobreposições;
+- mensagens que identificam o intervalo incorreto e tooltip acessível com um
+  exemplo prático de configuração;
 - serialização das mutações por advisory lock global;
 - concorrência otimista por `versao` em edição, inativação e reordenação;
 - auditoria gravada na mesma transação de cada escrita;
 - contrato `requireValidConfiguration()` disponível para o futuro fluxo de
-  criação de Contratos.
+  criação de Contratos;
+- classificador de domínio que calcula dias restantes pela data civil de
+  `America/Sao_Paulo`, aplica limites inclusivos e devolve `NAO_INICIADO` ou
+  `VENCIDO` sem semáforo fora do período contratual.
 
 Não existe seed automático, página independente ou reativação de faixa. A
-classificação derivada dos Contratos permanece reservada à LIC-004.
+integração dos resultados do classificador à consulta e à interface de
+Contratos permanece reservada à LIC-004.
 
 ## RH/DP — Cargos
 

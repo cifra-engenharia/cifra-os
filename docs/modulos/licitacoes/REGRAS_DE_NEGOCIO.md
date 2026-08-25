@@ -93,7 +93,40 @@ data_atual < início → NAO_INICIADO
 data_atual > fim → VENCIDO
 ```
 
-Durante a vigência, usar faixas globais.
+A data atual corresponde ao dia civil de `America/Sao_Paulo`. As datas são
+comparadas como datas de calendário, sem depender do fuso horário do servidor.
+
+`dias_restantes_vigencia` é a diferença, em dias civis, entre a data final da
+vigência e a data atual:
+
+```text
+no dia do encerramento → 0
+depois do encerramento → valor negativo
+```
+
+`NAO_INICIADO` e `VENCIDO` são estados automáticos e não recebem semáforo. O
+resultado derivado utiliza `semaforo = null` nesses casos. Ambos possuem
+apresentação neutra; `VENCIDO` deve ser apresentado em cinza e não reutiliza o
+vermelho das faixas que exigem atenção antes do vencimento.
+
+Durante a vigência, usar as faixas globais ativas. Os limites são inclusivos:
+
+```text
+dias_min <= dias_restantes_vigencia <= dias_max
+```
+
+Quando `dias_max` for nulo, a faixa não possui limite superior.
+
+Uma configuração global válida deve cobrir continuamente todos os dias inteiros
+a partir de zero:
+
+- a primeira faixa começa em `0`;
+- não existem lacunas ou sobreposições;
+- cada faixa seguinte começa no dia posterior ao limite máximo anterior;
+- a última faixa não possui limite máximo.
+
+Erros de configuração devem identificar o intervalo problemático e orientar a
+correção. Não utilizar apenas mensagem genérica de configuração inválida.
 
 Não existe seed obrigatório de faixas iniciais. As faixas são configuradas por
 Licitações.

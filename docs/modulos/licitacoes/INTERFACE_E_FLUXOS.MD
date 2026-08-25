@@ -205,6 +205,10 @@ A VENCER
 
 A representação visual do semáforo deve utilizar a classificação retornada pelo domínio.
 
+`NAO_INICIADO` e `VENCIDO` não recebem semáforo. Os dois estados devem utilizar
+apresentação neutra; `VENCIDO` deve ser apresentado em cinza, preservando as
+cores do semáforo para Contratos em andamento que ainda podem exigir atenção.
+
 ### 5.5 Valor contratual
 
 O comportamento depende da permissão:
@@ -616,6 +620,19 @@ ativo
 ```
 
 A versão é utilizada para controle de concorrência e não precisa ser apresentada como informação operacional ao usuário.
+
+Próximo aos campos de limite, apresentar um ícone de informação. O tooltip,
+acionável por hover e foco de teclado, deve explicar:
+
+```text
+As faixas precisam cobrir todos os dias sem lacunas. Exemplo: 0–15, 16–30,
+31–60 e 61 ou mais. A primeira começa em 0 e a última fica sem limite máximo.
+```
+
+A explicação não deve ocupar espaço permanente no drawer. O tooltip é uma ajuda
+preventiva e não substitui a mensagem de validação. Quando uma criação ou edição
+deixar a cobertura incompleta, o feedback deve identificar o intervalo afetado
+e explicar como corrigi-lo.
 
 ### 14.3 Impacto
 

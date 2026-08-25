@@ -50,3 +50,12 @@ versao
 created_at
 updated_at
 ```
+
+O `semaforo` persistido em uma faixa continua obrigatório e utiliza os valores
+do enum existente. No resultado derivado de um Contrato, porém, o semáforo é
+opcional: `NAO_INICIADO` e `VENCIDO` retornam `semaforo = null` e recebem
+apresentação neutra na interface.
+
+As faixas ativas formam uma cobertura contínua de `0` até uma última faixa sem
+limite máximo. Essa completude é uma regra do conjunto e não exige novos campos
+ou persistência da classificação no Contrato.
