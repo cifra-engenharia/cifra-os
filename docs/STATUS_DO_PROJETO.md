@@ -225,11 +225,8 @@ Implementado:
   diffs quando faltar `licitacoes.contratos.visualizar_valores`;
 - estados de loading, vazio, erro e ausência de permissão;
 - testes com nenhuma, uma e ambas as permissões e integração com eventos reais
-  de Clientes, criação de Contratos e configuração global de vigência.
-
-Eventos de edição e status de Contratos serão validados quando as mutações das
-LIC-007 e LIC-008 estiverem disponíveis; a consulta já aceita esses eventos sem
-alterar o mecanismo transversal de auditoria.
+  de Clientes, criação, edição, inativação e reativação de Contratos e
+  configuração global de vigência.
 
 ## Licitações — Configuração global de vigência
 

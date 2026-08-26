@@ -131,10 +131,11 @@ describe("consulta da Auditoria de Licitações", () => {
     tracked.clientes.add(cliente.id);
     tracked.entidades.add(cliente.id);
 
-    const contrato = await new ContratoService(
+    const contratoService = new ContratoService(
       new PrismaContratoRepository(prismaTest),
       new VigenciaService(new PrismaVigenciaRepository(prismaTest)),
-    ).create(
+    );
+    const contrato = await contratoService.create(
       {
         codigo: `audit-${randomUUID()}`,
         nomeFantasia: "Operação auditada",
@@ -153,10 +154,7 @@ describe("consulta da Auditoria de Licitações", () => {
     );
     tracked.contratos.add(contrato.id);
     tracked.entidades.add(contrato.id);
-    await new ContratoService(
-      new PrismaContratoRepository(prismaTest),
-      new VigenciaService(new PrismaVigenciaRepository(prismaTest)),
-    ).update(
+    const atualizado = await contratoService.update(
       {
         id: contrato.id,
         versao: contrato.versao,
@@ -172,6 +170,14 @@ describe("consulta da Auditoria de Licitações", () => {
         situacao: "ATIVO",
         valorContratual: "130000.00",
       },
+      { usuarioId: usuario.id, requestId: randomUUID() },
+    );
+    const inativo = await contratoService.inactivate(
+      { id: contrato.id, versao: atualizado.versao },
+      { usuarioId: usuario.id, requestId: randomUUID() },
+    );
+    await contratoService.reactivate(
+      { id: contrato.id, versao: inativo.versao },
       { usuarioId: usuario.id, requestId: randomUUID() },
     );
 
@@ -195,10 +201,12 @@ describe("consulta da Auditoria de Licitações", () => {
       { includeFinancial: false },
     );
 
-    expect(restricted.items).toHaveLength(2);
+    expect(restricted.items).toHaveLength(4);
     expect(restricted.items).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ acao: "ATUALIZACAO" }),
+        expect.objectContaining({ acao: "INATIVACAO" }),
+        expect.objectContaining({ acao: "REATIVACAO" }),
       ]),
     );
     expect(restricted.items[0]?.dadosNovos).toMatchObject({
