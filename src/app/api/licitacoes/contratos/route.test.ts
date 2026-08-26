@@ -82,6 +82,7 @@ describe("GET /api/licitacoes/contratos", () => {
     await expect(response.json()).resolves.toMatchObject({
       canViewValues: false,
       canViewVigencia: false,
+      canCreate: false,
       vigenciaConfiguration: { status: "VALIDA" },
       items: [
         {
@@ -100,6 +101,8 @@ describe("GET /api/licitacoes/contratos", () => {
         "licitacoes.contratos.visualizar",
         "licitacoes.contratos.visualizar_valores",
         "licitacoes.configuracoes_vigencia.visualizar",
+        "licitacoes.contratos.criar",
+        "licitacoes.contratos.editar_valor",
       ]),
     });
 
@@ -111,6 +114,7 @@ describe("GET /api/licitacoes/contratos", () => {
     await expect(response.json()).resolves.toMatchObject({
       canViewValues: true,
       canViewVigencia: true,
+      canCreate: true,
       items: [{ valorContratual: "125000.50" }],
     });
   });

@@ -44,6 +44,13 @@ export type ContratosQueryData = {
   };
   canViewValues: boolean;
   canViewVigencia: boolean;
+  canCreate: boolean;
+};
+
+export type ContratoCreationData = {
+  references: ContratoFilterReferences;
+  vigenciaConfiguration: ContratosQueryData["vigenciaConfiguration"];
+  canConfigureVigencia: boolean;
 };
 
 export const contratoQueryKeys = {
@@ -51,6 +58,7 @@ export const contratoQueryKeys = {
   list: (filters: ContratoListInput) =>
     [...contratoQueryKeys.all, "list", filters] as const,
   detail: (id: string) => [...contratoQueryKeys.all, "detail", id] as const,
+  creation: () => [...contratoQueryKeys.all, "creation"] as const,
 };
 
 export type ContratoDetailData = {
@@ -79,6 +87,14 @@ export function contratoDetailQueryOptions(id: string) {
     queryKey: contratoQueryKeys.detail(id),
     queryFn: () =>
       requestJson<ContratoDetailData>(`/api/licitacoes/contratos/${id}`),
+  });
+}
+
+export function contratoCreationQueryOptions() {
+  return queryOptions({
+    queryKey: contratoQueryKeys.creation(),
+    queryFn: () =>
+      requestJson<ContratoCreationData>("/api/licitacoes/contratos/criacao"),
   });
 }
 

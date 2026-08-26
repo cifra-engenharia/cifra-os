@@ -1,10 +1,13 @@
 import {
+  type Contrato,
   Prisma,
   type PrismaClient,
   type SituacaoContrato,
 } from "@/generated/prisma/client";
 
 import type { ContratoListInput } from "./contratos.schemas";
+import type { CreateContratoInput } from "./contratos.schemas";
+import { ContratoError } from "./contratos.errors";
 
 export type ContratoListRecord = {
   id: string;
@@ -49,6 +52,28 @@ export type ContratoDetailRecord = ContratoListRecord & {
   versao: number;
 };
 
+export type ContratoCreationReferences = ContratoReferences;
+
+export interface ContratoTransaction {
+  acquireLocks(keys: string[]): Promise<void>;
+  findActiveByCode(code: string): Promise<{ id: string } | null>;
+  validateAssignments(
+    input: Pick<
+      CreateContratoInput,
+      "clienteId" | "estadoId" | "gestorId" | "diretorId"
+    >,
+  ): Promise<void>;
+  create(input: CreateContratoInput): Promise<Contrato>;
+  createAudit(input: {
+    contratoId: string;
+    usuarioId: string;
+    requestId: string;
+    version: number;
+    next: Prisma.InputJsonValue;
+    changedFields: Prisma.InputJsonValue;
+  }): Promise<void>;
+}
+
 export interface ContratoRepository {
   list(
     input: ContratoListInput & {
@@ -61,12 +86,93 @@ export interface ContratoRepository {
     includeFinancial: boolean,
   ): Promise<ContratoDetailRecord | null>;
   references(): Promise<ContratoReferences>;
+  creationReferences(): Promise<ContratoCreationReferences>;
+  withTransaction<T>(
+    operation: (transaction: ContratoTransaction) => Promise<T>,
+  ): Promise<T>;
 }
 
 type ContratoPrismaClient = Pick<
   PrismaClient,
-  "contrato" | "estado" | "cliente" | "funcionario"
+  "contrato" | "estado" | "cliente" | "funcionario" | "$transaction"
 >;
+
+class PrismaContratoTransaction implements ContratoTransaction {
+  constructor(private readonly transaction: Prisma.TransactionClient) {}
+
+  async acquireLocks(keys: string[]): Promise<void> {
+    for (const key of [...new Set(keys)].sort()) {
+      await this.transaction.$queryRaw`
+        SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))::text AS acquired
+      `;
+    }
+  }
+
+  findActiveByCode(code: string): Promise<{ id: string } | null> {
+    return this.transaction.contrato.findFirst({
+      where: { codigo: code, ativo: true },
+      select: { id: true },
+    });
+  }
+
+  async validateAssignments(
+    input: Pick<
+      CreateContratoInput,
+      "clienteId" | "estadoId" | "gestorId" | "diretorId"
+    >,
+  ): Promise<void> {
+    const activeLink = { vinculos: { some: { dataDesligamento: null } } };
+    const [cliente, estado, gestor, diretor] = await Promise.all([
+      this.transaction.cliente.findFirst({
+        where: { id: input.clienteId, ativo: true },
+        select: { id: true },
+      }),
+      this.transaction.estado.findUnique({
+        where: { id: input.estadoId },
+        select: { id: true },
+      }),
+      this.transaction.funcionario.findFirst({
+        where: { id: input.gestorId, ...activeLink },
+        select: { id: true },
+      }),
+      this.transaction.funcionario.findFirst({
+        where: { id: input.diretorId, ...activeLink },
+        select: { id: true },
+      }),
+    ]);
+    if (!cliente) throw new ContratoError("CONTRATO_CLIENTE_INVALIDO");
+    if (!estado) throw new ContratoError("CONTRATO_ESTADO_INVALIDO");
+    if (!gestor) throw new ContratoError("CONTRATO_GESTOR_INVALIDO");
+    if (!diretor) throw new ContratoError("CONTRATO_DIRETOR_INVALIDO");
+  }
+
+  create(input: CreateContratoInput): Promise<Contrato> {
+    return this.transaction.contrato.create({ data: input });
+  }
+
+  async createAudit(input: {
+    contratoId: string;
+    usuarioId: string;
+    requestId: string;
+    version: number;
+    next: Prisma.InputJsonValue;
+    changedFields: Prisma.InputJsonValue;
+  }): Promise<void> {
+    await this.transaction.auditoria.create({
+      data: {
+        modulo: "LICITACOES",
+        entidade: "CONTRATO",
+        entidadeId: input.contratoId,
+        acao: "CRIACAO",
+        dadosNovos: input.next,
+        camposAlterados: input.changedFields,
+        usuarioId: input.usuarioId,
+        requestId: input.requestId,
+        versaoEntidade: input.version,
+      },
+    });
+  }
+}
 
 const contratoBaseSelect = {
   id: true,
@@ -227,5 +333,39 @@ export class PrismaContratoRepository implements ContratoRepository {
     ]);
 
     return { estados, clientes, gestores, diretores };
+  }
+
+  async creationReferences(): Promise<ContratoCreationReferences> {
+    const [estados, clientes, gestores, diretores] = await Promise.all([
+      this.prisma.estado.findMany({
+        select: { id: true, uf: true, nome: true },
+        orderBy: { nome: "asc" },
+      }),
+      this.prisma.cliente.findMany({
+        where: { ativo: true },
+        select: { id: true, nome: true },
+        orderBy: { nome: "asc" },
+      }),
+      this.prisma.funcionario.findMany({
+        where: { vinculos: { some: { dataDesligamento: null } } },
+        select: { id: true, nome: true },
+        orderBy: { nome: "asc" },
+      }),
+      this.prisma.funcionario.findMany({
+        where: { vinculos: { some: { dataDesligamento: null } } },
+        select: { id: true, nome: true },
+        orderBy: { nome: "asc" },
+      }),
+    ]);
+    return { estados, clientes, gestores, diretores };
+  }
+
+  async withTransaction<T>(
+    operation: (transaction: ContratoTransaction) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction(
+      (transaction) => operation(new PrismaContratoTransaction(transaction)),
+      { maxWait: 5_000, timeout: 15_000 },
+    );
   }
 }

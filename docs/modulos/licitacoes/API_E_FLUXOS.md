@@ -102,6 +102,32 @@ Na interface, a ausência da configuração deve:
   fluxo de configuração;
 - apresentar bloqueio informativo aos demais usuários.
 
+A interface consulta o contexto por:
+
+```text
+GET /api/licitacoes/contratos/criacao
+```
+
+Essa consulta exige a mesma combinação de permissões da criação e retorna
+somente Estados, Clientes ativos, funcionários com vínculo ativo, o estado da
+configuração global e a capacidade de editar as faixas.
+
+A escrita utiliza a Server Action `createContratoAction`:
+
+```text
+autorizar criar + editar_valor
+→ validar payload e ordem das datas
+→ exigir configuração global válida
+→ adquirir lock pelo código normalizado
+→ validar Cliente e responsáveis ativos
+→ criar Contrato
+→ registrar auditoria na mesma transação
+→ retornar o identificador para navegar ao detalhe
+```
+
+O backend valida novamente todas as condições independentemente dos controles
+apresentados pelo formulário.
+
 ## Atualização
 
 - código não é aceito na edição comum;

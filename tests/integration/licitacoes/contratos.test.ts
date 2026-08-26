@@ -7,7 +7,10 @@ import { PrismaVigenciaRepository } from "@/modules/licitacoes/vigencia/vigencia
 import { VigenciaService } from "@/modules/licitacoes/vigencia/vigencia.service";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 
-import { createFuncionarioPessoaData } from "../funcionario-fixtures";
+import {
+  createFuncionarioPessoaData,
+  createVinculoFuncionarioData,
+} from "../funcionario-fixtures";
 
 const prefix = `it-lista-contratos-${randomUUID()}`;
 const tracked = {
@@ -15,6 +18,8 @@ const tracked = {
   clientes: new Set<string>(),
   funcionarios: new Set<string>(),
   faixasVigencia: new Set<string>(),
+  usuarios: new Set<string>(),
+  faixasTemporariamenteInativas: new Set<string>(),
 };
 
 function cpf() {
@@ -23,6 +28,12 @@ function cpf() {
 
 async function cleanup() {
   if (tracked.contratos.size > 0) {
+    await prismaTest.auditoria.deleteMany({
+      where: {
+        entidade: "CONTRATO",
+        entidadeId: { in: [...tracked.contratos] },
+      },
+    });
     await prismaTest.contrato.deleteMany({
       where: { id: { in: [...tracked.contratos] } },
     });
@@ -32,7 +43,15 @@ async function cleanup() {
       where: { id: { in: [...tracked.clientes] } },
     });
   }
+  if (tracked.usuarios.size > 0) {
+    await prismaTest.usuario.deleteMany({
+      where: { id: { in: [...tracked.usuarios] } },
+    });
+  }
   if (tracked.funcionarios.size > 0) {
+    await prismaTest.vinculoFuncionario.deleteMany({
+      where: { funcionarioId: { in: [...tracked.funcionarios] } },
+    });
     await prismaTest.funcionario.deleteMany({
       where: { id: { in: [...tracked.funcionarios] } },
     });
@@ -40,6 +59,12 @@ async function cleanup() {
   if (tracked.faixasVigencia.size > 0) {
     await prismaTest.faixaVigencia.deleteMany({
       where: { id: { in: [...tracked.faixasVigencia] } },
+    });
+  }
+  if (tracked.faixasTemporariamenteInativas.size > 0) {
+    await prismaTest.faixaVigencia.updateMany({
+      where: { id: { in: [...tracked.faixasTemporariamenteInativas] } },
+      data: { ativo: true },
     });
   }
   Object.values(tracked).forEach((ids) => ids.clear());
@@ -53,6 +78,19 @@ afterAll(async () => {
 
 describe("listagem de Contratos", () => {
   it("filtra relações e não carrega o valor sem autorização financeira", async () => {
+    const activeFaixas = await prismaTest.faixaVigencia.findMany({
+      where: { ativo: true },
+      select: { id: true },
+    });
+    activeFaixas.forEach(({ id }) =>
+      tracked.faixasTemporariamenteInativas.add(id),
+    );
+    if (activeFaixas.length > 0) {
+      await prismaTest.faixaVigencia.updateMany({
+        where: { id: { in: activeFaixas.map(({ id }) => id) } },
+        data: { ativo: false },
+      });
+    }
     const [responsavel, cliente, estado] = await Promise.all([
       prismaTest.funcionario.create({
         data: {
@@ -144,5 +182,151 @@ describe("listagem de Contratos", () => {
 
     const authorized = await service.list(input, { includeFinancial: true });
     expect(authorized.items[0]?.valorContratual?.toString()).toBe("4200.5");
+  });
+});
+
+describe("criação de Contratos", () => {
+  async function dependencies(withConfiguration: boolean) {
+    const activeFaixas = await prismaTest.faixaVigencia.findMany({
+      where: { ativo: true },
+      select: { id: true },
+    });
+    activeFaixas.forEach(({ id }) =>
+      tracked.faixasTemporariamenteInativas.add(id),
+    );
+    if (activeFaixas.length > 0) {
+      await prismaTest.faixaVigencia.updateMany({
+        where: { id: { in: activeFaixas.map(({ id }) => id) } },
+        data: { ativo: false },
+      });
+    }
+    const unique = randomUUID();
+    const [responsavel, cliente, estado] = await Promise.all([
+      prismaTest.funcionario.create({
+        data: {
+          ...createFuncionarioPessoaData(),
+          nome: `${prefix}-criacao-responsavel-${unique}`,
+          cpf: cpf(),
+          vinculos: { create: createVinculoFuncionarioData() },
+        },
+      }),
+      prismaTest.cliente.create({
+        data: {
+          nome: `${prefix}-criacao-cliente-${unique}`,
+          nomeNormalizado: `${prefix}-criacao-cliente-${unique}`,
+        },
+      }),
+      prismaTest.estado.findFirstOrThrow(),
+    ]);
+    const usuario = await prismaTest.usuario.create({
+      data: {
+        authUserId: randomUUID(),
+        funcionarioId: responsavel.id,
+        email: `${randomUUID()}@example.test`,
+        tipoUsuario: "REGULAR",
+        status: "ATIVO",
+      },
+    });
+    tracked.funcionarios.add(responsavel.id);
+    tracked.clientes.add(cliente.id);
+    tracked.usuarios.add(usuario.id);
+    if (withConfiguration) {
+      const faixa = await prismaTest.faixaVigencia.create({
+        data: {
+          ordem: 1,
+          diasMin: 0,
+          diasMax: null,
+          statusVigencia: "REGULAR",
+          semaforo: "VERDE",
+        },
+      });
+      tracked.faixasVigencia.add(faixa.id);
+    }
+    return { responsavel, cliente, estado, usuario };
+  }
+
+  it("persiste o Contrato e a auditoria atomicamente com configuração válida", async () => {
+    const { responsavel, cliente, estado, usuario } = await dependencies(true);
+    const service = new ContratoService(
+      new PrismaContratoRepository(prismaTest),
+      new VigenciaService(new PrismaVigenciaRepository(prismaTest)),
+    );
+    const codigo = `${prefix}-create`;
+    const created = await service.create(
+      {
+        codigo,
+        nomeFantasia: `Operação criada ${prefix}`,
+        contrato: `Contrato criado ${prefix}`,
+        clienteId: cliente.id,
+        estadoId: estado.id,
+        gestorId: responsavel.id,
+        diretorId: responsavel.id,
+        dtInicioCont: "2026-01-01",
+        dtEncExec: "2026-11-30",
+        dtEncVigCont: "2026-12-31",
+        situacao: "ATIVO",
+        valorContratual: "125000.50",
+      },
+      { usuarioId: usuario.id, requestId: randomUUID() },
+    );
+    tracked.contratos.add(created.id);
+
+    const sameName = await service.create(
+      {
+        codigo: `${prefix}-same-name`,
+        nomeFantasia: `Operação criada ${prefix}`,
+        contrato: `Segundo contrato ${prefix}`,
+        clienteId: cliente.id,
+        estadoId: estado.id,
+        gestorId: responsavel.id,
+        diretorId: responsavel.id,
+        dtInicioCont: "2026-01-01",
+        dtEncExec: "2026-11-30",
+        dtEncVigCont: "2026-12-31",
+        situacao: "ATIVO",
+        valorContratual: "500.00",
+      },
+      { usuarioId: usuario.id, requestId: randomUUID() },
+    );
+    tracked.contratos.add(sameName.id);
+
+    const audit = await prismaTest.auditoria.findFirst({
+      where: { entidade: "CONTRATO", entidadeId: created.id, acao: "CRIACAO" },
+    });
+    expect(created).toMatchObject({
+      codigo,
+      nomeFantasia: `Operação criada ${prefix}`,
+    });
+    expect(sameName.nomeFantasia).toBe(created.nomeFantasia);
+    expect(audit).toMatchObject({ versaoEntidade: 1, usuarioId: usuario.id });
+  });
+
+  it("não persiste sem configuração global válida", async () => {
+    const { responsavel, cliente, estado, usuario } = await dependencies(false);
+    const service = new ContratoService(
+      new PrismaContratoRepository(prismaTest),
+      new VigenciaService(new PrismaVigenciaRepository(prismaTest)),
+    );
+    const codigo = `${prefix}-blocked`;
+    await expect(
+      service.create(
+        {
+          codigo,
+          nomeFantasia: "Bloqueado",
+          contrato: "Contrato bloqueado",
+          clienteId: cliente.id,
+          estadoId: estado.id,
+          gestorId: responsavel.id,
+          diretorId: responsavel.id,
+          dtInicioCont: "2026-01-01",
+          dtEncExec: "2026-11-30",
+          dtEncVigCont: "2026-12-31",
+          situacao: "ATIVO",
+          valorContratual: "100.00",
+        },
+        { usuarioId: usuario.id, requestId: randomUUID() },
+      ),
+    ).rejects.toThrow("Configure pelo menos uma faixa ativa");
+    expect(await prismaTest.contrato.count({ where: { codigo } })).toBe(0);
   });
 });

@@ -71,6 +71,7 @@ const baseProps = {
   },
   vigenciaConfiguration: { status: "VALIDA" as const, problemas: [] },
   canViewVigencia: false,
+  canCreate: false,
 };
 
 beforeAll(() => {

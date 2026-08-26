@@ -1,0 +1,65 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { requireAllPermissions } from "@/modules/auth/authorization/authorization.server";
+import { VigenciaError } from "../vigencia/vigencia.errors";
+import type { ContratoActionState } from "./contratos.action-state";
+import { ContratoError } from "./contratos.errors";
+import { CONTRATO_PERMISSIONS } from "./contratos.permissions";
+
+export async function executeContratoCreate(
+  input: unknown,
+  dependencies: {
+    authorize(permissions: readonly string[]): Promise<{ usuarioId: string }>;
+    execute(
+      input: unknown,
+      context: { usuarioId: string; requestId: string },
+    ): Promise<{ id: string }>;
+    requestIdFactory(): string;
+  },
+): Promise<ContratoActionState> {
+  try {
+    const user = await dependencies.authorize([
+      CONTRATO_PERMISSIONS.criar,
+      CONTRATO_PERMISSIONS.editarValor,
+    ]);
+    const contrato = await dependencies.execute(input, {
+      usuarioId: user.usuarioId,
+      requestId: dependencies.requestIdFactory(),
+    });
+    return {
+      status: "SUCESSO",
+      mensagem: "Contrato criado com sucesso.",
+      contratoId: contrato.id,
+    };
+  } catch (error) {
+    if (
+      error instanceof ContratoError ||
+      error instanceof VigenciaError ||
+      error instanceof z.ZodError
+    ) {
+      return {
+        status: "ERRO",
+        mensagem:
+          error instanceof z.ZodError
+            ? (error.issues[0]?.message ?? "Revise os dados informados.")
+            : error.message,
+      };
+    }
+    return { status: "ERRO", mensagem: "Não foi possível criar o contrato." };
+  }
+}
+
+export async function createContratoAction(
+  _previous: ContratoActionState,
+  formData: FormData,
+): Promise<ContratoActionState> {
+  const { createContratoRuntime } = await import("./runtime");
+  return executeContratoCreate(Object.fromEntries(formData), {
+    authorize: requireAllPermissions,
+    execute: (input, context) =>
+      createContratoRuntime().contratos.create(input, context),
+    requestIdFactory: randomUUID,
+  });
+}

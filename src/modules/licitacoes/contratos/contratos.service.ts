@@ -5,10 +5,12 @@ import type {
   ContratoReferences,
   ContratoRepository,
 } from "./contratos.repository";
+import { ContratoError } from "./contratos.errors";
 import { z } from "zod";
 import {
   CONTRATO_PAGE_SIZE,
   contratoListSchema,
+  createContratoSchema,
   type ContratoListInput,
 } from "./contratos.schemas";
 import {
@@ -23,7 +25,10 @@ type VigenciaConfigurationReader = {
     faixas: FaixaVigenciaRecord[];
     configuracao: VigenciaConfigurationValidation;
   }>;
+  requireValidConfiguration(): Promise<FaixaVigenciaRecord[]>;
 };
+
+type WriteContext = { usuarioId: string; requestId: string };
 
 type ClassifiedContratoListRecord = ContratoListRecord & {
   vigencia: ContratoVigenciaClassification | null;
@@ -169,6 +174,37 @@ export class ContratoService {
       vigenciaConfiguration: configuracao,
     };
   }
+
+  async creationContext() {
+    const [references, { configuracao }] = await Promise.all([
+      this.repository.creationReferences(),
+      this.vigencia.getConfiguration(),
+    ]);
+    return { references, vigenciaConfiguration: configuracao };
+  }
+
+  async create(input: unknown, context: WriteContext) {
+    const data = createContratoSchema.parse(input);
+    await this.vigencia.requireValidConfiguration();
+
+    return this.repository.withTransaction(async (transaction) => {
+      await transaction.acquireLocks([`contrato:codigo:${data.codigo}`]);
+      if (await transaction.findActiveByCode(data.codigo)) {
+        throw new ContratoError("CONTRATO_CODIGO_DUPLICADO");
+      }
+      await transaction.validateAssignments(data);
+      const contrato = await transaction.create(data);
+      await transaction.createAudit({
+        contratoId: contrato.id,
+        usuarioId: context.usuarioId,
+        requestId: context.requestId,
+        version: contrato.versao,
+        next: contratoAuditData(contrato),
+        changedFields: Object.keys(contratoAuditData(contrato)),
+      });
+      return contrato;
+    });
+  }
 }
 
 function classifyItems(
@@ -185,4 +221,58 @@ function classifyItems(
       faixas,
     }),
   }));
+}
+
+function contratoAuditData(contrato: {
+  codigo: string;
+  estadoId: string;
+  contrato: string;
+  nomeFantasia: string;
+  gestorId: string;
+  diretorId: string;
+  clienteId: string;
+  dtInicioCont: Date;
+  dtEncExec: Date;
+  dtEncVigCont: Date;
+  situacao: string;
+  renovavel: boolean | null;
+  reajusteDisp: boolean | null;
+  adtRecomendado: boolean | null;
+  valorContratual: { toString(): string };
+  saldoEstimado: { toString(): string } | null;
+  percExecutado: { toString(): string } | null;
+  tpGarantia: string | null;
+  valorGarantia: { toString(): string } | null;
+  vigGarantia: Date | null;
+  nvAlerta: number | null;
+  obs: string | null;
+  ativo: boolean;
+  versao: number;
+}) {
+  return {
+    codigo: contrato.codigo,
+    estadoId: contrato.estadoId,
+    contrato: contrato.contrato,
+    nomeFantasia: contrato.nomeFantasia,
+    gestorId: contrato.gestorId,
+    diretorId: contrato.diretorId,
+    clienteId: contrato.clienteId,
+    dtInicioCont: contrato.dtInicioCont.toISOString(),
+    dtEncExec: contrato.dtEncExec.toISOString(),
+    dtEncVigCont: contrato.dtEncVigCont.toISOString(),
+    situacao: contrato.situacao,
+    renovavel: contrato.renovavel,
+    reajusteDisp: contrato.reajusteDisp,
+    adtRecomendado: contrato.adtRecomendado,
+    valorContratual: contrato.valorContratual.toString(),
+    saldoEstimado: contrato.saldoEstimado?.toString() ?? null,
+    percExecutado: contrato.percExecutado?.toString() ?? null,
+    tpGarantia: contrato.tpGarantia,
+    valorGarantia: contrato.valorGarantia?.toString() ?? null,
+    vigGarantia: contrato.vigGarantia?.toISOString() ?? null,
+    nvAlerta: contrato.nvAlerta,
+    obs: contrato.obs,
+    ativo: contrato.ativo,
+    versao: contrato.versao,
+  };
 }

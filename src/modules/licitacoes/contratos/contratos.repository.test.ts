@@ -140,4 +140,16 @@ describe("PrismaContratoRepository", () => {
       }),
     );
   });
+
+  it("carrega somente Clientes e responsáveis ativos para a criação", async () => {
+    await runtime.repository.creationReferences();
+    expect(runtime.prisma.cliente.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { ativo: true } }),
+    );
+    expect(runtime.prisma.funcionario.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { vinculos: { some: { dataDesligamento: null } } },
+      }),
+    );
+  });
 });

@@ -19,6 +19,10 @@ export async function GET(request: Request) {
     const canViewVigencia =
       user.tipoUsuario === "ADMIN" ||
       permissions.has(VIGENCIA_PERMISSIONS.visualizar);
+    const canCreate =
+      user.tipoUsuario === "ADMIN" ||
+      (permissions.has(CONTRATO_PERMISSIONS.criar) &&
+        permissions.has(CONTRATO_PERMISSIONS.editarValor));
     const input = Object.fromEntries(new URL(request.url).searchParams);
     const result = await createContratoRuntime().contratos.list(input, {
       includeFinancial: canViewValues,
@@ -50,6 +54,7 @@ export async function GET(request: Request) {
       vigenciaConfiguration: result.vigenciaConfiguration,
       canViewValues,
       canViewVigencia,
+      canCreate,
     };
 
     return privateApiJson(response);

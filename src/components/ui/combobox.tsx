@@ -27,6 +27,7 @@ export function Combobox({
   searchPlaceholder = "Buscar...",
   emptyMessage = "Nenhuma opção encontrada.",
   ariaLabel,
+  required = false,
 }: {
   name: string;
   options: ComboboxOption[];
@@ -35,6 +36,7 @@ export function Combobox({
   searchPlaceholder?: string;
   emptyMessage?: string;
   ariaLabel: string;
+  required?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(defaultValue);
@@ -54,6 +56,7 @@ export function Combobox({
             type="button"
             role="combobox"
             aria-label={ariaLabel}
+            aria-required={required}
             aria-controls={listboxId}
             aria-expanded={open}
             className="flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3 text-left text-sm text-[#19191a] outline-none transition-colors hover:border-amber-400 focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15"

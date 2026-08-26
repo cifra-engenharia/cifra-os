@@ -174,6 +174,15 @@ Implementado:
 - projeção financeira do detalhe protegida no repository e novamente redigida
   no DTO da API para os quatro campos sensíveis;
 - ações apresentadas conforme permissões efetivas e estado do registro;
+- página própria de criação com campos formais, operacionais, financeiros,
+  responsáveis, prazos, garantia e outras informações;
+- criação protegida conjuntamente por `licitacoes.contratos.criar` e
+  `licitacoes.contratos.editar_valor`;
+- configuração global válida exigida no backend antes de qualquer escrita;
+- bloqueio orientado para configuração vazia ou inválida, abrindo o drawer para
+  quem pode editar as faixas e informando os demais usuários;
+- código ativo protegido por lock transacional, validação de associações ativas
+  e auditoria gravada na mesma transação do Contrato;
 - valor contratual selecionado e retornado somente quando o usuário possui
   `licitacoes.contratos.visualizar_valores`, com máscara e explicação na
   interface quando não autorizado;

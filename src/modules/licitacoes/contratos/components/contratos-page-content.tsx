@@ -49,6 +49,7 @@ export function ContratosPageContent({
   vigenciaConfiguration,
   canViewValues,
   canViewVigencia,
+  canCreate,
 }: ContratosQueryData) {
   const router = useRouter();
   const [showMoreFilters, setShowMoreFilters] = useState(
@@ -101,7 +102,17 @@ export function ContratosPageContent({
             Consulte contratos, responsáveis, vigência e situação operacional.
           </p>
         </div>
-        {canViewVigencia ? <VigenciaDrawer /> : null}
+        <div className="flex flex-wrap gap-2">
+          {canViewVigencia ? <VigenciaDrawer /> : null}
+          {canCreate ? (
+            <Link
+              href="/licitacoes/contratos/novo"
+              className="inline-flex h-10 items-center rounded-xl bg-amber-400 px-4 text-sm font-bold text-slate-950 hover:bg-amber-300"
+            >
+              Novo contrato
+            </Link>
+          ) : null}
+        </div>
       </header>
 
       {!vigenciaAvailable ? (

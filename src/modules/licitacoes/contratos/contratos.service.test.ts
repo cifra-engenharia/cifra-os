@@ -53,8 +53,13 @@ function createRuntime() {
     list: vi.fn(),
     findById: vi.fn(),
     references: vi.fn(),
+    creationReferences: vi.fn(),
+    withTransaction: vi.fn(),
   };
-  const vigencia = { getConfiguration: vi.fn() };
+  const vigencia = {
+    getConfiguration: vi.fn(),
+    requireValidConfiguration: vi.fn(),
+  };
 
   return {
     repository,
