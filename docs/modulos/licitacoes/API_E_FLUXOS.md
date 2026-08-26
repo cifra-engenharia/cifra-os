@@ -153,6 +153,14 @@ valorGarantia
 Valores reais desses campos somente podem ser retornados com
 `licitacoes.contratos.visualizar_valores`. A redaction deve ocorrer no backend.
 
+A edição usa a página privada `/licitacoes/contratos/[id]/editar` e a consulta
+`GET /api/licitacoes/contratos/[id]/edicao`, ambas protegidas por
+`licitacoes.contratos.editar`. A escrita usa `updateContratoAction`, valida o
+payload no backend, rejeita Contrato inativo, aplica concorrência otimista pela
+`versao` recebida e grava os valores anterior e posterior na mesma transação de
+auditoria. Campos financeiros ausentes são preservados; quando presentes, a
+Server Action exige também `licitacoes.contratos.editar_valor`.
+
 ## Reativação
 
 ```json

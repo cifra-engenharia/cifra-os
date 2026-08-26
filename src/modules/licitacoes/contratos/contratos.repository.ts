@@ -6,7 +6,10 @@ import {
 } from "@/generated/prisma/client";
 
 import type { ContratoListInput } from "./contratos.schemas";
-import type { CreateContratoInput } from "./contratos.schemas";
+import type {
+  CreateContratoInput,
+  UpdateContratoInput,
+} from "./contratos.schemas";
 import { ContratoError } from "./contratos.errors";
 
 export type ContratoListRecord = {
@@ -64,11 +67,22 @@ export interface ContratoTransaction {
     >,
   ): Promise<void>;
   create(input: CreateContratoInput): Promise<Contrato>;
+  findForUpdate(id: string): Promise<Contrato | null>;
+  update(input: UpdateContratoInput): Promise<Contrato>;
   createAudit(input: {
     contratoId: string;
     usuarioId: string;
     requestId: string;
     version: number;
+    next: Prisma.InputJsonValue;
+    changedFields: Prisma.InputJsonValue;
+  }): Promise<void>;
+  createUpdateAudit(input: {
+    contratoId: string;
+    usuarioId: string;
+    requestId: string;
+    version: number;
+    previous: Prisma.InputJsonValue;
     next: Prisma.InputJsonValue;
     changedFields: Prisma.InputJsonValue;
   }): Promise<void>;
@@ -149,6 +163,18 @@ class PrismaContratoTransaction implements ContratoTransaction {
   create(input: CreateContratoInput): Promise<Contrato> {
     return this.transaction.contrato.create({ data: input });
   }
+  findForUpdate(id: string) {
+    return this.transaction.contrato.findUnique({ where: { id } });
+  }
+  async update(input: UpdateContratoInput): Promise<Contrato> {
+    const { id, versao, ...data } = input;
+    const result = await this.transaction.contrato.updateMany({
+      where: { id, versao, ativo: true },
+      data: { ...data, versao: { increment: 1 } },
+    });
+    if (result.count !== 1) throw new ContratoError("CONTRATO_CONFLITO");
+    return this.transaction.contrato.findUniqueOrThrow({ where: { id } });
+  }
 
   async createAudit(input: {
     contratoId: string;
@@ -164,6 +190,30 @@ class PrismaContratoTransaction implements ContratoTransaction {
         entidade: "CONTRATO",
         entidadeId: input.contratoId,
         acao: "CRIACAO",
+        dadosNovos: input.next,
+        camposAlterados: input.changedFields,
+        usuarioId: input.usuarioId,
+        requestId: input.requestId,
+        versaoEntidade: input.version,
+      },
+    });
+  }
+  async createUpdateAudit(input: {
+    contratoId: string;
+    usuarioId: string;
+    requestId: string;
+    version: number;
+    previous: Prisma.InputJsonValue;
+    next: Prisma.InputJsonValue;
+    changedFields: Prisma.InputJsonValue;
+  }) {
+    await this.transaction.auditoria.create({
+      data: {
+        modulo: "LICITACOES",
+        entidade: "CONTRATO",
+        entidadeId: input.contratoId,
+        acao: "ATUALIZACAO",
+        dadosAnteriores: input.previous,
         dadosNovos: input.next,
         camposAlterados: input.changedFields,
         usuarioId: input.usuarioId,

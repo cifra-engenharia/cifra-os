@@ -153,6 +153,27 @@ describe("consulta da Auditoria de Licitações", () => {
     );
     tracked.contratos.add(contrato.id);
     tracked.entidades.add(contrato.id);
+    await new ContratoService(
+      new PrismaContratoRepository(prismaTest),
+      new VigenciaService(new PrismaVigenciaRepository(prismaTest)),
+    ).update(
+      {
+        id: contrato.id,
+        versao: contrato.versao,
+        nomeFantasia: "Operação auditada revisada",
+        contrato: contrato.contrato,
+        clienteId: cliente.id,
+        estadoId: estado.id,
+        gestorId: funcionario.id,
+        diretorId: funcionario.id,
+        dtInicioCont: "2026-01-01",
+        dtEncExec: "2026-11-30",
+        dtEncVigCont: "2026-12-31",
+        situacao: "ATIVO",
+        valorContratual: "130000.00",
+      },
+      { usuarioId: usuario.id, requestId: randomUUID() },
+    );
 
     const service = new AuditoriaService(
       new PrismaAuditoriaRepository(prismaTest),
@@ -174,14 +195,27 @@ describe("consulta da Auditoria de Licitações", () => {
       { includeFinancial: false },
     );
 
-    expect(restricted.items).toHaveLength(1);
+    expect(restricted.items).toHaveLength(2);
+    expect(restricted.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ acao: "ATUALIZACAO" }),
+      ]),
+    );
     expect(restricted.items[0]?.dadosNovos).toMatchObject({
       codigo: contrato.codigo,
       valorContratual: "DADO_FINANCEIRO_RESTRITO",
     });
-    expect(visible.items[0]?.dadosNovos).toMatchObject({
-      valorContratual: "125000.5",
-    });
+    expect(visible.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          acao: "ATUALIZACAO",
+          dadosAnteriores: expect.objectContaining({
+            valorContratual: "125000.5",
+          }),
+          dadosNovos: expect.objectContaining({ valorContratual: "130000" }),
+        }),
+      ]),
+    );
     expect(clienteEvents.items).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ entidadeId: cliente.id, acao: "CRIACAO" }),
@@ -196,7 +230,7 @@ describe("consulta da Auditoria de Licitações", () => {
       expect.arrayContaining([
         expect.objectContaining({
           id: contrato.id,
-          nomeFantasia: "Operação auditada",
+          nomeFantasia: "Operação auditada revisada",
         }),
       ]),
     );

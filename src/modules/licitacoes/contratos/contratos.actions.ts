@@ -63,3 +63,64 @@ export async function createContratoAction(
     requestIdFactory: randomUUID,
   });
 }
+
+const FINANCIAL_FIELDS = [
+  "valorContratual",
+  "saldoEstimado",
+  "percExecutado",
+  "valorGarantia",
+] as const;
+
+export async function executeContratoUpdate(
+  input: Record<string, unknown>,
+  dependencies: {
+    authorize(permissions: readonly string[]): Promise<{ usuarioId: string }>;
+    execute(
+      input: unknown,
+      context: { usuarioId: string; requestId: string },
+    ): Promise<{ id: string }>;
+    requestIdFactory(): string;
+  },
+): Promise<ContratoActionState> {
+  try {
+    const permissions: string[] = [CONTRATO_PERMISSIONS.editar];
+    if (FINANCIAL_FIELDS.some((field) => Object.hasOwn(input, field)))
+      permissions.push(CONTRATO_PERMISSIONS.editarValor);
+    const user = await dependencies.authorize(permissions);
+    const contrato = await dependencies.execute(input, {
+      usuarioId: user.usuarioId,
+      requestId: dependencies.requestIdFactory(),
+    });
+    return {
+      status: "SUCESSO",
+      mensagem: "Contrato atualizado com sucesso.",
+      contratoId: contrato.id,
+    };
+  } catch (error) {
+    if (error instanceof ContratoError || error instanceof z.ZodError)
+      return {
+        status: "ERRO",
+        mensagem:
+          error instanceof z.ZodError
+            ? (error.issues[0]?.message ?? "Revise os dados informados.")
+            : error.message,
+      };
+    return {
+      status: "ERRO",
+      mensagem: "Não foi possível atualizar o contrato.",
+    };
+  }
+}
+
+export async function updateContratoAction(
+  _previous: ContratoActionState,
+  formData: FormData,
+): Promise<ContratoActionState> {
+  const { createContratoRuntime } = await import("./runtime");
+  return executeContratoUpdate(Object.fromEntries(formData), {
+    authorize: requireAllPermissions,
+    execute: (input, context) =>
+      createContratoRuntime().contratos.update(input, context),
+    requestIdFactory: randomUUID,
+  });
+}

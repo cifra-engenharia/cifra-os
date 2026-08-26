@@ -59,6 +59,7 @@ export const contratoQueryKeys = {
     [...contratoQueryKeys.all, "list", filters] as const,
   detail: (id: string) => [...contratoQueryKeys.all, "detail", id] as const,
   creation: () => [...contratoQueryKeys.all, "creation"] as const,
+  edit: (id: string) => [...contratoQueryKeys.all, "edit", id] as const,
 };
 
 export type ContratoDetailData = {
@@ -95,6 +96,19 @@ export function contratoCreationQueryOptions() {
     queryKey: contratoQueryKeys.creation(),
     queryFn: () =>
       requestJson<ContratoCreationData>("/api/licitacoes/contratos/criacao"),
+  });
+}
+
+export type ContratoEditData = ContratoDetailData & {
+  references: ContratoFilterReferences;
+  canEditValues: boolean;
+};
+
+export function contratoEditQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: contratoQueryKeys.edit(id),
+    queryFn: () =>
+      requestJson<ContratoEditData>(`/api/licitacoes/contratos/${id}/edicao`),
   });
 }
 

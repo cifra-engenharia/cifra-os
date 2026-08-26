@@ -11,6 +11,7 @@ import {
   CONTRATO_PAGE_SIZE,
   contratoListSchema,
   createContratoSchema,
+  updateContratoSchema,
   type ContratoListInput,
 } from "./contratos.schemas";
 import {
@@ -183,6 +184,14 @@ export class ContratoService {
     return { references, vigenciaConfiguration: configuracao };
   }
 
+  async editContext(id: string, options: { includeFinancial: boolean }) {
+    const [detail, references] = await Promise.all([
+      this.detail(id, options),
+      this.repository.creationReferences(),
+    ]);
+    return detail ? { detail, references } : null;
+  }
+
   async create(input: unknown, context: WriteContext) {
     const data = createContratoSchema.parse(input);
     await this.vigencia.requireValidConfiguration();
@@ -203,6 +212,35 @@ export class ContratoService {
         changedFields: Object.keys(contratoAuditData(contrato)),
       });
       return contrato;
+    });
+  }
+
+  async update(input: unknown, context: WriteContext) {
+    const data = updateContratoSchema.parse(input);
+    return this.repository.withTransaction(async (transaction) => {
+      await transaction.acquireLocks([`contrato:${data.id}`]);
+      const previous = await transaction.findForUpdate(data.id);
+      if (!previous) throw new ContratoError("CONTRATO_NAO_ENCONTRADO");
+      if (!previous.ativo) throw new ContratoError("CONTRATO_INATIVO");
+      await transaction.validateAssignments(data);
+      const next = await transaction.update(data);
+      const beforeAudit = contratoAuditData(previous);
+      const nextAudit = contratoAuditData(next);
+      const changedFields = Object.keys(nextAudit).filter(
+        (key) =>
+          JSON.stringify(beforeAudit[key as keyof typeof beforeAudit]) !==
+          JSON.stringify(nextAudit[key as keyof typeof nextAudit]),
+      );
+      await transaction.createUpdateAudit({
+        contratoId: next.id,
+        usuarioId: context.usuarioId,
+        requestId: context.requestId,
+        version: next.versao,
+        previous: beforeAudit,
+        next: nextAudit,
+        changedFields,
+      });
+      return next;
     });
   }
 }

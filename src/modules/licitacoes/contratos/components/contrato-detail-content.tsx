@@ -17,7 +17,6 @@ export function ContratoDetailContent({
   vigenciaConfiguration,
 }: ContratoDetailData) {
   const actions = [
-    capabilities.editar ? "Editar" : null,
     capabilities.inativar ? "Inativar" : null,
     capabilities.reativar ? "Reativar" : null,
   ].filter((action): action is string => action !== null);
@@ -41,8 +40,16 @@ export function ContratoDetailContent({
           </h1>
           <p className="mt-1 text-sm text-slate-500">{contrato.contrato}</p>
         </div>
-        {actions.length > 0 ? (
+        {capabilities.editar || actions.length > 0 ? (
           <div aria-label="Ações autorizadas" className="flex flex-wrap gap-2">
+            {capabilities.editar ? (
+              <Link
+                href={`/licitacoes/contratos/${contrato.id}/editar`}
+                className="inline-flex h-10 items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700"
+              >
+                Editar
+              </Link>
+            ) : null}
             {actions.map((action) => (
               <span
                 key={action}

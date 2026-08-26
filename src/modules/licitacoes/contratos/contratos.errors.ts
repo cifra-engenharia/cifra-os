@@ -3,7 +3,10 @@ export type ContratoErrorCode =
   | "CONTRATO_CLIENTE_INVALIDO"
   | "CONTRATO_ESTADO_INVALIDO"
   | "CONTRATO_GESTOR_INVALIDO"
-  | "CONTRATO_DIRETOR_INVALIDO";
+  | "CONTRATO_DIRETOR_INVALIDO"
+  | "CONTRATO_NAO_ENCONTRADO"
+  | "CONTRATO_INATIVO"
+  | "CONTRATO_CONFLITO";
 
 const messages: Record<ContratoErrorCode, string> = {
   CONTRATO_CODIGO_DUPLICADO: "Já existe um Contrato ativo com esse código.",
@@ -11,6 +14,10 @@ const messages: Record<ContratoErrorCode, string> = {
   CONTRATO_ESTADO_INVALIDO: "Selecione um Estado válido.",
   CONTRATO_GESTOR_INVALIDO: "Selecione um gestor com vínculo ativo.",
   CONTRATO_DIRETOR_INVALIDO: "Selecione um diretor com vínculo ativo.",
+  CONTRATO_NAO_ENCONTRADO: "Contrato não encontrado.",
+  CONTRATO_INATIVO: "Contratos inativos não podem ser editados.",
+  CONTRATO_CONFLITO:
+    "O Contrato foi alterado por outra pessoa. Recarregue a página.",
 };
 
 export class ContratoError extends Error {

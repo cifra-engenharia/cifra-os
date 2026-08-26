@@ -6,6 +6,7 @@ vi.mock("@/modules/auth/authorization/authorization.server", () => ({
 
 import * as actions from "./contratos.actions";
 import { executeContratoCreate } from "./contratos.actions";
+import { executeContratoUpdate } from "./contratos.actions";
 import { CONTRATO_PERMISSIONS } from "./contratos.permissions";
 
 describe("action de criação de Contrato", () => {
@@ -61,5 +62,35 @@ describe("action de criação de Contrato", () => {
       status: "ERRO",
       mensagem: "Não foi possível criar o contrato.",
     });
+  });
+});
+
+describe("action de edição de Contrato", () => {
+  it("exige apenas editar para payload não financeiro", async () => {
+    const authorize = vi.fn().mockResolvedValue({ usuarioId: "usuario-1" });
+    await executeContratoUpdate(
+      { nomeFantasia: "Novo" },
+      {
+        authorize,
+        execute: vi.fn().mockResolvedValue({ id: "contrato-1" }),
+        requestIdFactory: () => "request-1",
+      },
+    );
+    expect(authorize).toHaveBeenCalledWith([CONTRATO_PERMISSIONS.editar]);
+  });
+  it("exige editar e editar_valor quando o payload contém campo financeiro", async () => {
+    const authorize = vi.fn().mockResolvedValue({ usuarioId: "usuario-1" });
+    await executeContratoUpdate(
+      { valorContratual: "10" },
+      {
+        authorize,
+        execute: vi.fn().mockResolvedValue({ id: "contrato-1" }),
+        requestIdFactory: () => "request-1",
+      },
+    );
+    expect(authorize).toHaveBeenCalledWith([
+      CONTRATO_PERMISSIONS.editar,
+      CONTRATO_PERMISSIONS.editarValor,
+    ]);
   });
 });

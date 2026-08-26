@@ -31,7 +31,10 @@ const requiredText = (message: string, max: number) =>
   z.string().trim().min(1, message).max(max);
 const nullableText = (max: number) =>
   z.preprocess(
-    (value) => (value === "" || value === undefined ? null : value),
+    (value) =>
+      value === "" || value === "__EMPTY__" || value === undefined
+        ? null
+        : value,
     z.string().trim().max(max).nullable(),
   );
 const dateOnly = (message: string) =>
@@ -133,3 +136,61 @@ export const createContratoSchema = z
   });
 
 export type CreateContratoInput = z.infer<typeof createContratoSchema>;
+
+export const updateContratoSchema = z
+  .object({
+    id: z.uuid(),
+    versao: z.coerce.number().int().positive(),
+    nomeFantasia: requiredText("Informe o nome fantasia.", 200),
+    contrato: requiredText("Informe a identificação formal do contrato.", 200),
+    clienteId: z.uuid("Selecione um cliente."),
+    estadoId: z.uuid("Selecione um Estado."),
+    gestorId: z.uuid("Selecione um gestor."),
+    diretorId: z.uuid("Selecione um diretor."),
+    dtInicioCont: dateOnly("Informe a data de início."),
+    dtEncExec: dateOnly("Informe o encerramento da execução."),
+    dtEncVigCont: dateOnly("Informe o encerramento da vigência."),
+    situacao: z.enum(["ATIVO", "SUSPENSO", "ENCERRADO", "RESCINDIDO"]),
+    renovavel: nullableBoolean,
+    reajusteDisp: nullableBoolean,
+    adtRecomendado: nullableBoolean,
+    tpGarantia: nullableText(100),
+    vigGarantia: nullableDate,
+    nvAlerta: z.preprocess(
+      (value) => (value === "" || value === undefined ? null : value),
+      z.coerce.number().int().min(1).max(5).nullable(),
+    ),
+    obs: nullableText(10_000),
+    valorContratual: decimal("Informe o valor contratual.").optional(),
+    saldoEstimado: nullableDecimal.optional(),
+    percExecutado: z
+      .preprocess(
+        (value) => (value === "" ? null : value),
+        decimal("Informe um percentual válido.")
+          .refine(
+            (value) => Number(value) <= 100,
+            "O percentual executado deve ser de 0 a 100.",
+          )
+          .nullable(),
+      )
+      .optional(),
+    valorGarantia: nullableDecimal.optional(),
+  })
+  .strict()
+  .superRefine((data, context) => {
+    if (data.dtInicioCont > data.dtEncExec)
+      context.addIssue({
+        code: "custom",
+        path: ["dtEncExec"],
+        message: "O encerramento da execução não pode ser anterior ao início.",
+      });
+    if (data.dtEncExec > data.dtEncVigCont)
+      context.addIssue({
+        code: "custom",
+        path: ["dtEncVigCont"],
+        message:
+          "O encerramento da vigência não pode ser anterior ao da execução.",
+      });
+  });
+
+export type UpdateContratoInput = z.infer<typeof updateContratoSchema>;
