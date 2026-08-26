@@ -40,12 +40,14 @@ export async function GET(request: Request) {
           canViewValues && contrato.valorContratual !== null
             ? contrato.valorContratual.toString()
             : null,
+        vigencia: contrato.vigencia,
       })),
       total: result.total,
       pagina: result.pagina,
       totalPages: result.totalPages,
       filters: result.filters,
       references: result.references,
+      vigenciaConfiguration: result.vigenciaConfiguration,
       canViewValues,
       canViewVigencia,
     };

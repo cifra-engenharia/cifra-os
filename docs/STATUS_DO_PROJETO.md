@@ -161,7 +161,8 @@ Implementado:
 - rota privada `/licitacoes/contratos` e consulta privada em
   `/api/licitacoes/contratos`;
 - busca por código, nome fantasia ou identificação formal;
-- filtros por status do registro, situação, Estado, Cliente, Gestor e Diretor;
+- filtros por status do registro, situação, Estado, Cliente, Gestor, Diretor,
+  status de vigência e semáforo;
 - paginação determinística com preservação dos filtros na URL;
 - `nomeFantasia` como rótulo operacional principal e `contrato` como
   identificação formal complementar;
@@ -174,11 +175,16 @@ Implementado:
 - autorização server-side obrigatória por
   `licitacoes.contratos.visualizar`;
 - estados de loading, erro, cadastro vazio e resultado vazio de filtros;
+- classificação derivada de vigência calculada pelo domínio no backend, com
+  status, dias restantes e semáforo integrados à tabela e aos cartões;
+- filtros derivados aplicados antes da paginação, sem duplicar o cálculo no
+  frontend;
+- estado explícito para configuração global vazia ou inválida, com problemas
+  descritivos, classificação indisponível e filtros derivados desabilitados;
+- apresentação neutra para `NAO_INICIADO` e `VENCIDO`, mantendo `VENCIDO` em
+  cinza e sem semáforo;
 - testes unitários de service e repository, testes de rota e interface e teste
   de integração no schema `test`.
-
-A integração da classificação, do status derivado e do semáforo de vigência
-permanece reservada à LIC-004; a interface não recalcula essas regras.
 
 ## Licitações — Configuração global de vigência
 
@@ -210,9 +216,7 @@ Implementado:
   `America/Sao_Paulo`, aplica limites inclusivos e devolve `NAO_INICIADO` ou
   `VENCIDO` sem semáforo fora do período contratual.
 
-Não existe seed automático, página independente ou reativação de faixa. A
-integração dos resultados do classificador à consulta e à interface de
-Contratos permanece reservada à LIC-004.
+Não existe seed automático, página independente ou reativação de faixa.
 
 ## RH/DP — Cargos
 

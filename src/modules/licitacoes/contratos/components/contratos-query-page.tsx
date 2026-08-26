@@ -46,6 +46,21 @@ function contratoFilters(searchParams: SearchParamsReader): ContratoListInput {
     ? (situacaoValue as ContratoListInput["situacao"])
     : "TODAS";
   const pagina = Number(searchParams.get("pagina"));
+  const statusVigenciaValue = searchParams.get("statusVigencia");
+  const statusVigencia = [
+    "NAO_INICIADO",
+    "REGULAR",
+    "A_VENCER",
+    "VENCIDO",
+  ].includes(statusVigenciaValue ?? "")
+    ? (statusVigenciaValue as ContratoListInput["statusVigencia"])
+    : "TODOS";
+  const semaforoValue = searchParams.get("semaforo");
+  const semaforo = ["VERDE", "AMARELO", "LARANJA", "VERMELHO"].includes(
+    semaforoValue ?? "",
+  )
+    ? (semaforoValue as ContratoListInput["semaforo"])
+    : "TODOS";
 
   return {
     busca: searchParams.get("busca")?.trim().slice(0, 200) ?? "",
@@ -55,6 +70,8 @@ function contratoFilters(searchParams: SearchParamsReader): ContratoListInput {
     clienteId: searchParams.get("clienteId") || null,
     gestorId: searchParams.get("gestorId") || null,
     diretorId: searchParams.get("diretorId") || null,
+    statusVigencia,
+    semaforo,
     pagina: Number.isInteger(pagina) && pagina >= 1 ? pagina : 1,
   };
 }

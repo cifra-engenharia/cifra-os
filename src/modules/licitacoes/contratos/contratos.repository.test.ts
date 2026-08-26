@@ -27,6 +27,8 @@ const filters = {
   clienteId: crypto.randomUUID(),
   gestorId: crypto.randomUUID(),
   diretorId: crypto.randomUUID(),
+  statusVigencia: "TODOS" as const,
+  semaforo: "TODOS" as const,
   pagina: 2,
   pageSize: 10,
 };
@@ -79,6 +81,18 @@ describe("PrismaContratoRepository", () => {
 
     const call = runtime.prisma.contrato.findMany.mock.calls[0]?.[0];
     expect(call.select).toHaveProperty("valorContratual", true);
+  });
+
+  it("permite carregar o conjunto base completo para filtros derivados no domínio", async () => {
+    await runtime.repository.list({
+      ...filters,
+      pageSize: null,
+      includeFinancial: false,
+    });
+
+    const call = runtime.prisma.contrato.findMany.mock.calls[0]?.[0];
+    expect(call).not.toHaveProperty("skip");
+    expect(call).not.toHaveProperty("take");
   });
 
   it("carrega todos os Estados e limita as demais referências aos Contratos", async () => {

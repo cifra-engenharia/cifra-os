@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import {
+  IconAlertTriangle,
   IconBriefcase,
   IconChevronDown,
   IconEye,
@@ -45,14 +46,21 @@ export function ContratosPageContent({
   totalPages,
   filters,
   references,
+  vigenciaConfiguration,
   canViewValues,
   canViewVigencia,
 }: ContratosQueryData) {
   const router = useRouter();
   const [showMoreFilters, setShowMoreFilters] = useState(
-    Boolean(filters.estadoId || filters.diretorId),
+    Boolean(
+      filters.estadoId ||
+      filters.diretorId ||
+      filters.statusVigencia !== "TODOS" ||
+      filters.semaforo !== "TODOS",
+    ),
   );
   const hasFilters = hasActiveFilters(filters);
+  const vigenciaAvailable = vigenciaConfiguration.status === "VALIDA";
 
   const submitFilters = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,6 +73,8 @@ export function ContratosPageContent({
     appendFilter(params, "clienteId", data.get("clienteId"), "TODOS");
     appendFilter(params, "gestorId", data.get("gestorId"), "TODOS");
     appendFilter(params, "diretorId", data.get("diretorId"), "TODOS");
+    appendFilter(params, "statusVigencia", data.get("statusVigencia"), "TODOS");
+    appendFilter(params, "semaforo", data.get("semaforo"), "TODOS");
     const query = params.toString();
     router.push(`/licitacoes/contratos${query ? `?${query}` : ""}`);
   };
@@ -93,6 +103,13 @@ export function ContratosPageContent({
         </div>
         {canViewVigencia ? <VigenciaDrawer /> : null}
       </header>
+
+      {!vigenciaAvailable ? (
+        <VigenciaConfigurationAlert
+          status={vigenciaConfiguration.status}
+          problemas={vigenciaConfiguration.problemas}
+        />
+      ) : null}
 
       <form
         onSubmit={submitFilters}
@@ -193,7 +210,7 @@ export function ContratosPageContent({
         </div>
 
         {showMoreFilters ? (
-          <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
+          <div className="grid max-w-5xl gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Combobox
               name="estadoId"
               ariaLabel="Filtrar por estado"
@@ -220,6 +237,32 @@ export function ContratosPageContent({
                   value: diretor.id,
                   label: diretor.nome,
                 })),
+              ]}
+            />
+            <FilterSelect
+              name="statusVigencia"
+              label="Filtrar por status de vigência"
+              defaultValue={filters.statusVigencia}
+              disabled={!vigenciaAvailable}
+              options={[
+                { value: "TODOS", label: "Todos os status de vigência" },
+                { value: "NAO_INICIADO", label: "Não iniciado" },
+                { value: "REGULAR", label: "Regular" },
+                { value: "A_VENCER", label: "A vencer" },
+                { value: "VENCIDO", label: "Vencido" },
+              ]}
+            />
+            <FilterSelect
+              name="semaforo"
+              label="Filtrar por semáforo"
+              defaultValue={filters.semaforo}
+              disabled={!vigenciaAvailable}
+              options={[
+                { value: "TODOS", label: "Todos os semáforos" },
+                { value: "VERDE", label: "Verde" },
+                { value: "AMARELO", label: "Amarelo" },
+                { value: "LARANJA", label: "Laranja" },
+                { value: "VERMELHO", label: "Vermelho" },
               ]}
             />
           </div>
@@ -453,10 +496,112 @@ function ContractValue({
 }
 
 function Vigencia({ contrato }: { contrato: ContratoListItem }) {
+  if (!contrato.vigencia) {
+    return (
+      <div className="min-w-52">
+        <span className="text-sm font-medium text-slate-500">
+          Classificação indisponível
+        </span>
+        <VigenciaPeriod contrato={contrato} />
+      </div>
+    );
+  }
+
+  const { statusVigencia, semaforo, diasRestantesVigencia } = contrato.vigencia;
+  const status = VIGENCIA_STATUS[statusVigencia];
+
   return (
-    <span className="whitespace-nowrap">
+    <div className="min-w-52 space-y-1.5">
+      <div className="flex items-center gap-2">
+        {semaforo ? (
+          <span
+            aria-label={`Semáforo ${SEMAFORO[semaforo].label.toLowerCase()}`}
+            className={`size-2.5 shrink-0 rounded-full ${SEMAFORO[semaforo].dot}`}
+          />
+        ) : null}
+        <span
+          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${status.style}`}
+        >
+          {status.label}
+        </span>
+      </div>
+      <p className="whitespace-nowrap text-xs font-medium text-slate-600">
+        {formatRemainingDays(diasRestantesVigencia, statusVigencia)}
+      </p>
+      <VigenciaPeriod contrato={contrato} />
+    </div>
+  );
+}
+
+const VIGENCIA_STATUS = {
+  NAO_INICIADO: {
+    label: "Não iniciado",
+    style: "bg-slate-100 text-slate-700",
+  },
+  REGULAR: { label: "Regular", style: "bg-emerald-50 text-emerald-800" },
+  A_VENCER: { label: "A vencer", style: "bg-amber-100 text-amber-900" },
+  VENCIDO: { label: "Vencido", style: "bg-slate-100 text-slate-700" },
+} as const;
+
+const SEMAFORO = {
+  VERDE: { label: "Verde", dot: "bg-emerald-500" },
+  AMARELO: { label: "Amarelo", dot: "bg-amber-400" },
+  LARANJA: { label: "Laranja", dot: "bg-orange-500" },
+  VERMELHO: { label: "Vermelho", dot: "bg-red-500" },
+} as const;
+
+function VigenciaPeriod({ contrato }: { contrato: ContratoListItem }) {
+  return (
+    <p className="whitespace-nowrap text-xs text-slate-400">
       {formatDate(contrato.dtInicioCont)} → {formatDate(contrato.dtEncVigCont)}
-    </span>
+    </p>
+  );
+}
+
+function formatRemainingDays(
+  days: number,
+  status: NonNullable<ContratoListItem["vigencia"]>["statusVigencia"],
+) {
+  if (status === "VENCIDO") {
+    const elapsed = Math.abs(days);
+    return `Vencido há ${elapsed} ${elapsed === 1 ? "dia" : "dias"}`;
+  }
+  if (days === 0) return "Encerra hoje";
+  return `${days} ${days === 1 ? "dia restante" : "dias restantes"}`;
+}
+
+function VigenciaConfigurationAlert({
+  status,
+  problemas,
+}: ContratosQueryData["vigenciaConfiguration"]) {
+  return (
+    <section
+      role="alert"
+      className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950"
+    >
+      <IconAlertTriangle
+        aria-hidden="true"
+        className="mt-0.5 shrink-0"
+        size={20}
+      />
+      <div>
+        <h2 className="text-sm font-semibold">
+          Classificação de vigência indisponível
+        </h2>
+        <p className="mt-1 text-sm text-amber-900">
+          {status === "VAZIA"
+            ? "Ainda não existem faixas ativas. Status, semáforo e filtros de vigência ficam indisponíveis até a configuração ser criada."
+            : "As faixas atuais precisam ser corrigidas antes que status, semáforo e filtros de vigência possam ser usados."}
+        </p>
+        {problemas.length > 0 ? (
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-900">
+            {problemas.map((problema) => (
+              <li key={problema}>{problema}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </section>
   );
 }
 
@@ -523,14 +668,16 @@ function FilterSelect({
   label,
   defaultValue,
   options,
+  disabled = false,
 }: {
   name: string;
   label: string;
   defaultValue: string;
   options: Array<{ value: string; label: string }>;
+  disabled?: boolean;
 }) {
   return (
-    <Select name={name} defaultValue={defaultValue}>
+    <Select name={name} defaultValue={defaultValue} disabled={disabled}>
       <SelectTrigger aria-label={label}>
         <SelectValue />
       </SelectTrigger>
@@ -563,6 +710,9 @@ function Pagination({
     if (filters.clienteId) params.set("clienteId", filters.clienteId);
     if (filters.gestorId) params.set("gestorId", filters.gestorId);
     if (filters.diretorId) params.set("diretorId", filters.diretorId);
+    if (filters.statusVigencia !== "TODOS")
+      params.set("statusVigencia", filters.statusVigencia);
+    if (filters.semaforo !== "TODOS") params.set("semaforo", filters.semaforo);
     params.set("pagina", String(nextPage));
     return `/licitacoes/contratos?${params}`;
   };
@@ -612,7 +762,9 @@ function hasActiveFilters(filters: ContratoListInput) {
     filters.estadoId ||
     filters.clienteId ||
     filters.gestorId ||
-    filters.diretorId,
+    filters.diretorId ||
+    filters.statusVigencia !== "TODOS" ||
+    filters.semaforo !== "TODOS",
   );
 }
 

@@ -3,15 +3,62 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContratoRepository } from "./contratos.repository";
 import { ContratoService } from "./contratos.service";
 
+const referenceDate = new Date("2026-08-25T15:00:00.000Z");
+const validFaixas = [
+  {
+    id: "faixa-vermelha",
+    ordem: 1,
+    diasMin: 0,
+    diasMax: 15,
+    statusVigencia: "A_VENCER" as const,
+    semaforo: "VERMELHO" as const,
+    ativo: true,
+    versao: 1,
+  },
+  {
+    id: "faixa-verde",
+    ordem: 2,
+    diasMin: 16,
+    diasMax: null,
+    statusVigencia: "REGULAR" as const,
+    semaforo: "VERDE" as const,
+    ativo: true,
+    versao: 1,
+  },
+];
+
+function contratoRecord(
+  id: string,
+  dtInicioCont: string,
+  dtEncVigCont: string,
+) {
+  return {
+    id,
+    codigo: id,
+    nomeFantasia: `Operação ${id}`,
+    contrato: `Contrato ${id}`,
+    cliente: { id: "cliente-id", nome: "Cliente" },
+    estado: { id: "estado-id", uf: "PE", nome: "Pernambuco" },
+    gestor: { id: "gestor-id", nome: "Gestora" },
+    situacao: "ATIVO" as const,
+    dtInicioCont: new Date(`${dtInicioCont}T00:00:00.000Z`),
+    dtEncVigCont: new Date(`${dtEncVigCont}T00:00:00.000Z`),
+    ativo: true,
+    valorContratual: null,
+  };
+}
+
 function createRuntime() {
   const repository: ContratoRepository = {
     list: vi.fn(),
     references: vi.fn(),
   };
+  const vigencia = { getConfiguration: vi.fn() };
 
   return {
     repository,
-    service: new ContratoService(repository),
+    vigencia,
+    service: new ContratoService(repository, vigencia, () => referenceDate),
   };
 }
 
@@ -29,6 +76,10 @@ describe("ContratoService", () => {
       clientes: [],
       gestores: [],
       diretores: [],
+    });
+    runtime.vigencia.getConfiguration.mockResolvedValue({
+      faixas: validFaixas,
+      configuracao: { status: "VALIDA", problemas: [] },
     });
   });
 
@@ -75,7 +126,80 @@ describe("ContratoService", () => {
       clienteId: null,
       gestorId: null,
       diretorId: null,
+      statusVigencia: "TODOS",
+      semaforo: "TODOS",
       pagina: 1,
+    });
+  });
+
+  it("entrega a classificação já calculada pelo domínio para cada Contrato", async () => {
+    vi.mocked(runtime.repository.list).mockResolvedValue({
+      items: [contratoRecord("regular", "2026-01-01", "2026-12-31")],
+      total: 1,
+    });
+
+    const result = await runtime.service.list({}, { includeFinancial: false });
+
+    expect(result.items[0]?.vigencia).toEqual({
+      diasRestantesVigencia: 128,
+      statusVigencia: "REGULAR",
+      semaforo: "VERDE",
+    });
+    expect(result.vigenciaConfiguration).toEqual({
+      status: "VALIDA",
+      problemas: [],
+    });
+  });
+
+  it("aplica filtros derivados antes de paginar os resultados", async () => {
+    const regular = Array.from({ length: 11 }, (_, index) =>
+      contratoRecord(`regular-${index}`, "2026-01-01", "2026-12-31"),
+    );
+    const vencido = contratoRecord("vencido", "2025-01-01", "2025-12-31");
+    vi.mocked(runtime.repository.list).mockResolvedValue({
+      items: [vencido, ...regular],
+      total: 12,
+    });
+
+    const result = await runtime.service.list(
+      { statusVigencia: "REGULAR", semaforo: "VERDE", pagina: 2 },
+      { includeFinancial: false },
+    );
+
+    expect(runtime.repository.list).toHaveBeenCalledWith(
+      expect.objectContaining({ pageSize: null }),
+    );
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]?.vigencia?.statusVigencia).toBe("REGULAR");
+    expect(result).toMatchObject({ total: 11, pagina: 2, totalPages: 2 });
+  });
+
+  it("explicita configuração inválida e não aplica filtros derivados incompletos", async () => {
+    runtime.vigencia.getConfiguration.mockResolvedValue({
+      faixas: validFaixas.slice(0, 1),
+      configuracao: {
+        status: "INVALIDA",
+        problemas: ["A última faixa precisa ficar sem limite máximo."],
+      },
+    });
+    vi.mocked(runtime.repository.list).mockResolvedValue({
+      items: [contratoRecord("contrato", "2026-01-01", "2026-12-31")],
+      total: 1,
+    });
+
+    const result = await runtime.service.list(
+      { statusVigencia: "A_VENCER", semaforo: "VERMELHO" },
+      { includeFinancial: false },
+    );
+
+    expect(result.filters).toMatchObject({
+      statusVigencia: "TODOS",
+      semaforo: "TODOS",
+    });
+    expect(result.items[0]?.vigencia).toBeNull();
+    expect(result.vigenciaConfiguration).toEqual({
+      status: "INVALIDA",
+      problemas: ["A última faixa precisa ficar sem limite máximo."],
     });
   });
 });

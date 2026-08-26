@@ -39,6 +39,11 @@ const item = {
   dtEncVigCont: "2026-12-31T00:00:00.000Z",
   ativo: true,
   valorContratual: null,
+  vigencia: {
+    diasRestantesVigencia: 128,
+    statusVigencia: "REGULAR" as const,
+    semaforo: "VERDE" as const,
+  },
 };
 
 const baseProps = {
@@ -54,6 +59,8 @@ const baseProps = {
     clienteId: null,
     gestorId: null,
     diretorId: null,
+    statusVigencia: "TODOS" as const,
+    semaforo: "TODOS" as const,
     pagina: 1,
   },
   references: {
@@ -62,6 +69,7 @@ const baseProps = {
     gestores: [{ id: "gestor-id", nome: "Maria Gestora" }],
     diretores: [{ id: "diretor-id", nome: "João Diretor" }],
   },
+  vigenciaConfiguration: { status: "VALIDA" as const, problemas: [] },
   canViewVigencia: false,
 };
 
@@ -190,6 +198,8 @@ describe("ContratosPageContent", () => {
           clienteId: "cliente-id",
           gestorId: "gestor-id",
           diretorId: "diretor-id",
+          statusVigencia: "REGULAR",
+          semaforo: "VERDE",
           pagina: 2,
         }}
         canViewValues={false}
@@ -214,16 +224,88 @@ describe("ContratosPageContent", () => {
     expect(
       screen.getByRole("combobox", { name: "Filtrar por diretor" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por status de vigência" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por semáforo" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Anterior" })).toHaveAttribute(
       "href",
       expect.stringContaining(
-        "busca=agreste&status=ATIVO&situacao=SUSPENSO&estadoId=estado-id&clienteId=cliente-id&gestorId=gestor-id&diretorId=diretor-id&pagina=1",
+        "busca=agreste&status=ATIVO&situacao=SUSPENSO&estadoId=estado-id&clienteId=cliente-id&gestorId=gestor-id&diretorId=diretor-id&statusVigencia=REGULAR&semaforo=VERDE&pagina=1",
       ),
     );
     expect(screen.getByRole("link", { name: "Próxima" })).toHaveAttribute(
       "href",
       expect.stringContaining("pagina=3"),
     );
+  });
+
+  it("apresenta status, dias restantes e semáforo recebidos do backend", () => {
+    render(<ContratosPageContent {...baseProps} canViewValues={false} />);
+
+    expect(screen.getAllByText("Regular")).not.toHaveLength(0);
+    expect(screen.getAllByText("128 dias restantes")).not.toHaveLength(0);
+    expect(screen.getAllByLabelText("Semáforo verde")).not.toHaveLength(0);
+  });
+
+  it("usa apresentação neutra para Contrato vencido", () => {
+    render(
+      <ContratosPageContent
+        {...baseProps}
+        items={[
+          {
+            ...item,
+            vigencia: {
+              diasRestantesVigencia: -12,
+              statusVigencia: "VENCIDO",
+              semaforo: null,
+            },
+          },
+        ]}
+        canViewValues={false}
+      />,
+    );
+
+    const badge = screen.getAllByText("Vencido")[0];
+    expect(badge).toHaveClass("bg-slate-100", "text-slate-700");
+    expect(screen.getAllByText("Vencido há 12 dias")).not.toHaveLength(0);
+  });
+
+  it("explica quando a configuração impede classificação e filtros derivados", async () => {
+    const browserUser = userEvent.setup();
+    render(
+      <ContratosPageContent
+        {...baseProps}
+        items={[{ ...item, vigencia: null }]}
+        vigenciaConfiguration={{
+          status: "INVALIDA",
+          problemas: ["A última faixa precisa ficar sem limite máximo."],
+        }}
+        canViewValues={false}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Classificação de vigência indisponível",
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "A última faixa precisa ficar sem limite máximo.",
+    );
+    expect(screen.getAllByText("Classificação indisponível")).not.toHaveLength(
+      0,
+    );
+
+    await browserUser.click(
+      screen.getByRole("button", { name: "Mais filtros" }),
+    );
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por status de vigência" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por semáforo" }),
+    ).toBeDisabled();
   });
 
   it("diferencia ausência de cadastro de resultado vazio dos filtros", () => {

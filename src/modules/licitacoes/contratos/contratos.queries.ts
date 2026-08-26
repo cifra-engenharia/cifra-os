@@ -17,6 +17,11 @@ export type ContratoListItem = {
   dtEncVigCont: string;
   ativo: boolean;
   valorContratual: string | null;
+  vigencia: {
+    diasRestantesVigencia: number;
+    statusVigencia: "NAO_INICIADO" | "REGULAR" | "A_VENCER" | "VENCIDO";
+    semaforo: "VERDE" | "AMARELO" | "LARANJA" | "VERMELHO" | null;
+  } | null;
 };
 
 export type ContratoFilterReferences = {
@@ -33,6 +38,10 @@ export type ContratosQueryData = {
   totalPages: number;
   filters: ContratoListInput;
   references: ContratoFilterReferences;
+  vigenciaConfiguration: {
+    status: "VAZIA" | "INVALIDA" | "VALIDA";
+    problemas: string[];
+  };
   canViewValues: boolean;
   canViewVigencia: boolean;
 };
@@ -60,6 +69,9 @@ function contratoQueryUrl(filters: ContratoListInput) {
   if (filters.clienteId) params.set("clienteId", filters.clienteId);
   if (filters.gestorId) params.set("gestorId", filters.gestorId);
   if (filters.diretorId) params.set("diretorId", filters.diretorId);
+  if (filters.statusVigencia !== "TODOS")
+    params.set("statusVigencia", filters.statusVigencia);
+  if (filters.semaforo !== "TODOS") params.set("semaforo", filters.semaforo);
   if (filters.pagina !== 1) params.set("pagina", String(filters.pagina));
   const query = params.toString();
   return `/api/licitacoes/contratos${query ? `?${query}` : ""}`;

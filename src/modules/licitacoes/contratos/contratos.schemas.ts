@@ -16,6 +16,12 @@ export const contratoListSchema = z.object({
   clienteId: optionalIdSchema,
   gestorId: optionalIdSchema,
   diretorId: optionalIdSchema,
+  statusVigencia: z
+    .enum(["TODOS", "NAO_INICIADO", "REGULAR", "A_VENCER", "VENCIDO"])
+    .catch("TODOS"),
+  semaforo: z
+    .enum(["TODOS", "VERDE", "AMARELO", "LARANJA", "VERMELHO"])
+    .catch("TODOS"),
   pagina: z.coerce.number().int().min(1).catch(1),
 });
 

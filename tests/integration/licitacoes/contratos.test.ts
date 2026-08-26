@@ -3,6 +3,8 @@ import { randomInt, randomUUID } from "node:crypto";
 import { prismaTest } from "@/core/database/prisma-test";
 import { PrismaContratoRepository } from "@/modules/licitacoes/contratos/contratos.repository";
 import { ContratoService } from "@/modules/licitacoes/contratos/contratos.service";
+import { PrismaVigenciaRepository } from "@/modules/licitacoes/vigencia/vigencia.repository";
+import { VigenciaService } from "@/modules/licitacoes/vigencia/vigencia.service";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 
 import { createFuncionarioPessoaData } from "../funcionario-fixtures";
@@ -12,6 +14,7 @@ const tracked = {
   contratos: new Set<string>(),
   clientes: new Set<string>(),
   funcionarios: new Set<string>(),
+  faixasVigencia: new Set<string>(),
 };
 
 function cpf() {
@@ -32,6 +35,11 @@ async function cleanup() {
   if (tracked.funcionarios.size > 0) {
     await prismaTest.funcionario.deleteMany({
       where: { id: { in: [...tracked.funcionarios] } },
+    });
+  }
+  if (tracked.faixasVigencia.size > 0) {
+    await prismaTest.faixaVigencia.deleteMany({
+      where: { id: { in: [...tracked.faixasVigencia] } },
     });
   }
   Object.values(tracked).forEach((ids) => ids.clear());
@@ -79,8 +87,20 @@ describe("listagem de Contratos", () => {
       },
     });
     tracked.contratos.add(contrato.id);
+    const faixa = await prismaTest.faixaVigencia.create({
+      data: {
+        ordem: 1,
+        diasMin: 0,
+        diasMax: null,
+        statusVigencia: "REGULAR",
+        semaforo: "VERDE",
+      },
+    });
+    tracked.faixasVigencia.add(faixa.id);
     const service = new ContratoService(
       new PrismaContratoRepository(prismaTest),
+      new VigenciaService(new PrismaVigenciaRepository(prismaTest)),
+      () => new Date("2026-08-25T15:00:00.000Z"),
     );
     const input = {
       busca: prefix,
@@ -100,6 +120,11 @@ describe("listagem de Contratos", () => {
       nomeFantasia: `Operação ${prefix}`,
       contrato: `Contrato formal ${prefix}`,
       valorContratual: null,
+      vigencia: {
+        diasRestantesVigencia: 128,
+        statusVigencia: "REGULAR",
+        semaforo: "VERDE",
+      },
     });
     expect(restricted.references).toMatchObject({
       estados: expect.arrayContaining([

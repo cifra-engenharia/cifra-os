@@ -209,6 +209,11 @@ A representação visual do semáforo deve utilizar a classificação retornada 
 apresentação neutra; `VENCIDO` deve ser apresentado em cinza, preservando as
 cores do semáforo para Contratos em andamento que ainda podem exigir atenção.
 
+Quando a configuração global estiver vazia ou inválida, a listagem continua
+disponível, mas deve mostrar um aviso descritivo, apresentar a classificação
+como indisponível e desabilitar os filtros de status de vigência e semáforo. Os
+problemas de cobertura retornados pelo backend devem ser exibidos no aviso.
+
 ### 5.5 Valor contratual
 
 O comportamento depende da permissão:

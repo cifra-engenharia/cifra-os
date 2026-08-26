@@ -35,6 +35,8 @@ estadoId
 clienteId
 gestorId
 diretorId
+statusVigencia
+semaforo
 pagina
 ```
 
@@ -50,9 +52,17 @@ autorizada por `licitacoes.contratos.visualizar_valores`. Sem essa permissão, a
 resposta devolve `valorContratual: null`; a interface aplica apenas a máscara de
 apresentação sobre esse DTO já sanitizado.
 
-A classificação derivada de vigência e o semáforo não são recalculados por essa
-consulta ou pela interface; sua integração pertence ao fluxo específico de
-classificação de vigência.
+A resposta inclui `diasRestantesVigencia`, `statusVigencia` e `semaforo`
+calculados no backend pelo classificador único do domínio. A interface apenas
+apresenta esses resultados e nunca refaz o cálculo. Os filtros por status de
+vigência e semáforo também são aplicados no backend antes da paginação.
+
+A consulta retorna ainda o estado da configuração global (`VAZIA`, `INVALIDA`
+ou `VALIDA`) e seus problemas descritivos. Sem configuração válida, a
+classificação é devolvida como `null`, os filtros derivados são normalizados
+para `TODOS` e a interface informa explicitamente por que esses recursos estão
+indisponíveis. Os filtros operacionais e a listagem dos Contratos continuam
+funcionando normalmente.
 
 ## Criação de Contrato
 

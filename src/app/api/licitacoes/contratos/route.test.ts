@@ -31,6 +31,11 @@ const listResult = {
       dtEncVigCont: new Date("2026-12-31T00:00:00.000Z"),
       ativo: true,
       valorContratual: "125000.50",
+      vigencia: {
+        diasRestantesVigencia: 128,
+        statusVigencia: "REGULAR",
+        semaforo: "VERDE",
+      },
     },
   ],
   total: 1,
@@ -44,9 +49,12 @@ const listResult = {
     clienteId: null,
     gestorId: null,
     diretorId: null,
+    statusVigencia: "TODOS",
+    semaforo: "TODOS",
     pagina: 1,
   },
   references: { estados: [], clientes: [], gestores: [], diretores: [] },
+  vigenciaConfiguration: { status: "VALIDA", problemas: [] },
 };
 
 beforeEach(() => {
@@ -74,7 +82,14 @@ describe("GET /api/licitacoes/contratos", () => {
     await expect(response.json()).resolves.toMatchObject({
       canViewValues: false,
       canViewVigencia: false,
-      items: [{ nomeFantasia: "Operação Agreste", valorContratual: null }],
+      vigenciaConfiguration: { status: "VALIDA" },
+      items: [
+        {
+          nomeFantasia: "Operação Agreste",
+          valorContratual: null,
+          vigencia: { statusVigencia: "REGULAR", semaforo: "VERDE" },
+        },
+      ],
     });
   });
 

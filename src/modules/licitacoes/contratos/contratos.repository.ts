@@ -36,7 +36,7 @@ export type ContratoListResult = {
 export interface ContratoRepository {
   list(
     input: ContratoListInput & {
-      pageSize: number;
+      pageSize: number | null;
       includeFinancial: boolean;
     },
   ): Promise<ContratoListResult>;
@@ -67,7 +67,7 @@ export class PrismaContratoRepository implements ContratoRepository {
 
   async list(
     input: ContratoListInput & {
-      pageSize: number;
+      pageSize: number | null;
       includeFinancial: boolean;
     },
   ): Promise<ContratoListResult> {
@@ -97,7 +97,6 @@ export class PrismaContratoRepository implements ContratoRepository {
       ...(input.gestorId ? { gestorId: input.gestorId } : {}),
       ...(input.diretorId ? { diretorId: input.diretorId } : {}),
     };
-    const skip = (input.pagina - 1) * input.pageSize;
     const listArgs = {
       where,
       orderBy: [
@@ -105,8 +104,12 @@ export class PrismaContratoRepository implements ContratoRepository {
         { codigo: "asc" as const },
         { id: "asc" as const },
       ],
-      skip,
-      take: input.pageSize,
+      ...(input.pageSize === null
+        ? {}
+        : {
+            skip: (input.pagina - 1) * input.pageSize,
+            take: input.pageSize,
+          }),
     };
 
     if (input.includeFinancial) {
