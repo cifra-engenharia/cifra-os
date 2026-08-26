@@ -64,6 +64,25 @@ para `TODOS` e a interface informa explicitamente por que esses recursos estão
 indisponíveis. Os filtros operacionais e a listagem dos Contratos continuam
 funcionando normalmente.
 
+## Detalhe de Contrato
+
+```text
+GET /api/licitacoes/contratos/{id}
+```
+
+Exige `licitacoes.contratos.visualizar`. A projeção inclui identificação,
+responsáveis, prazos, garantia, demais campos persistidos e a mesma
+classificação derivada de vigência utilizada pela listagem.
+
+Os quatro campos financeiros protegidos (`valorContratual`, `saldoEstimado`,
+`percExecutado` e `valorGarantia`) somente são selecionados pelo repository e
+serializados no DTO quando o usuário possui
+`licitacoes.contratos.visualizar_valores`. Sem essa permissão, todos são
+devolvidos como `null` antes de qualquer dado chegar ao cliente.
+
+As capacidades `editar`, `inativar` e `reativar` são derivadas no backend a
+partir das permissões efetivas e do estado atual do registro.
+
 ## Criação de Contrato
 
 A criação exige conjuntamente:

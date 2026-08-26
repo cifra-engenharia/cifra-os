@@ -51,6 +51,7 @@ function contratoRecord(
 function createRuntime() {
   const repository: ContratoRepository = {
     list: vi.fn(),
+    findById: vi.fn(),
     references: vi.fn(),
   };
   const vigencia = { getConfiguration: vi.fn() };
@@ -201,5 +202,48 @@ describe("ContratoService", () => {
       status: "INVALIDA",
       problemas: ["A última faixa precisa ficar sem limite máximo."],
     });
+  });
+
+  it("entrega o detalhe com a mesma classificação de vigência da listagem", async () => {
+    vi.mocked(runtime.repository.findById).mockResolvedValue({
+      ...contratoRecord("detalhe", "2026-01-01", "2026-12-31"),
+      diretor: { id: "diretor-id", nome: "Diretora" },
+      dtEncExec: new Date("2026-11-30T00:00:00.000Z"),
+      renovavel: true,
+      reajusteDisp: false,
+      adtRecomendado: null,
+      saldoEstimado: null,
+      percExecutado: null,
+      tpGarantia: null,
+      valorGarantia: null,
+      vigGarantia: null,
+      nvAlerta: null,
+      obs: null,
+      versao: 1,
+    });
+
+    const result = await runtime.service.detail(
+      "b867b75a-1a47-4ee4-a319-c182ae20bfa4",
+      {
+        includeFinancial: false,
+      },
+    );
+
+    expect(runtime.repository.findById).toHaveBeenCalledWith(
+      "b867b75a-1a47-4ee4-a319-c182ae20bfa4",
+      false,
+    );
+    expect(result?.vigencia).toEqual({
+      diasRestantesVigencia: 128,
+      statusVigencia: "REGULAR",
+      semaforo: "VERDE",
+    });
+  });
+
+  it("rejeita identificador inválido antes de consultar o banco", async () => {
+    await expect(
+      runtime.service.detail("invalido", { includeFinancial: false }),
+    ).rejects.toThrow();
+    expect(runtime.repository.findById).not.toHaveBeenCalled();
   });
 });

@@ -33,6 +33,22 @@ export type ContratoListResult = {
   total: number;
 };
 
+export type ContratoDetailRecord = ContratoListRecord & {
+  diretor: { id: string; nome: string };
+  dtEncExec: Date;
+  renovavel: boolean | null;
+  reajusteDisp: boolean | null;
+  adtRecomendado: boolean | null;
+  saldoEstimado: Prisma.Decimal | null;
+  percExecutado: Prisma.Decimal | null;
+  tpGarantia: string | null;
+  valorGarantia: Prisma.Decimal | null;
+  vigGarantia: Date | null;
+  nvAlerta: number | null;
+  obs: string | null;
+  versao: number;
+};
+
 export interface ContratoRepository {
   list(
     input: ContratoListInput & {
@@ -40,6 +56,10 @@ export interface ContratoRepository {
       includeFinancial: boolean;
     },
   ): Promise<ContratoListResult>;
+  findById(
+    id: string,
+    includeFinancial: boolean,
+  ): Promise<ContratoDetailRecord | null>;
   references(): Promise<ContratoReferences>;
 }
 
@@ -60,6 +80,20 @@ const contratoBaseSelect = {
   dtInicioCont: true,
   dtEncVigCont: true,
   ativo: true,
+} satisfies Prisma.ContratoSelect;
+
+const contratoDetailBaseSelect = {
+  ...contratoBaseSelect,
+  diretor: { select: { id: true, nome: true } },
+  dtEncExec: true,
+  renovavel: true,
+  reajusteDisp: true,
+  adtRecomendado: true,
+  tpGarantia: true,
+  vigGarantia: true,
+  nvAlerta: true,
+  obs: true,
+  versao: true,
 } satisfies Prisma.ContratoSelect;
 
 export class PrismaContratoRepository implements ContratoRepository {
@@ -135,6 +169,38 @@ export class PrismaContratoRepository implements ContratoRepository {
       items: items.map((item) => ({ ...item, valorContratual: null })),
       total,
     };
+  }
+
+  async findById(
+    id: string,
+    includeFinancial: boolean,
+  ): Promise<ContratoDetailRecord | null> {
+    if (includeFinancial) {
+      return this.prisma.contrato.findUnique({
+        where: { id },
+        select: {
+          ...contratoDetailBaseSelect,
+          valorContratual: true,
+          saldoEstimado: true,
+          percExecutado: true,
+          valorGarantia: true,
+        },
+      });
+    }
+
+    const record = await this.prisma.contrato.findUnique({
+      where: { id },
+      select: contratoDetailBaseSelect,
+    });
+    return record
+      ? {
+          ...record,
+          valorContratual: null,
+          saldoEstimado: null,
+          percExecutado: null,
+          valorGarantia: null,
+        }
+      : null;
   }
 
   async references(): Promise<ContratoReferences> {

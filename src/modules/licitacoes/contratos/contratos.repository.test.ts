@@ -6,6 +6,7 @@ function createRuntime() {
   const prisma = {
     contrato: {
       findMany: vi.fn().mockResolvedValue([]),
+      findUnique: vi.fn().mockResolvedValue(null),
       count: vi.fn().mockResolvedValue(0),
     },
     estado: { findMany: vi.fn().mockResolvedValue([]) },
@@ -81,6 +82,28 @@ describe("PrismaContratoRepository", () => {
 
     const call = runtime.prisma.contrato.findMany.mock.calls[0]?.[0];
     expect(call.select).toHaveProperty("valorContratual", true);
+  });
+
+  it("não seleciona nenhum dos quatro campos financeiros no detalhe sem autorização", async () => {
+    await runtime.repository.findById(crypto.randomUUID(), false);
+
+    const select = runtime.prisma.contrato.findUnique.mock.calls[0]?.[0].select;
+    expect(select).not.toHaveProperty("valorContratual");
+    expect(select).not.toHaveProperty("saldoEstimado");
+    expect(select).not.toHaveProperty("percExecutado");
+    expect(select).not.toHaveProperty("valorGarantia");
+  });
+
+  it("seleciona os quatro campos financeiros no detalhe somente com autorização", async () => {
+    await runtime.repository.findById(crypto.randomUUID(), true);
+
+    const select = runtime.prisma.contrato.findUnique.mock.calls[0]?.[0].select;
+    expect(select).toMatchObject({
+      valorContratual: true,
+      saldoEstimado: true,
+      percExecutado: true,
+      valorGarantia: true,
+    });
   });
 
   it("permite carregar o conjunto base completo para filtros derivados no domínio", async () => {

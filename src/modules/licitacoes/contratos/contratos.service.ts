@@ -1,9 +1,11 @@
 import type {
+  ContratoDetailRecord,
   ContratoListRecord,
   ContratoListResult,
   ContratoReferences,
   ContratoRepository,
 } from "./contratos.repository";
+import { z } from "zod";
 import {
   CONTRATO_PAGE_SIZE,
   contratoListSchema,
@@ -132,6 +134,38 @@ export class ContratoService {
         configuracao.status === "VALIDA"
           ? classifyItems(result.items, faixas, this.now())
           : result.items.map((item) => ({ ...item, vigencia: null })),
+      vigenciaConfiguration: configuracao,
+    };
+  }
+
+  async detail(
+    id: string,
+    options: { includeFinancial: boolean },
+  ): Promise<
+    | (ContratoDetailRecord & {
+        vigencia: ContratoVigenciaClassification | null;
+        vigenciaConfiguration: VigenciaConfigurationValidation;
+      })
+    | null
+  > {
+    const contratoId = z.uuid().parse(id);
+    const [contrato, { faixas, configuracao }] = await Promise.all([
+      this.repository.findById(contratoId, options.includeFinancial),
+      this.vigencia.getConfiguration(),
+    ]);
+    if (!contrato) return null;
+
+    return {
+      ...contrato,
+      vigencia:
+        configuracao.status === "VALIDA"
+          ? classifyContratoVigencia({
+              dtInicioCont: contrato.dtInicioCont,
+              dtEncVigCont: contrato.dtEncVigCont,
+              referencia: this.now(),
+              faixas,
+            })
+          : null,
       vigenciaConfiguration: configuracao,
     };
   }

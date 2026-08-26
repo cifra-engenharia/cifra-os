@@ -50,7 +50,37 @@ export const contratoQueryKeys = {
   all: ["licitacoes", "contratos"] as const,
   list: (filters: ContratoListInput) =>
     [...contratoQueryKeys.all, "list", filters] as const,
+  detail: (id: string) => [...contratoQueryKeys.all, "detail", id] as const,
 };
+
+export type ContratoDetailData = {
+  contrato: ContratoListItem & {
+    diretor: { id: string; nome: string };
+    dtEncExec: string;
+    renovavel: boolean | null;
+    reajusteDisp: boolean | null;
+    adtRecomendado: boolean | null;
+    saldoEstimado: string | null;
+    percExecutado: string | null;
+    tpGarantia: string | null;
+    valorGarantia: string | null;
+    vigGarantia: string | null;
+    nvAlerta: number | null;
+    obs: string | null;
+    versao: number;
+  };
+  vigenciaConfiguration: ContratosQueryData["vigenciaConfiguration"];
+  canViewValues: boolean;
+  capabilities: { editar: boolean; inativar: boolean; reativar: boolean };
+};
+
+export function contratoDetailQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: contratoQueryKeys.detail(id),
+    queryFn: () =>
+      requestJson<ContratoDetailData>(`/api/licitacoes/contratos/${id}`),
+  });
+}
 
 export function contratosQueryOptions(filters: ContratoListInput) {
   return queryOptions({

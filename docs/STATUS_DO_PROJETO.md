@@ -168,7 +168,12 @@ Implementado:
   identificação formal complementar;
 - tabela desktop com rolagem horizontal e cartões responsivos em viewports
   menores;
-- navegação preparada para a futura página de detalhes de cada Contrato;
+- página própria de detalhes de cada Contrato, organizada em identificação,
+  responsáveis, prazos e vigência, informações financeiras, garantia e outras
+  informações;
+- projeção financeira do detalhe protegida no repository e novamente redigida
+  no DTO da API para os quatro campos sensíveis;
+- ações apresentadas conforme permissões efetivas e estado do registro;
 - valor contratual selecionado e retornado somente quando o usuário possui
   `licitacoes.contratos.visualizar_valores`, com máscara e explicação na
   interface quando não autorizado;
