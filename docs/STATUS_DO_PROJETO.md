@@ -174,6 +174,10 @@ Implementado:
 - projeção financeira do detalhe protegida no repository e novamente redigida
   no DTO da API para os quatro campos sensíveis;
 - ações apresentadas conforme permissões efetivas e estado do registro;
+- inativação e reativação disponíveis na listagem e nos detalhes, com
+  confirmação explícita, feedback e atualização da consulta;
+- autorização server-side específica para cada transição, lock transacional,
+  concorrência por versão e auditoria de antes/depois;
 - página própria de edição para Contratos ativos, com código imutável,
   formulário preenchido, mensagens de validação e conflito;
 - edição não financeira protegida por `licitacoes.contratos.editar`; campos

@@ -16,6 +16,7 @@ export type ContratoListItem = {
   dtInicioCont: string;
   dtEncVigCont: string;
   ativo: boolean;
+  versao?: number;
   valorContratual: string | null;
   vigencia: {
     diasRestantesVigencia: number;
@@ -45,6 +46,8 @@ export type ContratosQueryData = {
   canViewValues: boolean;
   canViewVigencia: boolean;
   canCreate: boolean;
+  canInactivate?: boolean;
+  canReactivate?: boolean;
 };
 
 export type ContratoCreationData = {

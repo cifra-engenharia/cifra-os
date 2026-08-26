@@ -6,6 +6,7 @@ import {
 import Link from "next/link";
 import { PageContainer } from "@/core/layout/page-container";
 import type { ContratoDetailData } from "../contratos.queries";
+import { ContratoStatusActions } from "./contrato-status-actions";
 
 const RESTRICTED =
   "Você não possui permissão para visualizar valores contratuais.";
@@ -16,11 +17,6 @@ export function ContratoDetailContent({
   capabilities,
   vigenciaConfiguration,
 }: ContratoDetailData) {
-  const actions = [
-    capabilities.inativar ? "Inativar" : null,
-    capabilities.reativar ? "Reativar" : null,
-  ].filter((action): action is string => action !== null);
-
   return (
     <PageContainer>
       <Link
@@ -40,7 +36,9 @@ export function ContratoDetailContent({
           </h1>
           <p className="mt-1 text-sm text-slate-500">{contrato.contrato}</p>
         </div>
-        {capabilities.editar || actions.length > 0 ? (
+        {capabilities.editar ||
+        capabilities.inativar ||
+        capabilities.reativar ? (
           <div aria-label="Ações autorizadas" className="flex flex-wrap gap-2">
             {capabilities.editar ? (
               <Link
@@ -50,14 +48,14 @@ export function ContratoDetailContent({
                 Editar
               </Link>
             ) : null}
-            {actions.map((action) => (
-              <span
-                key={action}
-                className="inline-flex h-10 items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700"
-              >
-                {action}
-              </span>
-            ))}
+            <ContratoStatusActions
+              id={contrato.id}
+              codigo={contrato.codigo}
+              ativo={contrato.ativo}
+              versao={contrato.versao}
+              canInactivate={capabilities.inativar}
+              canReactivate={capabilities.reativar}
+            />
           </div>
         ) : null}
       </header>

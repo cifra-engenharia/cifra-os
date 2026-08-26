@@ -173,6 +173,13 @@ Server Action exige também `licitacoes.contratos.editar_valor`.
 
 A permissão de reativação também autoriza alterar o código nesse fluxo.
 
+As transições de registro usam Server Actions separadas e exigem,
+respectivamente, `licitacoes.contratos.inativar` e
+`licitacoes.contratos.reativar`. Ambas recebem `id` e `versao`, confirmam o
+estado atual no backend, usam lock transacional, rejeitam a transição repetida
+e gravam a auditoria de antes/depois na mesma transação. Na reativação, o código
+opcional é validado novamente contra os Contratos ativos.
+
 ## Configuração global de vigência
 
 Não existe seed obrigatório de faixas iniciais.

@@ -11,6 +11,7 @@ import {
   CONTRATO_PAGE_SIZE,
   contratoListSchema,
   createContratoSchema,
+  changeContratoStatusSchema,
   updateContratoSchema,
   type ContratoListInput,
 } from "./contratos.schemas";
@@ -239,6 +240,64 @@ export class ContratoService {
         previous: beforeAudit,
         next: nextAudit,
         changedFields,
+      });
+      return next;
+    });
+  }
+
+  async inactivate(input: unknown, context: WriteContext) {
+    return this.changeStatus(input, false, "INATIVACAO", context);
+  }
+
+  async reactivate(input: unknown, context: WriteContext) {
+    return this.changeStatus(input, true, "REATIVACAO", context);
+  }
+
+  private async changeStatus(
+    input: unknown,
+    ativo: boolean,
+    action: "INATIVACAO" | "REATIVACAO",
+    context: WriteContext,
+  ) {
+    const data = changeContratoStatusSchema.parse(input);
+    return this.repository.withTransaction(async (transaction) => {
+      await transaction.acquireLocks([
+        `contrato:${data.id}`,
+        ...(ativo && data.codigo ? [`contrato:codigo:${data.codigo}`] : []),
+      ]);
+      const previous = await transaction.findForUpdate(data.id);
+      if (!previous) throw new ContratoError("CONTRATO_NAO_ENCONTRADO");
+      if (previous.ativo === ativo)
+        throw new ContratoError("CONTRATO_TRANSICAO_INVALIDA");
+      const codigo = ativo ? (data.codigo ?? previous.codigo) : undefined;
+      const activeByCode = ativo
+        ? await transaction.findActiveByCode(codigo!)
+        : null;
+      if (activeByCode && activeByCode.id !== previous.id)
+        throw new ContratoError("CONTRATO_CODIGO_DUPLICADO");
+      const next = await transaction.changeStatus({
+        id: data.id,
+        versao: data.versao,
+        ativo,
+        codigo,
+      });
+      const beforeAudit = contratoAuditData(previous);
+      const nextAudit = {
+        ...contratoAuditData(next),
+        justificativa: data.justificativa,
+      };
+      await transaction.createUpdateAudit({
+        contratoId: next.id,
+        usuarioId: context.usuarioId,
+        requestId: context.requestId,
+        version: next.versao,
+        previous: beforeAudit,
+        next: nextAudit,
+        changedFields: [
+          "ativo",
+          ...(codigo && codigo !== previous.codigo ? ["codigo"] : []),
+        ],
+        action,
       });
       return next;
     });

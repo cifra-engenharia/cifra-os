@@ -11,6 +11,11 @@ import {
   vi,
 } from "vitest";
 
+vi.mock("../contratos.actions", () => ({
+  inactivateContratoAction: vi.fn(),
+  reactivateContratoAction: vi.fn(),
+}));
+
 import { ContratosPageContent } from "./contratos-page-content";
 
 const navigation = vi.hoisted(() => ({ push: vi.fn() }));

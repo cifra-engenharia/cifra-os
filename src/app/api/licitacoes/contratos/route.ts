@@ -23,6 +23,12 @@ export async function GET(request: Request) {
       user.tipoUsuario === "ADMIN" ||
       (permissions.has(CONTRATO_PERMISSIONS.criar) &&
         permissions.has(CONTRATO_PERMISSIONS.editarValor));
+    const canInactivate =
+      user.tipoUsuario === "ADMIN" ||
+      permissions.has(CONTRATO_PERMISSIONS.inativar);
+    const canReactivate =
+      user.tipoUsuario === "ADMIN" ||
+      permissions.has(CONTRATO_PERMISSIONS.reativar);
     const input = Object.fromEntries(new URL(request.url).searchParams);
     const result = await createContratoRuntime().contratos.list(input, {
       includeFinancial: canViewValues,
@@ -40,6 +46,7 @@ export async function GET(request: Request) {
         dtInicioCont: contrato.dtInicioCont.toISOString(),
         dtEncVigCont: contrato.dtEncVigCont.toISOString(),
         ativo: contrato.ativo,
+        versao: contrato.versao,
         valorContratual:
           canViewValues && contrato.valorContratual !== null
             ? contrato.valorContratual.toString()
@@ -55,6 +62,8 @@ export async function GET(request: Request) {
       canViewValues,
       canViewVigencia,
       canCreate,
+      canInactivate,
+      canReactivate,
     };
 
     return privateApiJson(response);

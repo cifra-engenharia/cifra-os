@@ -194,3 +194,20 @@ export const updateContratoSchema = z
   });
 
 export type UpdateContratoInput = z.infer<typeof updateContratoSchema>;
+
+export const changeContratoStatusSchema = z.object({
+  id: z.uuid(),
+  versao: z.coerce.number().int().min(1),
+  codigo: requiredText("Informe o código.", 100)
+    .refine(
+      (value) => value === value.toLowerCase(),
+      "Use somente letras minúsculas no código.",
+    )
+    .refine((value) => !/\s/.test(value), "O código não pode conter espaços.")
+    .optional(),
+  justificativa: nullableText(10_000),
+});
+
+export type ChangeContratoStatusInput = z.infer<
+  typeof changeContratoStatusSchema
+>;

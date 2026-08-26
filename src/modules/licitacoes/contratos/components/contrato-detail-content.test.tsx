@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("../contratos.actions", () => ({
+  inactivateContratoAction: vi.fn(),
+  reactivateContratoAction: vi.fn(),
+}));
 import { ContratoDetailContent } from "./contrato-detail-content";
 import type { ContratoDetailData } from "../contratos.queries";
 

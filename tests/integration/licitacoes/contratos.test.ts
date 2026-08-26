@@ -330,3 +330,96 @@ describe("criação de Contratos", () => {
     expect(await prismaTest.contrato.count({ where: { codigo } })).toBe(0);
   });
 });
+
+describe("transições de status de Contratos", () => {
+  it("inativa e reativa com versão, código e auditoria transacionais", async () => {
+    const unique = randomUUID();
+    const [responsavel, cliente, estado] = await Promise.all([
+      prismaTest.funcionario.create({
+        data: {
+          ...createFuncionarioPessoaData(),
+          nome: `${prefix}-status-${unique}`,
+          cpf: cpf(),
+          vinculos: { create: createVinculoFuncionarioData() },
+        },
+      }),
+      prismaTest.cliente.create({
+        data: {
+          nome: `${prefix}-status-cliente-${unique}`,
+          nomeNormalizado: `${prefix}-status-cliente-${unique}`,
+        },
+      }),
+      prismaTest.estado.findFirstOrThrow(),
+    ]);
+    const usuario = await prismaTest.usuario.create({
+      data: {
+        authUserId: randomUUID(),
+        funcionarioId: responsavel.id,
+        email: `${randomUUID()}@example.test`,
+        tipoUsuario: "REGULAR",
+        status: "ATIVO",
+      },
+    });
+    tracked.funcionarios.add(responsavel.id);
+    tracked.clientes.add(cliente.id);
+    tracked.usuarios.add(usuario.id);
+    const contrato = await prismaTest.contrato.create({
+      data: {
+        codigo: `${prefix}-status-${unique}`,
+        estadoId: estado.id,
+        contrato: "Contrato status",
+        nomeFantasia: "Operação status",
+        gestorId: responsavel.id,
+        diretorId: responsavel.id,
+        clienteId: cliente.id,
+        dtInicioCont: new Date("2026-01-01"),
+        dtEncExec: new Date("2026-11-30"),
+        dtEncVigCont: new Date("2026-12-31"),
+        valorContratual: "100",
+      },
+    });
+    tracked.contratos.add(contrato.id);
+    const service = new ContratoService(
+      new PrismaContratoRepository(prismaTest),
+      new VigenciaService(new PrismaVigenciaRepository(prismaTest)),
+    );
+    const inativo = await service.inactivate(
+      {
+        id: contrato.id,
+        versao: contrato.versao,
+        justificativa: "Encerramento operacional",
+      },
+      { usuarioId: usuario.id, requestId: randomUUID() },
+    );
+    expect(inativo).toMatchObject({ ativo: false, versao: 2 });
+    await expect(
+      service.inactivate(
+        { id: contrato.id, versao: inativo.versao },
+        { usuarioId: usuario.id, requestId: randomUUID() },
+      ),
+    ).rejects.toThrow("transição de status");
+    const codigoReativado = `re-${randomUUID().slice(0, 8)}`;
+    const reativado = await service.reactivate(
+      {
+        id: contrato.id,
+        versao: inativo.versao,
+        codigo: codigoReativado,
+      },
+      { usuarioId: usuario.id, requestId: randomUUID() },
+    );
+    expect(reativado).toMatchObject({
+      ativo: true,
+      versao: 3,
+      codigo: codigoReativado,
+    });
+    const events = await prismaTest.auditoria.findMany({
+      where: { entidade: "CONTRATO", entidadeId: contrato.id },
+      select: { acao: true, versaoEntidade: true },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(events).toEqual([
+      { acao: "INATIVACAO", versaoEntidade: 2 },
+      { acao: "REATIVACAO", versaoEntidade: 3 },
+    ]);
+  });
+});

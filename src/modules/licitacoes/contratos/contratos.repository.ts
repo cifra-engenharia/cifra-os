@@ -24,6 +24,7 @@ export type ContratoListRecord = {
   dtInicioCont: Date;
   dtEncVigCont: Date;
   ativo: boolean;
+  versao?: number;
   valorContratual: Prisma.Decimal | null;
 };
 
@@ -69,6 +70,12 @@ export interface ContratoTransaction {
   create(input: CreateContratoInput): Promise<Contrato>;
   findForUpdate(id: string): Promise<Contrato | null>;
   update(input: UpdateContratoInput): Promise<Contrato>;
+  changeStatus(input: {
+    id: string;
+    versao: number;
+    ativo: boolean;
+    codigo?: string;
+  }): Promise<Contrato>;
   createAudit(input: {
     contratoId: string;
     usuarioId: string;
@@ -85,6 +92,7 @@ export interface ContratoTransaction {
     previous: Prisma.InputJsonValue;
     next: Prisma.InputJsonValue;
     changedFields: Prisma.InputJsonValue;
+    action?: "ATUALIZACAO" | "INATIVACAO" | "REATIVACAO";
   }): Promise<void>;
 }
 
@@ -175,6 +183,25 @@ class PrismaContratoTransaction implements ContratoTransaction {
     if (result.count !== 1) throw new ContratoError("CONTRATO_CONFLITO");
     return this.transaction.contrato.findUniqueOrThrow({ where: { id } });
   }
+  async changeStatus(input: {
+    id: string;
+    versao: number;
+    ativo: boolean;
+    codigo?: string;
+  }): Promise<Contrato> {
+    const result = await this.transaction.contrato.updateMany({
+      where: { id: input.id, versao: input.versao, ativo: !input.ativo },
+      data: {
+        ativo: input.ativo,
+        ...(input.codigo ? { codigo: input.codigo } : {}),
+        versao: { increment: 1 },
+      },
+    });
+    if (result.count !== 1) throw new ContratoError("CONTRATO_CONFLITO");
+    return this.transaction.contrato.findUniqueOrThrow({
+      where: { id: input.id },
+    });
+  }
 
   async createAudit(input: {
     contratoId: string;
@@ -206,13 +233,14 @@ class PrismaContratoTransaction implements ContratoTransaction {
     previous: Prisma.InputJsonValue;
     next: Prisma.InputJsonValue;
     changedFields: Prisma.InputJsonValue;
+    action?: "ATUALIZACAO" | "INATIVACAO" | "REATIVACAO";
   }) {
     await this.transaction.auditoria.create({
       data: {
         modulo: "LICITACOES",
         entidade: "CONTRATO",
         entidadeId: input.contratoId,
-        acao: "ATUALIZACAO",
+        acao: input.action ?? "ATUALIZACAO",
         dadosAnteriores: input.previous,
         dadosNovos: input.next,
         camposAlterados: input.changedFields,
@@ -236,6 +264,7 @@ const contratoBaseSelect = {
   dtInicioCont: true,
   dtEncVigCont: true,
   ativo: true,
+  versao: true,
 } satisfies Prisma.ContratoSelect;
 
 const contratoDetailBaseSelect = {

@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireAllPermissions } from "@/modules/auth/authorization/authorization.server";
+import { requirePermission } from "@/modules/auth/authorization/authorization.server";
 import { VigenciaError } from "../vigencia/vigencia.errors";
 import type { ContratoActionState } from "./contratos.action-state";
 import { ContratoError } from "./contratos.errors";
@@ -123,4 +124,63 @@ export async function updateContratoAction(
       createContratoRuntime().contratos.update(input, context),
     requestIdFactory: randomUUID,
   });
+}
+
+async function runStatusAction(
+  operation: "INATIVAR" | "REATIVAR",
+  formData: FormData,
+): Promise<ContratoActionState> {
+  try {
+    const permission =
+      operation === "INATIVAR"
+        ? CONTRATO_PERMISSIONS.inativar
+        : CONTRATO_PERMISSIONS.reativar;
+    const user = await requirePermission(permission);
+    const runtime = (await import("./runtime")).createContratoRuntime();
+    const input = Object.fromEntries(formData);
+    const contrato =
+      operation === "INATIVAR"
+        ? await runtime.contratos.inactivate(input, {
+            usuarioId: user.usuarioId,
+            requestId: randomUUID(),
+          })
+        : await runtime.contratos.reactivate(input, {
+            usuarioId: user.usuarioId,
+            requestId: randomUUID(),
+          });
+    return {
+      status: "SUCESSO",
+      mensagem:
+        operation === "INATIVAR"
+          ? "Contrato inativado com sucesso."
+          : "Contrato reativado com sucesso.",
+      contratoId: contrato.id,
+    };
+  } catch (error) {
+    if (error instanceof ContratoError || error instanceof z.ZodError)
+      return {
+        status: "ERRO",
+        mensagem:
+          error instanceof z.ZodError
+            ? (error.issues[0]?.message ?? "Revise os dados informados.")
+            : error.message,
+      };
+    return {
+      status: "ERRO",
+      mensagem: "Não foi possível concluir a operação.",
+    };
+  }
+}
+
+export async function inactivateContratoAction(
+  _previous: ContratoActionState,
+  formData: FormData,
+) {
+  return runStatusAction("INATIVAR", formData);
+}
+export async function reactivateContratoAction(
+  _previous: ContratoActionState,
+  formData: FormData,
+) {
+  return runStatusAction("REATIVAR", formData);
 }

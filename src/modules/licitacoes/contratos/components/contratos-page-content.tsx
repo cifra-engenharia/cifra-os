@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { PageContainer } from "@/core/layout/page-container";
 import { VigenciaDrawer } from "@/modules/licitacoes/vigencia/components/vigencia-drawer";
+import { ContratoStatusActions } from "./contrato-status-actions";
 
 import type {
   ContratoListItem,
@@ -50,6 +51,8 @@ export function ContratosPageContent({
   canViewValues,
   canViewVigencia,
   canCreate,
+  canInactivate = false,
+  canReactivate = false,
 }: ContratosQueryData) {
   const router = useRouter();
   const [showMoreFilters, setShowMoreFilters] = useState(
@@ -326,6 +329,8 @@ export function ContratosPageContent({
                       key={contrato.id}
                       contrato={contrato}
                       canViewValues={canViewValues}
+                      canInactivate={canInactivate}
+                      canReactivate={canReactivate}
                     />
                   ))}
                 </tbody>
@@ -337,6 +342,8 @@ export function ContratosPageContent({
                   key={contrato.id}
                   contrato={contrato}
                   canViewValues={canViewValues}
+                  canInactivate={canInactivate}
+                  canReactivate={canReactivate}
                 />
               ))}
             </div>
@@ -358,9 +365,13 @@ export function ContratosPageContent({
 function ContratoRow({
   contrato,
   canViewValues,
+  canInactivate,
+  canReactivate,
 }: {
   contrato: ContratoListItem;
   canViewValues: boolean;
+  canInactivate: boolean;
+  canReactivate: boolean;
 }) {
   return (
     <tr className="align-top hover:bg-slate-50/70">
@@ -402,7 +413,19 @@ function ContratoRow({
         />
       </td>
       <td className="whitespace-nowrap px-4 py-4">
-        <ViewLink contrato={contrato} />
+        <div className="flex gap-1">
+          <ViewLink contrato={contrato} />
+          {contrato.versao !== undefined ? (
+            <ContratoStatusActions
+              id={contrato.id}
+              codigo={contrato.codigo}
+              ativo={contrato.ativo}
+              versao={contrato.versao}
+              canInactivate={canInactivate}
+              canReactivate={canReactivate}
+            />
+          ) : null}
+        </div>
       </td>
     </tr>
   );
@@ -411,9 +434,13 @@ function ContratoRow({
 function ContratoMobileCard({
   contrato,
   canViewValues,
+  canInactivate,
+  canReactivate,
 }: {
   contrato: ContratoListItem;
   canViewValues: boolean;
+  canInactivate: boolean;
+  canReactivate: boolean;
 }) {
   return (
     <article className="space-y-4 p-5">
@@ -465,7 +492,19 @@ function ContratoMobileCard({
         />
       </dl>
       <div className="flex justify-end">
-        <ViewLink contrato={contrato} />
+        <div className="flex gap-1">
+          <ViewLink contrato={contrato} />
+          {contrato.versao !== undefined ? (
+            <ContratoStatusActions
+              id={contrato.id}
+              codigo={contrato.codigo}
+              ativo={contrato.ativo}
+              versao={contrato.versao}
+              canInactivate={canInactivate}
+              canReactivate={canReactivate}
+            />
+          ) : null}
+        </div>
       </div>
     </article>
   );
