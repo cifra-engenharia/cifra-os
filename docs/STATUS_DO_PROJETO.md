@@ -200,6 +200,26 @@ Implementado:
 - testes unitários de service e repository, testes de rota e interface e teste
   de integração no schema `test`.
 
+## Licitações — Auditoria
+
+Implementado:
+
+- página privada `/licitacoes/auditoria` e rota
+  `/api/licitacoes/auditoria`;
+- consulta limitada no backend ao módulo `LICITACOES`, com filtros por período,
+  usuário, entidade, operação e Contrato;
+- paginação, referências de filtro e detalhe anterior/posterior dos eventos;
+- autorização obrigatória por `auditoria.visualizar_licitacoes`;
+- redaction recursiva dos quatro campos financeiros em snapshots, payloads e
+  diffs quando faltar `licitacoes.contratos.visualizar_valores`;
+- estados de loading, vazio, erro e ausência de permissão;
+- testes com nenhuma, uma e ambas as permissões e integração com eventos reais
+  de Clientes, criação de Contratos e configuração global de vigência.
+
+Eventos de edição e status de Contratos serão validados quando as mutações das
+LIC-007 e LIC-008 estiverem disponíveis; a consulta já aceita esses eventos sem
+alterar o mecanismo transversal de auditoria.
+
 ## Licitações — Configuração global de vigência
 
 Implementado:

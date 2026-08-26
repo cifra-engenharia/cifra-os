@@ -251,6 +251,36 @@ Valores financeiros em eventos de auditoria somente podem ser retornados quando
 o usuário também possuir `licitacoes.contratos.visualizar_valores`. A redaction
 deve ocorrer no backend.
 
+### Consulta da Auditoria de Licitações
+
+```text
+GET /api/licitacoes/auditoria
+```
+
+A rota exige `auditoria.visualizar_licitacoes`, fixa o módulo consultado como
+`LICITACOES` no repository e aceita somente filtros representados pelo modelo
+persistido:
+
+```text
+inicio
+fim
+usuarioId
+entidade
+acao
+contratoId
+pagina
+```
+
+O filtro de Contrato corresponde a eventos com `entidade = CONTRATO` e o mesmo
+`entidadeId`. A resposta inclui os snapshots anterior e posterior, campos
+alterados, versão, request ID, autor e referências dos filtros.
+
+Sem `licitacoes.contratos.visualizar_valores`, os quatro campos financeiros
+protegidos são substituídos recursivamente por um marcador constante em
+snapshots, payloads e estruturas de diff. A sanitização ocorre no service antes
+da serialização da resposta; nomes de campos e dados não financeiros são
+preservados para investigação.
+
 ## Cálculos retornados
 
 ```text
