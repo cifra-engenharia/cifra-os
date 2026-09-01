@@ -59,7 +59,7 @@ const data = (
 
 describe("ContratoCreateContent", () => {
   it("apresenta o formulário completo quando a configuração é válida", () => {
-    render(<ContratoCreateContent {...data("VALIDA")} />);
+    const { container } = render(<ContratoCreateContent {...data("VALIDA")} />);
     expect(
       screen.getByRole("heading", { level: 1, name: "Novo contrato" }),
     ).toBeInTheDocument();
@@ -76,8 +76,32 @@ describe("ContratoCreateContent", () => {
       ).toBeInTheDocument();
     expect(screen.getByLabelText("Nome fantasia")).toBeRequired();
     expect(
-      screen.getByRole("button", { name: "Salvar contrato" }),
+      screen.getByText("Campos marcados com * são obrigatórios."),
     ).toBeInTheDocument();
+    for (const label of [
+      "Código",
+      "Nome fantasia",
+      "Contrato formal",
+      "Cliente",
+      "Estado",
+      "Situação",
+      "Gestor",
+      "Diretor",
+      "Data de início",
+      "Encerramento da execução",
+      "Encerramento da vigência",
+      "Valor contratual",
+    ]) {
+      expect(screen.getByText(label).parentElement).toHaveTextContent("*");
+    }
+    expect(container.querySelector('[data-slot="contrato-form"]')).toHaveClass(
+      "min-w-0",
+    );
+    expect(container.querySelector('input[type="date"]')).toBeNull();
+    expect(screen.getByRole("button", { name: "Salvar contrato" })).toHaveClass(
+      "cursor-pointer",
+      "disabled:cursor-not-allowed",
+    );
   });
 
   it("organiza Cliente, Estado e Situação lado a lado com controles shadcn", async () => {
@@ -101,10 +125,9 @@ describe("ContratoCreateContent", () => {
       "Reajuste disponível",
       "Aditivo recomendado",
     ]) {
-      expect(screen.getByRole("combobox", { name: label })).toHaveAttribute(
-        "data-slot",
-        "select-trigger",
-      );
+      const select = screen.getByRole("combobox", { name: label });
+      expect(select).toHaveAttribute("data-slot", "select-trigger");
+      expect(select.parentElement).toHaveClass("relative");
     }
     expect(estado).not.toHaveAttribute("data-slot", "select-trigger");
     expect(estado).toHaveAttribute("aria-required", "true");

@@ -180,6 +180,9 @@ Implementado:
   concorrência por versão e auditoria de antes/depois;
 - página própria de edição para Contratos ativos, com código imutável,
   formulário preenchido, mensagens de validação e conflito;
+- formulário-base compartilhado entre criação e edição, com campos obrigatórios
+  identificados, DatePicker padronizado, contenção de overflow e ações
+  responsivas;
 - edição não financeira protegida por `licitacoes.contratos.editar`; campos
   financeiros somente são enviados quando visíveis e editáveis, exigindo também
   `licitacoes.contratos.editar_valor` no backend;

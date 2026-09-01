@@ -348,6 +348,15 @@ Não utilizar wizard por etapas como padrão.
 
 O formulário deve ser uma única página organizada em seções.
 
+Criação e edição reutilizam o mesmo formulário-base. Os campos obrigatórios
+recebem o marcador `*`, acompanhado de uma legenda que explica seu significado,
+e os campos de data utilizam o DatePicker padronizado da aplicação.
+
+O formulário não cria uma área própria de rolagem vertical: a rolagem permanece
+na área de conteúdo do layout autenticado. Em viewports reduzidos, campos,
+seções e ações devem se ajustar à largura disponível sem gerar rolagem
+horizontal.
+
 Antes da criação do primeiro Contrato deve existir uma configuração global de
 vigência válida. Não existe seed obrigatório de faixas iniciais.
 
@@ -466,6 +475,9 @@ Cancelar
 Salvar contrato
 ```
 
+O botão de salvar habilitado deve apresentar cursor de ação. Durante o envio,
+o estado desabilitado deve comunicar visualmente que a ação está indisponível.
+
 ---
 
 ## 10. Edição de Contrato
@@ -473,6 +485,9 @@ Salvar contrato
 A edição deve reutilizar a mesma organização visual do cadastro.
 
 Não criar uma estrutura de formulário diferente apenas para edição.
+
+Somente modo, dados iniciais, destino de cancelamento, texto da ação e regras de
+permissão variam entre os dois fluxos.
 
 ### 10.1 Código
 
