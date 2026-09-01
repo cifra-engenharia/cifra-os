@@ -190,7 +190,19 @@ export class ContratoService {
       this.detail(id, options),
       this.repository.creationReferences(),
     ]);
-    return detail ? { detail, references } : null;
+    return detail
+      ? {
+          detail,
+          references: {
+            ...references,
+            gestores: includeHistoricalReference(references.gestores, detail.gestor),
+            diretores: includeHistoricalReference(
+              references.diretores,
+              detail.diretor,
+            ),
+          },
+        }
+      : null;
   }
 
   async create(input: unknown, context: WriteContext) {
@@ -302,6 +314,17 @@ export class ContratoService {
       return next;
     });
   }
+}
+
+function includeHistoricalReference(
+  references: Array<{ id: string; nome: string }>,
+  responsible: { id: string; nome: string },
+) {
+  return references.some(({ id }) => id === responsible.id)
+    ? references
+    : [...references, responsible].sort((left, right) =>
+        left.nome.localeCompare(right.nome, "pt-BR"),
+      );
 }
 
 function classifyItems(

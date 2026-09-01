@@ -251,4 +251,39 @@ describe("ContratoService", () => {
     ).rejects.toThrow();
     expect(runtime.repository.findById).not.toHaveBeenCalled();
   });
+
+  it("mantém responsáveis históricos identificáveis na edição", async () => {
+    vi.mocked(runtime.repository.findById).mockResolvedValue({
+      ...contratoRecord("detalhe", "2026-01-01", "2026-12-31"),
+      diretor: { id: "diretor-historico", nome: "Diretora Histórica" },
+      dtEncExec: new Date("2026-11-30T00:00:00.000Z"),
+      renovavel: null,
+      reajusteDisp: null,
+      adtRecomendado: null,
+      saldoEstimado: null,
+      percExecutado: null,
+      tpGarantia: null,
+      valorGarantia: null,
+      vigGarantia: null,
+      nvAlerta: null,
+      obs: null,
+      versao: 1,
+    });
+    vi.mocked(runtime.repository.creationReferences).mockResolvedValue({
+      estados: [],
+      clientes: [],
+      gestores: [],
+      diretores: [],
+    });
+
+    const result = await runtime.service.editContext(
+      "b867b75a-1a47-4ee4-a319-c182ae20bfa4",
+      { includeFinancial: false },
+    );
+
+    expect(result?.references).toMatchObject({
+      gestores: [{ id: "gestor-id", nome: "Gestora" }],
+      diretores: [{ id: "diretor-historico", nome: "Diretora Histórica" }],
+    });
+  });
 });

@@ -119,6 +119,21 @@ type ContratoPrismaClient = Pick<
   "contrato" | "estado" | "cliente" | "funcionario" | "$transaction"
 >;
 
+function eligibleResponsavelWhere(
+  categoria: "GERENCIA" | "DIRETORIA",
+): Prisma.FuncionarioWhereInput {
+  return {
+    vinculos: {
+      some: {
+        dataDesligamento: null,
+        movimentacoes: {
+          some: { fimEm: null, cargo: { categoria } },
+        },
+      },
+    },
+  };
+}
+
 class PrismaContratoTransaction implements ContratoTransaction {
   constructor(private readonly transaction: Prisma.TransactionClient) {}
 
@@ -143,7 +158,6 @@ class PrismaContratoTransaction implements ContratoTransaction {
       "clienteId" | "estadoId" | "gestorId" | "diretorId"
     >,
   ): Promise<void> {
-    const activeLink = { vinculos: { some: { dataDesligamento: null } } };
     const [cliente, estado, gestor, diretor] = await Promise.all([
       this.transaction.cliente.findFirst({
         where: { id: input.clienteId, ativo: true },
@@ -154,11 +168,17 @@ class PrismaContratoTransaction implements ContratoTransaction {
         select: { id: true },
       }),
       this.transaction.funcionario.findFirst({
-        where: { id: input.gestorId, ...activeLink },
+        where: {
+          id: input.gestorId,
+          ...eligibleResponsavelWhere("GERENCIA"),
+        },
         select: { id: true },
       }),
       this.transaction.funcionario.findFirst({
-        where: { id: input.diretorId, ...activeLink },
+        where: {
+          id: input.diretorId,
+          ...eligibleResponsavelWhere("DIRETORIA"),
+        },
         select: { id: true },
       }),
     ]);
@@ -426,12 +446,12 @@ export class PrismaContratoRepository implements ContratoRepository {
         orderBy: { nome: "asc" },
       }),
       this.prisma.funcionario.findMany({
-        where: { vinculos: { some: { dataDesligamento: null } } },
+        where: eligibleResponsavelWhere("GERENCIA"),
         select: { id: true, nome: true },
         orderBy: { nome: "asc" },
       }),
       this.prisma.funcionario.findMany({
-        where: { vinculos: { some: { dataDesligamento: null } } },
+        where: eligibleResponsavelWhere("DIRETORIA"),
         select: { id: true, nome: true },
         orderBy: { nome: "asc" },
       }),

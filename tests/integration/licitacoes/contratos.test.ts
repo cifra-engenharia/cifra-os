@@ -17,6 +17,7 @@ const tracked = {
   contratos: new Set<string>(),
   clientes: new Set<string>(),
   funcionarios: new Set<string>(),
+  cargos: new Set<string>(),
   faixasVigencia: new Set<string>(),
   usuarios: new Set<string>(),
   faixasTemporariamenteInativas: new Set<string>(),
@@ -24,6 +25,37 @@ const tracked = {
 
 function cpf() {
   return randomInt(10_000_000_000, 99_999_999_999).toString();
+}
+
+async function createResponsavel(
+  categoria: "GERENCIA" | "DIRETORIA",
+  unique: string,
+) {
+  const cargo = await prismaTest.cargo.create({
+    data: { nome: `${prefix}-${categoria}-${unique}`, categoria },
+  });
+  tracked.cargos.add(cargo.id);
+  const funcionario = await prismaTest.funcionario.create({
+    data: {
+      ...createFuncionarioPessoaData(),
+      nome: `${prefix}-${categoria}-${unique}`,
+      cpf: cpf(),
+      vinculos: {
+        create: {
+          ...createVinculoFuncionarioData(),
+          movimentacoes: {
+            create: {
+              cargoId: cargo.id,
+              inicioEm: new Date("2020-01-10T00:00:00.000Z"),
+              origem: "MANUAL",
+            },
+          },
+        },
+      },
+    },
+  });
+  tracked.funcionarios.add(funcionario.id);
+  return funcionario;
 }
 
 async function cleanup() {
@@ -54,6 +86,11 @@ async function cleanup() {
     });
     await prismaTest.funcionario.deleteMany({
       where: { id: { in: [...tracked.funcionarios] } },
+    });
+  }
+  if (tracked.cargos.size > 0) {
+    await prismaTest.cargo.deleteMany({
+      where: { id: { in: [...tracked.cargos] } },
     });
   }
   if (tracked.faixasVigencia.size > 0) {
@@ -91,14 +128,9 @@ describe("listagem de Contratos", () => {
         data: { ativo: false },
       });
     }
-    const [responsavel, cliente, estado] = await Promise.all([
-      prismaTest.funcionario.create({
-        data: {
-          ...createFuncionarioPessoaData(),
-          nome: `${prefix}-gestor`,
-          cpf: cpf(),
-        },
-      }),
+    const [gestor, diretor, cliente, estado] = await Promise.all([
+      createResponsavel("GERENCIA", randomUUID()),
+      createResponsavel("DIRETORIA", randomUUID()),
       prismaTest.cliente.create({
         data: {
           nome: `${prefix}-cliente`,
@@ -107,7 +139,6 @@ describe("listagem de Contratos", () => {
       }),
       prismaTest.estado.findFirstOrThrow(),
     ]);
-    tracked.funcionarios.add(responsavel.id);
     tracked.clientes.add(cliente.id);
     const contrato = await prismaTest.contrato.create({
       data: {
@@ -115,8 +146,8 @@ describe("listagem de Contratos", () => {
         estadoId: estado.id,
         contrato: `Contrato formal ${prefix}`,
         nomeFantasia: `Operação ${prefix}`,
-        gestorId: responsavel.id,
-        diretorId: responsavel.id,
+        gestorId: gestor.id,
+        diretorId: diretor.id,
         clienteId: cliente.id,
         dtInicioCont: new Date("2026-01-01T00:00:00.000Z"),
         dtEncExec: new Date("2026-12-01T00:00:00.000Z"),
@@ -146,8 +177,8 @@ describe("listagem de Contratos", () => {
       situacao: "ATIVO",
       estadoId: estado.id,
       clienteId: cliente.id,
-      gestorId: responsavel.id,
-      diretorId: responsavel.id,
+      gestorId: gestor.id,
+      diretorId: diretor.id,
     };
 
     const restricted = await service.list(input, { includeFinancial: false });
@@ -172,10 +203,10 @@ describe("listagem de Contratos", () => {
         expect.objectContaining({ id: cliente.id }),
       ]),
       gestores: expect.arrayContaining([
-        expect.objectContaining({ id: responsavel.id }),
+        expect.objectContaining({ id: gestor.id }),
       ]),
       diretores: expect.arrayContaining([
-        expect.objectContaining({ id: responsavel.id }),
+        expect.objectContaining({ id: diretor.id }),
       ]),
     });
     expect(restricted.references.estados).toHaveLength(estadosCadastrados);
@@ -201,15 +232,9 @@ describe("criação de Contratos", () => {
       });
     }
     const unique = randomUUID();
-    const [responsavel, cliente, estado] = await Promise.all([
-      prismaTest.funcionario.create({
-        data: {
-          ...createFuncionarioPessoaData(),
-          nome: `${prefix}-criacao-responsavel-${unique}`,
-          cpf: cpf(),
-          vinculos: { create: createVinculoFuncionarioData() },
-        },
-      }),
+    const [gestor, diretor, cliente, estado] = await Promise.all([
+      createResponsavel("GERENCIA", unique),
+      createResponsavel("DIRETORIA", unique),
       prismaTest.cliente.create({
         data: {
           nome: `${prefix}-criacao-cliente-${unique}`,
@@ -221,13 +246,12 @@ describe("criação de Contratos", () => {
     const usuario = await prismaTest.usuario.create({
       data: {
         authUserId: randomUUID(),
-        funcionarioId: responsavel.id,
+        funcionarioId: gestor.id,
         email: `${randomUUID()}@example.test`,
         tipoUsuario: "REGULAR",
         status: "ATIVO",
       },
     });
-    tracked.funcionarios.add(responsavel.id);
     tracked.clientes.add(cliente.id);
     tracked.usuarios.add(usuario.id);
     if (withConfiguration) {
@@ -242,11 +266,11 @@ describe("criação de Contratos", () => {
       });
       tracked.faixasVigencia.add(faixa.id);
     }
-    return { responsavel, cliente, estado, usuario };
+    return { gestor, diretor, cliente, estado, usuario };
   }
 
   it("persiste o Contrato e a auditoria atomicamente com configuração válida", async () => {
-    const { responsavel, cliente, estado, usuario } = await dependencies(true);
+    const { gestor, diretor, cliente, estado, usuario } = await dependencies(true);
     const service = new ContratoService(
       new PrismaContratoRepository(prismaTest),
       new VigenciaService(new PrismaVigenciaRepository(prismaTest)),
@@ -259,8 +283,8 @@ describe("criação de Contratos", () => {
         contrato: `Contrato criado ${prefix}`,
         clienteId: cliente.id,
         estadoId: estado.id,
-        gestorId: responsavel.id,
-        diretorId: responsavel.id,
+        gestorId: gestor.id,
+        diretorId: diretor.id,
         dtInicioCont: "2026-01-01",
         dtEncExec: "2026-11-30",
         dtEncVigCont: "2026-12-31",
@@ -278,8 +302,8 @@ describe("criação de Contratos", () => {
         contrato: `Segundo contrato ${prefix}`,
         clienteId: cliente.id,
         estadoId: estado.id,
-        gestorId: responsavel.id,
-        diretorId: responsavel.id,
+        gestorId: gestor.id,
+        diretorId: diretor.id,
         dtInicioCont: "2026-01-01",
         dtEncExec: "2026-11-30",
         dtEncVigCont: "2026-12-31",
@@ -302,7 +326,7 @@ describe("criação de Contratos", () => {
   });
 
   it("não persiste sem configuração global válida", async () => {
-    const { responsavel, cliente, estado, usuario } = await dependencies(false);
+    const { gestor, diretor, cliente, estado, usuario } = await dependencies(false);
     const service = new ContratoService(
       new PrismaContratoRepository(prismaTest),
       new VigenciaService(new PrismaVigenciaRepository(prismaTest)),
@@ -316,8 +340,8 @@ describe("criação de Contratos", () => {
           contrato: "Contrato bloqueado",
           clienteId: cliente.id,
           estadoId: estado.id,
-          gestorId: responsavel.id,
-          diretorId: responsavel.id,
+          gestorId: gestor.id,
+          diretorId: diretor.id,
           dtInicioCont: "2026-01-01",
           dtEncExec: "2026-11-30",
           dtEncVigCont: "2026-12-31",

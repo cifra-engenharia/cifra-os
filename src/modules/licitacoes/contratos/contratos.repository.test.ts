@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PrismaContratoRepository } from "./contratos.repository";
 
 function createRuntime() {
+  const transaction = {
+    cliente: { findFirst: vi.fn().mockResolvedValue({ id: "cliente" }) },
+    estado: { findUnique: vi.fn().mockResolvedValue({ id: "estado" }) },
+    funcionario: { findFirst: vi.fn().mockResolvedValue({ id: "funcionario" }) },
+  };
   const prisma = {
     contrato: {
       findMany: vi.fn().mockResolvedValue([]),
@@ -12,10 +17,12 @@ function createRuntime() {
     estado: { findMany: vi.fn().mockResolvedValue([]) },
     cliente: { findMany: vi.fn().mockResolvedValue([]) },
     funcionario: { findMany: vi.fn().mockResolvedValue([]) },
+    $transaction: vi.fn((operation) => operation(transaction)),
   };
 
   return {
     prisma,
+    transaction,
     repository: new PrismaContratoRepository(prisma as never),
   };
 }
@@ -141,15 +148,98 @@ describe("PrismaContratoRepository", () => {
     );
   });
 
-  it("carrega somente Clientes e responsáveis ativos para a criação", async () => {
+  it("carrega referências de Gestor e Diretor por vínculo ativo e cargo atual", async () => {
     await runtime.repository.creationReferences();
     expect(runtime.prisma.cliente.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { ativo: true } }),
     );
-    expect(runtime.prisma.funcionario.findMany).toHaveBeenCalledWith(
+    expect(runtime.prisma.funcionario.findMany).toHaveBeenNthCalledWith(
+      1,
       expect.objectContaining({
-        where: { vinculos: { some: { dataDesligamento: null } } },
+        where: {
+          vinculos: {
+            some: {
+              dataDesligamento: null,
+              movimentacoes: {
+                some: { fimEm: null, cargo: { categoria: "GERENCIA" } },
+              },
+            },
+          },
+        },
       }),
+    );
+    expect(runtime.prisma.funcionario.findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: {
+          vinculos: {
+            some: {
+              dataDesligamento: null,
+              movimentacoes: {
+                some: { fimEm: null, cargo: { categoria: "DIRETORIA" } },
+              },
+            },
+          },
+        },
+      }),
+    );
+  });
+
+  it("rejeita responsáveis sem o vínculo e cargo exigidos na escrita", async () => {
+    await runtime.repository.withTransaction((transaction) =>
+      transaction.validateAssignments({
+        clienteId: crypto.randomUUID(),
+        estadoId: crypto.randomUUID(),
+        gestorId: crypto.randomUUID(),
+        diretorId: crypto.randomUUID(),
+      }),
+    );
+
+    expect(runtime.transaction.funcionario.findFirst).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: expect.objectContaining({
+          vinculos: {
+            some: {
+              dataDesligamento: null,
+              movimentacoes: {
+                some: { fimEm: null, cargo: { categoria: "GERENCIA" } },
+              },
+            },
+          },
+        }),
+      }),
+    );
+    expect(runtime.transaction.funcionario.findFirst).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: expect.objectContaining({
+          vinculos: {
+            some: {
+              dataDesligamento: null,
+              movimentacoes: {
+                some: { fimEm: null, cargo: { categoria: "DIRETORIA" } },
+              },
+            },
+          },
+        }),
+      }),
+    );
+
+    runtime.transaction.funcionario.findFirst.mockReset().mockResolvedValueOnce(
+      null,
+    );
+    await expect(
+      runtime.repository.withTransaction((transaction) =>
+        transaction.validateAssignments({
+          clienteId: crypto.randomUUID(),
+          estadoId: crypto.randomUUID(),
+          gestorId: crypto.randomUUID(),
+          diretorId: crypto.randomUUID(),
+        }),
+      ),
+    ).rejects.toThrow(
+      "Selecione um gestor com vínculo ativo e cargo atual de Gerência.",
     );
   });
 });

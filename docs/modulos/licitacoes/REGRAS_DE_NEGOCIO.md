@@ -77,6 +77,13 @@ Consulta é permitida.
 
 Qualquer edição exige substituição antes de salvar.
 
+### Elegibilidade de responsáveis
+
+- Gestor deve possuir vínculo ativo e cargo atual na categoria `GERENCIA`.
+- Diretor deve possuir vínculo ativo e cargo atual na categoria `DIRETORIA`.
+- Na edição, responsáveis históricos permanecem identificáveis, mas devem ser
+  substituídos antes de salvar quando não forem mais elegíveis.
+
 ### Situação
 
 ```text

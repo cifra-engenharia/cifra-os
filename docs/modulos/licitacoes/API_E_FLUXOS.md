@@ -109,8 +109,10 @@ GET /api/licitacoes/contratos/criacao
 ```
 
 Essa consulta exige a mesma combinação de permissões da criação e retorna
-somente Estados, Clientes ativos, funcionários com vínculo ativo, o estado da
-configuração global e a capacidade de editar as faixas.
+somente Estados, Clientes ativos, Gestores com vínculo ativo e cargo atual na
+categoria `GERENCIA`, Diretores com vínculo ativo e cargo atual na categoria
+`DIRETORIA`, o estado da configuração global e a capacidade de editar as
+faixas.
 
 A escrita utiliza a Server Action `createContratoAction`:
 
@@ -132,7 +134,10 @@ apresentados pelo formulário.
 
 - código não é aceito na edição comum;
 - versão obrigatória;
-- responsável inativo deve ser substituído.
+- responsável não elegível deve ser substituído. Gestor exige vínculo ativo e
+  cargo atual `GERENCIA`; Diretor exige vínculo ativo e cargo atual
+  `DIRETORIA`. A referência histórica continua disponível somente para manter
+  a identificação do responsável já associado ao Contrato.
 
 Alterar qualquer campo financeiro protegido exige conjuntamente:
 

@@ -13,8 +13,10 @@ const messages: Record<ContratoErrorCode, string> = {
   CONTRATO_CODIGO_DUPLICADO: "Já existe um Contrato ativo com esse código.",
   CONTRATO_CLIENTE_INVALIDO: "Selecione um cliente ativo.",
   CONTRATO_ESTADO_INVALIDO: "Selecione um Estado válido.",
-  CONTRATO_GESTOR_INVALIDO: "Selecione um gestor com vínculo ativo.",
-  CONTRATO_DIRETOR_INVALIDO: "Selecione um diretor com vínculo ativo.",
+  CONTRATO_GESTOR_INVALIDO:
+    "Selecione um gestor com vínculo ativo e cargo atual de Gerência.",
+  CONTRATO_DIRETOR_INVALIDO:
+    "Selecione um diretor com vínculo ativo e cargo atual de Diretoria.",
   CONTRATO_NAO_ENCONTRADO: "Contrato não encontrado.",
   CONTRATO_INATIVO: "Contratos inativos não podem ser editados.",
   CONTRATO_CONFLITO:
