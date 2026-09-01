@@ -27,7 +27,75 @@ const user = {
   tipoUsuario: "ADMIN" as const,
 };
 
+const licitacoesPermissions = [
+  "licitacoes.clientes.visualizar",
+  "licitacoes.contratos.visualizar",
+  "auditoria.visualizar_licitacoes",
+];
+
 describe("AuthenticatedLayout", () => {
+  it("exibe somente os destinos de Licitações autorizados", async () => {
+    const browserUser = userEvent.setup();
+
+    render(
+      <AuthenticatedLayout
+        user={user}
+        permissions={["licitacoes.contratos.visualizar"]}
+        logoutAction={vi.fn()}
+      >
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+
+    await browserUser.click(screen.getByRole("button", { name: "Licitações" }));
+
+    expect(screen.getByRole("link", { name: "Contratos" })).toHaveAttribute(
+      "href",
+      "/licitacoes/contratos",
+    );
+    expect(
+      screen.queryByRole("link", { name: "Clientes" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Auditoria" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("mantém Auditoria acessível isoladamente e oculta o módulo sem permissões", async () => {
+    const browserUser = userEvent.setup();
+    const { rerender } = render(
+      <AuthenticatedLayout
+        user={user}
+        permissions={["auditoria.visualizar_licitacoes"]}
+        logoutAction={vi.fn()}
+      >
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+
+    await browserUser.click(screen.getByRole("button", { name: "Licitações" }));
+    expect(screen.getByRole("link", { name: "Auditoria" })).toHaveAttribute(
+      "href",
+      "/licitacoes/auditoria",
+    );
+    expect(
+      screen.queryByRole("link", { name: "Contratos" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Clientes" }),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <AuthenticatedLayout user={user} permissions={[]} logoutAction={vi.fn()}>
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Licitações" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("reúne marca, controle da sidebar e ações globais na barra institucional", () => {
     render(
       <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
@@ -92,7 +160,7 @@ describe("AuthenticatedLayout", () => {
       "page",
     );
 
-    for (const moduleName of ["Licitações", "RH/DP", "Administração"]) {
+    for (const moduleName of ["RH/DP", "Administração"]) {
       const moduleButton = screen.getByRole("button", { name: moduleName });
 
       expect(moduleButton).toHaveAttribute("aria-expanded", "false");
@@ -307,7 +375,7 @@ describe("AuthenticatedLayout", () => {
 
     const sidebar = screen.getByTestId("desktop-sidebar");
 
-    for (const moduleName of ["Licitações", "RH/DP", "Administração"]) {
+    for (const moduleName of ["RH/DP", "Administração"]) {
       await browserUser.click(
         within(sidebar).getByRole("button", { name: moduleName }),
       );
@@ -316,7 +384,9 @@ describe("AuthenticatedLayout", () => {
       ).toHaveAttribute("aria-expanded", "true");
     }
 
-    expect(within(sidebar).getByText("Contratos")).toBeInTheDocument();
+    expect(
+      within(sidebar).queryByRole("button", { name: "Licitações" }),
+    ).not.toBeInTheDocument();
     expect(
       within(sidebar).getByRole("link", { name: "Cargos" }),
     ).toBeInTheDocument();
@@ -384,7 +454,11 @@ describe("AuthenticatedLayout", () => {
     const browserUser = userEvent.setup();
 
     render(
-      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+      <AuthenticatedLayout
+        user={user}
+        permissions={licitacoesPermissions}
+        logoutAction={vi.fn()}
+      >
         <p>Conteúdo privado</p>
       </AuthenticatedLayout>,
     );
@@ -406,20 +480,14 @@ describe("AuthenticatedLayout", () => {
       screen.getByTestId("navigation-tooltip-dashboard"),
     ).toHaveTextContent("Dashboard");
 
-    await browserUser.click(
-      screen.getByRole("button", { name: "Licitações, em breve" }),
-    );
+    await browserUser.click(screen.getByRole("button", { name: "Licitações" }));
     const licitacoesMenu = screen.getByTestId("navigation-flyout-licitações");
     expect(
-      within(licitacoesMenu).getByRole("menuitem", {
-        name: "Contratos, em breve",
-      }),
-    ).toBeDisabled();
+      within(licitacoesMenu).getByRole("menuitem", { name: "Contratos" }),
+    ).toHaveAttribute("href", "/licitacoes/contratos");
     expect(
-      within(licitacoesMenu).getByRole("menuitem", {
-        name: "Clientes, em breve",
-      }),
-    ).toBeDisabled();
+      within(licitacoesMenu).getByRole("menuitem", { name: "Clientes" }),
+    ).toHaveAttribute("href", "/licitacoes/clientes");
     expect(within(licitacoesMenu).queryByText("RH/DP")).not.toBeInTheDocument();
     expect(
       within(licitacoesMenu).queryByText("Administração"),

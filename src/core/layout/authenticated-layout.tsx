@@ -25,6 +25,9 @@ import { CifraLogo } from "@/components/brand/cifra-logo";
 import { Drawer } from "@/components/godui/drawer";
 import { QueryProvider } from "@/core/query/query-provider";
 import { logoutAction as defaultLogoutAction } from "@/modules/auth/login/actions/login.actions";
+import { AUDITORIA_LICITACOES_PERMISSIONS } from "@/modules/licitacoes/auditoria/auditoria.permissions";
+import { CLIENTE_PERMISSIONS } from "@/modules/licitacoes/clientes/clientes.permissions";
+import { CONTRATO_PERMISSIONS } from "@/modules/licitacoes/contratos/contratos.permissions";
 
 export type AuthenticatedUserPresentation = {
   identificacao: string;
@@ -34,6 +37,7 @@ export type AuthenticatedUserPresentation = {
 type AuthenticatedLayoutProps = {
   children: ReactNode;
   user: AuthenticatedUserPresentation;
+  permissions?: readonly string[];
   logoutAction?: () => Promise<void>;
 };
 
@@ -50,16 +54,11 @@ type CompactFlyoutState = {
   top: number;
 };
 
-const navigationItems: NavigationItem[] = [
+const baseNavigationItems: NavigationItem[] = [
   {
     label: "Dashboard",
     icon: IconLayoutDashboard,
     href: "/",
-  },
-  {
-    label: "Licitações",
-    icon: IconFileDescription,
-    children: [{ label: "Contratos" }, { label: "Clientes" }],
   },
   {
     label: "RH/DP",
@@ -79,6 +78,37 @@ const navigationItems: NavigationItem[] = [
     ],
   },
 ];
+
+function navigationItemsForPermissions(
+  permissions: readonly string[],
+): NavigationItem[] {
+  const permissionSet = new Set(permissions);
+  const hasPermission = (permission: string) =>
+    permissionSet.has("*") || permissionSet.has(permission);
+  const licitacoesChildren = [
+    hasPermission(CONTRATO_PERMISSIONS.visualizar)
+      ? { label: "Contratos", href: "/licitacoes/contratos" }
+      : null,
+    hasPermission(CLIENTE_PERMISSIONS.visualizar)
+      ? { label: "Clientes", href: "/licitacoes/clientes" }
+      : null,
+    hasPermission(AUDITORIA_LICITACOES_PERMISSIONS.visualizar)
+      ? { label: "Auditoria", href: "/licitacoes/auditoria" }
+      : null,
+  ].filter((item): item is { label: string; href: string } => item !== null);
+
+  if (licitacoesChildren.length === 0) return baseNavigationItems;
+
+  return [
+    baseNavigationItems[0],
+    {
+      label: "Licitações",
+      icon: IconFileDescription,
+      children: licitacoesChildren,
+    },
+    ...baseNavigationItems.slice(1),
+  ];
+}
 
 function accessLabel(type: AuthenticatedUserPresentation["tipoUsuario"]) {
   return type === "ADMIN" ? "Administrador" : "Usuário regular";
@@ -249,11 +279,14 @@ function CompactItemDetails({
 function Navigation({
   onNavigate,
   compact = false,
+  permissions = [],
 }: {
   onNavigate?: () => void;
   compact?: boolean;
+  permissions?: readonly string[];
 }) {
   const pathname = usePathname() || "/";
+  const navigationItems = navigationItemsForPermissions(permissions);
   const submenuIdPrefix = useId();
   const compactButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const [compactFlyout, setCompactFlyout] = useState<CompactFlyoutState | null>(
@@ -544,12 +577,14 @@ function CurrentUser({
 
 function SidebarContent({
   user,
+  permissions,
   logoutAction,
   onNavigate,
   onClose,
   compact = false,
 }: {
   user: AuthenticatedUserPresentation;
+  permissions: readonly string[];
   logoutAction: () => Promise<void>;
   onNavigate?: () => void;
   onClose?: () => void;
@@ -577,7 +612,11 @@ function SidebarContent({
         data-testid="sidebar-navigation-scroll"
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
-        <Navigation onNavigate={onNavigate} compact={compact} />
+        <Navigation
+          onNavigate={onNavigate}
+          compact={compact}
+          permissions={permissions}
+        />
       </div>
       <div
         data-testid="sidebar-fixed-footer"
@@ -669,6 +708,7 @@ function ApplicationBar({
 export function AuthenticatedLayout({
   children,
   user,
+  permissions = [],
   logoutAction = defaultLogoutAction,
 }: AuthenticatedLayoutProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -693,6 +733,7 @@ export function AuthenticatedLayout({
         >
           <SidebarContent
             user={user}
+            permissions={permissions}
             logoutAction={logoutAction}
             onNavigate={() => setIsMenuOpen(false)}
             onClose={() => setIsMenuOpen(false)}
@@ -708,6 +749,7 @@ export function AuthenticatedLayout({
           >
             <SidebarContent
               user={user}
+              permissions={permissions}
               logoutAction={logoutAction}
               compact={!isSidebarExpanded}
             />

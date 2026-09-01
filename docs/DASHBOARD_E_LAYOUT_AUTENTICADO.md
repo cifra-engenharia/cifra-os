@@ -69,10 +69,17 @@ Os itens navegáveis neste marco são:
 - RH/DP → Funcionários;
 - RH/DP → Cargos.
 
-Os módulos e funcionalidades ainda não implementados permanecem visíveis,
-desabilitados e identificados como `Em breve`:
+Licitações aparece somente quando o usuário possuir acesso a pelo menos uma
+das áreas do módulo. As entradas são exibidas individualmente conforme as
+permissões efetivas:
 
-- Licitações;
+- Licitações → Contratos (`licitacoes.contratos.visualizar`);
+- Licitações → Clientes (`licitacoes.clientes.visualizar`);
+- Licitações → Auditoria (`auditoria.visualizar_licitacoes`).
+
+Os itens de Administração ainda permanecem visíveis, desabilitados e
+identificados como `Em breve`:
+
 - Administração.
 
 Não existem rotas vazias nem links quebrados para esses módulos. Ocultar ou
@@ -90,11 +97,12 @@ Ao clicar em um módulo com subdivisões, o sistema abre um único painel flutua
 mesmo módulo fecha o painel; outro módulo substitui o conteúdo aberto. O painel
 também fecha ao selecionar um subitem, clicar fora, mover o foco para fora ou
 pressionar `Escape`. O painel mostra somente o módulo acionado e suas próprias
-subdivisões, sem repetir as demais opções principais. `Funcionários` e `Cargos`
-navegam para suas rotas privadas; os demais subitens continuam desabilitados e
-identificados como `Em breve`. As subdivisões iniciais são:
+subdivisões, sem repetir as demais opções principais. `Funcionários`, `Cargos`
+e as opções autorizadas de Licitações navegam para suas rotas privadas; os
+subitens de Administração continuam desabilitados e identificados como `Em breve`.
+As subdivisões são:
 
-- Licitações: Contratos e Clientes;
+- Licitações: Contratos, Clientes e Auditoria, conforme as permissões;
 - RH/DP: Funcionários e Cargos;
 - Administração: Usuários, Perfis e Permissões.
 
@@ -204,8 +212,6 @@ usuário corrige o problema.
 
 ### Licitações
 
-- clientes;
-- contratos;
 - configuração e indicadores de vigência.
 
 Busca, notificações e métricas reais somente serão ativadas quando seus requisitos
