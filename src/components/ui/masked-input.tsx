@@ -70,7 +70,10 @@ export function MaskedInput({
     <label
       className={`grid gap-2 text-sm font-semibold text-slate-700 ${className}`}
     >
-      {label}
+      <span>
+        {label}
+        {props.required ? <span aria-hidden="true"> *</span> : null}
+      </span>
       <input
         {...props}
         {...metadata}

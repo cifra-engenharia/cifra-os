@@ -74,6 +74,8 @@ export const pessoaSchema = z.object({
   sexo: z.enum(SexoFuncionario),
   possuiDeficiencia: z
     .union([z.boolean(), z.enum(["true", "false", "on", "1", "0"])])
+    .optional()
+    .default(false)
     .transform((value) =>
       typeof value === "boolean" ? value : ["true", "on", "1"].includes(value),
     ),

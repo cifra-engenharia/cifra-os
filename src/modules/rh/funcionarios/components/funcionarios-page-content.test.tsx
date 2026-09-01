@@ -191,9 +191,9 @@ describe("FuncionariosPageContent", () => {
     expect(
       screen.getByRole("heading", { name: "Novo funcionário" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Nome")).toBeRequired();
-    expect(screen.getByLabelText("CPF")).toBeRequired();
-    expect(screen.getByLabelText("CEP")).toBeRequired();
+    expect(screen.getByLabelText(/^Nome/)).toBeRequired();
+    expect(screen.getByLabelText(/^CPF/)).toBeRequired();
+    expect(screen.getByLabelText(/^CEP/)).toBeRequired();
     expect(screen.getByRole("combobox", { name: "Sexo" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Data de nascimento" }),
@@ -202,15 +202,17 @@ describe("FuncionariosPageContent", () => {
       screen.getByRole("button", { name: "Data de admissão" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Fim do prazo de experiência" }),
+      screen.getByRole("button", {
+        name: "Fim do prazo de experiência (opcional)",
+      }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Fim da prorrogação" }),
+      screen.getByRole("button", { name: "Fim da prorrogação (opcional)" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Logradouro")).not.toBeRequired();
-    expect(screen.getByLabelText("Telefone")).not.toBeRequired();
+    expect(screen.getByLabelText("Logradouro (opcional)")).not.toBeRequired();
+    expect(screen.getByLabelText("Telefone (opcional)")).not.toBeRequired();
     expect(
-      screen.getByLabelText("Prazo de experiência (dias)"),
+      screen.getByLabelText("Prazo de experiência (dias) (opcional)"),
     ).not.toBeRequired();
     expect(
       screen.getByRole("combobox", { name: "Cargo opcional" }),
@@ -219,14 +221,24 @@ describe("FuncionariosPageContent", () => {
       screen.getByRole("combobox", { name: "Centro de custo opcional" }),
     ).toBeInTheDocument();
 
-    await browserUser.type(screen.getByLabelText("CPF"), "12345678901");
-    await browserUser.type(screen.getByLabelText("CEP"), "50000000");
-    await browserUser.type(screen.getByLabelText("Telefone"), "8133334444");
-    await browserUser.type(screen.getByLabelText("Celular"), "81999998888");
-    expect(screen.getByLabelText("CPF")).toHaveValue("123.456.789-01");
-    expect(screen.getByLabelText("CEP")).toHaveValue("50000-000");
-    expect(screen.getByLabelText("Telefone")).toHaveValue("(81) 3333-4444");
-    expect(screen.getByLabelText("Celular")).toHaveValue("(81) 99999-8888");
+    await browserUser.type(screen.getByLabelText(/^CPF/), "12345678901");
+    await browserUser.type(screen.getByLabelText(/^CEP/), "50000000");
+    await browserUser.type(
+      screen.getByLabelText("Telefone (opcional)"),
+      "8133334444",
+    );
+    await browserUser.type(
+      screen.getByLabelText("Celular (opcional)"),
+      "81999998888",
+    );
+    expect(screen.getByLabelText(/^CPF/)).toHaveValue("123.456.789-01");
+    expect(screen.getByLabelText(/^CEP/)).toHaveValue("50000-000");
+    expect(screen.getByLabelText("Telefone (opcional)")).toHaveValue(
+      "(81) 3333-4444",
+    );
+    expect(screen.getByLabelText("Celular (opcional)")).toHaveValue(
+      "(81) 99999-8888",
+    );
 
     const sexSelect = screen.getByRole("combobox", { name: "Sexo" });
     await browserUser.click(sexSelect);

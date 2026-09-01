@@ -163,6 +163,11 @@ function MutationDialog({
       wide={mode.type === "NOVO" || mode.type === "EDITAR_PESSOA"}
     >
       <form action={formAction} className="grid gap-5">
+        {mode.type !== "DESLIGAR" ? (
+          <p className="text-sm text-slate-500">
+            <span aria-hidden="true">*</span> Campos obrigatórios
+          </p>
+        ) : null}
         {mode.type === "NOVO" ? (
           <>
             <SectionTitle
@@ -356,25 +361,33 @@ function PersonFields({ person }: { person?: FuncionarioPresentation }) {
         defaultValue={person?.cep}
       />
       <Field
-        label="Logradouro"
+        label="Logradouro (opcional)"
         name="logradouro"
         defaultValue={person?.logradouro ?? ""}
       />
       <Field
-        label="Endereço"
+        label="Endereço (opcional)"
         name="endereco"
         defaultValue={person?.endereco ?? ""}
       />
-      <Field label="Bairro" name="bairro" defaultValue={person?.bairro ?? ""} />
-      <Field label="Cidade" name="cidade" defaultValue={person?.cidade ?? ""} />
+      <Field
+        label="Bairro (opcional)"
+        name="bairro"
+        defaultValue={person?.bairro ?? ""}
+      />
+      <Field
+        label="Cidade (opcional)"
+        name="cidade"
+        defaultValue={person?.cidade ?? ""}
+      />
       <MaskedInput
-        label="Telefone"
+        label="Telefone (opcional)"
         name="telefone"
         mask="telefone"
         defaultValue={person?.telefone ?? ""}
       />
       <MaskedInput
-        label="Celular"
+        label="Celular (opcional)"
         name="celular"
         mask="celular"
         defaultValue={person?.celular ?? ""}
@@ -386,7 +399,7 @@ function PersonFields({ person }: { person?: FuncionarioPresentation }) {
           defaultChecked={person?.possuiDeficiencia}
           className="size-4 accent-amber-500"
         />
-        Pessoa com deficiência
+        Pessoa com deficiência (opcional)
       </label>
     </div>
   );
@@ -416,26 +429,26 @@ function LinkFields({
         defaultValue={link?.dataAdmissao}
       />
       <Field
-        label="Prazo de experiência (dias)"
+        label="Prazo de experiência (dias) (opcional)"
         name="prazoExperienciaDias"
         type="number"
         min="0"
         defaultValue={link?.prazoExperienciaDias ?? ""}
       />
       <DatePicker
-        label="Fim do prazo de experiência"
+        label="Fim do prazo de experiência (opcional)"
         name="fimPrazoExperiencia"
         defaultValue={link?.fimPrazoExperiencia ?? ""}
       />
       <Field
-        label="Prorrogação (dias)"
+        label="Prorrogação (dias) (opcional)"
         name="prorrogacaoDias"
         type="number"
         min="0"
         defaultValue={link?.prorrogacaoDias ?? ""}
       />
       <DatePicker
-        label="Fim da prorrogação"
+        label="Fim da prorrogação (opcional)"
         name="fimProrrogacao"
         defaultValue={link?.fimProrrogacao ?? ""}
       />
@@ -453,9 +466,7 @@ function AssignmentFields({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="grid gap-2 text-sm font-semibold text-slate-700">
-        <span>
-          Cargo <span className="sr-only">opcional</span>
-        </span>
+        <span>Cargo (opcional)</span>
         <Combobox
           name="cargoId"
           defaultValue={movement?.cargo?.id ?? ""}
@@ -473,9 +484,7 @@ function AssignmentFields({
         />
       </div>
       <div className="grid gap-2 text-sm font-semibold text-slate-700">
-        <span>
-          Centro de custo <span className="sr-only">opcional</span>
-        </span>
+        <span>Centro de custo (opcional)</span>
         <Combobox
           name="contratoId"
           defaultValue={movement?.contrato?.id ?? ""}
@@ -509,7 +518,10 @@ function Field({
     <label
       className={`grid gap-2 text-sm font-semibold text-slate-700 ${className}`}
     >
-      {label}
+      <span>
+        {label}
+        {props.required ? <span aria-hidden="true"> *</span> : null}
+      </span>
       <input {...props} name={props.name} className={inputClass} />
     </label>
   );

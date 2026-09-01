@@ -40,7 +40,10 @@ export function DatePicker({
 
   return (
     <label className="grid gap-2 text-sm font-semibold text-slate-700">
-      <span>{label}</span>
+      <span>
+        {label}
+        {required ? <span aria-hidden="true"> *</span> : null}
+      </span>
       <input
         type="hidden"
         name={name}
