@@ -434,6 +434,14 @@ Percentual executado
 Valor da garantia
 ```
 
+`Valor contratual`, `Saldo estimado` e `Valor da garantia` devem ser exibidos e
+editados no padrão brasileiro (`R$ 1.234,56`). Antes da submissão, a interface
+envia o decimal normalizado (`1234.56`) para validação no backend. Campos
+opcionais vazios permanecem vazios e não são convertidos em zero.
+
+`Percentual executado` mantém seu controle numérico próprio e não utiliza a
+máscara monetária.
+
 Criar Contrato exige conjuntamente:
 
 ```text

@@ -143,6 +143,31 @@ describe("ContratoCreateContent", () => {
     ).toHaveValue("estado");
   });
 
+  it("formata e normaliza os valores monetários na criação", async () => {
+    const browserUser = userEvent.setup();
+    const { container } = render(<ContratoCreateContent {...data("VALIDA")} />);
+
+    await browserUser.type(screen.getByLabelText("Valor contratual"), "123456");
+    await browserUser.type(screen.getByLabelText("Saldo estimado"), "7890");
+
+    expect(screen.getByLabelText("Valor contratual")).toHaveValue(
+      "R$ 1.234,56",
+    );
+    expect(screen.getByLabelText("Saldo estimado")).toHaveValue("R$ 78,90");
+    expect(screen.getByLabelText("Valor da garantia")).toHaveValue("");
+    expect(
+      container.querySelector<HTMLInputElement>(
+        'input[name="valorContratual"]',
+      ),
+    ).toHaveValue("1234.56");
+    expect(
+      container.querySelector<HTMLInputElement>('input[name="saldoEstimado"]'),
+    ).toHaveValue("78.90");
+    expect(
+      container.querySelector<HTMLInputElement>('input[name="valorGarantia"]'),
+    ).toHaveValue("");
+  });
+
   it("direciona quem pode configurar para o drawer de vigência", () => {
     render(<ContratoCreateContent {...data("VAZIA", true)} />);
     expect(screen.getByRole("alert")).toHaveTextContent(

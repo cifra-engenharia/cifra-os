@@ -6,6 +6,7 @@ import { IconArrowLeft } from "@tabler/icons-react";
 import Link from "next/link";
 
 import { Combobox } from "@/components/ui/combobox";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
@@ -196,14 +197,14 @@ export function ContratoForm({
         <FormSection title="Informações financeiras">
           {canViewValues ? (
             <>
-              <NumberField
+              <CurrencyInput
                 name="valorContratual"
                 label="Valor contratual"
                 defaultValue={initialValues.valorContratual}
                 required={isCreate || canEditValues}
                 disabled={!canEditValues}
               />
-              <NumberField
+              <CurrencyInput
                 name="saldoEstimado"
                 label="Saldo estimado"
                 defaultValue={initialValues.saldoEstimado}
@@ -236,7 +237,7 @@ export function ContratoForm({
             defaultValue={initialValues.tpGarantia}
           />
           {canViewValues ? (
-            <NumberField
+            <CurrencyInput
               name="valorGarantia"
               label="Valor da garantia"
               defaultValue={initialValues.valorGarantia}

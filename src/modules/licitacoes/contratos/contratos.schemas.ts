@@ -54,14 +54,14 @@ const decimal = (message: string) =>
   z
     .string()
     .trim()
-    .regex(/^\d+(?:[.,]\d{1,2})?$/, message)
+    .regex(/^\d{1,16}(?:[.,]\d{1,2})?$/, message)
     .transform((value) => value.replace(",", "."));
 const nullableDecimal = z.preprocess(
   (value) => (value === "" || value === undefined ? null : value),
   z
     .string()
     .trim()
-    .regex(/^\d+(?:[.,]\d{1,2})?$/, "Informe um valor válido.")
+    .regex(/^\d{1,16}(?:[.,]\d{1,2})?$/, "Informe um valor válido.")
     .transform((value) => value.replace(",", "."))
     .nullable(),
 );

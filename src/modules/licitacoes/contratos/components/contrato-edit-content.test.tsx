@@ -137,13 +137,22 @@ describe("ContratoEditContent", () => {
     expect(screen.getByLabelText("Observações")).toHaveValue(
       "Contrato prioritário.",
     );
-    expect(screen.getByLabelText("Valor contratual")).toHaveValue(125000.5);
-    expect(screen.getByLabelText("Saldo estimado")).toHaveValue(80000.25);
+    expect(screen.getByLabelText("Valor contratual")).toHaveValue(
+      "R$ 125.000,50",
+    );
+    expect(screen.getByLabelText("Saldo estimado")).toHaveValue("R$ 80.000,25");
     expect(screen.getByLabelText("Percentual executado")).toHaveValue(36.5);
     expect(screen.getByLabelText("Tipo de garantia")).toHaveValue(
       "Seguro garantia",
     );
-    expect(screen.getByLabelText("Valor da garantia")).toHaveValue(10000);
+    expect(screen.getByLabelText("Valor da garantia")).toHaveValue(
+      "R$ 10.000,00",
+    );
+    expect(
+      container.querySelector<HTMLInputElement>(
+        'input[name="valorContratual"]',
+      ),
+    ).toHaveValue("125000.50");
     expect(screen.getByLabelText("Nível de alerta")).toHaveValue(2);
     expect(container.querySelector('input[type="date"]')).toBeNull();
     expect(
