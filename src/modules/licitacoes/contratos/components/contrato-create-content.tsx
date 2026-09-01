@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect } from "react";
 import { IconAlertTriangle, IconArrowLeft } from "@tabler/icons-react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -11,7 +12,10 @@ import { PageContainer } from "@/core/layout/page-container";
 import { VigenciaDrawer } from "../../vigencia/components/vigencia-drawer";
 import { INITIAL_CONTRATO_ACTION_STATE } from "../contratos.action-state";
 import { createContratoAction } from "../contratos.actions";
-import type { ContratoCreationData } from "../contratos.queries";
+import {
+  contratoQueryKeys,
+  type ContratoCreationData,
+} from "../contratos.queries";
 import { ContratoForm } from "./contrato-form";
 
 export function ContratoCreateContent({
@@ -35,6 +39,7 @@ function ContratoCreateForm({
   references,
 }: Pick<ContratoCreationData, "references">) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [state, action] = useActionState(
     createContratoAction,
     INITIAL_CONTRATO_ACTION_STATE,
@@ -44,9 +49,10 @@ function ContratoCreateForm({
     if (state.status === "ERRO") toast.error(state.mensagem);
     if (state.status === "SUCESSO") {
       toast.success(state.mensagem);
-      router.push(`/licitacoes/contratos/${state.contratoId}`);
+      void queryClient.invalidateQueries({ queryKey: contratoQueryKeys.all });
+      router.push("/licitacoes/contratos");
     }
-  }, [router, state]);
+  }, [queryClient, router, state]);
 
   return (
     <ContratoForm

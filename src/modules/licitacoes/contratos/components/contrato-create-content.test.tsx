@@ -1,22 +1,54 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   it,
   vi,
 } from "vitest";
 
+const { actionState, queryClientInvalidate, routerPush, toastError, toastSuccess } =
+  vi.hoisted(() => ({
+    actionState: {
+      current: { status: "INICIAL" } as ContratoActionState,
+    },
+    queryClientInvalidate: vi.fn(),
+    routerPush: vi.fn(),
+    toastError: vi.fn(),
+    toastSuccess: vi.fn(),
+  }));
+
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return {
+    ...actual,
+    useActionState: () => [actionState.current, vi.fn()],
+  };
+});
 vi.mock("../contratos.actions", () => ({ createContratoAction: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: routerPush }),
+}));
+vi.mock("@/components/ui/toast", () => ({
+  toast: { success: toastSuccess, error: toastError },
+}));
+vi.mock("@tanstack/react-query", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@tanstack/react-query")>();
+  return {
+    ...actual,
+    useQueryClient: () => ({ invalidateQueries: queryClientInvalidate }),
+  };
+});
 vi.mock("../../vigencia/components/vigencia-drawer", () => ({
   VigenciaDrawer: () => <button>Configuração de vigência</button>,
 }));
 import { ContratoCreateContent } from "./contrato-create-content";
+import type { ContratoActionState } from "../contratos.action-state";
 import type { ContratoCreationData } from "../contratos.queries";
 
 beforeAll(() => {
@@ -32,6 +64,11 @@ beforeAll(() => {
 
 afterAll(() => {
   vi.unstubAllGlobals();
+});
+
+beforeEach(() => {
+  actionState.current = { status: "INICIAL" };
+  vi.clearAllMocks();
 });
 
 afterEach(cleanup);
@@ -58,6 +95,46 @@ const data = (
 });
 
 describe("ContratoCreateContent", () => {
+  it("apresenta sucesso uma vez e navega para a listagem após criar", async () => {
+    const { rerender } = render(<ContratoCreateContent {...data("VALIDA")} />);
+
+    actionState.current = {
+      status: "SUCESSO",
+      mensagem: "Contrato criado com sucesso.",
+      contratoId: "contrato-id",
+    };
+    rerender(<ContratoCreateContent {...data("VALIDA")} />);
+
+    await waitFor(() => {
+      expect(toastSuccess).toHaveBeenCalledOnce();
+      expect(toastSuccess).toHaveBeenCalledWith("Contrato criado com sucesso.");
+      expect(queryClientInvalidate).toHaveBeenCalledWith({
+        queryKey: ["licitacoes", "contratos"],
+      });
+      expect(routerPush).toHaveBeenCalledWith("/licitacoes/contratos");
+    });
+  });
+
+  it("mantém o formulário e apresenta o erro quando a criação falha", async () => {
+    const { rerender } = render(<ContratoCreateContent {...data("VALIDA")} />);
+
+    actionState.current = {
+      status: "ERRO",
+      mensagem: "Não foi possível criar o contrato.",
+    };
+    rerender(<ContratoCreateContent {...data("VALIDA")} />);
+
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith(
+        "Não foi possível criar o contrato.",
+      );
+    });
+    expect(routerPush).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Salvar contrato" }),
+    ).toBeInTheDocument();
+  });
+
   it("apresenta o formulário completo quando a configuração é válida", () => {
     const { container } = render(<ContratoCreateContent {...data("VALIDA")} />);
     expect(

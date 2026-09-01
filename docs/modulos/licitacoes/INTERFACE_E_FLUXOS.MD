@@ -483,6 +483,10 @@ Cancelar
 Salvar contrato
 ```
 
+Após a criação bem-sucedida, a interface deve apresentar uma única confirmação
+de sucesso e navegar para a listagem de Contratos, onde o novo registro fica
+disponível.
+
 O botão de salvar habilitado deve apresentar cursor de ação. Durante o envio,
 o estado desabilitado deve comunicar visualmente que a ação está indisponível.
 
