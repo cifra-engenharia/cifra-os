@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
+import { IconBan } from "@tabler/icons-react";
 import { toast } from "@/components/ui/toast";
 import { INITIAL_CONTRATO_ACTION_STATE } from "../contratos.action-state";
 import {
@@ -66,8 +67,13 @@ function ContratoStatusAction({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-10 items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700"
+        className={`inline-flex items-center gap-1.5 text-sm font-semibold ${
+          ativo
+            ? "py-0.5 text-red-600 hover:text-red-700"
+            : "rounded-xl border border-slate-300 px-4 py-0.5 text-slate-700"
+        }`}
       >
+        {ativo ? <IconBan aria-hidden="true" size={16} /> : null}
         {verb}
       </button>
       {open && state.status !== "SUCESSO" ? (

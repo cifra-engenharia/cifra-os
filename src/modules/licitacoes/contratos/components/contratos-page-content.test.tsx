@@ -43,6 +43,7 @@ const item = {
   dtInicioCont: "2026-01-01T00:00:00.000Z",
   dtEncVigCont: "2026-12-31T00:00:00.000Z",
   ativo: true,
+  versao: 1,
   valorContratual: null,
   vigencia: {
     diasRestantesVigencia: 128,
@@ -248,12 +249,40 @@ describe("ContratosPageContent", () => {
     );
   });
 
-  it("apresenta status, dias restantes e semáforo recebidos do backend", () => {
+  it("apresenta somente o status resumido e o semáforo recebidos do backend", () => {
     render(<ContratosPageContent {...baseProps} canViewValues={false} />);
 
     expect(screen.getAllByText("Regular")).not.toHaveLength(0);
-    expect(screen.getAllByText("128 dias restantes")).not.toHaveLength(0);
     expect(screen.getAllByLabelText("Semáforo verde")).not.toHaveLength(0);
+    expect(screen.queryByText("128 dias restantes")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("01/01/2026 → 31/12/2026"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Registro ativo")).not.toBeInTheDocument();
+    expect(screen.queryByText("Status do registro")).not.toBeInTheDocument();
+  });
+
+  it("mantém a ação de inativar compacta e destacada em vermelho", () => {
+    render(
+      <ContratosPageContent
+        {...baseProps}
+        canInactivate
+        canViewValues={false}
+      />,
+    );
+
+    const actions = screen.getAllByRole("button", { name: "Inativar" });
+    expect(actions).toHaveLength(2);
+    actions.forEach((action) => {
+      expect(action).toHaveClass("text-red-600");
+      expect(action).toHaveClass("items-center", "py-0.5");
+      expect(action).not.toHaveClass("h-10", "border", "rounded-xl");
+      expect(action.querySelector("svg")).toBeInTheDocument();
+    });
+
+    expect(
+      screen.getAllByRole("link", { name: "Visualizar Operação Agreste" })[1],
+    ).not.toHaveClass("h-9");
   });
 
   it("usa apresentação neutra para Contrato vencido", () => {
@@ -276,7 +305,10 @@ describe("ContratosPageContent", () => {
 
     const badge = screen.getAllByText("Vencido")[0];
     expect(badge).toHaveClass("bg-slate-100", "text-slate-700");
-    expect(screen.getAllByText("Vencido há 12 dias")).not.toHaveLength(0);
+    expect(screen.queryByText("Vencido há 12 dias")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("01/01/2026 → 31/12/2026"),
+    ).not.toBeInTheDocument();
   });
 
   it("explica quando a configuração impede classificação e filtros derivados", async () => {
