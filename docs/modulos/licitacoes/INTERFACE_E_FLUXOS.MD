@@ -190,7 +190,6 @@ O campo permanece disponível mesmo quando `nomeFantasia` é utilizado como rót
 A coluna de vigência deve consolidar, quando disponíveis:
 
 - status de vigência;
-- dias restantes;
 - semáforo.
 
 Esses valores são derivados pelo domínio e não devem ser recalculados de forma independente pelo frontend.
@@ -199,7 +198,6 @@ Exemplo conceitual:
 
 ```text
 A VENCER
-42 dias
 ●
 ```
 

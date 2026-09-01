@@ -399,9 +399,6 @@ function ContratoRow({
       </td>
       <td className="px-4 py-4">
         <SituationBadge situacao={contrato.situacao} />
-        <span className="mt-1 block text-xs text-slate-500">
-          {contrato.ativo ? "Registro ativo" : "Registro inativo"}
-        </span>
       </td>
       <td className="min-w-44 px-4 py-4 text-slate-700">
         <Vigencia contrato={contrato} />
@@ -412,8 +409,8 @@ function ContratoRow({
           canViewValues={canViewValues}
         />
       </td>
-      <td className="whitespace-nowrap px-4 py-4">
-        <div className="flex gap-1">
+      <td className="whitespace-nowrap px-4 py-4 align-top">
+        <div className="flex items-start gap-1">
           <ViewLink contrato={contrato} />
           {contrato.versao !== undefined ? (
             <ContratoStatusActions
@@ -486,13 +483,9 @@ function ContratoMobileCard({
             />
           </dd>
         </div>
-        <Info
-          label="Status do registro"
-          value={contrato.ativo ? "Ativo" : "Inativo"}
-        />
       </dl>
       <div className="flex justify-end">
-        <div className="flex gap-1">
+        <div className="flex items-start gap-1">
           <ViewLink contrato={contrato} />
           {contrato.versao !== undefined ? (
             <ContratoStatusActions
@@ -515,7 +508,7 @@ function ViewLink({ contrato }: { contrato: ContratoListItem }) {
     <Link
       href={`/licitacoes/contratos/${contrato.id}`}
       aria-label={`Visualizar ${contrato.nomeFantasia}`}
-      className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
     >
       <IconEye aria-hidden="true" size={16} />
       Visualizar
@@ -552,12 +545,11 @@ function Vigencia({ contrato }: { contrato: ContratoListItem }) {
         <span className="text-sm font-medium text-slate-500">
           Classificação indisponível
         </span>
-        <VigenciaPeriod contrato={contrato} />
       </div>
     );
   }
 
-  const { statusVigencia, semaforo, diasRestantesVigencia } = contrato.vigencia;
+  const { statusVigencia, semaforo } = contrato.vigencia;
   const status = VIGENCIA_STATUS[statusVigencia];
 
   return (
@@ -575,10 +567,6 @@ function Vigencia({ contrato }: { contrato: ContratoListItem }) {
           {status.label}
         </span>
       </div>
-      <p className="whitespace-nowrap text-xs font-medium text-slate-600">
-        {formatRemainingDays(diasRestantesVigencia, statusVigencia)}
-      </p>
-      <VigenciaPeriod contrato={contrato} />
     </div>
   );
 }
@@ -599,26 +587,6 @@ const SEMAFORO = {
   LARANJA: { label: "Laranja", dot: "bg-orange-500" },
   VERMELHO: { label: "Vermelho", dot: "bg-red-500" },
 } as const;
-
-function VigenciaPeriod({ contrato }: { contrato: ContratoListItem }) {
-  return (
-    <p className="whitespace-nowrap text-xs text-slate-400">
-      {formatDate(contrato.dtInicioCont)} → {formatDate(contrato.dtEncVigCont)}
-    </p>
-  );
-}
-
-function formatRemainingDays(
-  days: number,
-  status: NonNullable<ContratoListItem["vigencia"]>["statusVigencia"],
-) {
-  if (status === "VENCIDO") {
-    const elapsed = Math.abs(days);
-    return `Vencido há ${elapsed} ${elapsed === 1 ? "dia" : "dias"}`;
-  }
-  if (days === 0) return "Encerra hoje";
-  return `${days} ${days === 1 ? "dia restante" : "dias restantes"}`;
-}
 
 function VigenciaConfigurationAlert({
   status,
@@ -825,10 +793,4 @@ function formatCurrency(value: string) {
   })
     .format(Number(value))
     .replaceAll("\u00a0", " ");
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(
-    new Date(value),
-  );
 }
