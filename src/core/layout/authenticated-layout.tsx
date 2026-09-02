@@ -696,9 +696,12 @@ function ApplicationBar({
   return (
     <header
       data-testid="application-bar"
-      className="relative z-50 flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-3 text-foreground shadow-[0_1px_0_rgba(15,23,42,0.02)] sm:px-4"
+      className="relative z-50 flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-0 text-foreground shadow-[0_1px_0_rgba(15,23,42,0.02)]"
     >
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div
+        data-testid="application-bar-navigation"
+        className="flex h-full shrink-0 items-center gap-2 pl-3 sm:gap-3 sm:pl-4 lg:pl-7"
+      >
         <button
           type="button"
           aria-label="Abrir menu"
@@ -724,9 +727,9 @@ function ApplicationBar({
 
       <div
         data-testid="application-bar-actions"
-        className="flex min-w-0 flex-1 items-center justify-center pr-10 sm:pr-32"
+        className="ml-auto flex min-w-0 flex-1 items-center justify-end pr-3 sm:pr-4"
       >
-        <div className="ml-auto flex w-full max-w-lg items-center gap-2 sm:gap-3">
+        <div className="flex w-full max-w-lg items-center gap-2 sm:gap-3">
           <label className="relative block min-w-0 flex-1">
             <span className="sr-only">Busca em breve</span>
             <IconSearch

@@ -121,6 +121,21 @@ describe("AuthenticatedLayout", () => {
 
     const applicationBar = screen.getByTestId("application-bar");
     expect(applicationBar).toHaveClass("h-12");
+    expect(screen.getByTestId("application-bar-navigation")).toHaveClass(
+      "lg:pl-7",
+    );
+    expect(
+      within(screen.getByTestId("application-bar-navigation")).getByRole(
+        "link",
+        {
+          name: "CIFRA OS",
+        },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("application-bar-actions")).toHaveClass(
+      "justify-end",
+      "pr-3",
+    );
     expect(
       within(applicationBar).getByRole("link", { name: "CIFRA OS" }),
     ).toBeInTheDocument();
@@ -457,7 +472,8 @@ describe("AuthenticatedLayout", () => {
     expect(screen.getByTestId("application-bar-actions")).toHaveClass(
       "min-w-0",
       "flex-1",
-      "justify-center",
+      "justify-end",
+      "pr-3",
     );
     expect(screen.getByTestId("authenticated-content-scroll")).toHaveClass(
       "overflow-y-auto",
