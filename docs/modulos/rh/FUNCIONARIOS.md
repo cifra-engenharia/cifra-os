@@ -162,6 +162,16 @@ rh.funcionarios.reativar     readmissão
 O Admin ativo continua com acesso total pelo helper central. Falhas inesperadas
 retornam mensagem sanitizada, sem constraints ou detalhes do banco.
 
+## Consulta de endereço via CEP
+
+Ao informar um CEP válido de oito dígitos nos modos de cadastro ou edição de
+dados pessoais, a interface consulta o ViaCEP por um endpoint privado. A rota
+revalida a permissão de criar ou editar Funcionários, aceita somente o CEP como
+parâmetro e usa o endereço fixo do provedor. Quando houver retorno, apenas
+`logradouro`, `bairro` e `cidade` são preenchidos; `endereco` continua manual.
+Falhas, CEP inexistente e respostas antigas não removem nem sobrescrevem dados
+informados no formulário.
+
 ## Auditoria
 
 Criação e edição da pessoa, admissão, readmissão, edição e desligamento do

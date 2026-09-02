@@ -51,6 +51,7 @@ export function MaskedInput({
   name,
   defaultValue = "",
   className = "",
+  onChange,
   ...props
 }: Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -79,9 +80,10 @@ export function MaskedInput({
         {...metadata}
         name={name}
         value={value}
-        onChange={(event) =>
-          setValue(formatMaskedInput(mask, event.currentTarget.value))
-        }
+        onChange={(event) => {
+          setValue(formatMaskedInput(mask, event.currentTarget.value));
+          onChange?.(event);
+        }}
         className={inputClass}
       />
     </label>
