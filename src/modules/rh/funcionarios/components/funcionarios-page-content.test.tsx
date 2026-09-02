@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -134,6 +135,7 @@ function renderPage(item = employee()) {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("FuncionariosPageContent", () => {
@@ -304,5 +306,138 @@ describe("FuncionariosPageContent", () => {
 
     await act(() => vi.advanceTimersByTimeAsync(1));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("preenche endereço pelo CEP sem alterar o campo manual", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          logradouro: "Rua do Futuro",
+          bairro: "Madalena",
+          cidade: "Recife",
+        }),
+      ),
+    );
+    const browserUser = userEvent.setup();
+
+    render(
+      <QueryProvider>
+        <FuncionarioDialog
+          mode={{ type: "NOVO" }}
+          references={references}
+          onClose={vi.fn()}
+        />
+      </QueryProvider>,
+    );
+
+    await browserUser.type(screen.getByLabelText(/^CEP/), "50000000");
+
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(screen.getByLabelText("Logradouro (opcional)")).toHaveValue(
+        "Rua do Futuro",
+      ),
+    );
+    expect(screen.getByLabelText("Bairro (opcional)")).toHaveValue(
+      "Madalena",
+    );
+    expect(screen.getByLabelText("Cidade (opcional)")).toHaveValue("Recife");
+    expect(screen.getByLabelText("Endereço (opcional)")).toHaveValue("");
+  });
+
+  it("ignora uma resposta atrasada de CEP", async () => {
+    let resolveFirst!: (response: Response) => void;
+    let resolveSecond!: (response: Response) => void;
+    const first = new Promise<Response>((resolve) => {
+      resolveFirst = resolve;
+    });
+    const second = new Promise<Response>((resolve) => {
+      resolveSecond = resolve;
+    });
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockReturnValueOnce(first)
+      .mockReturnValueOnce(second);
+    const browserUser = userEvent.setup();
+
+    render(
+      <QueryProvider>
+        <FuncionarioDialog
+          mode={{ type: "NOVO" }}
+          references={references}
+          onClose={vi.fn()}
+        />
+      </QueryProvider>,
+    );
+
+    const cep = screen.getByLabelText(/^CEP/);
+    await browserUser.type(cep, "50000000");
+    await browserUser.clear(cep);
+    await browserUser.type(cep, "51020000");
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+
+    resolveSecond(
+      new Response(
+        JSON.stringify({
+          logradouro: "Avenida Atual",
+          bairro: "Boa Viagem",
+          cidade: "Recife",
+        }),
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Logradouro (opcional)")).toHaveValue(
+        "Avenida Atual",
+      ),
+    );
+
+    resolveFirst(
+      new Response(
+        JSON.stringify({
+          logradouro: "Rua Antiga",
+          bairro: "Centro",
+          cidade: "Olinda",
+        }),
+      ),
+    );
+    await Promise.resolve();
+
+    expect(screen.getByLabelText("Logradouro (opcional)")).toHaveValue(
+      "Avenida Atual",
+    );
+    expect(screen.getByLabelText("Endereço (opcional)")).toHaveValue("");
+  });
+
+  it("preserva dados manuais quando o CEP não é encontrado", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ mensagem: "CEP não encontrado." }), {
+        status: 404,
+      }),
+    );
+    const browserUser = userEvent.setup();
+    const person = employee();
+
+    render(
+      <QueryProvider>
+        <FuncionarioDialog
+          mode={{ type: "EDITAR_PESSOA", funcionario: person }}
+          references={references}
+          onClose={vi.fn()}
+        />
+      </QueryProvider>,
+    );
+
+    const logradouro = screen.getByLabelText("Logradouro (opcional)");
+    fireEvent.change(logradouro, { target: { value: "Rua manual" } });
+    const cep = screen.getByLabelText(/^CEP/);
+    await browserUser.clear(cep);
+    await browserUser.type(cep, "00000000");
+
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "CEP não encontrado.",
+      ),
+    );
+    expect(logradouro).toHaveValue("Rua manual");
   });
 });

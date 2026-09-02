@@ -1,6 +1,13 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useState } from "react";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
 import { useFormStatus } from "react-dom";
 
 import { IconX } from "@tabler/icons-react";
@@ -319,8 +326,82 @@ function SectionTitle({
 }
 
 function PersonFields({ person }: { person?: FuncionarioPresentation }) {
+  const fieldsRef = useRef<HTMLDivElement>(null);
+  const requestedCeps = useRef(new Set<string>());
+  const requestVersion = useRef(0);
+  const [cepStatus, setCepStatus] = useState<
+    "IDLE" | "CARREGANDO" | "ERRO"
+  >("IDLE");
+  const [cepMessage, setCepMessage] = useState("");
+
+  const lookupAddress = useCallback(
+    async (event: ChangeEvent<HTMLInputElement>) => {
+      const cep = event.currentTarget.value.replace(/\D/g, "");
+      const currentVersion = ++requestVersion.current;
+
+      if (cep.length !== 8) {
+        setCepStatus("IDLE");
+        setCepMessage("");
+        return;
+      }
+
+      if (requestedCeps.current.has(cep)) {
+        return;
+      }
+
+      requestedCeps.current.add(cep);
+      setCepStatus("CARREGANDO");
+      setCepMessage("");
+
+      try {
+        const response = await fetch(
+          `/api/rh-dp/funcionarios/endereco?cep=${cep}`,
+        );
+        const result: {
+          bairro?: string | null;
+          cidade?: string | null;
+          logradouro?: string | null;
+          mensagem?: string;
+        } = await response.json();
+
+        if (currentVersion !== requestVersion.current) {
+          return;
+        }
+
+        if (!response.ok) {
+          setCepStatus("ERRO");
+          setCepMessage(result.mensagem ?? "Não foi possível consultar o CEP.");
+          return;
+        }
+
+        for (const [name, value] of Object.entries({
+          logradouro: result.logradouro,
+          bairro: result.bairro,
+          cidade: result.cidade,
+        })) {
+          if (value === null || value === undefined) continue;
+
+          const field = fieldsRef.current?.querySelector<HTMLInputElement>(
+            `input[name="${name}"]`,
+          );
+          if (field) field.value = value;
+        }
+
+        setCepStatus("IDLE");
+      } catch {
+        if (currentVersion !== requestVersion.current) {
+          return;
+        }
+
+        setCepStatus("ERRO");
+        setCepMessage("Não foi possível consultar o CEP.");
+      }
+    },
+    [],
+  );
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div ref={fieldsRef} className="grid gap-4 sm:grid-cols-2">
       <Field
         label="Nome"
         name="nome"
@@ -359,7 +440,18 @@ function PersonFields({ person }: { person?: FuncionarioPresentation }) {
         mask="cep"
         required
         defaultValue={person?.cep}
+        onChange={lookupAddress}
       />
+      {cepStatus === "CARREGANDO" ? (
+        <p className="text-sm text-muted sm:col-span-2" role="status">
+          Buscando endereço...
+        </p>
+      ) : null}
+      {cepStatus === "ERRO" ? (
+        <p className="text-sm text-danger sm:col-span-2" role="status">
+          {cepMessage}
+        </p>
+      ) : null}
       <Field
         label="Logradouro (opcional)"
         name="logradouro"
