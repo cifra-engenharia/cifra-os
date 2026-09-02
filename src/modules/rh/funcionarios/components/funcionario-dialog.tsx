@@ -164,7 +164,7 @@ function MutationDialog({
     >
       <form action={formAction} className="grid gap-5">
         {mode.type !== "DESLIGAR" ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             <span aria-hidden="true">*</span> Campos obrigatórios
           </p>
         ) : null}
@@ -194,8 +194,8 @@ function MutationDialog({
           <>
             <input type="hidden" name="id" value={link.id} />
             <input type="hidden" name="versao" value={link.versao} />
-            <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-              Código <strong className="text-slate-900">{link.codigo}</strong>.
+            <p className="rounded-xl bg-surface-muted px-4 py-3 text-sm text-secondary">
+              Código <strong className="text-foreground">{link.codigo}</strong>.
               O código original é permanente.
             </p>
             <LinkFields link={link} />
@@ -205,9 +205,9 @@ function MutationDialog({
           <>
             <input type="hidden" name="id" value={link.id} />
             <input type="hidden" name="versao" value={link.versao} />
-            <p className="text-sm leading-6 text-slate-600">
+            <p className="text-sm leading-6 text-secondary">
               O vínculo{" "}
-              <strong className="text-slate-900">{link.codigo}</strong> será
+              <strong className="text-foreground">{link.codigo}</strong> será
               encerrado e sua lotação atual passará para o histórico.
             </p>
             <Field
@@ -228,7 +228,7 @@ function MutationDialog({
         {mode.type === "LOTACAO" && link ? (
           <>
             <input type="hidden" name="vinculoId" value={link.id} />
-            <p className="text-sm leading-6 text-slate-600">
+            <p className="text-sm leading-6 text-secondary">
               A lotação atual será encerrada no momento da alteração e
               permanecerá no histórico.
             </p>
@@ -239,11 +239,11 @@ function MutationDialog({
           </>
         ) : null}
 
-        <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
+        <div className="flex justify-end gap-3 border-t border-border pt-5">
           <button
             type="button"
             onClick={lifecycle.requestClose}
-            className="h-10 cursor-pointer rounded-xl px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100 active:translate-y-px"
+            className="h-10 cursor-pointer rounded-xl px-4 text-sm font-semibold text-secondary hover:bg-surface-strong active:translate-y-px"
           >
             Cancelar
           </button>
@@ -279,7 +279,7 @@ function DialogShell({
       <DrawerContent className={wide ? "max-w-3xl" : "max-w-xl"}>
         <DrawerHeader>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-700">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent-foreground">
               RH/DP
             </p>
             <DrawerTitle className="mt-1">{title}</DrawerTitle>
@@ -291,7 +291,7 @@ function DialogShell({
             <button
               type="button"
               aria-label="Fechar"
-              className="grid size-10 cursor-pointer place-items-center rounded-xl text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+              className="grid size-10 cursor-pointer place-items-center rounded-xl text-muted hover:bg-surface-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <IconX aria-hidden="true" size={20} />
             </button>
@@ -311,9 +311,9 @@ function SectionTitle({
   description: string;
 }) {
   return (
-    <div className="border-b border-slate-100 pb-3">
-      <h3 className="font-semibold text-[#19191a]">{title}</h3>
-      <p className="mt-1 text-sm text-slate-500">{description}</p>
+    <div className="border-b border-border pb-3">
+      <h3 className="font-semibold text-foreground">{title}</h3>
+      <p className="mt-1 text-sm text-muted">{description}</p>
     </div>
   );
 }
@@ -341,7 +341,7 @@ function PersonFields({ person }: { person?: FuncionarioPresentation }) {
         required
         defaultValue={person?.dataNascimento}
       />
-      <div className="grid gap-2 text-sm font-semibold text-slate-700">
+      <div className="grid gap-2 text-sm font-semibold text-secondary">
         <span>Sexo</span>
         <Select name="sexo" defaultValue={person?.sexo ?? "MASCULINO"} required>
           <SelectTrigger aria-label="Sexo">
@@ -392,7 +392,7 @@ function PersonFields({ person }: { person?: FuncionarioPresentation }) {
         mask="celular"
         defaultValue={person?.celular ?? ""}
       />
-      <label className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700 sm:col-span-2">
+      <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 text-sm font-semibold text-secondary sm:col-span-2">
         <input
           type="checkbox"
           name="possuiDeficiencia"
@@ -465,7 +465,7 @@ function AssignmentFields({
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <div className="grid gap-2 text-sm font-semibold text-slate-700">
+      <div className="grid gap-2 text-sm font-semibold text-secondary">
         <span>Cargo (opcional)</span>
         <Combobox
           name="cargoId"
@@ -483,7 +483,7 @@ function AssignmentFields({
           ]}
         />
       </div>
-      <div className="grid gap-2 text-sm font-semibold text-slate-700">
+      <div className="grid gap-2 text-sm font-semibold text-secondary">
         <span>Centro de custo (opcional)</span>
         <Combobox
           name="contratoId"
@@ -507,7 +507,7 @@ function AssignmentFields({
 }
 
 const inputClass =
-  "h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#19191a] outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15";
+  "h-11 rounded-xl border border-border-strong bg-surface px-3 text-sm text-foreground outline-none focus:border-focus focus:ring-4 focus:ring-focus/25";
 
 function Field({
   label,
@@ -516,7 +516,7 @@ function Field({
 }: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
     <label
-      className={`grid gap-2 text-sm font-semibold text-slate-700 ${className}`}
+      className={`grid gap-2 text-sm font-semibold text-secondary ${className}`}
     >
       <span>
         {label}
@@ -539,7 +539,7 @@ function SubmitButton({
     <button
       type="submit"
       disabled={pending}
-      className={`h-10 min-w-32 cursor-pointer rounded-xl px-4 text-sm font-bold disabled:cursor-wait disabled:opacity-60 active:translate-y-px ${danger ? "bg-red-700 text-white hover:bg-red-600" : "bg-amber-400 text-slate-950 hover:bg-amber-300"}`}
+      className={`h-10 min-w-32 cursor-pointer rounded-xl px-4 text-sm font-bold disabled:cursor-wait disabled:opacity-60 active:translate-y-px ${danger ? "bg-danger text-danger-contrast hover:bg-danger-hover" : "bg-accent text-accent-contrast hover:bg-accent-hover"}`}
     >
       {pending ? "Salvando..." : label}
     </button>
@@ -557,34 +557,34 @@ function DetailsDialog({
     <DialogShell title="Histórico do funcionário" lifecycle={lifecycle} wide>
       <div className="space-y-7">
         <section>
-          <h3 className="text-lg font-semibold text-[#19191a]">
+          <h3 className="text-lg font-semibold text-foreground">
             {funcionario.nome}
           </h3>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted">
             CPF {formatCpf(funcionario.cpf)} · {funcionario.idade} anos
           </p>
         </section>
         <section>
-          <h3 className="font-semibold text-[#19191a]">
+          <h3 className="font-semibold text-foreground">
             Vínculos e movimentações
           </h3>
           <div className="mt-3 space-y-4">
             {funcionario.vinculos.length === 0 ? (
-              <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+              <p className="rounded-xl bg-surface-muted p-4 text-sm text-muted">
                 Nenhum vínculo registrado.
               </p>
             ) : (
               funcionario.vinculos.map((link) => (
                 <article
                   key={link.id}
-                  className="rounded-2xl border border-slate-200 p-4"
+                  className="rounded-2xl border border-border p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-slate-900">
+                      <p className="font-semibold text-foreground">
                         {link.codigo}
                       </p>
-                      <p className="text-sm text-slate-500">
+                      <p className="text-sm text-muted">
                         Admissão {formatDate(link.dataAdmissao)}
                         {link.dataDesligamento
                           ? ` · Desligamento ${formatDate(link.dataDesligamento)}`
@@ -592,14 +592,14 @@ function DetailsDialog({
                       </p>
                     </div>
                     <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${link.dataDesligamento ? "bg-slate-100 text-slate-600" : "bg-amber-100 text-amber-900"}`}
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${link.dataDesligamento ? "bg-surface-strong text-secondary" : "bg-accent-soft text-accent-foreground"}`}
                     >
                       {link.dataDesligamento ? "Encerrado" : "Ativo"}
                     </span>
                   </div>
                   <div className="mt-4 overflow-x-auto">
                     <table className="w-full min-w-[560px] text-left text-sm">
-                      <thead className="text-xs uppercase tracking-wide text-slate-500">
+                      <thead className="text-xs uppercase tracking-wide text-muted">
                         <tr>
                           <th className="pb-2">Início</th>
                           <th className="pb-2">Fim</th>
@@ -608,7 +608,7 @@ function DetailsDialog({
                           <th className="pb-2">Origem</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-border">
                         {link.movimentacoes.map((movement) => (
                           <tr key={movement.inicioEm}>
                             <td className="py-2">

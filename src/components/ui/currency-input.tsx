@@ -5,7 +5,7 @@ import { useState, type InputHTMLAttributes } from "react";
 const MAX_CURRENCY_DIGITS = 18;
 
 const inputClass =
-  "h-11 min-w-0 rounded-xl border border-slate-300 bg-white px-3 font-normal outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-600";
+  "h-11 min-w-0 rounded-xl border border-border-strong bg-surface px-3 font-normal outline-none focus:border-focus focus:ring-4 focus:ring-focus/25 disabled:cursor-not-allowed disabled:bg-surface-strong disabled:text-secondary";
 
 function digitsFromDecimal(value: string | null | undefined): string {
   const trimmed = value?.trim() ?? "";
@@ -63,7 +63,7 @@ export function CurrencyInput({
 
   return (
     <label
-      className={`grid min-w-0 gap-2 text-sm font-semibold text-slate-700 ${className}`}
+      className={`grid min-w-0 gap-2 text-sm font-semibold text-secondary ${className}`}
     >
       <span>
         {label}

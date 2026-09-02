@@ -123,7 +123,7 @@ function ApplicationBrand() {
     <Link
       href="/"
       aria-label="CIFRA OS"
-      className="inline-flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+      className="inline-flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       <CifraLogo
         alt=""
@@ -132,7 +132,7 @@ function ApplicationBrand() {
       />
       <span
         aria-hidden="true"
-        className="whitespace-nowrap text-sm font-bold tracking-tight text-[#19191a] sm:text-base"
+        className="whitespace-nowrap text-sm font-bold tracking-tight text-foreground sm:text-base"
       >
         CIFRA OS
       </span>
@@ -163,7 +163,7 @@ function SidebarToggleIcon({ expanded }: { expanded: boolean }) {
 
 function SubitemHoverLabel({ children }: { children: ReactNode }) {
   return (
-    <span className="relative inline-flex after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-amber-200 after:transition-transform after:duration-200 after:ease-[cubic-bezier(0.22,1,0.36,1)] after:content-[''] group-hover/subitem:after:scale-x-100 group-focus-visible/subitem:after:scale-x-100 motion-reduce:after:transition-none">
+    <span className="relative inline-flex after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-accent-border after:transition-transform after:duration-200 after:ease-[cubic-bezier(0.22,1,0.36,1)] after:content-[''] group-hover/subitem:after:scale-x-100 group-focus-visible/subitem:after:scale-x-100 motion-reduce:after:transition-none">
       {children}
     </span>
   );
@@ -174,7 +174,7 @@ function ActiveRouteIndicator() {
     <span
       data-active-route-indicator
       aria-hidden="true"
-      className="ml-auto size-1.5 shrink-0 rounded-full bg-amber-200"
+      className="ml-auto size-1.5 shrink-0 rounded-full bg-accent-border"
     />
   );
 }
@@ -208,7 +208,7 @@ function CompactItemDetails({
       <span
         role="tooltip"
         data-testid={`navigation-tooltip-${item.label.toLowerCase()}`}
-        className="pointer-events-none invisible absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-[#19191a] px-3 py-2 text-xs font-semibold text-white opacity-0 shadow-lg transition-[opacity,visibility] duration-150 group-hover/nav:visible group-hover/nav:opacity-100 group-focus-within/nav:visible group-focus-within/nav:opacity-100"
+        className="pointer-events-none invisible absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-inverse px-3 py-2 text-xs font-semibold text-inverse-foreground opacity-0 shadow-lg transition-[opacity,visibility] duration-150 group-hover/nav:visible group-hover/nav:opacity-100 group-focus-within/nav:visible group-focus-within/nav:opacity-100"
       >
         {item.label}
       </span>
@@ -225,18 +225,18 @@ function CompactItemDetails({
       aria-label={`Submenu de ${item.label}`}
       data-testid={`navigation-flyout-${item.label.toLowerCase()}`}
       data-compact-navigation-flyout="true"
-      className="fixed z-50 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10"
+      className="fixed z-50 w-56 rounded-2xl border border-border bg-surface p-2 shadow-xl shadow-slate-900/10"
       style={{ left: position.left, top: position.top }}
     >
       <div className="flex items-center justify-between gap-3 px-3 py-2">
-        <p className="text-sm font-semibold text-[#19191a]">{item.label}</p>
+        <p className="text-sm font-semibold text-foreground">{item.label}</p>
         {!item.children.some((child) => child.href) ? (
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
             Em breve
           </span>
         ) : null}
       </div>
-      <div className="mt-1 grid gap-1 border-t border-slate-100 pt-1">
+      <div className="mt-1 grid gap-1 border-t border-border pt-1">
         {item.children.map((child) => {
           const childIsActive = child.href === pathname;
 
@@ -247,8 +247,8 @@ function CompactItemDetails({
               role="menuitem"
               aria-current={childIsActive ? "page" : undefined}
               onClick={onNavigate}
-              className={`group/subitem flex min-h-10 items-center rounded-xl px-3 text-sm font-semibold transition-colors hover:text-amber-900 ${
-                childIsActive ? "text-amber-900" : "text-slate-700"
+              className={`group/subitem flex min-h-10 items-center rounded-xl px-3 text-sm font-semibold transition-colors hover:text-accent-foreground ${
+                childIsActive ? "text-accent-foreground" : "text-secondary"
               }`}
             >
               <SubitemHoverLabel>{child.label}</SubitemHoverLabel>
@@ -261,10 +261,10 @@ function CompactItemDetails({
               role="menuitem"
               disabled
               aria-label={`${child.label}, em breve`}
-              className="flex min-h-10 w-full cursor-not-allowed items-center justify-between rounded-xl px-3 text-left text-sm text-slate-500"
+              className="flex min-h-10 w-full cursor-not-allowed items-center justify-between rounded-xl px-3 text-left text-sm text-muted"
             >
               {child.label}
-              <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+              <span className="text-[10px] font-medium uppercase tracking-wide text-muted">
                 Em breve
               </span>
             </button>
@@ -379,7 +379,7 @@ function Navigation({
   return (
     <nav aria-label="Navegação principal" className="mt-1">
       <p
-        className={`text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400 ${
+        className={`text-[11px] font-semibold uppercase tracking-[0.14em] text-muted ${
           compact ? "sr-only" : "px-3"
         }`}
       >
@@ -403,10 +403,10 @@ function Navigation({
                   href={item.href}
                   aria-current={itemIsActive ? "page" : undefined}
                   onClick={onNavigate}
-                  className={`flex min-h-11 items-center rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 ${
+                  className={`flex min-h-11 items-center rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                     itemIsActive
-                      ? "bg-amber-50 text-amber-900 hover:bg-amber-100"
-                      : "text-slate-600 hover:bg-amber-50 hover:text-amber-900"
+                      ? "bg-accent-soft text-accent-foreground hover:bg-accent-soft"
+                      : "text-secondary hover:bg-accent-soft hover:text-accent-foreground"
                   } ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
                 >
                   <ItemIcon aria-hidden="true" size={20} stroke={1.8} />
@@ -441,10 +441,10 @@ function Navigation({
                       ? () => toggleCompactItem(item.label)
                       : () => toggleItem(item.label)
                   }
-                  className={`flex min-h-11 w-full cursor-pointer items-center rounded-xl text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 ${
+                  className={`flex min-h-11 w-full cursor-pointer items-center rounded-xl text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                     itemIsActive
-                      ? "bg-amber-50 text-amber-900"
-                      : "text-slate-500 hover:bg-amber-50 hover:text-amber-900"
+                      ? "bg-accent-soft text-accent-foreground"
+                      : "text-muted hover:bg-accent-soft hover:text-accent-foreground"
                   } ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
                 >
                   <ItemIcon aria-hidden="true" size={20} stroke={1.8} />
@@ -466,7 +466,7 @@ function Navigation({
                       aria-hidden="true"
                       size={13}
                       stroke={2}
-                      className="absolute right-1.5 text-slate-300"
+                      className="absolute right-1.5 text-disabled"
                     />
                   )}
                 </button>
@@ -475,7 +475,7 @@ function Navigation({
                 <ul
                   id={submenuId}
                   data-testid={`navigation-submenu-${item.label.toLowerCase()}`}
-                  className="ml-8 mt-1 grid gap-1 border-l border-slate-200 pl-3"
+                  className="ml-8 mt-1 grid gap-1 border-l border-border pl-3"
                 >
                   {item.children.map((child) => (
                     <li key={child.label}>
@@ -486,10 +486,10 @@ function Navigation({
                             pathname === child.href ? "page" : undefined
                           }
                           onClick={onNavigate}
-                          className={`group/subitem flex min-h-9 items-center rounded-lg px-3 text-sm transition-colors hover:text-amber-900 ${
+                          className={`group/subitem flex min-h-9 items-center rounded-lg px-3 text-sm transition-colors hover:text-accent-foreground ${
                             pathname === child.href
-                              ? "font-semibold text-amber-900"
-                              : "text-slate-600"
+                              ? "font-semibold text-accent-foreground"
+                              : "text-secondary"
                           }`}
                         >
                           <SubitemHoverLabel>{child.label}</SubitemHoverLabel>
@@ -498,7 +498,7 @@ function Navigation({
                           ) : null}
                         </Link>
                       ) : (
-                        <span className="flex min-h-9 cursor-not-allowed items-center justify-between rounded-lg px-3 text-sm text-slate-400">
+                        <span className="flex min-h-9 cursor-not-allowed items-center justify-between rounded-lg px-3 text-sm text-muted">
                           {child.label}
                           <span className="text-[9px] font-semibold uppercase tracking-wide">
                             Em breve
@@ -542,20 +542,18 @@ function CurrentUser({
   compact?: boolean;
 }) {
   return (
-    <div className="border-t border-slate-200 pt-5">
+    <div className="border-t border-border pt-5">
       <div
         className={`flex min-w-0 items-center ${compact ? "justify-center" : "gap-3"}`}
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-xs font-bold text-amber-900">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-xs font-bold text-accent-foreground">
           {accessInitials(user.tipoUsuario)}
         </span>
         <div className={compact ? "sr-only" : "min-w-0 flex-1"}>
-          <p className="truncate text-sm font-semibold text-[#19191a]">
+          <p className="truncate text-sm font-semibold text-foreground">
             {accessLabel(user.tipoUsuario)}
           </p>
-          <p className="truncate text-xs text-slate-500">
-            {user.identificacao}
-          </p>
+          <p className="truncate text-xs text-muted">{user.identificacao}</p>
         </div>
       </div>
       <form action={logoutAction} className="mt-4">
@@ -563,7 +561,7 @@ function CurrentUser({
           type="submit"
           aria-label={compact ? "Sair" : undefined}
           title={compact ? "Sair" : undefined}
-          className={`inline-flex min-h-10 w-full cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 active:translate-y-px ${
+          className={`inline-flex min-h-10 w-full cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-sm font-semibold text-secondary transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus active:translate-y-px ${
             compact ? "px-0" : "gap-2 px-3"
           }`}
         >
@@ -602,7 +600,7 @@ function SidebarContent({
             type="button"
             aria-label="Fechar menu"
             onClick={onClose}
-            className="grid size-10 cursor-pointer place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#19191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+            className="grid size-10 cursor-pointer place-items-center rounded-xl text-muted transition-colors hover:bg-surface-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <IconX aria-hidden="true" size={21} stroke={1.8} />
           </button>
@@ -620,7 +618,7 @@ function SidebarContent({
       </div>
       <div
         data-testid="sidebar-fixed-footer"
-        className="relative z-30 shrink-0 bg-white pb-5 pt-3 sm:pb-6"
+        className="relative z-30 shrink-0 bg-surface pb-5 pt-3 sm:pb-6"
       >
         <CurrentUser
           user={user}
@@ -644,14 +642,14 @@ function ApplicationBar({
   return (
     <header
       data-testid="application-bar"
-      className="relative z-50 flex h-12 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-3 text-[#19191a] shadow-[0_1px_0_rgba(15,23,42,0.02)] sm:px-4"
+      className="relative z-50 flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-3 text-foreground shadow-[0_1px_0_rgba(15,23,42,0.02)] sm:px-4"
     >
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <button
           type="button"
           aria-label="Abrir menu"
           onClick={onOpenMenu}
-          className="grid size-9 cursor-pointer place-items-center rounded-lg text-slate-600 transition-colors hover:bg-amber-50 hover:text-amber-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 active:bg-amber-100 lg:hidden"
+          className="grid size-9 cursor-pointer place-items-center rounded-lg text-secondary transition-colors hover:bg-accent-soft hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus active:bg-accent-soft lg:hidden"
         >
           <IconMenu2 aria-hidden="true" size={21} stroke={1.8} />
         </button>
@@ -662,7 +660,7 @@ function ApplicationBar({
           }
           aria-expanded={isSidebarExpanded}
           onClick={onToggleSidebar}
-          className="hidden size-9 cursor-pointer place-items-center rounded-lg text-slate-600 transition-colors hover:bg-amber-50 hover:text-amber-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 active:bg-amber-100 lg:grid"
+          className="hidden size-9 cursor-pointer place-items-center rounded-lg text-secondary transition-colors hover:bg-accent-soft hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus active:bg-accent-soft lg:grid"
         >
           <SidebarToggleIcon expanded={isSidebarExpanded} />
         </button>
@@ -672,7 +670,7 @@ function ApplicationBar({
 
       <div
         data-testid="application-bar-actions"
-        className="flex min-w-0 flex-1 items-center justify-center"
+        className="flex min-w-0 flex-1 items-center justify-center pr-10 sm:pr-32"
       >
         <div className="ml-auto flex w-full max-w-lg items-center gap-2 sm:gap-3">
           <label className="relative block min-w-0 flex-1">
@@ -681,13 +679,13 @@ function ApplicationBar({
               aria-hidden="true"
               size={17}
               stroke={1.8}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
             />
             <input
               type="search"
               disabled
               placeholder="Buscar no sistema"
-              className="h-9 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 disabled:opacity-100"
+              className="h-9 w-full cursor-not-allowed rounded-lg border border-border bg-surface-muted pl-9 pr-3 text-sm text-secondary outline-none placeholder:text-muted disabled:opacity-100"
             />
           </label>
 
@@ -695,7 +693,7 @@ function ApplicationBar({
             type="button"
             disabled
             aria-label="Notificações, em breve"
-            className="grid size-9 shrink-0 cursor-not-allowed place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500"
+            className="grid size-9 shrink-0 cursor-not-allowed place-items-center rounded-lg border border-border bg-surface-muted text-muted"
           >
             <IconBell aria-hidden="true" size={19} stroke={1.8} />
           </button>
@@ -716,7 +714,7 @@ export function AuthenticatedLayout({
 
   return (
     <QueryProvider>
-      <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#f4f5f7] text-[#19191a]">
+      <div className="flex h-[100dvh] flex-col overflow-hidden bg-background text-foreground">
         <ApplicationBar
           isSidebarExpanded={isSidebarExpanded}
           onOpenMenu={() => setIsMenuOpen(true)}
@@ -743,7 +741,7 @@ export function AuthenticatedLayout({
         <div className="flex min-h-0 flex-1">
           <aside
             data-testid="desktop-sidebar"
-            className={`relative z-40 hidden h-full shrink-0 border-r border-slate-200 bg-white transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block ${
+            className={`relative z-40 hidden h-full shrink-0 border-r border-border bg-surface transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block ${
               isSidebarExpanded ? "w-72" : "w-24"
             }`}
           >

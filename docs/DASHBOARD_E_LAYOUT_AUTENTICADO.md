@@ -6,17 +6,27 @@ O CIFRA OS possui um layout reutilizável para rotas privadas e um dashboard
 inicial. A interface organiza a navegação autenticada, mas ainda não consulta
 métricas dos módulos.
 
-O modo claro permanece como padrão. A composição utiliza:
+O modo claro permanece como padrão e a pessoa pode alternar explicitamente
+entre Claro e Escuro pelo controle global no canto superior direito. A escolha
+fica persistida somente no navegador, é aplicada antes da hidratação da página
+e não acompanha automaticamente a preferência do sistema operacional.
 
-- barra institucional branca e compacta no topo;
-- sidebar branca;
-- topbar com a mesma superfície cinza-clara do conteúdo;
-- fundo geral cinza-claro;
+A composição utiliza tokens semânticos compartilhados, que preservam o mesmo
+papel visual nos dois temas:
+
+- barra institucional e sidebar em superfície elevada;
+- topbar integrada à superfície do conteúdo;
+- fundo geral neutro;
 - amarelo claro como destaque moderado, alinhado à identidade visual da CIFRA;
 - bordas, sombras e cantos arredondados discretos;
 - cards no padrão aberto do shadcn/ui;
 - drawer móvel adaptado do componente aberto do GodUI;
 - uma única família de ícones.
+
+Os tokens cobrem fundo, texto, superfícies, bordas, foco, estados desabilitados
+e feedbacks semânticos. Componentes e módulos devem consumir esses papéis em
+vez de cores estruturais literais, garantindo contraste e consistência entre
+os temas.
 
 ## Estrutura privada
 

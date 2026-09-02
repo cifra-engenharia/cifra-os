@@ -72,12 +72,12 @@ function EmptyState({
   description: string;
 }) {
   return (
-    <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-6 py-10 text-center">
-      <span className="grid size-11 place-items-center rounded-xl bg-amber-50 text-amber-700">
+    <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface-muted/70 px-6 py-10 text-center">
+      <span className="grid size-11 place-items-center rounded-xl bg-accent-soft text-accent-foreground">
         <EmptyIcon aria-hidden="true" size={23} stroke={1.7} />
       </span>
-      <h3 className="mt-4 text-sm font-semibold text-[#19191a]">{title}</h3>
-      <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">
+      <h3 className="mt-4 text-sm font-semibold text-foreground">{title}</h3>
+      <p className="mt-2 max-w-sm text-sm leading-6 text-muted">
         {description}
       </p>
     </div>
@@ -87,19 +87,21 @@ function EmptyState({
 export function DashboardContent() {
   return (
     <PageContainer className="sm:py-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-[#19191a]">
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">
         Dashboard
       </h1>
 
       <section aria-labelledby="dashboard-welcome-title" className="mt-6">
-        <p className="text-sm font-semibold text-amber-700">Visão geral</p>
+        <p className="text-sm font-semibold text-accent-foreground">
+          Visão geral
+        </p>
         <h2
           id="dashboard-welcome-title"
-          className="mt-2 text-2xl font-semibold tracking-tight text-[#19191a] sm:text-3xl"
+          className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
         >
           Bem-vindo ao CIFRA OS
         </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-secondary sm:text-base">
           Este painel reunirá as informações operacionais conforme cada módulo
           for ativado.
         </p>
@@ -115,17 +117,15 @@ export function DashboardContent() {
           return (
             <Card key={item.label} className="min-w-0">
               <CardContent className="flex items-start gap-4 pt-5 sm:pt-6">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-foreground">
                   <SummaryIcon aria-hidden="true" size={22} stroke={1.7} />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-500">
-                    {item.label}
-                  </p>
-                  <p className="mt-1 text-2xl font-semibold tracking-tight text-[#19191a]">
+                  <p className="text-sm font-medium text-muted">{item.label}</p>
+                  <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
                     —
                   </p>
-                  <p className="mt-1 truncate text-xs text-slate-400">
+                  <p className="mt-1 truncate text-xs text-muted">
                     {item.description}
                   </p>
                 </div>
@@ -164,16 +164,16 @@ export function DashboardContent() {
               {moduleStatuses.map((module) => (
                 <li
                   key={module.label}
-                  className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3"
+                  className="flex items-center justify-between gap-4 rounded-xl border border-border bg-surface-muted/70 px-4 py-3"
                 >
-                  <span className="text-sm font-medium text-slate-700">
+                  <span className="text-sm font-medium text-secondary">
                     {module.label}
                   </span>
                   <span
                     className={
                       module.available
-                        ? "rounded-md bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900"
-                        : "rounded-md bg-slate-200/70 px-2.5 py-1 text-xs font-semibold text-slate-500"
+                        ? "rounded-md bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-foreground"
+                        : "rounded-md bg-surface-strong/70 px-2.5 py-1 text-xs font-semibold text-muted"
                     }
                   >
                     {module.status}
@@ -220,13 +220,13 @@ export function DashboardContent() {
                     type="button"
                     disabled
                     aria-label={`${action.label}, em breve`}
-                    className="flex min-h-20 cursor-not-allowed items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 text-left text-slate-400"
+                    className="flex min-h-20 cursor-not-allowed items-center gap-3 rounded-xl border border-border bg-surface-muted px-4 text-left text-muted"
                   >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-slate-400 shadow-sm">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface text-muted shadow-sm">
                       <ActionIcon aria-hidden="true" size={20} stroke={1.7} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-slate-500">
+                      <span className="block truncate text-sm font-semibold text-muted">
                         {action.label}
                       </span>
                       <span className="mt-1 block text-xs">Em breve</span>

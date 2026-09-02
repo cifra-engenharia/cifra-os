@@ -28,7 +28,7 @@ export function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={joinClassNames(
-        "group flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#19191a] outline-none transition-colors data-[placeholder]:text-slate-400 hover:border-amber-400 focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate",
+        "group flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-border-strong bg-surface px-3 text-sm text-foreground outline-none transition-colors data-[placeholder]:text-muted hover:border-accent focus:border-focus focus:ring-4 focus:ring-focus/25 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate",
         className,
       )}
       {...props}
@@ -39,7 +39,7 @@ export function SelectTrigger({
           aria-hidden="true"
           size={17}
           stroke={1.8}
-          className="shrink-0 text-slate-500 transition-transform duration-200 group-data-[state=open]:rotate-180"
+          className="shrink-0 text-muted transition-transform duration-200 group-data-[state=open]:rotate-180"
         />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
@@ -58,7 +58,7 @@ export function SelectContent({
         data-slot="select-content"
         position={position}
         className={joinClassNames(
-          "relative z-[100] max-h-72 min-w-[8rem] overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-700 shadow-lg shadow-slate-950/10 data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1",
+          "relative z-[100] max-h-72 min-w-[8rem] overflow-hidden rounded-xl border border-border bg-surface text-secondary shadow-lg shadow-slate-950/10 data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1",
           position === "popper"
             ? "w-[var(--radix-select-trigger-width)]"
             : undefined,
@@ -85,13 +85,13 @@ export function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={joinClassNames(
-        "relative flex min-h-10 cursor-pointer select-none items-center rounded-lg py-2 pl-3 pr-9 text-sm outline-none transition-colors focus:bg-amber-50 focus:text-amber-900 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex min-h-10 cursor-pointer select-none items-center rounded-lg py-2 pl-3 pr-9 text-sm outline-none transition-colors focus:bg-accent-soft focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className,
       )}
       {...props}
     >
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-      <span className="absolute right-3 grid size-4 place-items-center text-amber-800">
+      <span className="absolute right-3 grid size-4 place-items-center text-accent-foreground">
         <SelectPrimitive.ItemIndicator>
           <IconCheck aria-hidden="true" size={16} stroke={2.2} />
         </SelectPrimitive.ItemIndicator>
@@ -107,7 +107,7 @@ export function SelectSeparator({
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
-      className={joinClassNames("-mx-1 my-1 h-px bg-slate-100", className)}
+      className={joinClassNames("-mx-1 my-1 h-px bg-surface-strong", className)}
       {...props}
     />
   );
@@ -120,7 +120,7 @@ function SelectScrollUpButton({
   return (
     <SelectPrimitive.ScrollUpButton
       className={joinClassNames(
-        "flex h-7 cursor-default items-center justify-center bg-white text-slate-500",
+        "flex h-7 cursor-default items-center justify-center bg-surface text-muted",
         className,
       )}
       {...props}
@@ -137,7 +137,7 @@ function SelectScrollDownButton({
   return (
     <SelectPrimitive.ScrollDownButton
       className={joinClassNames(
-        "flex h-7 cursor-default items-center justify-center bg-white text-slate-500",
+        "flex h-7 cursor-default items-center justify-center bg-surface text-muted",
         className,
       )}
       {...props}

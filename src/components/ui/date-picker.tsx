@@ -39,7 +39,7 @@ export function DatePicker({
   const serializedDate = date ? format(date, "yyyy-MM-dd") : "";
 
   return (
-    <label className="grid gap-2 text-sm font-semibold text-slate-700">
+    <label className="grid gap-2 text-sm font-semibold text-secondary">
       <span>
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
@@ -57,9 +57,9 @@ export function DatePicker({
             aria-label={label}
             aria-expanded={open}
             aria-haspopup="dialog"
-            className="flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3 text-left text-sm text-[#19191a] outline-none transition-colors hover:border-amber-400 focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15"
+            className="flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-border-strong bg-surface px-3 text-left text-sm text-foreground outline-none transition-colors hover:border-accent focus:border-focus focus:ring-4 focus:ring-focus/25"
           >
-            <span className={date ? "truncate" : "truncate text-slate-500"}>
+            <span className={date ? "truncate" : "truncate text-muted"}>
               {date
                 ? format(date, "dd/MM/yyyy", { locale: ptBR })
                 : "Selecione uma data"}
@@ -68,7 +68,7 @@ export function DatePicker({
               aria-hidden="true"
               size={17}
               stroke={1.8}
-              className="shrink-0 text-slate-500"
+              className="shrink-0 text-muted"
             />
           </button>
         </PopoverTrigger>

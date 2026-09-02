@@ -68,7 +68,11 @@ function FieldError({ id, errors }: { id: string; errors: unknown[] }) {
   }
 
   return (
-    <p id={id} role="alert" className="text-sm font-medium text-red-700">
+    <p
+      id={id}
+      role="alert"
+      className="text-sm font-medium text-danger-foreground"
+    >
       {message}
     </p>
   );
@@ -122,22 +126,22 @@ export function LoginForm({
   });
 
   return (
-    <main className="flex min-h-[100dvh] items-center bg-[#f4f5f7] px-4 py-4 text-slate-950 sm:px-6">
-      <div className="mx-auto grid h-[min(640px,calc(100dvh-2rem))] min-h-[560px] w-full max-w-5xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_70px_rgba(31,41,55,0.10)] md:grid-cols-[0.82fr_1.18fr]">
-        <section className="hidden flex-col justify-between bg-[#18222d] p-10 text-slate-100 md:flex">
+    <main className="flex min-h-[100dvh] items-center bg-background px-4 py-4 text-foreground sm:px-6">
+      <div className="mx-auto grid h-[min(640px,calc(100dvh-2rem))] min-h-[560px] w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_24px_70px_rgba(31,41,55,0.10)] md:grid-cols-[0.82fr_1.18fr]">
+        <section className="hidden flex-col justify-between bg-surface-muted p-10 text-foreground md:flex">
           <div>
-            <p className="text-sm font-semibold tracking-[0.12em] text-amber-300">
+            <p className="text-sm font-semibold tracking-[0.12em] text-accent-foreground">
               CIFRA OS
             </p>
             <h1 className="mt-8 max-w-sm text-4xl font-semibold leading-tight tracking-tight">
               Acesse seu ambiente de trabalho.
             </h1>
-            <p className="mt-5 max-w-sm text-base leading-7 text-slate-300">
+            <p className="mt-5 max-w-sm text-base leading-7 text-disabled">
               Entre com suas credenciais para acessar os módulos liberados para
               o seu perfil.
             </p>
           </div>
-          <p className="max-w-sm border-l-2 border-amber-300 pl-4 text-sm leading-6 text-slate-300">
+          <p className="max-w-sm border-l-2 border-accent-border pl-4 text-sm leading-6 text-disabled">
             Seu acesso é protegido e vinculado à sua conta corporativa.
           </p>
         </section>
@@ -152,13 +156,13 @@ export function LoginForm({
               void form.handleSubmit();
             }}
           >
-            <p className="text-sm font-semibold tracking-[0.12em] text-amber-700 md:hidden">
+            <p className="text-sm font-semibold tracking-[0.12em] text-accent-foreground md:hidden">
               CIFRA OS
             </p>
             <h2 className="mt-4 text-3xl font-semibold tracking-tight md:mt-0">
               Acesso ao sistema
             </h2>
-            <p className="mt-3 text-sm leading-6 text-slate-600">
+            <p className="mt-3 text-sm leading-6 text-secondary">
               Informe seu e-mail e sua senha para continuar.
             </p>
 
@@ -180,7 +184,7 @@ export function LoginForm({
                     <div className="grid gap-2">
                       <label
                         htmlFor={field.name}
-                        className="text-sm font-semibold text-slate-800"
+                        className="text-sm font-semibold text-secondary"
                       >
                         E-mail
                       </label>
@@ -197,7 +201,7 @@ export function LoginForm({
                         onChange={(event) =>
                           field.handleChange(event.target.value)
                         }
-                        className="h-12 rounded-xl border border-slate-300 bg-white px-4 text-base outline-none transition focus:border-amber-600 focus:ring-4 focus:ring-amber-500/20 aria-invalid:border-red-600"
+                        className="h-12 rounded-xl border border-border-strong bg-surface px-4 text-base outline-none transition focus:border-focus focus:ring-4 focus:ring-focus/30 aria-invalid:border-danger"
                       />
                       <FieldError
                         id={errorId}
@@ -223,7 +227,7 @@ export function LoginForm({
                     <div className="grid gap-2">
                       <label
                         htmlFor={field.name}
-                        className="text-sm font-semibold text-slate-800"
+                        className="text-sm font-semibold text-secondary"
                       >
                         Senha
                       </label>
@@ -241,7 +245,7 @@ export function LoginForm({
                           onChange={(event) =>
                             field.handleChange(event.target.value)
                           }
-                          className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 pr-12 text-base outline-none transition focus:border-amber-600 focus:ring-4 focus:ring-amber-500/20 aria-invalid:border-red-600"
+                          className="h-12 w-full rounded-xl border border-border-strong bg-surface px-4 pr-12 text-base outline-none transition focus:border-focus focus:ring-4 focus:ring-focus/30 aria-invalid:border-danger"
                         />
                         <button
                           type="button"
@@ -254,7 +258,7 @@ export function LoginForm({
                           onClick={() =>
                             setIsPasswordVisible((isVisible) => !isVisible)
                           }
-                          className="absolute inset-y-0 right-0 inline-flex w-12 cursor-pointer items-center justify-center rounded-r-xl text-slate-500 transition-colors hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600"
+                          className="absolute inset-y-0 right-0 inline-flex w-12 cursor-pointer items-center justify-center rounded-r-xl text-muted transition-colors hover:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
                         >
                           <EyeIcon crossed={isPasswordVisible} />
                         </button>
@@ -272,7 +276,7 @@ export function LoginForm({
             {publicError ? (
               <p
                 role="alert"
-                className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800"
+                className="mt-5 rounded-xl border border-danger/35 bg-danger-soft px-4 py-3 text-sm leading-6 text-danger-foreground"
               >
                 {publicError}
               </p>
@@ -284,7 +288,7 @@ export function LoginForm({
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-bold text-slate-950 transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-500/30 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast transition hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/40 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isSubmitting ? (
                       <>
@@ -297,11 +301,11 @@ export function LoginForm({
                   </button>
                 )}
               </form.Subscribe>
-              <p className="text-center text-sm text-slate-600">
+              <p className="text-center text-sm text-secondary">
                 Ainda não tem acesso?{" "}
                 <Link
                   href="/cadastro"
-                  className="font-semibold text-slate-900 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+                  className="font-semibold text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   Criar cadastro
                 </Link>

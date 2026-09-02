@@ -70,23 +70,23 @@ const SEMAFORO_STYLES: Record<
 > = {
   VERDE: {
     label: "Verde",
-    badge: "bg-emerald-50 text-emerald-800",
-    dot: "bg-emerald-500",
+    badge: "bg-success-soft text-success-foreground",
+    dot: "bg-success",
   },
   AMARELO: {
     label: "Amarelo",
-    badge: "bg-amber-50 text-amber-800",
-    dot: "bg-amber-400",
+    badge: "bg-accent-soft text-accent-foreground",
+    dot: "bg-accent",
   },
   LARANJA: {
     label: "Laranja",
-    badge: "bg-orange-50 text-orange-800",
-    dot: "bg-orange-500",
+    badge: "bg-warning-soft text-warning-foreground",
+    dot: "bg-warning",
   },
   VERMELHO: {
     label: "Vermelho",
-    badge: "bg-red-50 text-red-800",
-    dot: "bg-red-500",
+    badge: "bg-danger-soft text-danger-foreground",
+    dot: "bg-danger",
   },
 };
 
@@ -106,7 +106,7 @@ export function VigenciaDrawer() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+        className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 text-sm font-semibold text-secondary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <IconAdjustmentsHorizontal aria-hidden="true" size={18} />
         Configuração de vigência
@@ -115,7 +115,7 @@ export function VigenciaDrawer() {
       <DrawerContent className="max-w-2xl">
         <DrawerHeader>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-700">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent-foreground">
               Licitações
             </p>
             <DrawerTitle className="mt-1">Configuração de vigência</DrawerTitle>
@@ -125,7 +125,7 @@ export function VigenciaDrawer() {
           </div>
           <DrawerClose
             aria-label="Fechar"
-            className="grid size-10 cursor-pointer place-items-center rounded-xl text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+            className="grid size-10 cursor-pointer place-items-center rounded-xl text-muted hover:bg-surface-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <IconX aria-hidden="true" size={20} />
           </DrawerClose>
@@ -147,14 +147,14 @@ function VigenciaDrawerContent() {
     return (
       <div
         role="alert"
-        className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"
+        className="rounded-xl border border-danger/35 bg-danger-soft p-4 text-sm text-danger-foreground"
       >
         <p className="font-semibold">Não foi possível carregar as faixas</p>
         <p className="mt-1">{query.error.message}</p>
         <button
           type="button"
           onClick={() => void query.refetch()}
-          className="mt-4 h-9 cursor-pointer rounded-lg bg-red-700 px-3 font-semibold text-white hover:bg-red-600"
+          className="mt-4 h-9 cursor-pointer rounded-lg bg-danger px-3 font-semibold text-danger-contrast hover:bg-danger-hover"
         >
           Tentar novamente
         </button>
@@ -196,7 +196,7 @@ function VigenciaDrawerContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+      <div className="flex items-start gap-3 rounded-xl border border-info/35 bg-info-soft p-4 text-sm text-info-foreground">
         <IconInfoCircle
           aria-hidden="true"
           size={20}
@@ -215,14 +215,14 @@ function VigenciaDrawerContent() {
 
       {query.data.canEdit ? (
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             As novas faixas entram no final da ordem ativa.
           </p>
           <button
             type="button"
             onClick={() => setEditor({ mode: "create" })}
             disabled={editor?.mode === "create"}
-            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-amber-400 px-4 text-sm font-bold text-slate-950 hover:bg-amber-300 disabled:cursor-default disabled:opacity-60"
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-accent-contrast hover:bg-accent-hover disabled:cursor-default disabled:opacity-60"
           >
             <IconPlus aria-hidden="true" size={18} />
             Nova faixa
@@ -281,7 +281,7 @@ function ConfigurationState({
 }) {
   if (status === "VAZIA") {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+      <div className="flex items-start gap-3 rounded-xl border border-accent-border bg-accent-soft p-4 text-accent-foreground">
         <IconAlertTriangle
           aria-hidden="true"
           size={22}
@@ -302,7 +302,7 @@ function ConfigurationState({
     return (
       <div
         role="alert"
-        className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-950"
+        className="flex items-start gap-3 rounded-xl border border-danger/35 bg-danger-soft p-4 text-danger-foreground"
       >
         <IconAlertTriangle
           aria-hidden="true"
@@ -322,8 +322,8 @@ function ConfigurationState({
   }
 
   return (
-    <div className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
-      <span className="grid size-6 place-items-center rounded-full bg-emerald-100">
+    <div className="flex items-center gap-2 text-sm font-semibold text-success-foreground">
+      <span className="grid size-6 place-items-center rounded-full bg-success-soft">
         <IconCheck aria-hidden="true" size={15} />
       </span>
       Configuração válida
@@ -357,13 +357,13 @@ function FaixaForm({
   }, [onSuccess, state]);
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+    <section className="rounded-xl border border-border bg-surface-muted p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
+          <p className="text-xs font-semibold uppercase tracking-wide text-accent-foreground">
             {faixa ? `Ordem ${faixa.ordem}` : "Configuração"}
           </p>
-          <h2 className="mt-1 font-semibold text-slate-950">
+          <h2 className="mt-1 font-semibold text-foreground">
             {faixa ? "Editar faixa de vigência" : "Nova faixa de vigência"}
           </h2>
         </div>
@@ -371,7 +371,7 @@ function FaixaForm({
           type="button"
           aria-label="Cancelar edição da faixa"
           onClick={onCancel}
-          className="grid size-9 cursor-pointer place-items-center rounded-lg text-slate-500 hover:bg-slate-200"
+          className="grid size-9 cursor-pointer place-items-center rounded-lg text-muted hover:bg-surface-strong"
         >
           <IconX aria-hidden="true" size={18} />
         </button>
@@ -384,7 +384,7 @@ function FaixaForm({
             <input type="hidden" name="versao" value={faixa.versao} />
           </>
         ) : null}
-        <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 sm:col-span-2">
+        <div className="flex items-center gap-1.5 text-sm font-semibold text-secondary sm:col-span-2">
           <span>Intervalo da faixa</span>
           <IntervalHelpTooltip />
         </div>
@@ -420,11 +420,11 @@ function FaixaForm({
             { value: "VERMELHO", label: "Vermelho" },
           ]}
         />
-        <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 sm:col-span-2">
+        <div className="flex justify-end gap-2 border-t border-border pt-4 sm:col-span-2">
           <button
             type="button"
             onClick={onCancel}
-            className="h-10 cursor-pointer rounded-xl px-4 text-sm font-semibold text-slate-600 hover:bg-slate-200"
+            className="h-10 cursor-pointer rounded-xl px-4 text-sm font-semibold text-secondary hover:bg-surface-strong"
           >
             Cancelar
           </button>
@@ -453,7 +453,7 @@ function IntervalHelpTooltip() {
             onPointerLeave={() => setOpen(false)}
             onFocus={() => setOpen(true)}
             onBlur={() => setOpen(false)}
-            className="grid size-6 cursor-help place-items-center rounded-md text-slate-500 hover:bg-slate-200 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+            className="grid size-6 cursor-help place-items-center rounded-md text-muted hover:bg-surface-strong hover:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <IconInfoCircle aria-hidden="true" size={17} />
           </Tooltip.Trigger>
@@ -462,7 +462,7 @@ function IntervalHelpTooltip() {
               <Tooltip.Popup
                 id={tooltipId}
                 role="tooltip"
-                className="max-w-80 rounded-xl bg-slate-950 px-3 py-2.5 text-xs leading-5 text-slate-50 shadow-xl shadow-slate-950/20 transition-[transform,opacity] duration-150 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
+                className="max-w-80 rounded-xl bg-inverse px-3 py-2.5 text-xs leading-5 text-inverse-foreground shadow-xl shadow-slate-950/20 transition-[transform,opacity] duration-150 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
               >
                 As faixas precisam cobrir todos os dias sem lacunas. Exemplo:
                 0–15, 16–30, 31–60 e 61 ou mais. A primeira começa em 0 e a
@@ -496,12 +496,12 @@ function FaixasSection({
   return (
     <section>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-[#19191a]">{title}</h2>
-        <span className="text-xs text-slate-500">
+        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+        <span className="text-xs text-muted">
           {faixas.length} {faixas.length === 1 ? "faixa" : "faixas"}
         </span>
       </div>
-      <ol className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
+      <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border">
         {faixas.map((faixa, index) => (
           <FaixaItem
             key={faixa.id}
@@ -544,17 +544,19 @@ function FaixaItem({
 
   return (
     <li
-      className={faixa.ativo ? "bg-white px-4 py-4" : "bg-slate-50 px-4 py-4"}
+      className={
+        faixa.ativo ? "bg-surface px-4 py-4" : "bg-surface-muted px-4 py-4"
+      }
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
             Ordem {faixa.ordem}
           </p>
-          <p className="mt-1 font-semibold text-[#19191a]">
+          <p className="mt-1 font-semibold text-foreground">
             {STATUS_LABELS[faixa.statusVigencia]}
           </p>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-secondary">
             {formatIntervalo(faixa)}
           </p>
         </div>
@@ -570,12 +572,12 @@ function FaixaItem({
       </div>
 
       {canEdit ? (
-        <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-slate-100 pt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-border pt-3">
           <button
             type="button"
             aria-label={`Editar faixa ${faixa.ordem}`}
             onClick={() => onEdit?.(faixa)}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-secondary hover:bg-surface-strong"
           >
             <IconEdit aria-hidden="true" size={15} />
             Editar
@@ -585,7 +587,7 @@ function FaixaItem({
             aria-label={`Mover faixa ${faixa.ordem} para cima`}
             onClick={() => onMove?.(index, -1)}
             disabled={index === 0 || mutationPending}
-            className="grid size-8 cursor-pointer place-items-center rounded-lg text-slate-500 hover:bg-slate-100 disabled:cursor-default disabled:opacity-30"
+            className="grid size-8 cursor-pointer place-items-center rounded-lg text-muted hover:bg-surface-strong disabled:cursor-default disabled:opacity-30"
           >
             <IconArrowUp aria-hidden="true" size={16} />
           </button>
@@ -594,7 +596,7 @@ function FaixaItem({
             aria-label={`Mover faixa ${faixa.ordem} para baixo`}
             onClick={() => onMove?.(index, 1)}
             disabled={index === count - 1 || mutationPending}
-            className="grid size-8 cursor-pointer place-items-center rounded-lg text-slate-500 hover:bg-slate-100 disabled:cursor-default disabled:opacity-30"
+            className="grid size-8 cursor-pointer place-items-center rounded-lg text-muted hover:bg-surface-strong disabled:cursor-default disabled:opacity-30"
           >
             <IconArrowDown aria-hidden="true" size={16} />
           </button>
@@ -603,7 +605,7 @@ function FaixaItem({
               <button
                 type="button"
                 onClick={() => setConfirmingInactivation(false)}
-                className="h-8 cursor-pointer rounded-lg px-2.5 text-xs font-semibold text-slate-500 hover:bg-slate-100"
+                className="h-8 cursor-pointer rounded-lg px-2.5 text-xs font-semibold text-muted hover:bg-surface-strong"
               >
                 Cancelar
               </button>
@@ -611,7 +613,7 @@ function FaixaItem({
                 type="button"
                 onClick={() => onInactivate?.(faixa)}
                 disabled={mutationPending}
-                className="h-8 cursor-pointer rounded-lg bg-red-700 px-2.5 text-xs font-semibold text-white hover:bg-red-600 disabled:cursor-wait disabled:opacity-60"
+                className="h-8 cursor-pointer rounded-lg bg-danger px-2.5 text-xs font-semibold text-danger-contrast hover:bg-danger-hover disabled:cursor-wait disabled:opacity-60"
               >
                 Confirmar inativação
               </button>
@@ -621,7 +623,7 @@ function FaixaItem({
               type="button"
               aria-label={`Inativar faixa ${faixa.ordem}`}
               onClick={() => setConfirmingInactivation(true)}
-              className="ml-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+              className="ml-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-danger-foreground hover:bg-danger-soft"
             >
               <IconPower aria-hidden="true" size={15} />
               Inativar
@@ -647,7 +649,7 @@ function NumberField({
   required?: boolean;
 }) {
   return (
-    <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
+    <label className="grid gap-1.5 text-sm font-semibold text-secondary">
       {label}
       <input
         type="number"
@@ -658,7 +660,7 @@ function NumberField({
         required={required}
         defaultValue={defaultValue}
         placeholder={placeholder}
-        className="h-10 rounded-xl border border-slate-300 bg-white px-3 font-normal text-slate-950 outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15"
+        className="h-10 rounded-xl border border-border-strong bg-surface px-3 font-normal text-foreground outline-none focus:border-focus focus:ring-4 focus:ring-focus/25"
       />
     </label>
   );
@@ -676,10 +678,10 @@ function SelectField({
   options: Array<{ value: string; label: string }>;
 }) {
   return (
-    <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
+    <label className="grid gap-1.5 text-sm font-semibold text-secondary">
       {label}
       <Select name={name} defaultValue={defaultValue}>
-        <SelectTrigger aria-label={label} className="bg-white font-normal">
+        <SelectTrigger aria-label={label} className="bg-surface font-normal">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -700,7 +702,7 @@ function SubmitButton({ label }: { label: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="h-10 min-w-32 cursor-pointer rounded-xl bg-amber-400 px-4 text-sm font-bold text-slate-950 hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60"
+      className="h-10 min-w-32 cursor-pointer rounded-xl bg-accent px-4 text-sm font-bold text-accent-contrast hover:bg-accent-hover disabled:cursor-wait disabled:opacity-60"
     >
       {pending ? "Salvando..." : label}
     </button>
@@ -710,9 +712,9 @@ function SubmitButton({ label }: { label: string }) {
 function VigenciaLoading() {
   return (
     <div aria-label="Carregando faixas de vigência" className="space-y-4">
-      <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
-      <div className="h-28 animate-pulse rounded-xl bg-slate-100" />
-      <div className="h-28 animate-pulse rounded-xl bg-slate-100" />
+      <div className="h-20 animate-pulse rounded-xl bg-surface-strong" />
+      <div className="h-28 animate-pulse rounded-xl bg-surface-strong" />
+      <div className="h-28 animate-pulse rounded-xl bg-surface-strong" />
     </div>
   );
 }

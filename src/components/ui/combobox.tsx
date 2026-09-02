@@ -59,12 +59,10 @@ export function Combobox({
             aria-required={required}
             aria-controls={listboxId}
             aria-expanded={open}
-            className="flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3 text-left text-sm text-[#19191a] outline-none transition-colors hover:border-amber-400 focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15"
+            className="flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-border-strong bg-surface px-3 text-left text-sm text-foreground outline-none transition-colors hover:border-accent focus:border-focus focus:ring-4 focus:ring-focus/25"
           >
             <span
-              className={
-                selectedOption ? "truncate" : "truncate text-slate-500"
-              }
+              className={selectedOption ? "truncate" : "truncate text-muted"}
             >
               {selectedOption?.label ?? placeholder}
             </span>
@@ -72,7 +70,7 @@ export function Combobox({
               aria-hidden="true"
               size={17}
               stroke={1.8}
-              className="shrink-0 text-slate-500"
+              className="shrink-0 text-muted"
             />
           </button>
         </PopoverTrigger>
@@ -104,7 +102,7 @@ export function Combobox({
                     stroke={2.2}
                     className={
                       value === option.value
-                        ? "shrink-0 text-amber-800 opacity-100"
+                        ? "shrink-0 text-accent-foreground opacity-100"
                         : "shrink-0 opacity-0"
                     }
                   />

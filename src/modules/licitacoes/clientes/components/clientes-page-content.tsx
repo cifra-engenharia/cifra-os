@@ -108,10 +108,10 @@ export function ClientesPageContent({
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#19191a]">
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
             Clientes
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted">
             Consulte e mantenha os clientes utilizados nos contratos.
           </p>
         </div>
@@ -119,7 +119,7 @@ export function ClientesPageContent({
           <button
             type="button"
             onClick={() => setFormCliente(null)}
-            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-bold text-slate-950 hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-500/25"
+            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35"
           >
             <IconPlus aria-hidden="true" size={19} />
             Novo cliente
@@ -129,21 +129,21 @@ export function ClientesPageContent({
 
       <form
         onSubmit={submitFilters}
-        className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_180px_auto]"
+        className="grid gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-[1fr_180px_auto]"
       >
         <label className="relative">
           <span className="sr-only">Buscar por nome</span>
           <IconSearch
             aria-hidden="true"
             size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
           />
           <input
             name="busca"
             defaultValue={busca}
             placeholder="Buscar por nome"
             maxLength={200}
-            className="h-11 w-full rounded-xl border border-slate-300 pl-10 pr-3 text-sm outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15"
+            className="h-11 w-full rounded-xl border border-border-strong pl-10 pr-3 text-sm outline-none focus:border-focus focus:ring-4 focus:ring-focus/25"
           />
         </label>
         <Select name="status" defaultValue={status}>
@@ -156,17 +156,17 @@ export function ClientesPageContent({
             <SelectItem value="INATIVO">Inativos</SelectItem>
           </SelectContent>
         </Select>
-        <button className="h-11 cursor-pointer rounded-xl border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+        <button className="h-11 cursor-pointer rounded-xl border border-border-strong px-5 text-sm font-semibold text-secondary hover:bg-surface-muted">
           Filtrar
         </button>
       </form>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
-          <span className="grid size-9 place-items-center rounded-lg bg-amber-50 text-amber-800">
+      <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="flex items-center gap-3 border-b border-border px-5 py-4">
+          <span className="grid size-9 place-items-center rounded-lg bg-accent-soft text-accent-foreground">
             <IconBuildingCommunity aria-hidden="true" size={19} />
           </span>
-          <p className="text-sm font-semibold text-[#19191a]">
+          <p className="text-sm font-semibold text-foreground">
             {total}{" "}
             {total === 1 ? "cliente encontrado" : "clientes encontrados"}
           </p>
@@ -178,14 +178,14 @@ export function ClientesPageContent({
               <IconBuildingCommunity
                 aria-hidden="true"
                 size={30}
-                className="mx-auto text-slate-300"
+                className="mx-auto text-disabled"
               />
-              <h2 className="mt-3 font-semibold text-[#19191a]">
+              <h2 className="mt-3 font-semibold text-foreground">
                 {hasFilters
                   ? "Nenhum cliente corresponde aos filtros"
                   : "Nenhum cliente cadastrado"}
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted">
                 {hasFilters
                   ? "Ajuste a busca ou o filtro de status."
                   : "Cadastre o primeiro cliente para começar."}
@@ -196,7 +196,7 @@ export function ClientesPageContent({
           <>
             <div className="hidden overflow-x-auto md:block">
               <table className="table-auto w-full min-w-[620px] text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
                   <tr>
                     <th className="w-auto px-5 py-3 font-semibold">Nome</th>
                     <th className="w-auto px-5 py-3 font-semibold">Status</th>
@@ -205,7 +205,7 @@ export function ClientesPageContent({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {items.map((cliente) => (
                     <ClienteRow
                       key={cliente.id}
@@ -218,7 +218,7 @@ export function ClientesPageContent({
                 </tbody>
               </table>
             </div>
-            <div className="divide-y divide-slate-100 md:hidden">
+            <div className="divide-y divide-border md:hidden">
               {items.map((cliente) => (
                 <ClienteMobileCard
                   key={cliente.id}
@@ -271,7 +271,9 @@ function ClienteRow({
 }: ClienteItemProps) {
   return (
     <tr>
-      <td className="px-5 py-4 font-semibold text-[#19191a]">{cliente.nome}</td>
+      <td className="px-5 py-4 font-semibold text-foreground">
+        {cliente.nome}
+      </td>
       <td className="px-5 py-4">
         <StatusBadge active={cliente.ativo} />
       </td>
@@ -298,7 +300,7 @@ function ClienteMobileCard({
   return (
     <article className="space-y-3 p-5">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="font-semibold text-[#19191a]">{cliente.nome}</h2>
+        <h2 className="font-semibold text-foreground">{cliente.nome}</h2>
         <StatusBadge active={cliente.ativo} />
       </div>
       <ClienteActions
@@ -321,7 +323,7 @@ type ClienteItemProps = {
 function StatusBadge({ active }: { active: boolean }) {
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${active ? "bg-amber-100 text-amber-900" : "bg-slate-100 text-slate-600"}`}
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${active ? "bg-accent-soft text-accent-foreground" : "bg-surface-strong text-secondary"}`}
     >
       {active ? "Ativo" : "Inativo"}
     </span>
@@ -343,7 +345,7 @@ function ClienteActions({
         <button
           type="button"
           onClick={onEdit}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-secondary hover:bg-surface-strong"
         >
           <IconEdit aria-hidden="true" size={16} />
           Editar
@@ -353,7 +355,7 @@ function ClienteActions({
         <button
           type="button"
           onClick={onChangeStatus}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-secondary hover:bg-surface-strong"
         >
           {cliente.ativo ? (
             <IconPower aria-hidden="true" size={17} />
@@ -399,34 +401,34 @@ function ClienteStatusDialog({
   }, [onSuccess, queryClient, state]);
 
   return (
-    <div className="fixed inset-0 z-[85] grid place-items-center bg-slate-950/40 p-4">
+    <div className="fixed inset-0 z-[85] grid place-items-center bg-overlay p-4">
       <section
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="cliente-status-title"
         aria-describedby="cliente-status-description"
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl shadow-slate-950/20"
+        className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-2xl shadow-slate-950/20"
       >
         <h2
           id="cliente-status-title"
-          className="text-xl font-semibold text-[#19191a]"
+          className="text-xl font-semibold text-foreground"
         >
           {verb} cliente?
         </h2>
         <p
           id="cliente-status-description"
-          className="mt-3 text-sm text-slate-600"
+          className="mt-3 text-sm text-secondary"
         >
           Confirme a {operation} de <strong>{cliente.nome}</strong>.
         </p>
         <form action={formAction} className="mt-6">
           <input type="hidden" name="id" value={cliente.id} />
           <input type="hidden" name="versao" value={cliente.versao} />
-          <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
+          <div className="flex justify-end gap-3 border-t border-border pt-5">
             <button
               type="button"
               onClick={onClose}
-              className="h-10 cursor-pointer rounded-xl px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+              className="h-10 cursor-pointer rounded-xl px-4 text-sm font-semibold text-secondary hover:bg-surface-strong"
             >
               Cancelar
             </button>
@@ -453,7 +455,7 @@ function StatusSubmitButton({
     <button
       type="submit"
       disabled={pending}
-      className={`h-10 min-w-40 cursor-pointer rounded-xl px-4 text-sm font-bold disabled:cursor-wait disabled:opacity-60 ${active ? "bg-red-600 text-white hover:bg-red-500" : "bg-amber-400 text-slate-950 hover:bg-amber-300"}`}
+      className={`h-10 min-w-40 cursor-pointer rounded-xl px-4 text-sm font-bold disabled:cursor-wait disabled:opacity-60 ${active ? "bg-danger text-danger-contrast hover:bg-danger-hover" : "bg-accent text-accent-contrast hover:bg-accent-hover"}`}
     >
       {pending ? "Aguarde..." : label}
     </button>
@@ -479,15 +481,15 @@ function Pagination({
     return `/licitacoes/clientes?${params}`;
   };
   return (
-    <div className="flex items-center justify-between border-t border-slate-100 px-5 py-4 text-sm">
-      <span className="text-slate-500">
+    <div className="flex items-center justify-between border-t border-border px-5 py-4 text-sm">
+      <span className="text-muted">
         Página {pagina} de {totalPages}
       </span>
       <div className="flex gap-2">
         {pagina > 1 ? (
           <Link
             href={href(pagina - 1)}
-            className="rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+            className="rounded-lg border border-border px-3 py-2 font-semibold text-secondary hover:bg-surface-muted"
           >
             Anterior
           </Link>
@@ -495,7 +497,7 @@ function Pagination({
         {pagina < totalPages ? (
           <Link
             href={href(pagina + 1)}
-            className="rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+            className="rounded-lg border border-border px-3 py-2 font-semibold text-secondary hover:bg-surface-muted"
           >
             Próxima
           </Link>

@@ -118,16 +118,16 @@ describe("AuthenticatedLayout", () => {
     });
     expect(sidebarToggle).toHaveAttribute("aria-expanded", "true");
     expect(sidebarToggle).toHaveClass(
-      "hover:bg-amber-50",
-      "hover:text-amber-900",
-      "active:bg-amber-100",
+      "hover:bg-accent-soft",
+      "hover:text-accent-foreground",
+      "active:bg-accent-soft",
     );
     expect(
       within(applicationBar).getByRole("button", { name: "Abrir menu" }),
     ).toHaveClass(
-      "hover:bg-amber-50",
-      "hover:text-amber-900",
-      "active:bg-amber-100",
+      "hover:bg-accent-soft",
+      "hover:text-accent-foreground",
+      "active:bg-accent-soft",
     );
     expect(
       within(applicationBar).getByRole("searchbox", { name: "Busca em breve" }),
@@ -165,8 +165,8 @@ describe("AuthenticatedLayout", () => {
 
       expect(moduleButton).toHaveAttribute("aria-expanded", "false");
       expect(moduleButton).toHaveClass(
-        "hover:bg-amber-50",
-        "hover:text-amber-900",
+        "hover:bg-accent-soft",
+        "hover:text-accent-foreground",
       );
 
       const disclosure = screen.getByTestId(
@@ -213,15 +213,15 @@ describe("AuthenticatedLayout", () => {
     });
     const funcionariosLabel = funcionariosLink.querySelector("span");
 
-    expect(funcionariosLink).not.toHaveClass("hover:bg-amber-50");
+    expect(funcionariosLink).not.toHaveClass("hover:bg-accent-soft");
     expect(funcionariosLink).toHaveClass(
       "group/subitem",
-      "hover:text-amber-900",
+      "hover:text-accent-foreground",
     );
     expect(funcionariosLabel).toHaveClass(
       "after:origin-left",
       "after:h-0.5",
-      "after:bg-amber-200",
+      "after:bg-accent-border",
       "after:scale-x-0",
       "group-hover/subitem:after:scale-x-100",
       "after:duration-200",
@@ -237,7 +237,7 @@ describe("AuthenticatedLayout", () => {
       name: "Funcionários",
     });
 
-    expect(compactLink).not.toHaveClass("hover:bg-amber-50");
+    expect(compactLink).not.toHaveClass("hover:bg-accent-soft");
     expect(compactLink.querySelector("span")).toHaveClass(
       "group-hover/subitem:after:scale-x-100",
     );
@@ -253,7 +253,7 @@ describe("AuthenticatedLayout", () => {
       name: "Funcionários",
     });
 
-    expect(mobileLink).not.toHaveClass("hover:bg-amber-50");
+    expect(mobileLink).not.toHaveClass("hover:bg-accent-soft");
     expect(mobileLink.querySelector("span")).toHaveClass(
       "group-hover/subitem:after:scale-x-100",
     );
@@ -277,13 +277,16 @@ describe("AuthenticatedLayout", () => {
     );
 
     expect(funcionariosLink).toHaveAttribute("aria-current", "page");
-    expect(funcionariosLink).not.toHaveClass("bg-amber-50");
-    expect(funcionariosLink).toHaveClass("font-semibold", "text-amber-900");
+    expect(funcionariosLink).not.toHaveClass("bg-accent-soft");
+    expect(funcionariosLink).toHaveClass(
+      "font-semibold",
+      "text-accent-foreground",
+    );
     expect(activeIndicator).toHaveClass(
       "ml-auto",
       "size-1.5",
       "rounded-full",
-      "bg-amber-200",
+      "bg-accent-border",
     );
     expect(cargosLink).not.toHaveAttribute("aria-current");
     expect(
@@ -302,7 +305,7 @@ describe("AuthenticatedLayout", () => {
     expect(compactLink).toHaveAttribute("aria-current", "page");
     expect(
       compactLink.querySelector("[data-active-route-indicator]"),
-    ).toHaveClass("ml-auto", "size-1.5", "bg-amber-200");
+    ).toHaveClass("ml-auto", "size-1.5", "bg-accent-border");
   });
 
   it("abre o submenu compacto por clique alinhado ao item e controla seu fechamento", async () => {
@@ -404,7 +407,7 @@ describe("AuthenticatedLayout", () => {
     expect(within(sidebar).getByTestId("sidebar-fixed-footer")).toHaveClass(
       "z-30",
       "shrink-0",
-      "bg-white",
+      "bg-surface",
     );
     expect(
       within(sidebar).getByTestId("sidebar-fixed-footer").className,

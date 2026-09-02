@@ -9,7 +9,7 @@ export function Card({ className, ...props }: ComponentProps<"section">) {
     <section
       data-slot="card"
       className={mergeClasses(
-        "rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_28px_rgba(25,25,26,0.04)]",
+        "rounded-2xl border border-border/80 bg-surface shadow-[0_8px_28px_rgba(25,25,26,0.04)]",
         className,
       )}
       {...props}
@@ -32,7 +32,7 @@ export function CardTitle({ className, ...props }: ComponentProps<"h2">) {
     <h2
       data-slot="card-title"
       className={mergeClasses(
-        "text-base font-semibold tracking-tight text-[#19191a]",
+        "text-base font-semibold tracking-tight text-foreground",
         className,
       )}
       {...props}
@@ -44,10 +44,7 @@ export function CardDescription({ className, ...props }: ComponentProps<"p">) {
   return (
     <p
       data-slot="card-description"
-      className={mergeClasses(
-        "mt-1 text-sm leading-6 text-slate-500",
-        className,
-      )}
+      className={mergeClasses("mt-1 text-sm leading-6 text-muted", className)}
       {...props}
     />
   );

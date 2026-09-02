@@ -29,8 +29,8 @@ export type DrawerProps = {
 };
 
 const panelBySide: Record<DrawerSide, string> = {
-  left: "inset-y-0 left-0 w-[min(88vw,288px)] border-r border-slate-200",
-  right: "inset-y-0 right-0 w-[min(88vw,288px)] border-l border-slate-200",
+  left: "inset-y-0 left-0 w-[min(88vw,288px)] border-r border-border",
+  right: "inset-y-0 right-0 w-[min(88vw,288px)] border-l border-border",
 };
 
 const closeOffset = 96;
@@ -100,7 +100,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
               exit={{ opacity: 0 }}
               transition={{ duration: reduceMotion ? 0 : 0.18 }}
               onClick={() => onOpenChange(false)}
-              className="absolute inset-0 cursor-default bg-[#19191a]/45"
+              className="absolute inset-0 cursor-default bg-inverse/45"
             />
             <motion.div
               ref={ref}
@@ -119,7 +119,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={dragElastic}
               onDragEnd={handleDragEnd}
-              className={`absolute flex h-full flex-col overflow-hidden bg-white text-[#19191a] shadow-[0_24px_60px_rgba(25,25,26,0.18)] ${panelBySide[side]} ${className ?? ""}`}
+              className={`absolute flex h-full flex-col overflow-hidden bg-surface text-foreground shadow-[0_24px_60px_rgba(25,25,26,0.18)] ${panelBySide[side]} ${className ?? ""}`}
             >
               <h2 id={titleId} className="sr-only">
                 {title}

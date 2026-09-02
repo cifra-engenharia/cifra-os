@@ -77,13 +77,13 @@ function ConfigurationBlock({
     <PageContainer>
       <Link
         href="/licitacoes/contratos"
-        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-amber-800"
+        className="inline-flex items-center gap-2 text-sm font-semibold text-secondary hover:text-accent-foreground"
       >
         <IconArrowLeft aria-hidden="true" size={18} /> Contratos
       </Link>
       <section
         role="alert"
-        className="mx-auto max-w-2xl rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950"
+        className="mx-auto max-w-2xl rounded-2xl border border-accent-border bg-accent-soft p-6 text-accent-foreground"
       >
         <IconAlertTriangle aria-hidden="true" size={28} />
         <h1 className="mt-4 text-xl font-semibold">

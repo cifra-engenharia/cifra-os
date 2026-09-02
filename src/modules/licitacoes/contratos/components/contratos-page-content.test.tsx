@@ -274,7 +274,7 @@ describe("ContratosPageContent", () => {
     const actions = screen.getAllByRole("button", { name: "Inativar" });
     expect(actions).toHaveLength(2);
     actions.forEach((action) => {
-      expect(action).toHaveClass("text-red-600");
+      expect(action).toHaveClass("text-danger-foreground");
       expect(action).toHaveClass("items-center", "py-0.5");
       expect(action).not.toHaveClass("h-10", "border", "rounded-xl");
       expect(action.querySelector("svg")).toBeInTheDocument();
@@ -304,7 +304,7 @@ describe("ContratosPageContent", () => {
     );
 
     const badge = screen.getAllByText("Vencido")[0];
-    expect(badge).toHaveClass("bg-slate-100", "text-slate-700");
+    expect(badge).toHaveClass("bg-surface-strong", "text-secondary");
     expect(screen.queryByText("Vencido há 12 dias")).not.toBeInTheDocument();
     expect(
       screen.queryByText("01/01/2026 → 31/12/2026"),

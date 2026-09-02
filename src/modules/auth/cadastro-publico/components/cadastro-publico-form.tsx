@@ -69,7 +69,7 @@ function FieldError({ id, errors }: { id: string; errors: unknown[] }) {
     <p
       id={id}
       role="alert"
-      className="text-sm font-medium text-red-700 dark:text-red-300"
+      className="text-sm font-medium text-danger-foreground"
     >
       {message}
     </p>
@@ -178,23 +178,23 @@ export function CadastroPublicoForm({
   }
 
   return (
-    <main className="min-h-[100dvh] bg-[#f4f5f7] px-4 py-6 text-slate-950 sm:px-6 sm:py-10 md:flex md:items-center md:py-4 dark:bg-[#111418] dark:text-slate-100">
-      <div className="mx-auto grid min-h-[calc(100dvh-3rem)] w-full max-w-5xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_70px_rgba(31,41,55,0.10)] md:h-[min(680px,calc(100dvh-2rem))] md:min-h-0 md:grid-cols-[0.82fr_1.18fr] dark:border-slate-800 dark:bg-[#171b20] dark:shadow-[0_24px_70px_rgba(0,0,0,0.32)]">
-        <section className="flex flex-col justify-between bg-[#18222d] p-7 text-slate-100 sm:p-10">
+    <main className="min-h-[100dvh] bg-background px-4 py-6 text-foreground sm:px-6 sm:py-10 md:flex md:items-center md:py-4">
+      <div className="mx-auto grid min-h-[calc(100dvh-3rem)] w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_24px_70px_rgba(31,41,55,0.10)] md:h-[min(680px,calc(100dvh-2rem))] md:min-h-0 md:grid-cols-[0.82fr_1.18fr] dark:shadow-[0_24px_70px_rgba(0,0,0,0.32)]">
+        <section className="flex flex-col justify-between bg-surface-muted p-7 text-foreground sm:p-10">
           <div>
-            <p className="text-sm font-semibold tracking-[0.12em] text-amber-300">
+            <p className="text-sm font-semibold tracking-[0.12em] text-accent-foreground">
               CIFRA OS
             </p>
             <h1 className="mt-8 max-w-sm text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
               Seu acesso começa com um vínculo seguro.
             </h1>
-            <p className="mt-5 max-w-sm text-base leading-7 text-slate-300">
+            <p className="mt-5 max-w-sm text-base leading-7 text-disabled">
               Confirme seu cadastro funcional e use seu e-mail corporativo para
               solicitar acesso ao sistema.
             </p>
           </div>
 
-          <p className="mt-12 max-w-sm border-l-2 border-amber-300 pl-4 text-sm leading-6 text-slate-300">
+          <p className="mt-12 max-w-sm border-l-2 border-accent-border pl-4 text-sm leading-6 text-disabled">
             O acesso aos módulos será liberado posteriormente pelo setor
             responsável.
           </p>
@@ -208,8 +208,8 @@ export function CadastroPublicoForm({
                   aria-current={step === "IDENTIFICACAO" ? "step" : undefined}
                   className={
                     step === "IDENTIFICACAO"
-                      ? "border-b-2 border-amber-500 pb-3 font-semibold text-slate-950 dark:text-slate-100"
-                      : "border-b border-slate-200 pb-3 text-slate-500 dark:border-slate-700 dark:text-slate-400"
+                      ? "border-b-2 border-accent pb-3 font-semibold text-foreground"
+                      : "border-b border-border pb-3 text-muted"
                   }
                 >
                   Identificação
@@ -218,8 +218,8 @@ export function CadastroPublicoForm({
                   aria-current={step === "CREDENCIAIS" ? "step" : undefined}
                   className={
                     step === "CREDENCIAIS"
-                      ? "border-b-2 border-amber-500 pb-3 font-semibold text-slate-950 dark:text-slate-100"
-                      : "border-b border-slate-200 pb-3 text-slate-500 dark:border-slate-700 dark:text-slate-400"
+                      ? "border-b-2 border-accent pb-3 font-semibold text-foreground"
+                      : "border-b border-border pb-3 text-muted"
                   }
                 >
                   Credenciais
@@ -239,7 +239,7 @@ export function CadastroPublicoForm({
                 <h2 className="text-2xl font-semibold tracking-tight">
                   Confirme seu CPF
                 </h2>
-                <p className="mt-3 max-w-md text-sm leading-6 text-slate-600 dark:text-slate-300">
+                <p className="mt-3 max-w-md text-sm leading-6 text-secondary">
                   Informe o CPF cadastrado pelo RH para localizar seu vínculo
                   funcional.
                 </p>
@@ -262,7 +262,7 @@ export function CadastroPublicoForm({
                         <div className="grid gap-2">
                           <label
                             htmlFor={field.name}
-                            className="text-sm font-semibold text-slate-800 dark:text-slate-200"
+                            className="text-sm font-semibold text-secondary"
                           >
                             CPF
                           </label>
@@ -284,7 +284,7 @@ export function CadastroPublicoForm({
                                 formatCpfInput(event.target.value),
                               )
                             }
-                            className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-950 outline-none transition placeholder:text-slate-500 focus:border-amber-600 focus:ring-4 focus:ring-amber-500/20 aria-invalid:border-red-600 aria-invalid:focus:ring-red-500/15 dark:border-slate-600 dark:bg-[#111418] dark:text-slate-100 dark:placeholder:text-slate-400"
+                            className="h-12 w-full rounded-xl border border-border-strong bg-surface px-4 text-base text-foreground outline-none transition placeholder:text-muted focus:border-focus focus:ring-4 focus:ring-focus/30 aria-invalid:border-danger aria-invalid:focus:ring-danger/25"
                           />
                           <FieldError
                             id={errorId}
@@ -299,7 +299,7 @@ export function CadastroPublicoForm({
                 {publicError ? (
                   <p
                     role="alert"
-                    className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800 dark:border-red-900/70 dark:bg-red-950/35 dark:text-red-200"
+                    className="mt-5 rounded-xl border border-danger/35 bg-danger-soft px-4 py-3 text-sm leading-6 text-danger-foreground"
                   >
                     {publicError}
                   </p>
@@ -311,7 +311,7 @@ export function CadastroPublicoForm({
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="inline-flex h-12 w-full items-center justify-center whitespace-nowrap rounded-xl bg-amber-400 px-5 text-sm font-bold text-slate-950 transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-500/30 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex h-12 w-full items-center justify-center whitespace-nowrap rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast transition hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/40 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {isSubmitting ? "Consultando..." : "Continuar"}
                       </button>
@@ -320,7 +320,7 @@ export function CadastroPublicoForm({
 
                   <Link
                     href="/login"
-                    className="justify-self-center text-sm font-semibold text-slate-600 underline-offset-4 hover:text-slate-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 dark:text-slate-300 dark:hover:text-white"
+                    className="justify-self-center text-sm font-semibold text-secondary underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                   >
                     Voltar ao login
                   </Link>
@@ -338,9 +338,9 @@ export function CadastroPublicoForm({
                 <h2 className="text-2xl font-semibold tracking-tight">
                   Crie suas credenciais
                 </h2>
-                <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                <p className="mt-3 text-sm leading-6 text-secondary">
                   Funcionário localizado:{" "}
-                  <strong className="font-semibold text-slate-950 dark:text-white">
+                  <strong className="font-semibold text-foreground">
                     {nomeMascarado}
                   </strong>
                 </p>
@@ -356,7 +356,7 @@ export function CadastroPublicoForm({
                         <div className="grid gap-2">
                           <label
                             htmlFor={field.name}
-                            className="text-sm font-semibold text-slate-800 dark:text-slate-200"
+                            className="text-sm font-semibold text-secondary"
                           >
                             E-mail corporativo
                           </label>
@@ -374,7 +374,7 @@ export function CadastroPublicoForm({
                             onChange={(event) =>
                               field.handleChange(event.target.value)
                             }
-                            className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-950 outline-none transition placeholder:text-slate-500 focus:border-amber-600 focus:ring-4 focus:ring-amber-500/20 aria-invalid:border-red-600 aria-invalid:focus:ring-red-500/15 dark:border-slate-600 dark:bg-[#111418] dark:text-slate-100 dark:placeholder:text-slate-400"
+                            className="h-12 w-full rounded-xl border border-border-strong bg-surface px-4 text-base text-foreground outline-none transition placeholder:text-muted focus:border-focus focus:ring-4 focus:ring-focus/30 aria-invalid:border-danger aria-invalid:focus:ring-danger/25"
                           />
                           <FieldError id={errorId} errors={errors} />
                         </div>
@@ -391,7 +391,7 @@ export function CadastroPublicoForm({
                         <div className="grid gap-2">
                           <label
                             htmlFor={field.name}
-                            className="text-sm font-semibold text-slate-800 dark:text-slate-200"
+                            className="text-sm font-semibold text-secondary"
                           >
                             Senha
                           </label>
@@ -411,11 +411,11 @@ export function CadastroPublicoForm({
                             onChange={(event) =>
                               field.handleChange(event.target.value)
                             }
-                            className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-950 outline-none transition focus:border-amber-600 focus:ring-4 focus:ring-amber-500/20 aria-invalid:border-red-600 aria-invalid:focus:ring-red-500/15 dark:border-slate-600 dark:bg-[#111418] dark:text-slate-100"
+                            className="h-12 w-full rounded-xl border border-border-strong bg-surface px-4 text-base text-foreground outline-none transition focus:border-focus focus:ring-4 focus:ring-focus/30 aria-invalid:border-danger aria-invalid:focus:ring-danger/25"
                           />
                           <p
                             id={`${field.name}-description`}
-                            className="text-sm text-slate-500 dark:text-slate-400"
+                            className="text-sm text-muted"
                           >
                             Use no mínimo 8 caracteres.
                           </p>
@@ -437,7 +437,7 @@ export function CadastroPublicoForm({
                         <div className="grid gap-2">
                           <label
                             htmlFor={field.name}
-                            className="text-sm font-semibold text-slate-800 dark:text-slate-200"
+                            className="text-sm font-semibold text-secondary"
                           >
                             Confirmar senha
                           </label>
@@ -455,7 +455,7 @@ export function CadastroPublicoForm({
                             onChange={(event) =>
                               field.handleChange(event.target.value)
                             }
-                            className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-950 outline-none transition focus:border-amber-600 focus:ring-4 focus:ring-amber-500/20 aria-invalid:border-red-600 aria-invalid:focus:ring-red-500/15 dark:border-slate-600 dark:bg-[#111418] dark:text-slate-100"
+                            className="h-12 w-full rounded-xl border border-border-strong bg-surface px-4 text-base text-foreground outline-none transition focus:border-focus focus:ring-4 focus:ring-focus/30 aria-invalid:border-danger aria-invalid:focus:ring-danger/25"
                           />
                           <FieldError
                             id={errorId}
@@ -470,7 +470,7 @@ export function CadastroPublicoForm({
                 {publicError ? (
                   <p
                     role="alert"
-                    className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800 dark:border-red-900/70 dark:bg-red-950/35 dark:text-red-200"
+                    className="mt-5 rounded-xl border border-danger/35 bg-danger-soft px-4 py-3 text-sm leading-6 text-danger-foreground"
                   >
                     {publicError}
                   </p>
@@ -484,7 +484,7 @@ export function CadastroPublicoForm({
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="inline-flex h-12 w-full items-center justify-center whitespace-nowrap rounded-xl bg-amber-400 px-5 text-sm font-bold text-slate-950 transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-500/30 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex h-12 w-full items-center justify-center whitespace-nowrap rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast transition hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/40 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {isSubmitting
                           ? "Criando cadastro..."
@@ -496,7 +496,7 @@ export function CadastroPublicoForm({
                   <button
                     type="button"
                     onClick={voltarParaIdentificacao}
-                    className="justify-self-center text-sm font-semibold text-slate-600 underline-offset-4 hover:text-slate-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 dark:text-slate-300 dark:hover:text-white"
+                    className="justify-self-center text-sm font-semibold text-secondary underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                   >
                     Informar outro CPF
                   </button>

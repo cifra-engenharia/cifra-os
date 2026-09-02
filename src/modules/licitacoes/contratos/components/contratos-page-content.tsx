@@ -98,10 +98,10 @@ export function ContratosPageContent({
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#19191a]">
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
             Contratos
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted">
             Consulte contratos, responsáveis, vigência e situação operacional.
           </p>
         </div>
@@ -110,7 +110,7 @@ export function ContratosPageContent({
           {canCreate ? (
             <Link
               href="/licitacoes/contratos/novo"
-              className="inline-flex h-10 items-center rounded-xl bg-amber-400 px-4 text-sm font-bold text-slate-950 hover:bg-amber-300"
+              className="inline-flex h-10 items-center rounded-xl bg-accent px-4 text-sm font-bold text-accent-contrast hover:bg-accent-hover"
             >
               Novo contrato
             </Link>
@@ -127,7 +127,7 @@ export function ContratosPageContent({
 
       <form
         onSubmit={submitFilters}
-        className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4"
+        className="space-y-3 rounded-2xl border border-border bg-surface p-4"
       >
         <div className="grid gap-3 xl:grid-cols-[minmax(260px,1.5fr)_repeat(4,minmax(150px,1fr))_auto]">
           <label className="relative">
@@ -135,14 +135,14 @@ export function ContratosPageContent({
             <IconSearch
               aria-hidden="true"
               size={18}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
             />
             <input
               name="busca"
               defaultValue={filters.busca}
               placeholder="Buscar por código, nome fantasia ou contrato..."
               maxLength={200}
-              className="h-11 w-full rounded-xl border border-slate-300 pl-10 pr-3 text-sm outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15"
+              className="h-11 w-full rounded-xl border border-border-strong pl-10 pr-3 text-sm outline-none focus:border-focus focus:ring-4 focus:ring-focus/25"
             />
           </label>
           <FilterSelect
@@ -193,7 +193,7 @@ export function ContratosPageContent({
           />
           <button
             type="submit"
-            className="h-11 cursor-pointer rounded-xl border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="h-11 cursor-pointer rounded-xl border border-border-strong px-5 text-sm font-semibold text-secondary hover:bg-surface-muted"
           >
             Filtrar
           </button>
@@ -204,7 +204,7 @@ export function ContratosPageContent({
             type="button"
             aria-expanded={showMoreFilters}
             onClick={() => setShowMoreFilters((current) => !current)}
-            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-secondary hover:bg-surface-muted"
           >
             Mais filtros
             <IconChevronDown
@@ -216,7 +216,7 @@ export function ContratosPageContent({
           {hasFilters ? (
             <Link
               href="/licitacoes/contratos"
-              className="text-sm font-semibold text-amber-800 hover:text-amber-900"
+              className="text-sm font-semibold text-accent-foreground hover:text-accent-foreground"
             >
               Limpar filtros
             </Link>
@@ -283,12 +283,12 @@ export function ContratosPageContent({
         ) : null}
       </form>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
-          <span className="grid size-9 place-items-center rounded-lg bg-amber-50 text-amber-800">
+      <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="flex items-center gap-3 border-b border-border px-5 py-4">
+          <span className="grid size-9 place-items-center rounded-lg bg-accent-soft text-accent-foreground">
             <IconBriefcase aria-hidden="true" size={19} />
           </span>
-          <p className="text-sm font-semibold text-[#19191a]">
+          <p className="text-sm font-semibold text-foreground">
             {total}{" "}
             {total === 1 ? "contrato encontrado" : "contratos encontrados"}
           </p>
@@ -300,7 +300,7 @@ export function ContratosPageContent({
           <>
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[1320px] text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
                   <tr>
                     {[
                       "Código",
@@ -323,7 +323,7 @@ export function ContratosPageContent({
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {items.map((contrato) => (
                     <ContratoRow
                       key={contrato.id}
@@ -336,7 +336,7 @@ export function ContratosPageContent({
                 </tbody>
               </table>
             </div>
-            <div className="divide-y divide-slate-100 lg:hidden">
+            <div className="divide-y divide-border lg:hidden">
               {items.map((contrato) => (
                 <ContratoMobileCard
                   key={contrato.id}
@@ -374,36 +374,36 @@ function ContratoRow({
   canReactivate: boolean;
 }) {
   return (
-    <tr className="align-top hover:bg-slate-50/70">
-      <td className="whitespace-nowrap px-4 py-4 font-mono text-xs text-slate-600">
+    <tr className="align-top hover:bg-surface-muted/70">
+      <td className="whitespace-nowrap px-4 py-4 font-mono text-xs text-secondary">
         {contrato.codigo}
       </td>
       <td className="min-w-56 px-4 py-4">
         <Link
           href={`/licitacoes/contratos/${contrato.id}`}
           aria-label={`Visualizar ${contrato.nomeFantasia}`}
-          className="font-semibold text-[#19191a] hover:text-amber-800"
+          className="font-semibold text-foreground hover:text-accent-foreground"
         >
           {contrato.nomeFantasia}
         </Link>
       </td>
-      <td className="min-w-52 px-4 py-4 text-slate-600">{contrato.contrato}</td>
-      <td className="min-w-44 px-4 py-4 text-slate-700">
+      <td className="min-w-52 px-4 py-4 text-secondary">{contrato.contrato}</td>
+      <td className="min-w-44 px-4 py-4 text-secondary">
         {contrato.cliente.nome}
       </td>
-      <td className="whitespace-nowrap px-4 py-4 text-slate-700">
+      <td className="whitespace-nowrap px-4 py-4 text-secondary">
         <span title={contrato.estado.nome}>{contrato.estado.uf}</span>
       </td>
-      <td className="min-w-44 px-4 py-4 text-slate-700">
+      <td className="min-w-44 px-4 py-4 text-secondary">
         {contrato.gestor.nome}
       </td>
       <td className="px-4 py-4">
         <SituationBadge situacao={contrato.situacao} />
       </td>
-      <td className="min-w-44 px-4 py-4 text-slate-700">
+      <td className="min-w-44 px-4 py-4 text-secondary">
         <Vigencia contrato={contrato} />
       </td>
-      <td className="whitespace-nowrap px-4 py-4 font-semibold text-slate-700">
+      <td className="whitespace-nowrap px-4 py-4 font-semibold text-secondary">
         <ContractValue
           value={contrato.valorContratual}
           canViewValues={canViewValues}
@@ -446,14 +446,12 @@ function ContratoMobileCard({
           <Link
             href={`/licitacoes/contratos/${contrato.id}`}
             aria-label={`Visualizar ${contrato.nomeFantasia}`}
-            className="font-semibold text-[#19191a] hover:text-amber-800"
+            className="font-semibold text-foreground hover:text-accent-foreground"
           >
             {contrato.nomeFantasia}
           </Link>
-          <p className="mt-1 text-sm text-slate-500">{contrato.contrato}</p>
-          <p className="mt-1 font-mono text-xs text-slate-500">
-            {contrato.codigo}
-          </p>
+          <p className="mt-1 text-sm text-muted">{contrato.contrato}</p>
+          <p className="mt-1 font-mono text-xs text-muted">{contrato.codigo}</p>
         </div>
         <SituationBadge situacao={contrato.situacao} />
       </div>
@@ -465,18 +463,18 @@ function ContratoMobileCard({
         />
         <Info label="Gestor" value={contrato.gestor.nome} />
         <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
+          <dt className="text-xs font-medium uppercase tracking-wide text-muted">
             Vigência
           </dt>
-          <dd className="mt-1 text-slate-700">
+          <dd className="mt-1 text-secondary">
             <Vigencia contrato={contrato} />
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
+          <dt className="text-xs font-medium uppercase tracking-wide text-muted">
             Valor contratual
           </dt>
-          <dd className="mt-1 font-semibold text-slate-700">
+          <dd className="mt-1 font-semibold text-secondary">
             <ContractValue
               value={contrato.valorContratual}
               canViewValues={canViewValues}
@@ -508,7 +506,7 @@ function ViewLink({ contrato }: { contrato: ContratoListItem }) {
     <Link
       href={`/licitacoes/contratos/${contrato.id}`}
       aria-label={`Visualizar ${contrato.nomeFantasia}`}
-      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-xs font-semibold text-secondary hover:bg-surface-strong"
     >
       <IconEye aria-hidden="true" size={16} />
       Visualizar
@@ -542,7 +540,7 @@ function Vigencia({ contrato }: { contrato: ContratoListItem }) {
   if (!contrato.vigencia) {
     return (
       <div className="min-w-52">
-        <span className="text-sm font-medium text-slate-500">
+        <span className="text-sm font-medium text-muted">
           Classificação indisponível
         </span>
       </div>
@@ -574,18 +572,24 @@ function Vigencia({ contrato }: { contrato: ContratoListItem }) {
 const VIGENCIA_STATUS = {
   NAO_INICIADO: {
     label: "Não iniciado",
-    style: "bg-slate-100 text-slate-700",
+    style: "bg-surface-strong text-secondary",
   },
-  REGULAR: { label: "Regular", style: "bg-emerald-50 text-emerald-800" },
-  A_VENCER: { label: "A vencer", style: "bg-amber-100 text-amber-900" },
-  VENCIDO: { label: "Vencido", style: "bg-slate-100 text-slate-700" },
+  REGULAR: {
+    label: "Regular",
+    style: "bg-success-soft text-success-foreground",
+  },
+  A_VENCER: {
+    label: "A vencer",
+    style: "bg-accent-soft text-accent-foreground",
+  },
+  VENCIDO: { label: "Vencido", style: "bg-surface-strong text-secondary" },
 } as const;
 
 const SEMAFORO = {
-  VERDE: { label: "Verde", dot: "bg-emerald-500" },
-  AMARELO: { label: "Amarelo", dot: "bg-amber-400" },
-  LARANJA: { label: "Laranja", dot: "bg-orange-500" },
-  VERMELHO: { label: "Vermelho", dot: "bg-red-500" },
+  VERDE: { label: "Verde", dot: "bg-success" },
+  AMARELO: { label: "Amarelo", dot: "bg-accent" },
+  LARANJA: { label: "Laranja", dot: "bg-warning" },
+  VERMELHO: { label: "Vermelho", dot: "bg-danger" },
 } as const;
 
 function VigenciaConfigurationAlert({
@@ -595,7 +599,7 @@ function VigenciaConfigurationAlert({
   return (
     <section
       role="alert"
-      className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950"
+      className="flex items-start gap-3 rounded-2xl border border-accent-border bg-accent-soft px-4 py-3 text-accent-foreground"
     >
       <IconAlertTriangle
         aria-hidden="true"
@@ -606,13 +610,13 @@ function VigenciaConfigurationAlert({
         <h2 className="text-sm font-semibold">
           Classificação de vigência indisponível
         </h2>
-        <p className="mt-1 text-sm text-amber-900">
+        <p className="mt-1 text-sm text-accent-foreground">
           {status === "VAZIA"
             ? "Ainda não existem faixas ativas. Status, semáforo e filtros de vigência ficam indisponíveis até a configuração ser criada."
             : "As faixas atuais precisam ser corrigidas antes que status, semáforo e filtros de vigência possam ser usados."}
         </p>
         {problemas.length > 0 ? (
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-900">
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-accent-foreground">
             {problemas.map((problema) => (
               <li key={problema}>{problema}</li>
             ))}
@@ -625,10 +629,10 @@ function VigenciaConfigurationAlert({
 
 function SituationBadge({ situacao }: Pick<ContratoListItem, "situacao">) {
   const styles = {
-    ATIVO: "bg-emerald-50 text-emerald-800",
-    SUSPENSO: "bg-amber-100 text-amber-900",
-    ENCERRADO: "bg-slate-100 text-slate-700",
-    RESCINDIDO: "bg-red-50 text-red-800",
+    ATIVO: "bg-success-soft text-success-foreground",
+    SUSPENSO: "bg-accent-soft text-accent-foreground",
+    ENCERRADO: "bg-surface-strong text-secondary",
+    RESCINDIDO: "bg-danger-soft text-danger-foreground",
   } as const;
   const labels = {
     ATIVO: "Ativo",
@@ -649,10 +653,10 @@ function SituationBadge({ situacao }: Pick<ContratoListItem, "situacao">) {
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted">
         {label}
       </dt>
-      <dd className="mt-1 text-slate-700">{value}</dd>
+      <dd className="mt-1 text-secondary">{value}</dd>
     </div>
   );
 }
@@ -664,14 +668,14 @@ function EmptyState({ filtered }: { filtered: boolean }) {
         <IconBriefcase
           aria-hidden="true"
           size={30}
-          className="mx-auto text-slate-300"
+          className="mx-auto text-disabled"
         />
-        <h2 className="mt-3 font-semibold text-[#19191a]">
+        <h2 className="mt-3 font-semibold text-foreground">
           {filtered
             ? "Nenhum contrato corresponde aos filtros"
             : "Nenhum contrato cadastrado"}
         </h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-muted">
           {filtered
             ? "Ajuste a busca ou os filtros para consultar outros contratos."
             : "Os contratos cadastrados serão apresentados aqui."}
@@ -736,15 +740,15 @@ function Pagination({
   };
 
   return (
-    <div className="flex items-center justify-between border-t border-slate-100 px-5 py-4 text-sm">
-      <span className="text-slate-500">
+    <div className="flex items-center justify-between border-t border-border px-5 py-4 text-sm">
+      <span className="text-muted">
         Página {pagina} de {totalPages}
       </span>
       <div className="flex gap-2">
         {pagina > 1 ? (
           <Link
             href={href(pagina - 1)}
-            className="rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+            className="rounded-lg border border-border px-3 py-2 font-semibold text-secondary hover:bg-surface-muted"
           >
             Anterior
           </Link>
@@ -752,7 +756,7 @@ function Pagination({
         {pagina < totalPages ? (
           <Link
             href={href(pagina + 1)}
-            className="rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+            className="rounded-lg border border-border px-3 py-2 font-semibold text-secondary hover:bg-surface-muted"
           >
             Próxima
           </Link>

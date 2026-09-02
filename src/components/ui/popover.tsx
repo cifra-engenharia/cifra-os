@@ -31,7 +31,7 @@ export function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={joinClassNames(
-          "z-[110] w-72 rounded-xl border border-slate-200 bg-white p-0 text-slate-700 shadow-lg shadow-slate-950/10 outline-none",
+          "z-[110] w-72 rounded-xl border border-border bg-surface p-0 text-secondary shadow-lg shadow-slate-950/10 outline-none",
           className,
         )}
         {...props}

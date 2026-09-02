@@ -21,20 +21,20 @@ export function ContratoDetailContent({
     <PageContainer>
       <Link
         href="/licitacoes/contratos"
-        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-amber-800"
+        className="inline-flex items-center gap-2 text-sm font-semibold text-secondary hover:text-accent-foreground"
       >
         <IconArrowLeft aria-hidden="true" size={18} /> Contratos
       </Link>
 
-      <header className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-start sm:justify-between">
+      <header className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-amber-800">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-accent-foreground">
             <IconBriefcase aria-hidden="true" size={17} /> {contrato.codigo}
           </div>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#19191a]">
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
             {contrato.nomeFantasia}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">{contrato.contrato}</p>
+          <p className="mt-1 text-sm text-muted">{contrato.contrato}</p>
         </div>
         {capabilities.editar ||
         capabilities.inativar ||
@@ -43,7 +43,7 @@ export function ContratoDetailContent({
             {capabilities.editar ? (
               <Link
                 href={`/licitacoes/contratos/${contrato.id}/editar`}
-                className="inline-flex h-10 items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700"
+                className="inline-flex h-10 items-center rounded-xl border border-border-strong px-4 text-sm font-semibold text-secondary"
               >
                 Editar
               </Link>
@@ -63,7 +63,7 @@ export function ContratoDetailContent({
       {vigenciaConfiguration.status !== "VALIDA" ? (
         <section
           role="alert"
-          className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950"
+          className="flex gap-3 rounded-2xl border border-accent-border bg-accent-soft p-4 text-accent-foreground"
         >
           <IconAlertTriangle
             aria-hidden="true"
@@ -201,8 +201,8 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5">
-      <h2 className="text-base font-semibold text-[#19191a]">{title}</h2>
+    <section className="rounded-2xl border border-border bg-surface p-5">
+      <h2 className="text-base font-semibold text-foreground">{title}</h2>
       <dl className="mt-4 grid gap-4 sm:grid-cols-2">{children}</dl>
     </section>
   );
@@ -219,10 +219,10 @@ function Field({
 }) {
   return (
     <div className={wide ? "sm:col-span-2" : undefined}>
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted">
         {label}
       </dt>
-      <dd className="mt-1 whitespace-pre-wrap text-sm text-slate-700">
+      <dd className="mt-1 whitespace-pre-wrap text-sm text-secondary">
         {value}
       </dd>
     </div>

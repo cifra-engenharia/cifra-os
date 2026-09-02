@@ -78,14 +78,14 @@ export function ContratoForm({
     >
       <Link
         href={backHref}
-        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-amber-800"
+        className="inline-flex items-center gap-2 text-sm font-semibold text-secondary hover:text-accent-foreground"
       >
         <IconArrowLeft aria-hidden="true" size={18} /> Contratos
       </Link>
       <header>
-        <h1 className="text-2xl font-semibold text-[#19191a]">{title}</h1>
-        <p className="mt-1 text-sm text-slate-500">{description}</p>
-        <p className="mt-3 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
+        <p className="mt-1 text-sm text-muted">{description}</p>
+        <p className="mt-3 text-sm text-secondary">
           Campos marcados com * são obrigatórios.
         </p>
       </header>
@@ -219,7 +219,7 @@ export function ContratoForm({
               />
             </>
           ) : (
-            <p className="text-sm text-slate-500 sm:col-span-2">
+            <p className="text-sm text-muted sm:col-span-2">
               Você não possui permissão para visualizar valores financeiros.
             </p>
           )}
@@ -265,7 +265,7 @@ export function ContratoForm({
             max="5"
             step="1"
           />
-          <label className="grid min-w-0 gap-2 text-sm font-semibold text-slate-700 sm:col-span-2">
+          <label className="grid min-w-0 gap-2 text-sm font-semibold text-secondary sm:col-span-2">
             <span>Observações</span>
             <textarea
               name="obs"
@@ -280,7 +280,7 @@ export function ContratoForm({
         <div className="flex flex-wrap justify-end gap-3">
           <Link
             href={backHref}
-            className="inline-flex h-11 items-center px-5 text-sm font-semibold text-slate-600"
+            className="inline-flex h-11 items-center px-5 text-sm font-semibold text-secondary"
           >
             Cancelar
           </Link>
@@ -308,8 +308,8 @@ function FormSection({
   gridClassName?: string;
 }) {
   return (
-    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5">
-      <h2 className="font-semibold text-[#19191a]">{title}</h2>
+    <section className="min-w-0 rounded-2xl border border-border bg-surface p-5">
+      <h2 className="font-semibold text-foreground">{title}</h2>
       <div className={`mt-4 grid min-w-0 gap-4 [&>*]:min-w-0 ${gridClassName}`}>
         {children}
       </div>
@@ -333,7 +333,7 @@ function FieldLabel({
 }
 
 const inputClass =
-  "h-11 min-w-0 rounded-xl border border-slate-300 bg-white px-3 font-normal outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-600";
+  "h-11 min-w-0 rounded-xl border border-border-strong bg-surface px-3 font-normal outline-none focus:border-focus focus:ring-4 focus:ring-focus/25 disabled:cursor-not-allowed disabled:bg-surface-strong disabled:text-secondary";
 
 function TextField({
   name,
@@ -352,7 +352,7 @@ function TextField({
 }) {
   return (
     <label
-      className={`grid min-w-0 gap-2 text-sm font-semibold text-slate-700 ${className ?? ""}`}
+      className={`grid min-w-0 gap-2 text-sm font-semibold text-secondary ${className ?? ""}`}
     >
       <FieldLabel label={label} required={required} />
       <input
@@ -387,7 +387,7 @@ function NumberField({
   step?: string;
 }) {
   return (
-    <label className="grid min-w-0 gap-2 text-sm font-semibold text-slate-700">
+    <label className="grid min-w-0 gap-2 text-sm font-semibold text-secondary">
       <FieldLabel label={label} required={required} />
       <input
         type="number"
@@ -419,7 +419,7 @@ function SelectField({
   defaultValue?: string;
 }) {
   return (
-    <div className="relative grid min-w-0 gap-2 text-sm font-semibold text-slate-700">
+    <div className="relative grid min-w-0 gap-2 text-sm font-semibold text-secondary">
       <FieldLabel label={label} required={required} />
       <Select
         name={name}
@@ -455,7 +455,7 @@ function ComboboxField({
   defaultValue?: string;
 }) {
   return (
-    <div className="grid min-w-0 gap-2 text-sm font-semibold text-slate-700">
+    <div className="grid min-w-0 gap-2 text-sm font-semibold text-secondary">
       <FieldLabel label={label} required={required} />
       <Combobox
         name={name}
@@ -499,7 +499,7 @@ function SubmitButton({ mode }: { mode: "create" | "edit" }) {
     <button
       type="submit"
       disabled={pending}
-      className="h-11 min-w-40 cursor-pointer rounded-xl bg-amber-400 px-5 text-sm font-bold text-slate-950 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
+      className="h-11 min-w-40 cursor-pointer rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
     >
       {pending
         ? "Salvando..."

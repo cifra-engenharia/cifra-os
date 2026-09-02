@@ -147,10 +147,10 @@ export function FuncionariosPageContent({
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#19191a]">
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
             Funcionários
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted">
             Gerencie pessoas, vínculos e o histórico de lotação.
           </p>
         </div>
@@ -158,7 +158,7 @@ export function FuncionariosPageContent({
           <button
             type="button"
             onClick={() => setDialog({ type: "NOVO" })}
-            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-amber-400 px-5 text-sm font-bold text-slate-950 hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-500/25 active:translate-y-px"
+            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35 active:translate-y-px"
           >
             <IconPlus aria-hidden="true" size={19} /> Novo funcionário
           </button>
@@ -167,14 +167,14 @@ export function FuncionariosPageContent({
 
       <form
         onSubmit={submitFilters}
-        className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-2 xl:grid-cols-[minmax(260px,1fr)_190px_220px_240px_auto]"
+        className="grid gap-3 rounded-2xl border border-border bg-surface p-4 md:grid-cols-2 xl:grid-cols-[minmax(260px,1fr)_190px_220px_240px_auto]"
       >
         <label className="relative md:col-span-2 xl:col-span-1">
           <span className="sr-only">Buscar por nome, CPF ou código</span>
           <IconSearch
             aria-hidden="true"
             size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
           />
           <input
             name="busca"
@@ -226,17 +226,17 @@ export function FuncionariosPageContent({
             })),
           ]}
         />
-        <button className="h-11 cursor-pointer rounded-xl border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:translate-y-px">
+        <button className="h-11 cursor-pointer rounded-xl border border-border-strong px-5 text-sm font-semibold text-secondary hover:bg-surface-muted active:translate-y-px">
           Filtrar
         </button>
       </form>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
-          <span className="grid size-9 place-items-center rounded-lg bg-amber-50 text-amber-800">
+      <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="flex items-center gap-3 border-b border-border px-5 py-4">
+          <span className="grid size-9 place-items-center rounded-lg bg-accent-soft text-accent-foreground">
             <IconUsersGroup aria-hidden="true" size={19} />
           </span>
-          <p className="text-sm font-semibold text-[#19191a]">
+          <p className="text-sm font-semibold text-foreground">
             {total}{" "}
             {total === 1
               ? "funcionário encontrado"
@@ -249,12 +249,12 @@ export function FuncionariosPageContent({
               <IconUsersGroup
                 aria-hidden="true"
                 size={32}
-                className="mx-auto text-slate-300"
+                className="mx-auto text-disabled"
               />
-              <h2 className="mt-3 font-semibold text-[#19191a]">
+              <h2 className="mt-3 font-semibold text-foreground">
                 Nenhum funcionário encontrado
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted">
                 Ajuste os filtros ou cadastre um novo funcionário.
               </p>
             </div>
@@ -263,7 +263,7 @@ export function FuncionariosPageContent({
           <>
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[1050px] text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
                   <tr>
                     <th className="px-5 py-3 font-semibold">Funcionário</th>
                     <th className="px-5 py-3 font-semibold">Vínculo</th>
@@ -275,7 +275,7 @@ export function FuncionariosPageContent({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {items.map((employee) => (
                     <DesktopRow
                       key={employee.id}
@@ -287,7 +287,7 @@ export function FuncionariosPageContent({
                 </tbody>
               </table>
             </div>
-            <div className="divide-y divide-slate-100 lg:hidden">
+            <div className="divide-y divide-border lg:hidden">
               {items.map((employee) => (
                 <MobileCard
                   key={employee.id}
@@ -320,7 +320,7 @@ export function FuncionariosPageContent({
 }
 
 const filterClass =
-  "h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15";
+  "h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-sm text-secondary outline-none focus:border-focus focus:ring-4 focus:ring-focus/25";
 
 function DesktopRow({
   employee,
@@ -336,21 +336,21 @@ function DesktopRow({
   return (
     <tr>
       <td className="px-5 py-4">
-        <p className="font-semibold text-[#19191a]">{employee.nome}</p>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="font-semibold text-foreground">{employee.nome}</p>
+        <p className="mt-1 text-xs text-muted">
           {formatCpf(employee.cpf)} · {employee.idade} anos
         </p>
       </td>
-      <td className="px-5 py-4 text-slate-600">
+      <td className="px-5 py-4 text-secondary">
         {active?.codigo ?? lastLink(employee)?.codigo ?? "Sem vínculo"}
       </td>
       <td className="px-5 py-4">
         <StatusBadge active={Boolean(active)} />
       </td>
-      <td className="px-5 py-4 text-slate-600">
+      <td className="px-5 py-4 text-secondary">
         {movement?.cargo?.nome ?? "Não informado"}
       </td>
-      <td className="px-5 py-4 text-slate-600">
+      <td className="px-5 py-4 text-secondary">
         {movement?.contrato?.nome ?? "Não informado"}
       </td>
       <td className="px-5 py-4">
@@ -379,8 +379,8 @@ function MobileCard({
     <article className="space-y-4 p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold text-[#19191a]">{employee.nome}</h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <h2 className="font-semibold text-foreground">{employee.nome}</h2>
+          <p className="mt-1 text-sm text-muted">
             {formatCpf(employee.cpf)} · {active?.codigo ?? "Sem vínculo ativo"}
           </p>
         </div>
@@ -388,14 +388,14 @@ function MobileCard({
       </div>
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div>
-          <dt className="text-xs text-slate-500">Cargo atual</dt>
-          <dd className="mt-1 font-medium text-slate-700">
+          <dt className="text-xs text-muted">Cargo atual</dt>
+          <dd className="mt-1 font-medium text-secondary">
             {movement?.cargo?.nome ?? "Não informado"}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">Centro de custo</dt>
-          <dd className="mt-1 font-medium text-slate-700">
+          <dt className="text-xs text-muted">Centro de custo</dt>
+          <dd className="mt-1 font-medium text-secondary">
             {movement?.contrato?.nome ?? "Não informado"}
           </dd>
         </div>
@@ -412,7 +412,7 @@ function MobileCard({
 function StatusBadge({ active }: { active: boolean }) {
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${active ? "bg-amber-100 text-amber-900" : "bg-slate-100 text-slate-600"}`}
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${active ? "bg-accent-soft text-accent-foreground" : "bg-surface-strong text-secondary"}`}
     >
       {active ? "Ativo" : "Sem vínculo ativo"}
     </span>
@@ -501,7 +501,7 @@ function Action({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold hover:bg-slate-100 active:translate-y-px ${danger ? "text-red-700" : "text-slate-600"}`}
+      className={`inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold hover:bg-surface-strong active:translate-y-px ${danger ? "text-danger-foreground" : "text-secondary"}`}
     >
       <Icon aria-hidden="true" size={16} />
       {label}
@@ -533,15 +533,15 @@ function Pagination({
     return `/rh-dp/funcionarios?${params}`;
   };
   return (
-    <div className="flex items-center justify-between border-t border-slate-100 px-5 py-4 text-sm">
-      <span className="text-slate-500">
+    <div className="flex items-center justify-between border-t border-border px-5 py-4 text-sm">
+      <span className="text-muted">
         Página {pagina} de {totalPages}
       </span>
       <div className="flex gap-2">
         {pagina > 1 ? (
           <Link
             href={href(pagina - 1)}
-            className="rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+            className="rounded-lg border border-border px-3 py-2 font-semibold text-secondary hover:bg-surface-muted"
           >
             Anterior
           </Link>
@@ -549,7 +549,7 @@ function Pagination({
         {pagina < totalPages ? (
           <Link
             href={href(pagina + 1)}
-            className="rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+            className="rounded-lg border border-border px-3 py-2 font-semibold text-secondary hover:bg-surface-muted"
           >
             Próxima
           </Link>

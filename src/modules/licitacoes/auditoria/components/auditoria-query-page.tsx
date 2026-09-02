@@ -43,10 +43,10 @@ function AuditoriaAccessDenied() {
         className="grid min-h-80 place-items-center text-center"
       >
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">
+          <h1 className="text-xl font-semibold text-foreground">
             Auditoria não disponível
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-slate-600">
+          <p className="mt-2 max-w-xl text-sm text-secondary">
             Você não possui permissão para consultar a auditoria de Licitações.
           </p>
         </div>

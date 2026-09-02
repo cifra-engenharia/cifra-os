@@ -60,21 +60,21 @@ export function CargoFormDialog({
   }, [onClose, queryClient, state]);
 
   return (
-    <div className="fixed inset-0 z-[80] grid place-items-center bg-slate-950/40 p-4">
+    <div className="fixed inset-0 z-[80] grid place-items-center bg-overlay p-4">
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="cargo-dialog-title"
-        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl shadow-slate-950/20"
+        className="w-full max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-2xl shadow-slate-950/20"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-700">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent-foreground">
               RH/DP
             </p>
             <h2
               id="cargo-dialog-title"
-              className="mt-1 text-xl font-semibold text-[#19191a]"
+              className="mt-1 text-xl font-semibold text-foreground"
             >
               {cargo ? "Editar cargo" : "Novo cargo"}
             </h2>
@@ -83,7 +83,7 @@ export function CargoFormDialog({
             type="button"
             aria-label="Fechar"
             onClick={onClose}
-            className="grid size-9 cursor-pointer place-items-center rounded-lg text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+            className="grid size-9 cursor-pointer place-items-center rounded-lg text-muted hover:bg-surface-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <IconX aria-hidden="true" size={20} />
           </button>
@@ -96,17 +96,17 @@ export function CargoFormDialog({
               <input type="hidden" name="versao" value={cargo.versao} />
             </>
           ) : null}
-          <label className="grid gap-2 text-sm font-semibold text-slate-700">
+          <label className="grid gap-2 text-sm font-semibold text-secondary">
             Nome
             <input
               name="nome"
               required
               maxLength={150}
               defaultValue={cargo?.nome}
-              className="h-11 rounded-xl border border-slate-300 px-3 text-[#19191a] outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15"
+              className="h-11 rounded-xl border border-border-strong px-3 text-foreground outline-none focus:border-focus focus:ring-4 focus:ring-focus/25"
             />
           </label>
-          <div className="grid gap-2 text-sm font-semibold text-slate-700">
+          <div className="grid gap-2 text-sm font-semibold text-secondary">
             <span>Categoria</span>
             <Select
               name="categoria"
@@ -126,11 +126,11 @@ export function CargoFormDialog({
             </Select>
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
+          <div className="flex justify-end gap-3 border-t border-border pt-5">
             <button
               type="button"
               onClick={onClose}
-              className="h-10 cursor-pointer rounded-xl px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+              className="h-10 cursor-pointer rounded-xl px-4 text-sm font-semibold text-secondary hover:bg-surface-strong"
             >
               Cancelar
             </button>
@@ -148,7 +148,7 @@ function SubmitButton({ label }: { label: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="h-10 min-w-32 cursor-pointer rounded-xl bg-amber-400 px-4 text-sm font-bold text-slate-950 hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60"
+      className="h-10 min-w-32 cursor-pointer rounded-xl bg-accent px-4 text-sm font-bold text-accent-contrast hover:bg-accent-hover disabled:cursor-wait disabled:opacity-60"
     >
       {pending ? "Salvando..." : label}
     </button>

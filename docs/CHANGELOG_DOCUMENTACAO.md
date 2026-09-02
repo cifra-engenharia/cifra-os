@@ -1,5 +1,17 @@
 # Changelog
 
+## Tema claro e escuro global
+
+- modo Claro mantido como padrão, sem seguir automaticamente o tema do sistema;
+- escolha explícita entre Claro e Escuro persistida no navegador;
+- preferência aplicada antes da hidratação para evitar troca visual perceptível;
+- tokens semânticos de fundo, texto, superfícies, bordas, foco, estados e
+  feedbacks aplicados à interface já implementada;
+- autenticação, layout privado, módulos, loading, erro e componentes
+  compartilhados adaptados aos dois temas;
+- contraste dos botões principais, foco visível e estados desabilitados
+  preservados.
+
 ## Flyout da sidebar compacta
 
 - módulos com subitens passaram a abrir o painel lateral por clique;

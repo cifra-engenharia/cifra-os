@@ -70,16 +70,16 @@ export function AuditoriaPageContent(data: AuditoriaQueryData) {
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#19191a]">
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
           Auditoria
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-muted">
           Consulte eventos registrados pelas operações de Licitações.
         </p>
       </header>
 
       {!data.canViewFinancial ? (
-        <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+        <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-muted px-4 py-3 text-sm text-secondary">
           <IconLock aria-hidden="true" className="mt-0.5 shrink-0" size={18} />
           <p>
             Os valores financeiros estão protegidos. Os demais dados permanecem
@@ -94,12 +94,12 @@ export function AuditoriaPageContent(data: AuditoriaQueryData) {
         onClear={() => router.push("/licitacoes/auditoria")}
       />
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
-          <span className="grid size-9 place-items-center rounded-lg bg-amber-50 text-amber-800">
+      <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="flex items-center gap-3 border-b border-border px-5 py-4">
+          <span className="grid size-9 place-items-center rounded-lg bg-accent-soft text-accent-foreground">
             <IconFileSearch aria-hidden="true" size={19} />
           </span>
-          <p className="text-sm font-semibold text-[#19191a]">
+          <p className="text-sm font-semibold text-foreground">
             {data.total}{" "}
             {data.total === 1 ? "evento encontrado" : "eventos encontrados"}
           </p>
@@ -111,14 +111,14 @@ export function AuditoriaPageContent(data: AuditoriaQueryData) {
               <IconFileSearch
                 aria-hidden="true"
                 size={30}
-                className="mx-auto text-slate-300"
+                className="mx-auto text-disabled"
               />
-              <h2 className="mt-3 font-semibold text-[#19191a]">
+              <h2 className="mt-3 font-semibold text-foreground">
                 {hasFilters
                   ? "Nenhum evento corresponde aos filtros"
                   : "Nenhum evento de auditoria registrado"}
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted">
                 {hasFilters
                   ? "Ajuste o período ou os filtros selecionados."
                   : "Os eventos aparecerão aqui conforme as operações forem realizadas."}
@@ -128,7 +128,7 @@ export function AuditoriaPageContent(data: AuditoriaQueryData) {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[850px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Data</th>
                   <th className="px-5 py-3 font-semibold">Usuário</th>
@@ -140,27 +140,27 @@ export function AuditoriaPageContent(data: AuditoriaQueryData) {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {data.items.map((event) => (
-                  <tr key={event.id} className="text-slate-700">
+                  <tr key={event.id} className="text-secondary">
                     <td className="whitespace-nowrap px-5 py-4">
                       {formatDateTime(event.createdAt)}
                     </td>
                     <td className="px-5 py-4">
-                      <span className="block font-medium text-slate-900">
+                      <span className="block font-medium text-foreground">
                         {event.usuario?.nome ?? "Sistema"}
                       </span>
                       {event.usuario ? (
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-muted">
                           {event.usuario.email}
                         </span>
                       ) : null}
                     </td>
                     <td className="px-5 py-4">
-                      <span className="font-medium text-slate-900">
+                      <span className="font-medium text-foreground">
                         {humanize(event.entidade)}
                       </span>
-                      <span className="block max-w-48 truncate font-mono text-xs text-slate-500">
+                      <span className="block max-w-48 truncate font-mono text-xs text-muted">
                         {event.entidadeId}
                       </span>
                     </td>
@@ -179,7 +179,7 @@ export function AuditoriaPageContent(data: AuditoriaQueryData) {
                             selectedId === event.id ? null : event.id,
                           )
                         }
-                        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold text-secondary hover:bg-surface-muted"
                       >
                         <IconEye aria-hidden="true" size={16} />
                         {selectedId === event.id ? "Ocultar" : "Ver detalhes"}
@@ -216,7 +216,7 @@ function AuditFilters({
   return (
     <form
       onSubmit={onSubmit}
-      className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-3"
+      className="grid gap-4 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-2 xl:grid-cols-3"
     >
       <DateTimeField name="inicio" label="Início" value={data.filters.inicio} />
       <DateTimeField name="fim" label="Fim" value={data.filters.fim} />
@@ -247,7 +247,7 @@ function AuditFilters({
           label: humanize(value),
         }))}
       />
-      <div className="grid gap-2 text-sm font-semibold text-slate-700">
+      <div className="grid gap-2 text-sm font-semibold text-secondary">
         <span>Contrato</span>
         <Combobox
           name="contratoId"
@@ -269,11 +269,11 @@ function AuditFilters({
         <button
           type="button"
           onClick={onClear}
-          className="h-10 cursor-pointer px-4 text-sm font-semibold text-slate-600 hover:text-slate-900"
+          className="h-10 cursor-pointer px-4 text-sm font-semibold text-secondary hover:text-foreground"
         >
           Limpar
         </button>
-        <button className="h-10 cursor-pointer rounded-xl bg-amber-400 px-5 text-sm font-bold text-slate-950 hover:bg-amber-300">
+        <button className="h-10 cursor-pointer rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast hover:bg-accent-hover">
           Aplicar filtros
         </button>
       </div>
@@ -291,13 +291,13 @@ function DateTimeField({
   value: string | null;
 }) {
   return (
-    <label className="grid gap-2 text-sm font-semibold text-slate-700">
+    <label className="grid gap-2 text-sm font-semibold text-secondary">
       {label}
       <input
         type="datetime-local"
         name={name}
         defaultValue={toLocalDateTime(value)}
-        className="h-11 rounded-xl border border-slate-300 bg-white px-3 font-normal outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15"
+        className="h-11 rounded-xl border border-border-strong bg-surface px-3 font-normal outline-none focus:border-focus focus:ring-4 focus:ring-focus/25"
       />
     </label>
   );
@@ -315,7 +315,7 @@ function SelectFilter({
   options: Array<{ value: string; label: string }>;
 }) {
   return (
-    <div className="grid gap-2 text-sm font-semibold text-slate-700">
+    <div className="grid gap-2 text-sm font-semibold text-secondary">
       <span>{label}</span>
       <Select name={name} defaultValue={value ?? "TODOS"}>
         <SelectTrigger aria-label={label}>
@@ -354,10 +354,10 @@ function AuditDetails({ event }: { event: AuditoriaEvent }) {
 
   return (
     <section
-      className="border-t border-slate-200 bg-slate-50 px-5 py-5"
+      className="border-t border-border bg-surface-muted px-5 py-5"
       aria-live="polite"
     >
-      <h2 className="font-semibold text-slate-900">Detalhes do evento</h2>
+      <h2 className="font-semibold text-foreground">Detalhes do evento</h2>
       <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
         <DetailMeta label="ID da entidade" value={event.entidadeId} />
         <DetailMeta
@@ -370,25 +370,25 @@ function AuditDetails({ event }: { event: AuditoriaEvent }) {
         />
       </dl>
       {previous || next ? (
-        <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className="mt-5 overflow-x-auto rounded-xl border border-border bg-surface">
           <table className="w-full min-w-[620px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-4 py-3 font-semibold">Campo</th>
                 <th className="px-4 py-3 font-semibold">Antes</th>
                 <th className="px-4 py-3 font-semibold">Depois</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {fields.map((field) => (
                 <tr key={field}>
-                  <th className="px-4 py-3 font-medium text-slate-900">
+                  <th className="px-4 py-3 font-medium text-foreground">
                     {humanize(field)}
                   </th>
-                  <td className="px-4 py-3 text-slate-700">
+                  <td className="px-4 py-3 text-secondary">
                     <AuditValue value={previous?.[field]} />
                   </td>
-                  <td className="px-4 py-3 text-slate-700">
+                  <td className="px-4 py-3 text-secondary">
                     <AuditValue value={next?.[field]} />
                   </td>
                 </tr>
@@ -397,7 +397,7 @@ function AuditDetails({ event }: { event: AuditoriaEvent }) {
           </table>
         </div>
       ) : (
-        <p className="mt-4 text-sm text-slate-500">
+        <p className="mt-4 text-sm text-muted">
           Este evento não possui snapshot anterior ou posterior.
         </p>
       )}
@@ -407,9 +407,9 @@ function AuditDetails({ event }: { event: AuditoriaEvent }) {
 
 function AuditValue({ value }: { value: AuditJsonValue | undefined }) {
   if (value === AUDIT_FINANCIAL_REDACTION)
-    return <span className="font-semibold text-slate-500">Protegido</span>;
+    return <span className="font-semibold text-muted">Protegido</span>;
   if (value === undefined || value === null)
-    return <span className="text-slate-400">—</span>;
+    return <span className="text-muted">—</span>;
   if (typeof value === "object")
     return <code className="break-all text-xs">{JSON.stringify(value)}</code>;
   if (typeof value === "boolean") return <>{value ? "Sim" : "Não"}</>;
@@ -419,10 +419,10 @@ function AuditValue({ value }: { value: AuditJsonValue | undefined }) {
 function DetailMeta({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <dt className="text-xs font-semibold uppercase tracking-wide text-muted">
         {label}
       </dt>
-      <dd className="mt-1 break-all font-mono text-xs text-slate-700">
+      <dd className="mt-1 break-all font-mono text-xs text-secondary">
         {value}
       </dd>
     </div>
@@ -431,22 +431,22 @@ function DetailMeta({ label, value }: { label: string; value: string }) {
 
 function Pagination({ data }: { data: AuditoriaQueryData }) {
   return (
-    <div className="flex items-center justify-between border-t border-slate-100 px-5 py-4 text-sm">
-      <span className="text-slate-500">
+    <div className="flex items-center justify-between border-t border-border px-5 py-4 text-sm">
+      <span className="text-muted">
         Página {data.pagina} de {data.totalPages}
       </span>
       <div className="flex gap-2">
         <a
           href={pageHref(data, data.pagina - 1)}
           aria-disabled={data.pagina === 1}
-          className="rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-700 aria-disabled:pointer-events-none aria-disabled:opacity-40"
+          className="rounded-lg border border-border px-3 py-2 font-semibold text-secondary aria-disabled:pointer-events-none aria-disabled:opacity-40"
         >
           Anterior
         </a>
         <a
           href={pageHref(data, data.pagina + 1)}
           aria-disabled={data.pagina === data.totalPages}
-          className="rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-700 aria-disabled:pointer-events-none aria-disabled:opacity-40"
+          className="rounded-lg border border-border px-3 py-2 font-semibold text-secondary aria-disabled:pointer-events-none aria-disabled:opacity-40"
         >
           Próxima
         </a>

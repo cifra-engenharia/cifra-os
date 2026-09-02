@@ -101,10 +101,10 @@ export function CargosPageContent({
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#19191a]">
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
             Cargos
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted">
             Organize as categorias funcionais disponíveis para os funcionários.
           </p>
         </div>
@@ -112,7 +112,7 @@ export function CargosPageContent({
           <button
             type="button"
             onClick={() => setDialogCargo(null)}
-            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-bold text-slate-950 hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-500/25"
+            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35"
           >
             <IconPlus aria-hidden="true" size={19} />
             Novo cargo
@@ -122,20 +122,20 @@ export function CargosPageContent({
 
       <form
         onSubmit={submitFilters}
-        className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_180px_auto]"
+        className="grid gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-[1fr_180px_auto]"
       >
         <label className="relative">
           <span className="sr-only">Buscar por nome</span>
           <IconSearch
             aria-hidden="true"
             size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
           />
           <input
             name="busca"
             defaultValue={busca}
             placeholder="Buscar por nome"
-            className="h-11 w-full rounded-xl border border-slate-300 pl-10 pr-3 text-sm outline-none focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15"
+            className="h-11 w-full rounded-xl border border-border-strong pl-10 pr-3 text-sm outline-none focus:border-focus focus:ring-4 focus:ring-focus/25"
           />
         </label>
         <Select name="status" defaultValue={status}>
@@ -148,18 +148,18 @@ export function CargosPageContent({
             <SelectItem value="INATIVO">Inativos</SelectItem>
           </SelectContent>
         </Select>
-        <button className="h-11 cursor-pointer rounded-xl border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+        <button className="h-11 cursor-pointer rounded-xl border border-border-strong px-5 text-sm font-semibold text-secondary hover:bg-surface-muted">
           Filtrar
         </button>
       </form>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+      <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-lg bg-amber-50 text-amber-800">
+            <span className="grid size-9 place-items-center rounded-lg bg-accent-soft text-accent-foreground">
               <IconBriefcase aria-hidden="true" size={19} />
             </span>
-            <p className="text-sm font-semibold text-[#19191a]">
+            <p className="text-sm font-semibold text-foreground">
               {total} {total === 1 ? "cargo encontrado" : "cargos encontrados"}
             </p>
           </div>
@@ -171,12 +171,12 @@ export function CargosPageContent({
               <IconBriefcase
                 aria-hidden="true"
                 size={30}
-                className="mx-auto text-slate-300"
+                className="mx-auto text-disabled"
               />
-              <h2 className="mt-3 font-semibold text-[#19191a]">
+              <h2 className="mt-3 font-semibold text-foreground">
                 Nenhum cargo encontrado
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted">
                 Ajuste os filtros ou cadastre um novo cargo.
               </p>
             </div>
@@ -185,7 +185,7 @@ export function CargosPageContent({
           <>
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
                   <tr>
                     <th className="px-5 py-3 font-semibold">Nome</th>
                     <th className="px-5 py-3 font-semibold">Categoria</th>
@@ -195,7 +195,7 @@ export function CargosPageContent({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {items.map((cargo) => (
                     <CargoRow
                       key={cargo.id}
@@ -207,7 +207,7 @@ export function CargosPageContent({
                 </tbody>
               </table>
             </div>
-            <div className="divide-y divide-slate-100 md:hidden">
+            <div className="divide-y divide-border md:hidden">
               {items.map((cargo) => (
                 <CargoMobileCard
                   key={cargo.id}
@@ -252,8 +252,8 @@ function CargoRow({
 }) {
   return (
     <tr>
-      <td className="px-5 py-4 font-semibold text-[#19191a]">{cargo.nome}</td>
-      <td className="px-5 py-4 text-slate-600">
+      <td className="px-5 py-4 font-semibold text-foreground">{cargo.nome}</td>
+      <td className="px-5 py-4 text-secondary">
         {CARGO_CATEGORY_LABELS[cargo.categoria]}
       </td>
       <td className="px-5 py-4">
@@ -283,8 +283,8 @@ function CargoMobileCard({
     <article className="space-y-3 p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold text-[#19191a]">{cargo.nome}</h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <h2 className="font-semibold text-foreground">{cargo.nome}</h2>
+          <p className="mt-1 text-sm text-muted">
             {CARGO_CATEGORY_LABELS[cargo.categoria]}
           </p>
         </div>
@@ -298,7 +298,7 @@ function CargoMobileCard({
 function StatusBadge({ active }: { active: boolean }) {
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${active ? "bg-amber-100 text-amber-900" : "bg-slate-100 text-slate-600"}`}
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${active ? "bg-accent-soft text-accent-foreground" : "bg-surface-strong text-secondary"}`}
     >
       {active ? "Ativo" : "Inativo"}
     </span>
@@ -322,7 +322,7 @@ function CargoActions({
         <button
           type="button"
           onClick={onEdit}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-secondary hover:bg-surface-strong"
         >
           <IconEdit aria-hidden="true" size={16} />
           Editar
@@ -373,7 +373,7 @@ function StatusSubmitButton({ active }: { active: boolean }) {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-wait disabled:opacity-50"
+      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-secondary hover:bg-surface-strong disabled:cursor-wait disabled:opacity-50"
     >
       {active ? (
         <IconToggleLeft aria-hidden="true" size={17} />
@@ -404,15 +404,15 @@ function Pagination({
     return `/rh-dp/cargos?${params}`;
   };
   return (
-    <div className="flex items-center justify-between border-t border-slate-100 px-5 py-4 text-sm">
-      <span className="text-slate-500">
+    <div className="flex items-center justify-between border-t border-border px-5 py-4 text-sm">
+      <span className="text-muted">
         Página {pagina} de {totalPages}
       </span>
       <div className="flex gap-2">
         {pagina > 1 ? (
           <Link
             href={href(pagina - 1)}
-            className="rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+            className="rounded-lg border border-border px-3 py-2 font-semibold text-secondary hover:bg-surface-muted"
           >
             Anterior
           </Link>
@@ -420,7 +420,7 @@ function Pagination({
         {pagina < totalPages ? (
           <Link
             href={href(pagina + 1)}
-            className="rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+            className="rounded-lg border border-border px-3 py-2 font-semibold text-secondary hover:bg-surface-muted"
           >
             Próxima
           </Link>

@@ -10,7 +10,7 @@ function BreadcrumbList({ className, ...props }: ComponentProps<"ol">) {
   return (
     <ol
       data-slot="breadcrumb-list"
-      className={`flex flex-wrap items-center gap-1.5 text-sm text-slate-500 ${className ?? ""}`}
+      className={`flex flex-wrap items-center gap-1.5 text-sm text-muted ${className ?? ""}`}
       {...props}
     />
   );
@@ -33,7 +33,7 @@ function BreadcrumbPage({ className, ...props }: ComponentProps<"span">) {
       role="link"
       aria-disabled="true"
       aria-current="page"
-      className={`font-medium text-slate-700 ${className ?? ""}`}
+      className={`font-medium text-secondary ${className ?? ""}`}
       {...props}
     />
   );
@@ -49,7 +49,7 @@ function BreadcrumbSeparator({
       data-slot="breadcrumb-separator"
       role="presentation"
       aria-hidden="true"
-      className={`text-slate-400 [&>svg]:size-3.5 ${className ?? ""}`}
+      className={`text-muted [&>svg]:size-3.5 ${className ?? ""}`}
       {...props}
     >
       {children ?? <IconChevronRight stroke={1.8} />}

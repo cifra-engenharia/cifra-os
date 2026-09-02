@@ -43,7 +43,7 @@ const metadataByMask: Record<
 };
 
 const inputClass =
-  "h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm text-[#19191a] outline-none placeholder:text-slate-400 focus:border-amber-600 focus:ring-4 focus:ring-amber-500/15";
+  "h-11 rounded-xl border border-border-strong bg-surface px-3 text-sm text-foreground outline-none placeholder:text-muted focus:border-focus focus:ring-4 focus:ring-focus/25";
 
 export function MaskedInput({
   label,
@@ -68,7 +68,7 @@ export function MaskedInput({
 
   return (
     <label
-      className={`grid gap-2 text-sm font-semibold text-slate-700 ${className}`}
+      className={`grid gap-2 text-sm font-semibold text-secondary ${className}`}
     >
       <span>
         {label}

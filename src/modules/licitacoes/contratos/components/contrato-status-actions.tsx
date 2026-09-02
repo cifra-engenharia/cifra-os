@@ -69,22 +69,22 @@ function ContratoStatusAction({
         onClick={() => setOpen(true)}
         className={`inline-flex items-center gap-1.5 text-sm font-semibold ${
           ativo
-            ? "py-0.5 text-red-600 hover:text-red-700"
-            : "rounded-xl border border-slate-300 px-4 py-0.5 text-slate-700"
+            ? "py-0.5 text-danger-foreground hover:text-danger-foreground"
+            : "rounded-xl border border-border-strong px-4 py-0.5 text-secondary"
         }`}
       >
         {ativo ? <IconBan aria-hidden="true" size={16} /> : null}
         {verb}
       </button>
       {open && state.status !== "SUCESSO" ? (
-        <div className="fixed inset-0 z-[85] grid place-items-center bg-slate-950/40 p-4">
+        <div className="fixed inset-0 z-[85] grid place-items-center bg-overlay p-4">
           <section
             role="alertdialog"
             aria-modal="true"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl"
           >
             <h2 className="text-xl font-semibold">{verb} contrato?</h2>
-            <p className="mt-3 text-sm text-slate-600">
+            <p className="mt-3 text-sm text-secondary">
               Confirme a {ativo ? "inativação" : "reativação"} de{" "}
               <strong>{codigo}</strong>.
             </p>
@@ -97,7 +97,7 @@ function ContratoStatusAction({
                   <input
                     name="codigo"
                     defaultValue={codigo}
-                    className="h-10 rounded-lg border border-slate-300 px-3 font-normal"
+                    className="h-10 rounded-lg border border-border-strong px-3 font-normal"
                   />
                 </label>
               ) : null}
@@ -106,14 +106,14 @@ function ContratoStatusAction({
                 <textarea
                   name="justificativa"
                   rows={3}
-                  className="rounded-lg border border-slate-300 p-3 font-normal"
+                  className="rounded-lg border border-border-strong p-3 font-normal"
                 />
               </label>
               <div className="mt-5 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="px-4 text-sm font-semibold text-slate-600"
+                  className="px-4 text-sm font-semibold text-secondary"
                 >
                   Cancelar
                 </button>
@@ -134,7 +134,7 @@ function Submit({ label, danger }: { label: string; danger: boolean }) {
   return (
     <button
       disabled={pending}
-      className={`rounded-xl px-4 py-2 text-sm font-bold ${danger ? "bg-red-600 text-white" : "bg-amber-400 text-slate-950"}`}
+      className={`rounded-xl px-4 py-2 text-sm font-bold ${danger ? "bg-danger text-danger-contrast" : "bg-accent text-accent-contrast"}`}
     >
       {pending ? "Aguarde..." : label}
     </button>
