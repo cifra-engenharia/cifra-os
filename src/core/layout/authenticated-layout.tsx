@@ -13,6 +13,7 @@ import {
   IconLogout,
   IconMenu2,
   IconSearch,
+  IconSelector,
   IconShieldLock,
   IconUsersGroup,
   IconX,
@@ -22,8 +23,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { CifraLogo } from "@/components/brand/cifra-logo";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Drawer } from "@/components/godui/drawer";
 import { QueryProvider } from "@/core/query/query-provider";
+import { useTheme } from "@/core/theme/theme-provider";
 import { logoutAction as defaultLogoutAction } from "@/modules/auth/login/actions/login.actions";
 import { AUDITORIA_LICITACOES_PERMISSIONS } from "@/modules/licitacoes/auditoria/auditoria.permissions";
 import { CLIENTE_PERMISSIONS } from "@/modules/licitacoes/clientes/clientes.permissions";
@@ -541,34 +554,75 @@ function CurrentUser({
   logoutAction: () => Promise<void>;
   compact?: boolean;
 }) {
+  const { theme, setTheme } = useTheme();
+  const typeLabel = accessLabel(user.tipoUsuario);
+
   return (
     <div className="border-t border-border pt-5">
-      <div
-        className={`flex min-w-0 items-center ${compact ? "justify-center" : "gap-3"}`}
-      >
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-xs font-bold text-accent-foreground">
-          {accessInitials(user.tipoUsuario)}
-        </span>
-        <div className={compact ? "sr-only" : "min-w-0 flex-1"}>
-          <p className="truncate text-sm font-semibold text-foreground">
-            {accessLabel(user.tipoUsuario)}
-          </p>
-          <p className="truncate text-xs text-muted">{user.identificacao}</p>
-        </div>
-      </div>
-      <form action={logoutAction} className="mt-4">
-        <button
-          type="submit"
-          aria-label={compact ? "Sair" : undefined}
-          title={compact ? "Sair" : undefined}
-          className={`inline-flex min-h-10 w-full cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-sm font-semibold text-secondary transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus active:translate-y-px ${
-            compact ? "px-0" : "gap-2 px-3"
-          }`}
-        >
-          <IconLogout aria-hidden="true" size={18} stroke={1.8} />
-          <span className={compact ? "sr-only" : undefined}>Sair</span>
-        </button>
-      </form>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={`Perfil: ${typeLabel}`}
+            className={`flex min-h-11 w-full min-w-0 cursor-pointer items-center rounded-xl text-left transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+              compact ? "justify-center px-0" : "gap-3 px-2"
+            }`}
+          >
+            <Avatar>
+              <AvatarFallback>
+                {accessInitials(user.tipoUsuario)}
+              </AvatarFallback>
+            </Avatar>
+            <span className={compact ? "sr-only" : "min-w-0 flex-1"}>
+              <span className="block truncate text-sm font-semibold text-foreground">
+                {typeLabel}
+              </span>
+              <span className="block truncate text-xs text-muted">
+                {user.identificacao}
+              </span>
+            </span>
+            {!compact ? (
+              <IconSelector
+                data-profile-menu-disclosure
+                aria-hidden="true"
+                size={18}
+                stroke={1.8}
+                className="ml-auto shrink-0 text-muted"
+              />
+            ) : null}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align={compact ? "center" : "start"} side="top">
+          <DropdownMenuLabel>
+            <span className="block truncate">{typeLabel}</span>
+            <span className="block truncate text-xs font-normal text-muted">
+              {user.identificacao}
+            </span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="pb-1 text-xs font-medium text-muted">
+            Tema
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={theme}
+            onValueChange={(value) =>
+              setTheme(value === "dark" ? "dark" : "light")
+            }
+          >
+            <DropdownMenuRadioItem value="light">Claro</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="dark">Escuro</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <form action={logoutAction}>
+            <DropdownMenuItem asChild>
+              <button type="submit" className="w-full gap-2 text-left">
+                <IconLogout aria-hidden="true" size={18} stroke={1.8} />
+                Sair
+              </button>
+            </DropdownMenuItem>
+          </form>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

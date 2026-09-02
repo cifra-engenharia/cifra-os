@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { Toaster } from "@/components/ui/toast";
-import { ThemeProvider, ThemeToggle } from "@/core/theme/theme-provider";
+import { ThemeProvider } from "@/core/theme/theme-provider";
 import { THEME_INITIALIZATION_SCRIPT } from "@/core/theme/theme";
 
 import "./globals.css";
@@ -26,7 +26,6 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
           {children}
-          <ThemeToggle />
           <Toaster />
         </ThemeProvider>
       </body>

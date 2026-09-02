@@ -1,12 +1,15 @@
 import {
   cleanup,
-  render,
+  render as renderBase,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
+import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ThemeProvider } from "@/core/theme/theme-provider";
 
 import { AuthenticatedLayout } from "./authenticated-layout";
 
@@ -16,9 +19,22 @@ vi.mock("next/navigation", () => ({
   usePathname: () => navigationMocks.pathname,
 }));
 
+function render(ui: ReactElement) {
+  const result = renderBase(<ThemeProvider>{ui}</ThemeProvider>);
+
+  return {
+    ...result,
+    rerender: (nextUi: ReactElement) =>
+      result.rerender(<ThemeProvider>{nextUi}</ThemeProvider>),
+  };
+}
+
 afterEach(() => {
   cleanup();
   document.body.style.overflow = "";
+  document.documentElement.classList.remove("dark");
+  document.documentElement.style.colorScheme = "";
+  window.localStorage.clear();
   navigationMocks.pathname = "/";
 });
 
@@ -453,6 +469,95 @@ describe("AuthenticatedLayout", () => {
     ).toBeInTheDocument();
   });
 
+  it("abre o menu de perfil acessível com avatar de fallback", async () => {
+    const browserUser = userEvent.setup();
+
+    render(
+      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+
+    const profileTrigger = screen.getByRole("button", {
+      name: "Perfil: Administrador",
+    });
+    expect(
+      profileTrigger.querySelector("[data-slot='avatar-fallback']"),
+    ).toHaveTextContent("AD");
+    expect(
+      profileTrigger.querySelector("[data-profile-menu-disclosure]"),
+    ).toHaveClass("ml-auto", "text-muted");
+
+    await browserUser.click(profileTrigger);
+
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitemradio", { name: "Claro" }),
+    ).toHaveAttribute("data-state", "checked");
+    expect(
+      screen.getAllByText("a***@cifraengenharia.com.br").length,
+    ).toBeGreaterThan(1);
+
+    await browserUser.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(profileTrigger).toHaveFocus();
+  });
+
+  it("altera o tema pelo menu de perfil", async () => {
+    const browserUser = userEvent.setup();
+
+    render(
+      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+
+    await browserUser.click(
+      screen.getByRole("button", { name: "Perfil: Administrador" }),
+    );
+    await browserUser.click(
+      screen.getByRole("menuitemradio", { name: "Escuro" }),
+    );
+    expect(document.documentElement).toHaveClass("dark");
+
+    await browserUser.click(
+      screen.getByRole("button", { name: "Perfil: Administrador" }),
+    );
+    await browserUser.click(
+      screen.getByRole("menuitemradio", { name: "Claro" }),
+    );
+    expect(document.documentElement).not.toHaveClass("dark");
+  });
+
+  it("disponibiliza o menu de perfil na sidebar compacta e no drawer móvel", async () => {
+    const browserUser = userEvent.setup();
+
+    render(
+      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+
+    await browserUser.click(
+      screen.getByRole("button", { name: "Recolher sidebar" }),
+    );
+    const compactSidebar = screen.getByTestId("desktop-sidebar");
+    await browserUser.click(
+      within(compactSidebar).getByRole("button", {
+        name: "Perfil: Administrador",
+      }),
+    );
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    await browserUser.keyboard("{Escape}");
+
+    await browserUser.click(screen.getByRole("button", { name: "Abrir menu" }));
+    const drawer = screen.getByRole("dialog", { name: "Navegação principal" });
+    await browserUser.click(
+      within(drawer).getByRole("button", { name: "Perfil: Administrador" }),
+    );
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+  });
+
   it("mantém os ícones e os acessos contextuais na sidebar compacta", async () => {
     const browserUser = userEvent.setup();
 
@@ -514,7 +619,10 @@ describe("AuthenticatedLayout", () => {
       </AuthenticatedLayout>,
     );
 
-    await browserUser.click(screen.getByRole("button", { name: "Sair" }));
+    await browserUser.click(
+      screen.getByRole("button", { name: "Perfil: Administrador" }),
+    );
+    await browserUser.click(screen.getByRole("menuitem", { name: "Sair" }));
 
     await waitFor(() => expect(logoutAction).toHaveBeenCalledOnce());
   });

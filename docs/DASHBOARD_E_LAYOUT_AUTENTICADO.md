@@ -7,9 +7,9 @@ inicial. A interface organiza a navegação autenticada, mas ainda não consulta
 métricas dos módulos.
 
 O modo claro permanece como padrão e a pessoa pode alternar explicitamente
-entre Claro e Escuro pelo controle global no canto superior direito. A escolha
-fica persistida somente no navegador, é aplicada antes da hidratação da página
-e não acompanha automaticamente a preferência do sistema operacional.
+entre Claro e Escuro pelo menu de perfil na sidebar. A escolha fica persistida
+somente no navegador, é aplicada antes da hidratação da página e não acompanha
+automaticamente a preferência do sistema operacional.
 
 A composição utiliza tokens semânticos compartilhados, que preservam o mesmo
 papel visual nos dois temas:
@@ -36,8 +36,7 @@ O layout contém:
 - sidebar de navegação;
 - topbar;
 - coluna de conteúdo com rolagem independente e topbar fixa no topo;
-- identificação sanitizada do usuário;
-- ação de logout da sessão atual.
+- menu de perfil com identificação sanitizada, tema e logout da sessão atual.
 
 As views privadas utilizam o componente compartilhado `PageContainer`, que
 centraliza o conteúdo com largura máxima de 1400 px e aplica os mesmos paddings
@@ -144,11 +143,13 @@ A topbar mostra:
 - notificação apenas visual e desabilitada;
 - alinhamento horizontal com o mesmo container da área principal da rota.
 
-Nome, tipo de acesso e identificação sanitizada permanecem na área de usuário da
+Nome, tipo de acesso e identificação sanitizada permanecem no menu de perfil da
 sidebar e não são repetidos na topbar. O avatar com iniciais também não aparece
 na topbar.
 
-Busca, notificações e menu de perfil ainda não possuem comportamento.
+Busca e notificações ainda não possuem comportamento. O perfil abre um menu
+acessível com as opções explícitas Claro e Escuro e a ação Sair. O avatar usa
+as iniciais `AD` ou `UR`, pois a sessão não fornece foto de perfil.
 
 ## Dashboard inicial
 
@@ -176,8 +177,8 @@ No desktop:
 - os links ocupam o topo útil da sidebar, sem cabeçalho institucional interno;
 - a lista de módulos possui rolagem vertical própria quando necessário, com o
   scrollbar oculto sem desabilitar mouse, touchpad, teclado ou toque;
-- a identificação do usuário e o logout permanecem fixos no rodapé da sidebar,
-  fora da área rolável e acima do conteúdo de navegação;
+- o acionador do menu de perfil permanece fixo no rodapé da sidebar, fora da
+  área rolável e acima do conteúdo de navegação;
 - a topbar permanece no topo da região privada;
 - topbar e main compartilham o mesmo contêiner de rolagem, preservando largura e
   alinhamento idênticos mesmo com scrollbar;
@@ -189,8 +190,8 @@ No mobile:
 - a barra institucional mantém a marca centralizada e o botão do drawer à esquerda;
 - a sidebar é substituída por drawer lateral;
 - o drawer possui botão de abertura, fechamento e overlay;
-- a navegação do drawer também rola sem exibir o scrollbar, preservando o bloco
-  do usuário no rodapé;
+- a navegação do drawer também rola sem exibir o scrollbar, preservando o
+  acionador do menu de perfil no rodapé;
 - os cards são empilhados;
 - não existe overflow horizontal.
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## Menu de perfil da sidebar
+
+- identificação sanitizada passou a acionar um menu acessível na sidebar;
+- avatar sem foto usa as iniciais autorizadas `AD` ou `UR`;
+- troca explícita entre Claro e Escuro foi movida para o menu, preservando a
+  preferência local já existente;
+- logout permanece ligado à mesma Server Action e encerra somente a sessão
+  local;
+- botão de logout separado removido do rodapé da sidebar.
+
 ## Tema claro e escuro global
 
 - modo Claro mantido como padrão, sem seguir automaticamente o tema do sistema;
