@@ -11,9 +11,6 @@ prisma.test.config.ts
 src/core/database/
 ```
 
-O diretório `implementacao-prisma-v1/` permanece como pacote histórico de origem e
-não deve substituir os arquivos incorporados à raiz.
-
 ## Migrations
 
 | Migration | `test` | `public` |

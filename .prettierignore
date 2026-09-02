@@ -3,7 +3,6 @@ node_modules/
 coverage/
 package-lock.json
 docs/
-implementacao-prisma-v1/
 public/
 src/generated/prisma/
 AGENTS.md

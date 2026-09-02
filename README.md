@@ -69,13 +69,8 @@ docs/modelos/PLANO_SEEDS_V1.md
 
 ## Implementação Prisma V1
 
-A implementação foi incorporada à raiz do projeto. O diretório:
-
-```text
-implementacao-prisma-v1/
-```
-
-permanece somente como pacote histórico de origem e não é a fonte executável.
+A implementação está incorporada à raiz do projeto. A fonte executável está em
+`prisma/`, `prisma.config.ts`, `prisma.test.config.ts` e `src/core/database/`.
 
 O cadastro público já possui persistência, services, rate limit, orquestração,
 rota de confirmação, recuperação idempotente, bootstrap local e páginas

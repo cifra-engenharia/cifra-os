@@ -1,4 +1,0 @@
-.env
-.env.local
-src/generated/prisma/
-node_modules/
