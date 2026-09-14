@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -108,18 +108,24 @@ describe("AuditoriaPageContent", () => {
     await browserUser.click(
       screen.getByRole("button", { name: "Ver detalhes" }),
     );
+    const dialog = screen.getByRole("dialog", {
+      name: "Detalhes do evento",
+    });
+    expect(dialog).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Detalhes do evento" }),
+      within(dialog).getByRole("columnheader", { name: "Antes" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("columnheader", { name: "Antes" }),
+      within(dialog).getByRole("columnheader", { name: "Depois" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: "Depois" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Antigo")).toBeInTheDocument();
-    expect(screen.getByText("Novo")).toBeInTheDocument();
-    expect(screen.getAllByText("Protegido")).toHaveLength(2);
-    expect(screen.queryByText("125000.50")).not.toBeInTheDocument();
+    expect(within(dialog).getByText("Antigo")).toBeInTheDocument();
+    expect(within(dialog).getByText("Novo")).toBeInTheDocument();
+    expect(within(dialog).getAllByText("Protegido")).toHaveLength(2);
+    expect(within(dialog).queryByText("125000.50")).not.toBeInTheDocument();
+
+    await browserUser.click(
+      within(dialog).getByRole("button", { name: "Fechar" }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
