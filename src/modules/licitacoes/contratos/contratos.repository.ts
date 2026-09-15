@@ -56,6 +56,8 @@ export type ContratoDetailRecord = ContratoListRecord & {
   versao: number;
 };
 
+export type ContratoExportRecord = ContratoDetailRecord;
+
 export type ContratoCreationReferences = ContratoReferences;
 
 export interface ContratoTransaction {
@@ -107,6 +109,7 @@ export interface ContratoRepository {
     id: string,
     includeFinancial: boolean,
   ): Promise<ContratoDetailRecord | null>;
+  export(input: ContratoListInput): Promise<ContratoExportRecord[]>;
   references(): Promise<ContratoReferences>;
   creationReferences(): Promise<ContratoCreationReferences>;
   withTransaction<T>(
@@ -301,6 +304,51 @@ const contratoDetailBaseSelect = {
   versao: true,
 } satisfies Prisma.ContratoSelect;
 
+const contratoExportSelect = {
+  ...contratoDetailBaseSelect,
+  valorContratual: true,
+  saldoEstimado: true,
+  percExecutado: true,
+  valorGarantia: true,
+} satisfies Prisma.ContratoSelect;
+
+function contratoListWhere(
+  input: ContratoListInput,
+): Prisma.ContratoWhereInput {
+  return {
+    ...(input.busca
+      ? {
+          OR: [
+            { codigo: { contains: input.busca, mode: "insensitive" } },
+            {
+              nomeFantasia: {
+                contains: input.busca,
+                mode: "insensitive",
+              },
+            },
+            { contrato: { contains: input.busca, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+    ...(input.status === "ATIVO"
+      ? { ativo: true }
+      : input.status === "INATIVO"
+        ? { ativo: false }
+        : {}),
+    ...(input.situacao !== "TODAS" ? { situacao: input.situacao } : {}),
+    ...(input.estadoId ? { estadoId: input.estadoId } : {}),
+    ...(input.clienteId ? { clienteId: input.clienteId } : {}),
+    ...(input.gestorId ? { gestorId: input.gestorId } : {}),
+    ...(input.diretorId ? { diretorId: input.diretorId } : {}),
+  };
+}
+
+const contratoOrderBy = [
+  { nomeFantasia: "asc" as const },
+  { codigo: "asc" as const },
+  { id: "asc" as const },
+];
+
 export class PrismaContratoRepository implements ContratoRepository {
   constructor(private readonly prisma: ContratoPrismaClient) {}
 
@@ -310,39 +358,10 @@ export class PrismaContratoRepository implements ContratoRepository {
       includeFinancial: boolean;
     },
   ): Promise<ContratoListResult> {
-    const where: Prisma.ContratoWhereInput = {
-      ...(input.busca
-        ? {
-            OR: [
-              { codigo: { contains: input.busca, mode: "insensitive" } },
-              {
-                nomeFantasia: {
-                  contains: input.busca,
-                  mode: "insensitive",
-                },
-              },
-              { contrato: { contains: input.busca, mode: "insensitive" } },
-            ],
-          }
-        : {}),
-      ...(input.status === "ATIVO"
-        ? { ativo: true }
-        : input.status === "INATIVO"
-          ? { ativo: false }
-          : {}),
-      ...(input.situacao !== "TODAS" ? { situacao: input.situacao } : {}),
-      ...(input.estadoId ? { estadoId: input.estadoId } : {}),
-      ...(input.clienteId ? { clienteId: input.clienteId } : {}),
-      ...(input.gestorId ? { gestorId: input.gestorId } : {}),
-      ...(input.diretorId ? { diretorId: input.diretorId } : {}),
-    };
+    const where = contratoListWhere(input);
     const listArgs = {
       where,
-      orderBy: [
-        { nomeFantasia: "asc" as const },
-        { codigo: "asc" as const },
-        { id: "asc" as const },
-      ],
+      orderBy: contratoOrderBy,
       ...(input.pageSize === null
         ? {}
         : {
@@ -374,6 +393,14 @@ export class PrismaContratoRepository implements ContratoRepository {
       items: items.map((item) => ({ ...item, valorContratual: null })),
       total,
     };
+  }
+
+  export(input: ContratoListInput): Promise<ContratoExportRecord[]> {
+    return this.prisma.contrato.findMany({
+      where: contratoListWhere(input),
+      orderBy: contratoOrderBy,
+      select: contratoExportSelect,
+    });
   }
 
   async findById(

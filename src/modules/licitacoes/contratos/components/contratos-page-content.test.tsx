@@ -152,6 +152,18 @@ describe("ContratosPageContent", () => {
     expect(screen.queryByText("R$ 125.000,50")).toBeNull();
   });
 
+  it("oferece a exportação somente para quem pode visualizar valores", () => {
+    const { rerender } = render(
+      <ContratosPageContent {...baseProps} canViewValues={false} />,
+    );
+    expect(screen.queryByRole("button", { name: "Exportar CSV" })).toBeNull();
+
+    rerender(<ContratosPageContent {...baseProps} canViewValues />);
+    expect(
+      screen.getByRole("button", { name: "Exportar CSV" }),
+    ).toBeInTheDocument();
+  });
+
   it("formata o valor quando o backend autoriza sua visualização", () => {
     render(
       <ContratosPageContent

@@ -5,7 +5,6 @@
 - provedor e fluxo dos alertas administrativos;
 - fluxo interno para criação e administração futura de contas;
 - significado dos níveis de alerta;
-- limites finais do CSV;
 - algoritmo da senha temporária;
 - retenção futura ou anonimização dos registros do rate limit.
 

@@ -30,6 +30,7 @@ import {
 import { PageContainer } from "@/core/layout/page-container";
 import { VigenciaDrawer } from "@/modules/licitacoes/vigencia/components/vigencia-drawer";
 import { ContratoStatusActions } from "./contrato-status-actions";
+import { ContratosExportButton } from "./contratos-export-button";
 
 import type {
   ContratoListItem,
@@ -106,6 +107,7 @@ export function ContratosPageContent({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {canViewValues ? <ContratosExportButton filters={filters} /> : null}
           {canViewVigencia ? <VigenciaDrawer /> : null}
           {canCreate ? (
             <Link

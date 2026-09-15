@@ -76,6 +76,8 @@ Configuração de vigência
 A tela deve apresentar:
 
 - título `Contratos`;
+- ação `Exportar CSV`, somente para quem também possui
+  `licitacoes.contratos.visualizar_valores`;
 - ação para configuração de vigência, quando autorizada;
 - ação `Novo contrato`, quando autorizada.
 
@@ -86,6 +88,11 @@ Contratos
 
 [Configurar vigência] [Novo contrato]
 ```
+
+`Exportar CSV` baixa todos os Contratos compatíveis com os filtros atuais, sem
+se limitar à página visível. Durante a geração, a ação fica desabilitada. Se o
+conjunto ultrapassar 10.000 registros, a interface deve orientar o usuário a
+refinar os filtros.
 
 Não criar uma página separada apenas para configuração de vigência se o fluxo puder ser executado de forma adequada no drawer definido neste documento.
 

@@ -55,6 +55,9 @@ gestor_inativo
 diretor_inativo
 ```
 
+`prazo_exec_dias` representa a quantidade de dias corridos incluindo tanto a
+data de início quanto a data de encerramento da execução.
+
 ### Código
 
 - lowercase;

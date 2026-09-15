@@ -7,7 +7,8 @@ export type ContratoErrorCode =
   | "CONTRATO_NAO_ENCONTRADO"
   | "CONTRATO_INATIVO"
   | "CONTRATO_CONFLITO"
-  | "CONTRATO_TRANSICAO_INVALIDA";
+  | "CONTRATO_TRANSICAO_INVALIDA"
+  | "CONTRATO_EXPORTACAO_LIMITE_EXCEDIDO";
 
 const messages: Record<ContratoErrorCode, string> = {
   CONTRATO_CODIGO_DUPLICADO: "Já existe um Contrato ativo com esse código.",
@@ -23,6 +24,8 @@ const messages: Record<ContratoErrorCode, string> = {
     "O Contrato foi alterado por outra pessoa. Recarregue a página.",
   CONTRATO_TRANSICAO_INVALIDA:
     "Esta transição de status não é permitida para o Contrato atual.",
+  CONTRATO_EXPORTACAO_LIMITE_EXCEDIDO:
+    "A exportação possui mais de 10.000 contratos. Refine os filtros e tente novamente.",
 };
 
 export class ContratoError extends Error {

@@ -211,6 +211,9 @@ Implementado:
   descritivos, classificação indisponível e filtros derivados desabilitados;
 - apresentação neutra para `NAO_INICIADO` e `VENCIDO`, mantendo `VENCIDO` em
   cinza e sem semáforo;
+- exportação CSV de Contratos pelos filtros atuais, sem paginação, limitada a
+  10.000 linhas e protegida conjuntamente pelas permissões de consulta e
+  visualização de valores;
 - testes unitários de service e repository, testes de rota e interface e teste
   de integração no schema `test`.
 

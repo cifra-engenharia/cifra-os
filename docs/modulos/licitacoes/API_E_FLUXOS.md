@@ -44,6 +44,29 @@ A busca textual considera código, nome fantasia e identificação formal do
 Contrato. A resposta inclui os registros paginados, os filtros normalizados e as
 referências utilizadas nos filtros relacionais.
 
+### Exportação CSV de Contratos
+
+```text
+GET /api/licitacoes/contratos/exportacao
+```
+
+A exportação exige conjuntamente:
+
+```text
+licitacoes.contratos.visualizar
+licitacoes.contratos.visualizar_valores
+```
+
+Aceita os mesmos filtros da consulta de Contratos, exceto que ignora a página,
+e exporta todos os resultados correspondentes, inclusive registros ativos e
+inativos quando o filtro de status estiver em `TODOS`. O arquivo é CSV com BOM
+UTF-8, separador `;`, datas em `dd/MM/aaaa` e valores numéricos no formato
+pt-BR, para abertura no Excel.
+
+O limite é de 10.000 linhas. Acima dele, a rota retorna erro orientando o
+usuário a refinar os filtros. A rota não registra auditoria por ser uma
+operação de leitura.
+
 `nomeFantasia` é retornado como rótulo operacional principal, enquanto
 `contrato` permanece disponível como identificação formal.
 
@@ -312,6 +335,9 @@ semaforo
 gestor_inativo
 diretor_inativo
 ```
+
+`prazo_exec_dias` conta dias corridos de forma inclusiva: as datas de início e
+encerramento fazem parte do prazo.
 
 A classificação de vigência utiliza o dia civil de `America/Sao_Paulo` e
 calcula `dias_restantes_vigencia` pela diferença entre a data final da vigência
