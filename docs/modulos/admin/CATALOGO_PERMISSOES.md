@@ -46,27 +46,36 @@ auditoria.visualizar_rh
 ## Administrador
 
 ```text
+admin.dashboard.visualizar
+
 admin.usuarios.visualizar
-admin.usuarios.ativar
-admin.usuarios.inativar
-admin.usuarios.atribuir_perfis
-
-admin.perfis.visualizar
-admin.perfis.criar
-admin.perfis.editar
-admin.perfis.inativar
-admin.perfis.reativar
-admin.perfis.atribuir_permissoes
-
-admin.permissoes.visualizar
-
-admin.alertas.visualizar
-admin.alertas.configurar
-
+admin.usuarios.criar
+admin.usuarios.editar
+admin.usuarios.alterar_status
+admin.usuarios.gerenciar_perfis
+admin.usuarios.redefinir_senha
 admin.usuarios.redefinir_senha_admin
 
-auditoria.visualizar_admin
+admin.perfis.visualizar
+admin.perfis.gerenciar
+admin.perfis.alterar_status
+admin.perfis.gerenciar_permissoes
+
+admin.auditoria.gerenciar
+
+admin.pendencias.visualizar
+admin.pendencias.resolver
+
+admin.configuracoes.visualizar
+admin.configuracoes.editar
+admin.configuracoes.seguranca
+
+admin.secrets.gerenciar
 ```
+
+O catálogo é controlado exclusivamente por `prisma/seed-core.ts` e persistido
+com `upsert` por código. A execução pode ser repetida sem criar permissões ou
+vínculos duplicados.
 
 `admin.usuarios.redefinir_senha_admin` pode ser concedida ao perfil complementar `Recuperação do Admin`.
 

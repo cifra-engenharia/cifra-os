@@ -12,6 +12,27 @@ const expectedProfilePermissionCount = perfis.reduce(
   (total, perfil) => total + perfil.permissoes.length,
   0,
 );
+const expectedAdminPermissionCodes = [
+  "admin.dashboard.visualizar",
+  "admin.usuarios.visualizar",
+  "admin.usuarios.criar",
+  "admin.usuarios.editar",
+  "admin.usuarios.alterar_status",
+  "admin.usuarios.gerenciar_perfis",
+  "admin.usuarios.redefinir_senha",
+  "admin.usuarios.redefinir_senha_admin",
+  "admin.perfis.visualizar",
+  "admin.perfis.gerenciar",
+  "admin.perfis.alterar_status",
+  "admin.perfis.gerenciar_permissoes",
+  "admin.auditoria.gerenciar",
+  "admin.pendencias.visualizar",
+  "admin.pendencias.resolver",
+  "admin.configuracoes.visualizar",
+  "admin.configuracoes.editar",
+  "admin.configuracoes.seguranca",
+  "admin.secrets.gerenciar",
+].sort();
 
 async function getCatalogCounts(): Promise<{
   estados: number;
@@ -86,6 +107,18 @@ describe("seed de referência", () => {
     );
   });
 
+  it("contém todo o catálogo administrativo oficial", async () => {
+    const databasePermissions = await prismaTest.permissao.findMany({
+      where: { codigo: { startsWith: "admin." } },
+      select: { codigo: true },
+      orderBy: { codigo: "asc" },
+    });
+
+    expect(databasePermissions.map(({ codigo }) => codigo)).toEqual(
+      expect.arrayContaining(expectedAdminPermissionCodes),
+    );
+  });
+
   it("limita Recuperação do Admin à permissão esperada", async () => {
     const profile = await prismaTest.perfil.findUniqueOrThrow({
       where: { nome: "Recuperação do Admin" },
@@ -124,6 +157,25 @@ describe("seed de referência", () => {
       .sort();
 
     expect(permissionCodes).toEqual(["auditoria.visualizar_licitacoes"]);
+  });
+
+  it("vincula Auditoria Administrativa ao catálogo oficial", async () => {
+    const profile = await prismaTest.perfil.findUniqueOrThrow({
+      where: { nome: "Auditoria Administrativa" },
+      select: {
+        permissoes: {
+          select: {
+            permissao: {
+              select: { codigo: true },
+            },
+          },
+        },
+      },
+    });
+
+    expect(profile.permissoes.map(({ permissao }) => permissao.codigo)).toEqual(
+      ["admin.auditoria.gerenciar"],
+    );
   });
 
   it("não cria usuários nem conta Admin", async () => {

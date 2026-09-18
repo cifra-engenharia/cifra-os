@@ -105,43 +105,68 @@ export const permissoes = [
     descricao: "Visualizar e exportar auditoria de RH.",
   },
   {
+    codigo: "admin.dashboard.visualizar",
+    descricao: "Visualizar o dashboard administrativo.",
+  },
+  {
     codigo: "admin.usuarios.visualizar",
     descricao: "Visualizar usuários do ERP.",
   },
-  { codigo: "admin.usuarios.ativar", descricao: "Ativar usuários." },
-  { codigo: "admin.usuarios.inativar", descricao: "Inativar usuários." },
+  { codigo: "admin.usuarios.criar", descricao: "Criar usuários." },
+  { codigo: "admin.usuarios.editar", descricao: "Editar usuários." },
   {
-    codigo: "admin.usuarios.atribuir_perfis",
-    descricao: "Atribuir e remover perfis dos usuários.",
-  },
-  { codigo: "admin.perfis.visualizar", descricao: "Visualizar perfis." },
-  { codigo: "admin.perfis.criar", descricao: "Criar perfis." },
-  { codigo: "admin.perfis.editar", descricao: "Editar perfis." },
-  { codigo: "admin.perfis.inativar", descricao: "Inativar perfis." },
-  { codigo: "admin.perfis.reativar", descricao: "Reativar perfis." },
-  {
-    codigo: "admin.perfis.atribuir_permissoes",
-    descricao: "Atribuir e remover permissões dos perfis.",
+    codigo: "admin.usuarios.alterar_status",
+    descricao: "Alterar o status de usuários.",
   },
   {
-    codigo: "admin.permissoes.visualizar",
-    descricao: "Visualizar o catálogo de permissões.",
+    codigo: "admin.usuarios.gerenciar_perfis",
+    descricao: "Gerenciar os perfis atribuídos aos usuários.",
   },
   {
-    codigo: "admin.alertas.visualizar",
-    descricao: "Visualizar pendências administrativas.",
-  },
-  {
-    codigo: "admin.alertas.configurar",
-    descricao: "Configurar destinatários dos alertas.",
+    codigo: "admin.usuarios.redefinir_senha",
+    descricao: "Redefinir senhas de usuários regulares.",
   },
   {
     codigo: "admin.usuarios.redefinir_senha_admin",
     descricao: "Redefinir a senha da única conta Admin.",
   },
+  { codigo: "admin.perfis.visualizar", descricao: "Visualizar perfis." },
+  { codigo: "admin.perfis.gerenciar", descricao: "Gerenciar perfis." },
   {
-    codigo: "auditoria.visualizar_admin",
-    descricao: "Visualizar e exportar auditoria administrativa.",
+    codigo: "admin.perfis.alterar_status",
+    descricao: "Alterar o status de perfis.",
+  },
+  {
+    codigo: "admin.perfis.gerenciar_permissoes",
+    descricao: "Gerenciar permissões dos perfis.",
+  },
+  {
+    codigo: "admin.auditoria.gerenciar",
+    descricao: "Gerenciar a auditoria administrativa.",
+  },
+  {
+    codigo: "admin.pendencias.visualizar",
+    descricao: "Visualizar pendências administrativas.",
+  },
+  {
+    codigo: "admin.pendencias.resolver",
+    descricao: "Resolver pendências administrativas.",
+  },
+  {
+    codigo: "admin.configuracoes.visualizar",
+    descricao: "Visualizar configurações administrativas.",
+  },
+  {
+    codigo: "admin.configuracoes.editar",
+    descricao: "Editar configurações administrativas.",
+  },
+  {
+    codigo: "admin.configuracoes.seguranca",
+    descricao: "Gerenciar configurações de segurança.",
+  },
+  {
+    codigo: "admin.secrets.gerenciar",
+    descricao: "Gerenciar segredos administrativos.",
   },
 ] as const;
 
@@ -244,7 +269,7 @@ export const perfis = [
   {
     nome: "Auditoria Administrativa",
     descricao: "Perfil inicial do CIFRA OS.",
-    permissoes: ["auditoria.visualizar_admin"],
+    permissoes: ["admin.auditoria.gerenciar"],
   },
   {
     nome: "Recuperação do Admin",

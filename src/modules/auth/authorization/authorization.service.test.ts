@@ -52,6 +52,24 @@ describe("AuthorizationService", () => {
     expect(repository.findEffectivePermissionCodes).not.toHaveBeenCalled();
   });
 
+  it("valida códigos administrativos específicos para usuários regulares", async () => {
+    repository.findEffectivePermissionCodes.mockResolvedValue([
+      "admin.usuarios.criar",
+      "admin.configuracoes.seguranca",
+    ]);
+    const service = createService();
+
+    await expect(service.hasPermission("admin.usuarios.criar")).resolves.toBe(
+      true,
+    );
+    await expect(
+      service.hasPermission("admin.configuracoes.seguranca"),
+    ).resolves.toBe(true);
+    await expect(
+      service.hasPermission("admin.secrets.gerenciar"),
+    ).resolves.toBe(false);
+  });
+
   it("bloqueia Admin cuja autenticação local não foi autorizada", async () => {
     authenticatedUserLoader.execute.mockResolvedValue({ status: "BLOQUEADO" });
 

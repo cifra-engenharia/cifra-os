@@ -13,6 +13,10 @@ usuário local, seu status, tipo e vínculo. Depois disso, o repository de
 autorização consulta `usuarios_perfis`, `perfis`, `perfis_permissoes` e
 `permissoes` para resolver o acesso atual.
 
+Os códigos administrativos oficiais são definidos em `prisma/seed-core.ts` e
+validados pelos helpers com o código exato solicitado. O catálogo não pode ser
+criado ou alterado pela interface.
+
 Não existe cache persistente. Alterações em perfis, vínculos ou permissões são
 observadas na próxima requisição. O proxy não participa dessa resolução.
 
