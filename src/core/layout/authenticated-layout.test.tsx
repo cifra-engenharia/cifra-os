@@ -180,7 +180,11 @@ describe("AuthenticatedLayout", () => {
     const browserUser = userEvent.setup();
 
     render(
-      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+      <AuthenticatedLayout
+        user={user}
+        permissions={["*"]}
+        logoutAction={vi.fn()}
+      >
         <p>Conteúdo privado</p>
       </AuthenticatedLayout>,
     );
@@ -191,7 +195,7 @@ describe("AuthenticatedLayout", () => {
       "page",
     );
 
-    for (const moduleName of ["RH/DP", "Administração"]) {
+    for (const moduleName of ["RH/DP"]) {
       const moduleButton = screen.getByRole("button", { name: moduleName });
 
       expect(moduleButton).toHaveAttribute("aria-expanded", "false");
@@ -228,12 +232,36 @@ describe("AuthenticatedLayout", () => {
       "href",
       "/rh-dp/funcionarios",
     );
+
+    const administrationButton = screen.getByRole("button", {
+      name: "Administração",
+    });
+
+    expect(administrationButton).toHaveAttribute("aria-expanded", "false");
+
+    await browserUser.click(administrationButton);
+
+    expect(administrationButton).toHaveAttribute("aria-expanded", "true");
+    expect(
+      within(screen.getByTestId("navigation-submenu-administração")).getByRole(
+        "link",
+        { name: "Dashboard" },
+      ),
+    ).toHaveAttribute("href", "/administracao");
+    expect(screen.getByRole("link", { name: "Usuários" })).toHaveAttribute(
+      "href",
+      "/administracao/usuarios",
+    );
   });
 
   it("usa linha animada no hover dos subitens sem fundo persistente", async () => {
     const browserUser = userEvent.setup();
     render(
-      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+      <AuthenticatedLayout
+        user={user}
+        permissions={["*"]}
+        logoutAction={vi.fn()}
+      >
         <p>Conteúdo privado</p>
       </AuthenticatedLayout>,
     );
@@ -402,14 +430,22 @@ describe("AuthenticatedLayout", () => {
     const browserUser = userEvent.setup();
 
     render(
-      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+      <AuthenticatedLayout
+        user={user}
+        permissions={[
+          "admin.dashboard.visualizar",
+          "admin.usuarios.visualizar",
+          "admin.perfis.visualizar",
+        ]}
+        logoutAction={vi.fn()}
+      >
         <p>Conteúdo privado</p>
       </AuthenticatedLayout>,
     );
 
     const sidebar = screen.getByTestId("desktop-sidebar");
 
-    for (const moduleName of ["RH/DP", "Administração"]) {
+    for (const moduleName of ["RH/DP"]) {
       await browserUser.click(
         within(sidebar).getByRole("button", { name: moduleName }),
       );
@@ -424,7 +460,12 @@ describe("AuthenticatedLayout", () => {
     expect(
       within(sidebar).getByRole("link", { name: "Cargos" }),
     ).toBeInTheDocument();
-    expect(within(sidebar).getByText("Permissões")).toBeInTheDocument();
+    await browserUser.click(
+      within(sidebar).getByRole("button", { name: "Administração" }),
+    );
+    expect(
+      within(sidebar).getByRole("link", { name: "Perfis e Permissões" }),
+    ).toBeInTheDocument();
 
     expect(
       within(sidebar).getByTestId("sidebar-navigation-scroll"),

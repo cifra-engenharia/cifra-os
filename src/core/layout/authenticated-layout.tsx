@@ -38,6 +38,7 @@ import { Drawer } from "@/components/godui/drawer";
 import { QueryProvider } from "@/core/query/query-provider";
 import { useTheme } from "@/core/theme/theme-provider";
 import { logoutAction as defaultLogoutAction } from "@/modules/auth/login/actions/login.actions";
+import { ADMIN_NAVIGATION_PERMISSIONS } from "@/modules/admin/navigation/admin-navigation.permissions";
 import { AUDITORIA_LICITACOES_PERMISSIONS } from "@/modules/licitacoes/auditoria/auditoria.permissions";
 import { CLIENTE_PERMISSIONS } from "@/modules/licitacoes/clientes/clientes.permissions";
 import { CONTRATO_PERMISSIONS } from "@/modules/licitacoes/contratos/contratos.permissions";
@@ -84,11 +85,6 @@ const baseNavigationItems: NavigationItem[] = [
   {
     label: "Administração",
     icon: IconShieldLock,
-    children: [
-      { label: "Usuários" },
-      { label: "Perfis" },
-      { label: "Permissões" },
-    ],
   },
 ];
 
@@ -110,17 +106,59 @@ function navigationItemsForPermissions(
       : null,
   ].filter((item): item is { label: string; href: string } => item !== null);
 
-  if (licitacoesChildren.length === 0) return baseNavigationItems;
+  const adminChildren = [
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.dashboardVisualizar)
+      ? { label: "Dashboard", href: "/administracao" }
+      : null,
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.usuariosVisualizar)
+      ? { label: "Usuários", href: "/administracao/usuarios" }
+      : null,
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.perfisVisualizar)
+      ? {
+          label: "Perfis e Permissões",
+          href: "/administracao/perfis-permissoes",
+        }
+      : null,
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.auditoriaGerenciar)
+      ? { label: "Auditoria", href: "/administracao/auditoria" }
+      : null,
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.pendenciasVisualizar)
+      ? {
+          label: "Pendências Administrativas",
+          href: "/administracao/pendencias",
+        }
+      : null,
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.configuracoesVisualizar)
+      ? { label: "Configurações", href: "/administracao/configuracoes" }
+      : null,
+  ].filter((item): item is { label: string; href: string } => item !== null);
 
-  return [
+  const administrationItem = hasPermission(
+    ADMIN_NAVIGATION_PERMISSIONS.dashboardVisualizar,
+  )
+    ? {
+        label: "Administração",
+        icon: IconShieldLock,
+        children: adminChildren,
+      }
+    : null;
+
+  const navigationItems: NavigationItem[] = [
     baseNavigationItems[0],
-    {
-      label: "Licitações",
-      icon: IconFileDescription,
-      children: licitacoesChildren,
-    },
-    ...baseNavigationItems.slice(1),
+    ...(licitacoesChildren.length > 0
+      ? [
+          {
+            label: "Licitações",
+            icon: IconFileDescription,
+            children: licitacoesChildren,
+          },
+        ]
+      : []),
+    baseNavigationItems[1],
+    ...(administrationItem ? [administrationItem] : []),
   ];
+
+  return navigationItems;
 }
 
 function accessLabel(type: AuthenticatedUserPresentation["tipoUsuario"]) {
@@ -402,7 +440,7 @@ function Navigation({
         {navigationItems.map((item) => {
           const ItemIcon = item.icon;
           const itemIsActive = item.href
-            ? pathname === item.href
+            ? pathname === item.href || pathname.startsWith(`${item.href}/`)
             : item.children?.some((child) => child.href === pathname);
           const itemIsExpanded = expandedItems.has(item.label);
           const submenuId = `${submenuIdPrefix}-${item.label

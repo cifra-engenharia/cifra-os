@@ -86,10 +86,18 @@ permissões efetivas:
 - Licitações → Clientes (`licitacoes.clientes.visualizar`);
 - Licitações → Auditoria (`auditoria.visualizar_licitacoes`).
 
-Os itens de Administração ainda permanecem visíveis, desabilitados e
-identificados como `Em breve`:
+Administração aparece quando o usuário possuir
+`admin.dashboard.visualizar`. Como os demais grupos com subdivisões, seu botão
+abre ou fecha exclusivamente o submenu. `Dashboard` é a primeira entrada e
+navega para o Dashboard Administrativo. Cada subdivisão depende de sua própria
+permissão:
 
-- Administração.
+- Administração → Dashboard (`admin.dashboard.visualizar`);
+- Administração → Usuários (`admin.usuarios.visualizar`);
+- Administração → Perfis e Permissões (`admin.perfis.visualizar`);
+- Administração → Auditoria (`admin.auditoria.gerenciar`);
+- Administração → Pendências Administrativas (`admin.pendencias.visualizar`);
+- Administração → Configurações (`admin.configuracoes.visualizar`).
 
 Não existem rotas vazias nem links quebrados para esses módulos. Ocultar ou
 desabilitar um item visual não substitui autorização de rota e de service.
@@ -107,13 +115,13 @@ mesmo módulo fecha o painel; outro módulo substitui o conteúdo aberto. O pain
 também fecha ao selecionar um subitem, clicar fora, mover o foco para fora ou
 pressionar `Escape`. O painel mostra somente o módulo acionado e suas próprias
 subdivisões, sem repetir as demais opções principais. `Funcionários`, `Cargos`
-e as opções autorizadas de Licitações navegam para suas rotas privadas; os
-subitens de Administração continuam desabilitados e identificados como `Em breve`.
-As subdivisões são:
+e as opções autorizadas de Licitações e Administração navegam para suas rotas
+privadas. As subdivisões são:
 
 - Licitações: Contratos, Clientes e Auditoria, conforme as permissões;
 - RH/DP: Funcionários e Cargos;
-- Administração: Usuários, Perfis e Permissões.
+- Administração: Usuários, Perfis e Permissões, Auditoria, Pendências
+  Administrativas e Configurações, conforme as permissões.
 
 A marca e o controle não ocupam espaço dentro da sidebar. Por isso, o título
 `Módulos` e os links começam no topo útil da navegação.

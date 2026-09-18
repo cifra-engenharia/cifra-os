@@ -11,4 +11,6 @@ Responsabilidades:
 - visualizar auditoria administrativa;
 - tratar alertas de vínculo empregatício encerrado com usuário ativo.
 
-Somente Admin acessa este módulo.
+O acesso é autorizado no servidor. A entrada do módulo requer
+`admin.dashboard.visualizar`; cada área administrativa também exige a permissão
+específica correspondente.
