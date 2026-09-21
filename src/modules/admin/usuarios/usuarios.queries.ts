@@ -7,7 +7,9 @@ import type { UsuariosPageData } from "./components/usuarios-page-content";
 
 export const usuarioQueryKeys = {
   all: ["admin", "usuarios"] as const,
-  list: (filters: UsuarioListInput) => [...usuarioQueryKeys.all, "list", filters] as const,
+  list: (filters: UsuarioListInput) =>
+    [...usuarioQueryKeys.all, "list", filters] as const,
+  detail: (id: string) => [...usuarioQueryKeys.all, "detail", id] as const,
 };
 
 export function usuariosQueryOptions(filters: UsuarioListInput) {
@@ -15,6 +17,43 @@ export function usuariosQueryOptions(filters: UsuarioListInput) {
     queryKey: usuarioQueryKeys.list(filters),
     queryFn: () => requestJson<UsuariosPageData>(usuariosQueryUrl(filters)),
     placeholderData: keepPreviousData,
+  });
+}
+
+export type UsuarioDetailData = {
+  id: string;
+  email: string;
+  tipo: "REGULAR" | "ADMIN";
+  status: "AGUARDANDO_ACESSO" | "ATIVO" | "INATIVO";
+  funcionario: { id: string; nome: string } | null;
+  perfis: Array<{
+    id: string;
+    nome: string;
+    ativo: boolean;
+    permissoes: string[];
+  }>;
+  permissoesEfetivas: string[];
+  ultimoLogin: null;
+  senhaTemporaria: {
+    status: string;
+    expiraEm: string;
+    usadaEm: string | null;
+    invalidadaEm: string | null;
+    tentativasFalhas: number;
+  } | null;
+  historico: Array<{
+    id: string;
+    modulo: string;
+    acao: string;
+    createdAt: string;
+  }>;
+};
+
+export function usuarioDetailQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: usuarioQueryKeys.detail(id),
+    queryFn: () =>
+      requestJson<UsuarioDetailData>(`/api/administracao/usuarios/${id}`),
   });
 }
 

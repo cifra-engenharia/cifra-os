@@ -1,4 +1,8 @@
-import type { UsuarioListRecord, UsuarioReferenceData } from "./usuarios.repository";
+import type {
+  UsuarioDetailResult,
+  UsuarioListRecord,
+  UsuarioReferenceData,
+} from "./usuarios.repository";
 
 export type UsuarioPresentation = {
   id: string;
@@ -28,4 +32,53 @@ export function presentUsuario(user: UsuarioListRecord): UsuarioPresentation {
 
 export function presentUsuarioReferences(references: UsuarioReferenceData) {
   return references;
+}
+
+export function presentUsuarioDetail({
+  usuario,
+  historico,
+  todasPermissoes,
+}: UsuarioDetailResult) {
+  const perfis = usuario.perfis.map(({ perfil }) => ({
+    id: perfil.id,
+    nome: perfil.nome,
+    ativo: perfil.ativo,
+    permissoes: perfil.permissoes
+      .map(({ permissao }) => permissao.codigo)
+      .sort(),
+  }));
+  const permissoesEfetivas =
+    usuario.tipoUsuario === "ADMIN"
+      ? todasPermissoes
+      : [
+          ...new Set(
+            perfis
+              .filter((perfil) => perfil.ativo)
+              .flatMap((perfil) => perfil.permissoes),
+          ),
+        ].sort();
+  const senha = usuario.redefinicoesRecebidas[0] ?? null;
+  return {
+    id: usuario.id,
+    email: usuario.email,
+    tipo: usuario.tipoUsuario,
+    status: usuario.status,
+    funcionario: usuario.funcionario,
+    perfis,
+    permissoesEfetivas,
+    ultimoLogin: null,
+    senhaTemporaria: senha
+      ? {
+          status: senha.status,
+          expiraEm: senha.expiraEm.toISOString(),
+          usadaEm: senha.usadaEm?.toISOString() ?? null,
+          invalidadaEm: senha.invalidadaEm?.toISOString() ?? null,
+          tentativasFalhas: senha.tentativasFalhas,
+        }
+      : null,
+    historico: historico.map((item) => ({
+      ...item,
+      createdAt: item.createdAt.toISOString(),
+    })),
+  };
 }
