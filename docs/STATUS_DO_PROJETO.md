@@ -307,6 +307,28 @@ Implementado:
 O código do vínculo é imutável na interface e no service para preservar a regra
 de não reutilização. Idade é derivada da data de nascimento e não é coluna.
 
+## Administração — Configurações tipadas
+
+Implementado:
+
+- catálogo oficial definido em código, sem criação livre pela interface;
+- tipos boolean, integer, decimal, string, enum e date;
+- validação de tipo, limites e valor padrão ao registrar definições;
+- persistência somente das sobrescritas na tabela `configuracoes`;
+- fallback explícito para o padrão quando não existe sobrescrita;
+- endpoint e página privados com cache HTTP `no-store`;
+- autorização de leitura e permissão de alteração por definição;
+- advisory lock por chave e concorrência otimista por `versao`;
+- auditoria na mesma transação da criação ou atualização;
+- estados de carregamento, erro, catálogo vazio e edição sem permissão;
+- RLS habilitada sem policies de acesso pela Data API;
+- testes unitários e de integração no schema `test`.
+
+O catálogo ainda não possui definições de produção. Elas serão publicadas pelos
+módulos dependentes, começando pelas configurações de Segurança. A migration
+`0007_configuracoes_tipadas` e `0008_configuracoes_rls` foram aplicadas somente
+no schema `test`.
+
 ## Pendências conhecidas — temporário
 
 > Esta seção será descontinuada após a migração das pendências

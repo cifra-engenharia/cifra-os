@@ -32,3 +32,14 @@ esse dado do provedor de autenticação ou da auditoria.
 O acesso é autorizado no servidor. A entrada do módulo requer
 `admin.dashboard.visualizar`; cada área administrativa também exige a permissão
 específica correspondente.
+
+## Configurações
+
+As configurações administrativas usam um catálogo tipado e controlado pelo
+código. A interface não cria chaves livremente: ela apresenta as definições
+publicadas pelos módulos, aplica o valor padrão quando não existe sobrescrita e
+autoriza cada alteração pela permissão declarada na própria definição.
+
+Valores sobrescritos possuem controle de versão e são gravados na mesma
+transação da auditoria. Tipos, limites, fluxo de consumo e persistência estão
+descritos em [Configurações administrativas tipadas](CONFIGURACOES.md).

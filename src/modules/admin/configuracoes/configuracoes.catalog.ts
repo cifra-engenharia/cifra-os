@@ -1,0 +1,333 @@
+export const CONFIGURACAO_TIPOS = [
+  "BOOLEAN",
+  "INTEGER",
+  "DECIMAL",
+  "STRING",
+  "ENUM",
+  "DATE",
+] as const;
+
+export type ConfiguracaoTipo = (typeof CONFIGURACAO_TIPOS)[number];
+export type ConfiguracaoValor = boolean | number | string;
+export type ConfiguracaoAplicacao =
+  | "IMEDIATA"
+  | "PROXIMA_OPERACAO"
+  | "PROXIMA_AUTENTICACAO"
+  | "NOVA_SESSAO"
+  | "PROXIMA_ALTERACAO_SENHA";
+
+type ConfiguracaoBase = {
+  chave: string;
+  nome: string;
+  descricao: string;
+  modulo: string;
+  permissao: string;
+  aplicacao: ConfiguracaoAplicacao;
+};
+
+export type ConfiguracaoDefinition =
+  | (ConfiguracaoBase & {
+      tipo: "BOOLEAN";
+      valorPadrao: boolean;
+      validacao?: undefined;
+    })
+  | (ConfiguracaoBase & {
+      tipo: "INTEGER";
+      valorPadrao: number;
+      validacao?: { minimo?: number; maximo?: number };
+    })
+  | (ConfiguracaoBase & {
+      tipo: "DECIMAL";
+      valorPadrao: string;
+      validacao?: { minimo?: string; maximo?: string };
+    })
+  | (ConfiguracaoBase & {
+      tipo: "STRING";
+      valorPadrao: string;
+      validacao?: { tamanhoMinimo?: number; tamanhoMaximo?: number };
+    })
+  | (ConfiguracaoBase & {
+      tipo: "ENUM";
+      valorPadrao: string;
+      validacao: {
+        opcoes: readonly { valor: string; rotulo: string }[];
+      };
+    })
+  | (ConfiguracaoBase & {
+      tipo: "DATE";
+      valorPadrao: string;
+      validacao?: { minimo?: string; maximo?: string };
+    });
+
+export class ConfiguracaoCatalogoError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ConfiguracaoCatalogoError";
+  }
+}
+
+export class ConfiguracaoCatalogo<
+  const TDefinitions extends readonly ConfiguracaoDefinition[],
+> {
+  private readonly byKey: ReadonlyMap<string, ConfiguracaoDefinition>;
+
+  constructor(private readonly definitions: TDefinitions) {
+    const entries = new Map<string, ConfiguracaoDefinition>();
+    for (const definition of definitions) {
+      validateDefinitionMetadata(definition);
+      validateDefinitionRules(definition);
+      if (entries.has(definition.chave)) {
+        throw new ConfiguracaoCatalogoError(
+          `Chave de configuração duplicada: ${definition.chave}.`,
+        );
+      }
+      try {
+        parseDefinitionValue(definition, definition.valorPadrao);
+      } catch {
+        throw new ConfiguracaoCatalogoError(
+          `Valor padrão inválido para ${definition.chave}.`,
+        );
+      }
+      entries.set(definition.chave, definition);
+    }
+    this.byKey = entries;
+  }
+
+  list(): readonly ConfiguracaoDefinition[] {
+    return this.definitions;
+  }
+
+  find(chave: string): ConfiguracaoDefinition | null {
+    return this.byKey.get(chave) ?? null;
+  }
+
+  require(chave: string): ConfiguracaoDefinition {
+    const definition = this.find(chave);
+    if (!definition) {
+      throw new ConfiguracaoCatalogoError(
+        `Configuração não definida: ${chave}.`,
+      );
+    }
+    return definition;
+  }
+
+  parse(chave: string, value: unknown): ConfiguracaoValor {
+    return parseDefinitionValue(this.require(chave), value);
+  }
+}
+
+function validateDefinitionRules(definition: ConfiguracaoDefinition) {
+  if (definition.tipo === "INTEGER") {
+    const { minimo, maximo } = definition.validacao ?? {};
+    if (
+      (minimo !== undefined && !Number.isSafeInteger(minimo)) ||
+      (maximo !== undefined && !Number.isSafeInteger(maximo)) ||
+      (minimo !== undefined && maximo !== undefined && minimo > maximo)
+    ) {
+      throw new ConfiguracaoCatalogoError(
+        `Limites inválidos para ${definition.chave}.`,
+      );
+    }
+  }
+  if (definition.tipo === "DECIMAL") {
+    const { minimo, maximo } = definition.validacao ?? {};
+    if (
+      (minimo !== undefined && !isDecimal(minimo)) ||
+      (maximo !== undefined && !isDecimal(maximo)) ||
+      (minimo !== undefined &&
+        maximo !== undefined &&
+        compareDecimal(minimo, maximo) > 0)
+    ) {
+      throw new ConfiguracaoCatalogoError(
+        `Limites inválidos para ${definition.chave}.`,
+      );
+    }
+  }
+  if (definition.tipo === "STRING") {
+    const { tamanhoMinimo, tamanhoMaximo } = definition.validacao ?? {};
+    if (
+      (tamanhoMinimo !== undefined &&
+        (!Number.isSafeInteger(tamanhoMinimo) || tamanhoMinimo < 0)) ||
+      (tamanhoMaximo !== undefined &&
+        (!Number.isSafeInteger(tamanhoMaximo) || tamanhoMaximo < 0)) ||
+      (tamanhoMinimo !== undefined &&
+        tamanhoMaximo !== undefined &&
+        tamanhoMinimo > tamanhoMaximo)
+    ) {
+      throw new ConfiguracaoCatalogoError(
+        `Limites inválidos para ${definition.chave}.`,
+      );
+    }
+  }
+  if (definition.tipo === "ENUM") {
+    const values = definition.validacao.opcoes.map((option) => option.valor);
+    if (
+      values.length === 0 ||
+      new Set(values).size !== values.length ||
+      definition.validacao.opcoes.some(
+        (option) => !option.valor.trim() || !option.rotulo.trim(),
+      )
+    ) {
+      throw new ConfiguracaoCatalogoError(
+        `Opções inválidas para ${definition.chave}.`,
+      );
+    }
+  }
+  if (definition.tipo === "DATE") {
+    const { minimo, maximo } = definition.validacao ?? {};
+    if (
+      (minimo !== undefined && !isIsoDate(minimo)) ||
+      (maximo !== undefined && !isIsoDate(maximo)) ||
+      (minimo !== undefined && maximo !== undefined && minimo > maximo)
+    ) {
+      throw new ConfiguracaoCatalogoError(
+        `Limites inválidos para ${definition.chave}.`,
+      );
+    }
+  }
+}
+
+export function createConfiguracaoCatalogo<
+  const TDefinitions extends readonly ConfiguracaoDefinition[],
+>(definitions: TDefinitions): ConfiguracaoCatalogo<TDefinitions> {
+  return new ConfiguracaoCatalogo(definitions);
+}
+
+export const CONFIGURACOES_CATALOGO = createConfiguracaoCatalogo([] as const);
+
+function validateDefinitionMetadata(definition: ConfiguracaoDefinition) {
+  if (!/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/.test(definition.chave)) {
+    throw new ConfiguracaoCatalogoError(
+      `Chave de configuração inválida: ${definition.chave}.`,
+    );
+  }
+  for (const [field, value] of [
+    ["nome", definition.nome],
+    ["descricao", definition.descricao],
+    ["modulo", definition.modulo],
+    ["permissao", definition.permissao],
+  ] as const) {
+    if (!value.trim()) {
+      throw new ConfiguracaoCatalogoError(
+        `${field} é obrigatório para ${definition.chave}.`,
+      );
+    }
+  }
+}
+
+function parseDefinitionValue(
+  definition: ConfiguracaoDefinition,
+  value: unknown,
+): ConfiguracaoValor {
+  if (definition.tipo === "BOOLEAN") {
+    if (typeof value !== "boolean") invalidValue(definition.chave);
+    return value;
+  }
+
+  if (definition.tipo === "INTEGER") {
+    if (!Number.isSafeInteger(value)) invalidValue(definition.chave);
+    const number = value as number;
+    if (
+      (definition.validacao?.minimo !== undefined &&
+        number < definition.validacao.minimo) ||
+      (definition.validacao?.maximo !== undefined &&
+        number > definition.validacao.maximo)
+    ) {
+      invalidValue(definition.chave);
+    }
+    return number;
+  }
+
+  if (definition.tipo === "DECIMAL") {
+    if (typeof value !== "string" || !isDecimal(value)) {
+      invalidValue(definition.chave);
+    }
+    if (
+      (definition.validacao?.minimo !== undefined &&
+        compareDecimal(value, definition.validacao.minimo) < 0) ||
+      (definition.validacao?.maximo !== undefined &&
+        compareDecimal(value, definition.validacao.maximo) > 0)
+    ) {
+      invalidValue(definition.chave);
+    }
+    return value;
+  }
+
+  if (definition.tipo === "STRING") {
+    if (typeof value !== "string") invalidValue(definition.chave);
+    if (
+      (definition.validacao?.tamanhoMinimo !== undefined &&
+        value.length < definition.validacao.tamanhoMinimo) ||
+      (definition.validacao?.tamanhoMaximo !== undefined &&
+        value.length > definition.validacao.tamanhoMaximo)
+    ) {
+      invalidValue(definition.chave);
+    }
+    return value;
+  }
+
+  if (definition.tipo === "ENUM") {
+    if (
+      typeof value !== "string" ||
+      !definition.validacao.opcoes.some((option) => option.valor === value)
+    ) {
+      invalidValue(definition.chave);
+    }
+    return value;
+  }
+
+  if (typeof value !== "string" || !isIsoDate(value)) {
+    invalidValue(definition.chave);
+  }
+  if (
+    (definition.validacao?.minimo !== undefined &&
+      value < definition.validacao.minimo) ||
+    (definition.validacao?.maximo !== undefined &&
+      value > definition.validacao.maximo)
+  ) {
+    invalidValue(definition.chave);
+  }
+  return value;
+}
+
+function invalidValue(chave: string): never {
+  throw new ConfiguracaoCatalogoError(
+    `Valor inválido para a configuração ${chave}.`,
+  );
+}
+
+function isDecimal(value: string): boolean {
+  return /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value);
+}
+
+function compareDecimal(left: string, right: string): number {
+  if (!isDecimal(left) || !isDecimal(right)) {
+    throw new ConfiguracaoCatalogoError("Limite decimal inválido.");
+  }
+  const leftScale = left.split(".")[1]?.length ?? 0;
+  const rightScale = right.split(".")[1]?.length ?? 0;
+  const scale = Math.max(leftScale, rightScale);
+  const normalize = (value: string, ownScale: number) =>
+    BigInt(value.replace(".", "")) * BigInt(10) ** BigInt(scale - ownScale);
+  const normalizedLeft = normalize(left, leftScale);
+  const normalizedRight = normalize(right, rightScale);
+  return normalizedLeft < normalizedRight
+    ? -1
+    : normalizedLeft > normalizedRight
+      ? 1
+      : 0;
+}
+
+function isIsoDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}

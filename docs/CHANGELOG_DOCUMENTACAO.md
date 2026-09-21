@@ -1,5 +1,18 @@
 # Changelog
 
+## Administração — Configurações tipadas
+
+- catálogo oficial em código registrado como fonte das definições;
+- tipos, defaults, limites, módulos proprietários, permissões e momentos de
+  aplicação documentados;
+- persistência limitada às sobrescritas e fallback para o valor padrão
+  descritos;
+- autorização por definição, concorrência otimista e auditoria transacional
+  registradas;
+- migrations `0007_configuracoes_tipadas` e `0008_configuracoes_rls`, com RLS
+  sem policies amplas, registradas como aplicadas somente no schema `test`;
+- página e endpoint privados de configurações adicionados ao estado do projeto.
+
 ## Menu de perfil da sidebar
 
 - identificação sanitizada passou a acionar um menu acessível na sidebar;

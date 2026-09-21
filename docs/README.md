@@ -60,6 +60,7 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 - [Catálogo de permissões](modulos/admin/CATALOGO_PERMISSOES.md)
 - [Seed inicial](modulos/admin/SEED_PERFIS_V1.md)
 - [Autorização por camada](modulos/admin/AUTORIZACAO_POR_CAMADA.md)
+- [Configurações administrativas tipadas](modulos/admin/CONFIGURACOES.md)
 - [Usuário sem perfil](modulos/admin/FLUXO_USUARIO_SEM_PERFIL.md)
 - [Funcionário inativo](modulos/admin/ALERTA_FUNCIONARIO_INATIVO.md)
 
