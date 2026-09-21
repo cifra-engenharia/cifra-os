@@ -162,3 +162,176 @@ Sem decisão aprovada, não:
 - transformar decisão pendente em requisito;
 - recriar mecanismo temporário encerrado;
 - alterar outro módulo por conveniência.
+
+## Linear como fonte operacional de trabalho
+
+Quando o projeto utilizar Linear, ele é a fonte operacional do trabalho em andamento.
+
+A Issue deve representar o contrato da implementação.
+
+Não reconstruir uma Issue utilizando:
+
+- memória;
+- histórico de conversa;
+- interpretação de título;
+- conhecimento anterior.
+
+Leia a Issue correspondente antes de implementar.
+
+A Issue deve fornecer ou referenciar, quando aplicável:
+
+- objetivo;
+- contexto;
+- escopo;
+- fora do escopo;
+- critérios de aceite;
+- regras de negócio;
+- dependências;
+- referências;
+- observações técnicas.
+
+Se uma Issue não puder ser localizada ou seu conteúdo essencial estiver ausente de forma que impeça implementação segura, trate como bloqueio.
+
+---
+
+## Estados do workflow
+
+O workflow padrão é:
+
+```text
+Todo
+→ In Progress
+→ Ready for Review
+→ Finished
+```
+
+`Blocked` é utilizado quando existe impedimento real.
+
+### Todo
+
+Significa que a Issue está apta para execução.
+
+Uma Issue em `Todo` deve possuir informação suficiente para permitir implementação sem redefinir o requisito durante o desenvolvimento.
+
+### In Progress
+
+Significa que a implementação está sendo executada ativamente.
+
+Ao iniciar trabalho em uma Issue apta:
+
+```text
+Todo → In Progress
+```
+
+### Ready for Review
+
+Significa que:
+
+- a implementação foi concluída;
+- os critérios de aceite foram atendidos;
+- as validações aplicáveis foram executadas;
+- o diff foi revisado;
+- a documentação necessária foi atualizada;
+- a entrega está pronta para revisão humana.
+
+`Ready for Review` NÃO significa que a Issue foi aprovada.
+
+### Finished
+
+Significa que:
+
+- a revisão humana foi aprovada;
+- a implementação foi integrada através de merge na branch de destino;
+- a branch da Issue não é mais necessária.
+
+Nunca utilizar `Finished` apenas porque o desenvolvimento terminou.
+
+### Blocked
+
+Use `Blocked` somente quando existir impedimento real que impossibilite continuar de maneira segura.
+
+Não transforme decisões técnicas triviais em bloqueios artificiais.
+
+---
+
+## Uma Issue por branch
+
+Cada Issue deve possuir sua própria branch de desenvolvimento.
+
+Exemplos:
+
+```text
+feat/CIF-214-inativacao-fornecedor
+fix/CIF-291-correcao-vigencia
+refactor/CIF-315-contract-service
+```
+
+A branch deve:
+
+- conter apenas mudanças relacionadas à Issue;
+- partir da branch de destino adequada;
+- permanecer isolada até revisão;
+- receber correções solicitadas durante a revisão da mesma Issue.
+
+Não misture múltiplas Issues independentes na mesma branch.
+
+Se duas mudanças forem inseparáveis tecnicamente, isso deve estar refletido no planejamento da Issue.
+
+---
+
+## Ciclo de implementação da Issue
+
+O fluxo padrão de uma Issue é:
+
+```text
+Todo
+↓
+ler Issue
+↓
+validar dependências
+↓
+criar branch da Issue
+↓
+In Progress
+↓
+investigar contexto necessário
+↓
+implementar
+↓
+testar
+↓
+revisar diff
+↓
+publicar comentário de Ready for Review
+↓
+Ready for Review
+```
+
+A execução deve tratar uma única Issue por vez.
+
+---
+
+## Dependências entre Issues
+
+Antes de iniciar uma Issue:
+
+1. identifique suas dependências declaradas;
+2. confirme que bloqueadores obrigatórios foram concluídos;
+3. não implemente comportamento baseado em entrega ainda inexistente quando isso impedir conclusão correta.
+
+Se uma dependência obrigatória ainda não estiver disponível:
+
+```text
+Blocked
+```
+
+Explique:
+
+- dependência ausente;
+- motivo do bloqueio;
+- impacto;
+- próximo passo esperado.
+
+Não crie dependências artificiais apenas por ordem de implementação preferida.
+
+---
