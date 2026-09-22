@@ -23,6 +23,15 @@ type ConfiguracaoBase = {
   modulo: string;
   permissao: string;
   aplicacao: ConfiguracaoAplicacao;
+  alteracaoCritica?: {
+    confirmacao: "SIMPLES";
+    criticidadeAuditoria: "ALTA";
+  };
+};
+
+export type ConfiguracaoInvariant = {
+  chaves: readonly string[];
+  validate(values: ReadonlyMap<string, ConfiguracaoValor>): void;
 };
 
 export type ConfiguracaoDefinition =
@@ -71,7 +80,10 @@ export class ConfiguracaoCatalogo<
 > {
   private readonly byKey: ReadonlyMap<string, ConfiguracaoDefinition>;
 
-  constructor(private readonly definitions: TDefinitions) {
+  constructor(
+    private readonly definitions: TDefinitions,
+    private readonly invariants: readonly ConfiguracaoInvariant[] = [],
+  ) {
     const entries = new Map<string, ConfiguracaoDefinition>();
     for (const definition of definitions) {
       validateDefinitionMetadata(definition);
@@ -89,6 +101,17 @@ export class ConfiguracaoCatalogo<
         );
       }
       entries.set(definition.chave, definition);
+    }
+    for (const invariant of invariants) {
+      if (
+        invariant.chaves.length < 2 ||
+        new Set(invariant.chaves).size !== invariant.chaves.length ||
+        invariant.chaves.some((chave) => !entries.has(chave))
+      ) {
+        throw new ConfiguracaoCatalogoError(
+          "Invariante de configuração inválida.",
+        );
+      }
     }
     this.byKey = entries;
   }
@@ -113,6 +136,12 @@ export class ConfiguracaoCatalogo<
 
   parse(chave: string, value: unknown): ConfiguracaoValor {
     return parseDefinitionValue(this.require(chave), value);
+  }
+
+  invariantsFor(chave: string): readonly ConfiguracaoInvariant[] {
+    return this.invariants.filter((invariant) =>
+      invariant.chaves.includes(chave),
+    );
   }
 }
 
@@ -189,11 +218,149 @@ function validateDefinitionRules(definition: ConfiguracaoDefinition) {
 
 export function createConfiguracaoCatalogo<
   const TDefinitions extends readonly ConfiguracaoDefinition[],
->(definitions: TDefinitions): ConfiguracaoCatalogo<TDefinitions> {
-  return new ConfiguracaoCatalogo(definitions);
+>(
+  definitions: TDefinitions,
+  invariants: readonly ConfiguracaoInvariant[] = [],
+): ConfiguracaoCatalogo<TDefinitions> {
+  return new ConfiguracaoCatalogo(definitions, invariants);
 }
 
-export const CONFIGURACOES_CATALOGO = createConfiguracaoCatalogo([] as const);
+export const SEGURANCA_CONFIGURACAO_CHAVES = {
+  senhaTemporariaValidadeMinutos:
+    "admin.seguranca.senha_temporaria.validade_minutos",
+  senhaTemporariaTentativasMaximas:
+    "admin.seguranca.senha_temporaria.tentativas_maximas",
+  sessaoTimeoutInatividadeMinutos:
+    "admin.seguranca.sessao.timeout_inatividade_minutos",
+  sessaoDuracaoMaximaHoras: "admin.seguranca.sessao.duracao_maxima_horas",
+  senhaTamanhoMinimo: "admin.seguranca.senha.tamanho_minimo",
+  senhaComplexidade: "admin.seguranca.senha.complexidade",
+} as const;
+
+const alteracaoCritica = {
+  confirmacao: "SIMPLES",
+  criticidadeAuditoria: "ALTA",
+} as const;
+
+const segurancaDefinitions = [
+  {
+    chave: SEGURANCA_CONFIGURACAO_CHAVES.senhaTemporariaValidadeMinutos,
+    nome: "Validade da senha temporária",
+    descricao: "Tempo de validade de uma nova senha temporária, em minutos.",
+    tipo: "INTEGER",
+    valorPadrao: 30,
+    validacao: { minimo: 5, maximo: 120 },
+    modulo: "ADMIN",
+    permissao: "admin.configuracoes.seguranca",
+    aplicacao: "PROXIMA_OPERACAO",
+    alteracaoCritica,
+  },
+  {
+    chave: SEGURANCA_CONFIGURACAO_CHAVES.senhaTemporariaTentativasMaximas,
+    nome: "Tentativas da senha temporária",
+    descricao:
+      "Quantidade máxima de tentativas incorretas, inclusive para senhas temporárias ativas.",
+    tipo: "INTEGER",
+    valorPadrao: 3,
+    validacao: { minimo: 1, maximo: 5 },
+    modulo: "ADMIN",
+    permissao: "admin.configuracoes.seguranca",
+    aplicacao: "IMEDIATA",
+    alteracaoCritica,
+  },
+  {
+    chave: SEGURANCA_CONFIGURACAO_CHAVES.sessaoTimeoutInatividadeMinutos,
+    nome: "Timeout por inatividade",
+    descricao:
+      "Tempo sem atividade antes de exigir nova autenticação, em minutos.",
+    tipo: "INTEGER",
+    valorPadrao: 240,
+    validacao: { minimo: 30, maximo: 480 },
+    modulo: "ADMIN",
+    permissao: "admin.configuracoes.seguranca",
+    aplicacao: "NOVA_SESSAO",
+    alteracaoCritica,
+  },
+  {
+    chave: SEGURANCA_CONFIGURACAO_CHAVES.sessaoDuracaoMaximaHoras,
+    nome: "Duração máxima da sessão",
+    descricao:
+      "Tempo máximo da sessão, independentemente de atividade, em horas.",
+    tipo: "INTEGER",
+    valorPadrao: 8,
+    validacao: { minimo: 1, maximo: 24 },
+    modulo: "ADMIN",
+    permissao: "admin.configuracoes.seguranca",
+    aplicacao: "NOVA_SESSAO",
+    alteracaoCritica,
+  },
+  {
+    chave: SEGURANCA_CONFIGURACAO_CHAVES.senhaTamanhoMinimo,
+    nome: "Tamanho mínimo da senha",
+    descricao: "Quantidade mínima de caracteres para novas senhas.",
+    tipo: "INTEGER",
+    valorPadrao: 8,
+    validacao: { minimo: 8, maximo: 32 },
+    modulo: "ADMIN",
+    permissao: "admin.configuracoes.seguranca",
+    aplicacao: "PROXIMA_ALTERACAO_SENHA",
+    alteracaoCritica,
+  },
+  {
+    chave: SEGURANCA_CONFIGURACAO_CHAVES.senhaComplexidade,
+    nome: "Complexidade da senha",
+    descricao: "Conjuntos de caracteres exigidos em novas senhas.",
+    tipo: "ENUM",
+    valorPadrao: "SOMENTE_COMPRIMENTO",
+    validacao: {
+      opcoes: [
+        { valor: "SOMENTE_COMPRIMENTO", rotulo: "Somente comprimento" },
+        { valor: "LETRAS_E_NUMEROS", rotulo: "Letras e números" },
+        {
+          valor: "MAIUSCULAS_MINUSCULAS_E_NUMEROS",
+          rotulo: "Maiúsculas, minúsculas e números",
+        },
+        {
+          valor: "MAIUSCULAS_MINUSCULAS_NUMEROS_E_SIMBOLOS",
+          rotulo: "Maiúsculas, minúsculas, números e símbolos",
+        },
+      ],
+    },
+    modulo: "ADMIN",
+    permissao: "admin.configuracoes.seguranca",
+    aplicacao: "PROXIMA_ALTERACAO_SENHA",
+    alteracaoCritica,
+  },
+] as const satisfies readonly ConfiguracaoDefinition[];
+
+export const CONFIGURACOES_CATALOGO = createConfiguracaoCatalogo(
+  segurancaDefinitions,
+  [
+    {
+      chaves: [
+        SEGURANCA_CONFIGURACAO_CHAVES.sessaoTimeoutInatividadeMinutos,
+        SEGURANCA_CONFIGURACAO_CHAVES.sessaoDuracaoMaximaHoras,
+      ],
+      validate(values) {
+        const timeout = values.get(
+          SEGURANCA_CONFIGURACAO_CHAVES.sessaoTimeoutInatividadeMinutos,
+        );
+        const duration = values.get(
+          SEGURANCA_CONFIGURACAO_CHAVES.sessaoDuracaoMaximaHoras,
+        );
+        if (
+          typeof timeout !== "number" ||
+          typeof duration !== "number" ||
+          duration * 60 < timeout
+        ) {
+          throw new ConfiguracaoCatalogoError(
+            "A duração máxima da sessão deve ser maior ou igual ao timeout por inatividade.",
+          );
+        }
+      },
+    },
+  ],
+);
 
 function validateDefinitionMetadata(definition: ConfiguracaoDefinition) {
   if (!/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/.test(definition.chave)) {

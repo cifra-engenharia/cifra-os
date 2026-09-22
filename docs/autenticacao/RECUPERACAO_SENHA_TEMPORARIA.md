@@ -30,6 +30,11 @@ Admin abre o usuário
 - não permitir acesso operacional antes da troca;
 - exibir uma única vez ao responsável.
 
+Validade e tentativas são configurações administrativas. A validade é capturada
+na emissão, portanto uma alteração alcança somente novas senhas temporárias. O
+limite de tentativas é consultado em cada tentativa e alterações alcançam também
+as senhas temporárias ativas. Os padrões permanecem 30 minutos e 3 falhas.
+
 ## Conta Admin
 
 Existe apenas uma conta Admin.

@@ -1,5 +1,16 @@
 # Changelog
 
+## Administração — Configurações de segurança
+
+- seis políticas oficiais, defaults, limites e momentos de aplicação
+  registrados;
+- confirmação server-side e auditoria `ALTA` definidas para toda alteração;
+- timeout de quatro horas e duração absoluta de oito horas aplicados no backend
+  com snapshot por sessão;
+- política de senha integrada ao cadastro, com mínimo padrão de oito caracteres;
+- migration `0009_configuracoes_seguranca` registrada como aplicada somente no
+  schema `test`.
+
 ## Administração — Configurações tipadas
 
 - catálogo oficial em código registrado como fonte das definições;

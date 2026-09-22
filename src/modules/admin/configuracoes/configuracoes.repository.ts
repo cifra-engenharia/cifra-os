@@ -29,6 +29,7 @@ export interface ConfiguracaoTransaction {
     version: number;
     previous: { valor: ConfiguracaoValor };
     next: { valor: ConfiguracaoValor };
+    criticidade: "NORMAL" | "ALTA";
   }): Promise<void>;
 }
 
@@ -118,6 +119,7 @@ class PrismaConfiguracaoTransaction implements ConfiguracaoTransaction {
     version: number;
     previous: { valor: ConfiguracaoValor };
     next: { valor: ConfiguracaoValor };
+    criticidade: "NORMAL" | "ALTA";
   }): Promise<void> {
     await this.transaction.auditoria.create({
       data: {
@@ -131,6 +133,7 @@ class PrismaConfiguracaoTransaction implements ConfiguracaoTransaction {
         usuarioId: input.usuarioId,
         requestId: input.requestId,
         versaoEntidade: input.version,
+        criticidade: input.criticidade,
       },
     });
   }

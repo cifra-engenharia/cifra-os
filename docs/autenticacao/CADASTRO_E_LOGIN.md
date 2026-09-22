@@ -38,7 +38,10 @@ O e-mail deve estar em lowercase e pertencer exclusivamente ao domínio:
 @cifraengenharia.com.br
 ```
 
-A senha deve possuir no mínimo oito caracteres, e sua confirmação deve coincidir.
+A senha deve atender à política administrativa vigente, cujo padrão exige no
+mínimo oito caracteres e somente comprimento. A política pode exigir conjuntos
+adicionais de caracteres. A confirmação deve coincidir, e a validação definitiva
+ocorre no service antes da chamada ao Supabase Auth.
 
 A interface está disponível em:
 

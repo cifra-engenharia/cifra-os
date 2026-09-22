@@ -75,6 +75,10 @@ describe("persistência das configurações tipadas", () => {
         modulo: "ADMIN",
         permissao: "admin.configuracoes.editar",
         aplicacao: "IMEDIATA",
+        alteracaoCritica: {
+          confirmacao: "SIMPLES",
+          criticidadeAuditoria: "ALTA",
+        },
       },
     ]);
     const service = new ConfiguracaoService(
@@ -90,11 +94,11 @@ describe("persistência das configurações tipadas", () => {
       versao: null,
     });
     const created = await service.update(
-      { chave, valor: 4, versao: null },
+      { chave, valor: 4, versao: null, confirmada: true },
       { usuarioId, requestId },
     );
     const updated = await service.update(
-      { chave, valor: 5, versao: created.versao },
+      { chave, valor: 5, versao: created.versao, confirmada: true },
       { usuarioId, requestId },
     );
 
@@ -115,6 +119,7 @@ describe("persistência das configurações tipadas", () => {
           dadosAnteriores: true,
           dadosNovos: true,
           versaoEntidade: true,
+          criticidade: true,
         },
       }),
     ).resolves.toEqual([
@@ -123,12 +128,14 @@ describe("persistência das configurações tipadas", () => {
         dadosAnteriores: { valor: 3 },
         dadosNovos: { valor: 4 },
         versaoEntidade: 1,
+        criticidade: "ALTA",
       },
       {
         acao: "ATUALIZACAO",
         dadosAnteriores: { valor: 4 },
         dadosNovos: { valor: 5 },
         versaoEntidade: 2,
+        criticidade: "ALTA",
       },
     ]);
   });

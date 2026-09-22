@@ -23,6 +23,7 @@ type PendingTransition = Pick<
 >;
 type NonceFactory = () => string;
 type ConfirmationUrlFactory = () => string;
+type PasswordPolicy = { validatePassword(password: string): Promise<void> };
 
 const GENERIC_RESULT: OrquestrarCadastroPublicoOutput = {
   status: "AGUARDANDO_CONFIRMACAO_EMAIL",
@@ -46,14 +47,19 @@ export class OrquestrarCadastroPublicoService {
     private readonly authGateway: CadastroPublicoAuthGateway,
     private readonly nonceFactory: NonceFactory = randomUUID,
     private readonly confirmationUrlFactory: ConfirmationUrlFactory = buildCadastroConfirmationUrl,
+    private readonly passwordPolicy: PasswordPolicy = {
+      async validatePassword(password) {
+        if (Array.from(password).length < 8) {
+          throw new CadastroPublicoError("ENTRADA_INVALIDA");
+        }
+      },
+    },
   ) {}
 
   async execute(
     input: OrquestrarCadastroPublicoInput,
   ): Promise<OrquestrarCadastroPublicoOutput> {
-    if (input.senha.length < 8) {
-      throw new CadastroPublicoError("ENTRADA_INVALIDA");
-    }
+    await this.passwordPolicy.validatePassword(input.senha);
 
     const email = normalizeCorporateEmail(input.email);
     const emailRedirectTo = this.confirmationUrlFactory();

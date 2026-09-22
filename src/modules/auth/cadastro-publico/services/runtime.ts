@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/core/database/prisma";
+import { createConfiguracaoRuntime } from "@/modules/admin/configuracoes/runtime";
 
 import { SupabaseCadastroPublicoAuthGateway } from "../gateways/supabase-cadastro-publico-auth.gateway";
 import { PrismaCadastroPublicoRepository } from "../repositories/cadastro-publico.repository";
@@ -26,6 +27,7 @@ export function createCadastroPublicoRuntime() {
   const transicionarPendencia = new TransicionarCadastroPendenteService(
     repository,
   );
+  const seguranca = createConfiguracaoRuntime().seguranca;
 
   return {
     bootstrapUsuarioLocal: new BootstrapUsuarioLocalService(repository),
@@ -38,6 +40,9 @@ export function createCadastroPublicoRuntime() {
       gerenciarPendencia,
       transicionarPendencia,
       new SupabaseCadastroPublicoAuthGateway(),
+      undefined,
+      undefined,
+      seguranca,
     ),
     registrarInconsistenciaAuth: new RegistrarInconsistenciaAuthService(
       repository,

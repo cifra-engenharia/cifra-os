@@ -81,6 +81,28 @@ A auditoria registra módulo `ADMIN`, entidade `CONFIGURACAO`, ação `CRIACAO` 
 Valores secretos não fazem parte deste framework nesta etapa; o tratamento de
 secrets pertence ao ciclo administrativo específico.
 
+## Política de segurança
+
+O catálogo publica seis configurações protegidas por
+`admin.configuracoes.seguranca`:
+
+| Parâmetro | Padrão | Limites/opções | Aplicação |
+| --- | ---: | --- | --- |
+| Validade da senha temporária | 30 minutos | 5 a 120 | próxima emissão |
+| Tentativas da senha temporária | 3 | 1 a 5 | imediata |
+| Timeout por inatividade | 240 minutos | 30 a 480 | nova sessão |
+| Duração máxima da sessão | 8 horas | 1 a 24 | nova sessão |
+| Tamanho mínimo da senha | 8 caracteres | 8 a 32 | criação ou alteração de senha |
+| Complexidade da senha | somente comprimento | opções oficiais do catálogo | criação ou alteração de senha |
+
+A duração máxima não pode ser menor que o timeout por inatividade. Essa
+invariante é validada dentro da mesma transação, depois de locks ordenados nas
+duas chaves, para impedir combinações concorrentes inconsistentes.
+
+Todas as alterações dessas definições exigem confirmação explícita no backend
+e geram auditoria de criticidade `ALTA`. A auditoria contém somente a chave e os
+valores da configuração; senha, token e conteúdo de sessão não são registrados.
+
 ## Banco de dados
 
 As migrations `0007_configuracoes_tipadas` e `0008_configuracoes_rls` criam a
@@ -90,5 +112,10 @@ tabela, habilitam RLS sem policies amplas e adicionam constraints para:
 - valor JSON limitado a boolean, número ou string;
 - versão positiva.
 
-As migrations foram aplicadas no schema `test`. A aplicação em `public` continua
-dependente do procedimento operacional de migrations do projeto.
+A migration `0009_configuracoes_seguranca` adiciona a criticidade da auditoria e
+a tabela `sessoes_aplicacao`, também com RLS sem policies amplas. Ela preserva
+auditorias existentes como `NORMAL` e valida no banco os limites combinados da
+política capturada pela sessão.
+
+As migrations foram aplicadas no schema `test`. A aplicação em `public`
+continua dependente do procedimento operacional de migrations do projeto.

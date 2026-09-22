@@ -46,6 +46,9 @@ export class ConfiguracaoService {
   async update(input: unknown, context: WriteContext) {
     const data = this.parseUpdate(input);
     const definition = this.requireDefinition(data.chave);
+    if (definition.alteracaoCritica && !data.confirmada) {
+      throw new ConfiguracaoError("CONFIGURACAO_CONFIRMACAO_OBRIGATORIA");
+    }
     let value: ConfiguracaoValor;
     try {
       value = this.catalogo.parse(data.chave, data.valor);
@@ -57,7 +60,16 @@ export class ConfiguracaoService {
     }
 
     return this.repository.withTransaction(async (transaction) => {
-      await transaction.acquireLock(data.chave);
+      const invariants = this.catalogo.invariantsFor(data.chave);
+      const lockedKeys = [
+        ...new Set([
+          data.chave,
+          ...invariants.flatMap((invariant) => invariant.chaves),
+        ]),
+      ].sort();
+      for (const chave of lockedKeys) {
+        await transaction.acquireLock(chave);
+      }
       const current = await transaction.findByKey(data.chave);
       if (
         (current === null && data.versao !== null) ||
@@ -66,6 +78,32 @@ export class ConfiguracaoService {
         throw new ConfiguracaoError("CONFIGURACAO_CONFLITO_VERSAO");
       }
       if (current?.valor === value) return this.present(definition, current);
+
+      if (invariants.length > 0) {
+        const effectiveValues = new Map<string, ConfiguracaoValor>();
+        for (const chave of lockedKeys) {
+          const relatedDefinition = this.requireDefinition(chave);
+          const persisted =
+            chave === data.chave ? current : await transaction.findByKey(chave);
+          effectiveValues.set(
+            chave,
+            persisted
+              ? this.catalogo.parse(chave, persisted.valor)
+              : relatedDefinition.valorPadrao,
+          );
+        }
+        effectiveValues.set(data.chave, value);
+        try {
+          for (const invariant of invariants) {
+            invariant.validate(effectiveValues);
+          }
+        } catch (error) {
+          if (error instanceof ConfiguracaoCatalogoError) {
+            throw new ConfiguracaoError("CONFIGURACAO_VALOR_INVALIDO");
+          }
+          throw error;
+        }
+      }
 
       const saved = current
         ? await transaction.update({
@@ -86,6 +124,8 @@ export class ConfiguracaoService {
         version: saved.versao,
         previous: { valor: current?.valor ?? definition.valorPadrao },
         next: { valor: saved.valor },
+        criticidade:
+          definition.alteracaoCritica?.criticidadeAuditoria ?? "NORMAL",
       });
       return this.present(definition, saved);
     });
@@ -103,6 +143,7 @@ export class ConfiguracaoService {
     chave: string;
     valor: unknown;
     versao: number | null;
+    confirmada: boolean;
   } {
     if (!input || typeof input !== "object") {
       throw new ConfiguracaoError("CONFIGURACAO_VALOR_INVALIDO");
@@ -123,6 +164,7 @@ export class ConfiguracaoService {
       chave: candidate.chave,
       valor: candidate.valor,
       versao: candidate.versao,
+      confirmada: candidate.confirmada === true,
     };
   }
 

@@ -18,7 +18,12 @@ export async function executeConfiguracaoUpdate(
     findPermission(chave: string): string;
     authorize(permission: string): Promise<{ usuarioId: string }>;
     update(
-      input: { chave: string; valor: unknown; versao: number | null },
+      input: {
+        chave: string;
+        valor: unknown;
+        versao: number | null;
+        confirmada: boolean;
+      },
       context: { usuarioId: string; requestId: string },
     ): Promise<void>;
     requestIdFactory(): string;
@@ -37,7 +42,12 @@ export async function executeConfiguracaoUpdate(
           ? Number(rawVersion)
           : Number.NaN;
     await dependencies.update(
-      { chave: input.chave, valor: parsedValue, versao: version },
+      {
+        chave: input.chave,
+        valor: parsedValue,
+        versao: version,
+        confirmada: input.confirmacao === "on",
+      },
       { usuarioId: user.usuarioId, requestId: dependencies.requestIdFactory() },
     );
     return {

@@ -8,7 +8,10 @@ import {
 function createClient() {
   return {
     auth: {
-      signInWithPassword: vi.fn().mockResolvedValue({ error: null }),
+      signInWithPassword: vi.fn().mockResolvedValue({
+        data: { session: { access_token: "access-token" } },
+        error: null,
+      }),
       getClaims: vi.fn().mockResolvedValue({
         data: { claims: { sub: "auth-id" } },
         error: null,
@@ -24,15 +27,18 @@ describe("SupabaseSessionAuthGateway", () => {
     const client = createClient();
     const gateway = new SupabaseSessionAuthGateway(client);
 
-    await gateway.signInWithPassword({
-      email: "pessoa@cifraengenharia.com.br",
-      senha: "senha-segura",
-    });
+    await expect(
+      gateway.signInWithPassword({
+        email: "pessoa@cifraengenharia.com.br",
+        senha: "senha-segura",
+      }),
+    ).resolves.toEqual({ sub: "auth-id" });
 
     expect(client.auth.signInWithPassword).toHaveBeenCalledWith({
       email: "pessoa@cifraengenharia.com.br",
       password: "senha-segura",
     });
+    expect(client.auth.getClaims).toHaveBeenCalledWith("access-token");
   });
 
   it("valida a identidade com getClaims e nunca usa getSession", async () => {
