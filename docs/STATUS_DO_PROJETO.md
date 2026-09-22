@@ -324,10 +324,15 @@ Implementado:
 - RLS habilitada sem policies de acesso pela Data API;
 - testes unitários e de integração no schema `test`.
 
-O catálogo ainda não possui definições de produção. Elas serão publicadas pelos
-módulos dependentes, começando pelas configurações de Segurança. A migration
-`0007_configuracoes_tipadas` e `0008_configuracoes_rls` foram aplicadas somente
-no schema `test`.
+O catálogo publica as seis definições de Segurança: validade e tentativas de
+senha temporária, timeout e duração máxima de sessão, tamanho mínimo e
+complexidade da senha. Alterações exigem confirmação, autorização específica e
+auditoria `ALTA`. O cadastro já consome a política de senha; a sessão captura os
+limites vigentes e os aplica no backend. A infraestrutura futura de senha
+temporária consumirá o contrato tipado já disponível.
+
+As migrations `0007_configuracoes_tipadas`, `0008_configuracoes_rls` e
+`0009_configuracoes_seguranca` foram aplicadas somente no schema `test`.
 
 ## Pendências conhecidas — temporário
 

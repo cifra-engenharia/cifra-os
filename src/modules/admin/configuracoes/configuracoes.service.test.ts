@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createConfiguracaoCatalogo } from "./configuracoes.catalog";
+import {
+  CONFIGURACOES_CATALOGO,
+  SEGURANCA_CONFIGURACAO_CHAVES,
+} from "./configuracoes.catalog";
 import { ConfiguracaoError } from "./configuracoes.errors";
 import type {
   ConfiguracaoRecord,
@@ -57,6 +61,81 @@ const context = {
 };
 
 describe("ConfiguracaoService", () => {
+  it("exige confirmação para alteração crítica", async () => {
+    const critica = createConfiguracaoCatalogo([
+      {
+        ...definicao,
+        alteracaoCritica: {
+          confirmacao: "SIMPLES",
+          criticidadeAuditoria: "ALTA",
+        },
+      },
+    ]);
+    const { repository } = setup();
+    const service = new ConfiguracaoService(critica, repository);
+
+    await expect(
+      service.update(
+        { chave: definicao.chave, valor: 4, versao: null, confirmada: false },
+        context,
+      ),
+    ).rejects.toEqual(
+      new ConfiguracaoError("CONFIGURACAO_CONFIRMACAO_OBRIGATORIA"),
+    );
+    expect(repository.withTransaction).not.toHaveBeenCalled();
+  });
+
+  it("registra criticidade alta ao alterar configuração crítica confirmada", async () => {
+    const critica = createConfiguracaoCatalogo([
+      {
+        ...definicao,
+        alteracaoCritica: {
+          confirmacao: "SIMPLES",
+          criticidadeAuditoria: "ALTA",
+        },
+      },
+    ]);
+    const { repository, transaction } = setup();
+    const service = new ConfiguracaoService(critica, repository);
+
+    await service.update(
+      { chave: definicao.chave, valor: 4, versao: null, confirmada: true },
+      context,
+    );
+
+    expect(transaction.createAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ criticidade: "ALTA" }),
+    );
+  });
+
+  it("rejeita duração máxima menor que o timeout por inatividade", async () => {
+    const { repository, transaction } = setup();
+    vi.mocked(transaction.findByKey).mockImplementation(async (chave) =>
+      chave === SEGURANCA_CONFIGURACAO_CHAVES.sessaoTimeoutInatividadeMinutos
+        ? {
+            id: "6ff7ee86-137d-440b-a988-57ad05498b5b",
+            chave,
+            valor: 240,
+            versao: 1,
+          }
+        : null,
+    );
+    const service = new ConfiguracaoService(CONFIGURACOES_CATALOGO, repository);
+
+    await expect(
+      service.update(
+        {
+          chave: SEGURANCA_CONFIGURACAO_CHAVES.sessaoDuracaoMaximaHoras,
+          valor: 1,
+          versao: null,
+          confirmada: true,
+        },
+        context,
+      ),
+    ).rejects.toEqual(new ConfiguracaoError("CONFIGURACAO_VALOR_INVALIDO"));
+    expect(transaction.create).not.toHaveBeenCalled();
+  });
+
   it("usa o valor padrão quando ainda não existe sobrescrita persistida", async () => {
     const { service } = setup();
 

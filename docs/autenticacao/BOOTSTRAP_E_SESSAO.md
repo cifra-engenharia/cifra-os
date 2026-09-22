@@ -97,6 +97,34 @@ identidade local inexistente durante o login comum.
 
 O logout encerra somente a sessão atual e redireciona para `/login`.
 
+### Timeout e duração máxima
+
+No login que cria cada `session_id`, o backend captura a política administrativa
+vigente e registra:
+
+```text
+início da sessão
+última atividade autenticada
+timeout por inatividade
+duração máxima absoluta
+```
+
+As claims usadas nessa inicialização são verificadas diretamente a partir do
+access token devolvido pela autenticação por senha. O fluxo não depende de o
+cookie recém-emitido já estar visível em uma segunda leitura na mesma Server
+Action.
+
+O padrão aprovado é quatro horas de inatividade e oito horas de duração
+absoluta. Atividade autenticada atualiza o marco de inatividade no servidor. Ao
+atingir qualquer limite, o acesso é bloqueado e a sessão corrente é encerrada.
+
+Mudanças administrativas valem para novas sessões. Sessões já registradas
+preservam os valores capturados no início; revogação emergencial é uma operação
+separada. Uma sessão sem snapshot local não é recriada durante uma requisição
+comum: ela deve passar novamente pelo login. Assim, a renovação do access token
+não reinicia a duração máxima. O navegador não é fonte de autoridade para esses
+controles.
+
 ## 5. Usuário inativado
 
 Quando o Admin inativa:

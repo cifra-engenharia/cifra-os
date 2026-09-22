@@ -20,6 +20,12 @@ A alteração de negócio e a auditoria ocorrem na mesma transação.
 
 O envio de e-mail não possui regra transacional final definida.
 
+## Criticidade
+
+Eventos usam `NORMAL` por padrão. Alterações das políticas administrativas de
+segurança usam `ALTA` e são gravadas na mesma transação da configuração. A
+classificação não autoriza exposição de senha, token ou conteúdo de sessão.
+
 ## Licitações e valores financeiros
 
 `auditoria.visualizar_licitacoes` autoriza consultar a auditoria do módulo, mas

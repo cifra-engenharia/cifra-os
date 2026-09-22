@@ -35,8 +35,29 @@ describe("action de configurações", () => {
     );
     expect(authorize).toHaveBeenNthCalledWith(2, "admin.configuracoes.editar");
     expect(update).toHaveBeenCalledWith(
-      { chave: input.chave, valor: 4, versao: null },
+      { chave: input.chave, valor: 4, versao: null, confirmada: false },
       { usuarioId: "usuario-1", requestId: "request-1" },
+    );
+  });
+
+  it("encaminha a confirmação explícita para validação no service", async () => {
+    const update = vi.fn();
+
+    await executeConfiguracaoUpdate(
+      { ...input, confirmacao: "on" },
+      {
+        findPermission: vi
+          .fn()
+          .mockReturnValue("admin.configuracoes.seguranca"),
+        authorize: vi.fn().mockResolvedValue({ usuarioId: "usuario-1" }),
+        update,
+        requestIdFactory: () => "request-1",
+      },
+    );
+
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ confirmada: true }),
+      expect.any(Object),
     );
   });
 

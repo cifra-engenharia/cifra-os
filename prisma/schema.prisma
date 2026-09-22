@@ -98,6 +98,11 @@ enum StatusCadastroPendente {
   FALHA
 }
 
+enum CriticidadeAuditoria {
+  NORMAL
+  ALTA
+}
+
 enum CodigoFalhaCadastroPendente {
   AUTH_SIGNUP_FALHOU
   APP_METADATA_FALHOU
@@ -296,6 +301,7 @@ model Usuario {
   redefinicoesRecebidas   RedefinicaoSenha[]      @relation("RedefinicaoUsuarioAlvo")
   redefinicoesCriadas     RedefinicaoSenha[]      @relation("RedefinicaoCriadaPor")
   importacoesFuncionarios ImportacaoFuncionario[]
+  sessoesAplicacao        SessaoAplicacao[]
 
   @@index([status])
   @@index([tipoUsuario, status])
@@ -365,18 +371,19 @@ model Configuracao {
 }
 
 model Auditoria {
-  id              String   @id @default(uuid()) @db.Uuid
-  modulo          String   @db.VarChar(100)
-  entidade        String   @db.VarChar(100)
-  entidadeId      String   @map("entidade_id") @db.Uuid
-  acao            String   @db.VarChar(100)
-  dadosAnteriores Json?    @map("dados_anteriores")
-  dadosNovos      Json?    @map("dados_novos")
-  camposAlterados Json?    @map("campos_alterados")
-  usuarioId       String?  @map("usuario_id") @db.Uuid
-  requestId       String?  @map("request_id") @db.VarChar(100)
-  versaoEntidade  Int?     @map("versao_entidade")
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id              String               @id @default(uuid()) @db.Uuid
+  modulo          String               @db.VarChar(100)
+  entidade        String               @db.VarChar(100)
+  entidadeId      String               @map("entidade_id") @db.Uuid
+  acao            String               @db.VarChar(100)
+  dadosAnteriores Json?                @map("dados_anteriores")
+  dadosNovos      Json?                @map("dados_novos")
+  camposAlterados Json?                @map("campos_alterados")
+  usuarioId       String?              @map("usuario_id") @db.Uuid
+  requestId       String?              @map("request_id") @db.VarChar(100)
+  versaoEntidade  Int?                 @map("versao_entidade")
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  criticidade     CriticidadeAuditoria @default(NORMAL)
 
   usuario Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
@@ -384,6 +391,23 @@ model Auditoria {
   @@index([usuarioId])
   @@index([createdAt])
   @@map("auditorias")
+}
+
+model SessaoAplicacao {
+  sessionId                 String   @id @map("session_id") @db.Uuid
+  usuarioId                 String   @map("usuario_id") @db.Uuid
+  iniciadaEm                DateTime @map("iniciada_em") @db.Timestamptz(6)
+  ultimaAtividadeEm         DateTime @map("ultima_atividade_em") @db.Timestamptz(6)
+  timeoutInatividadeMinutos Int      @map("timeout_inatividade_minutos")
+  duracaoMaximaHoras        Int      @map("duracao_maxima_horas")
+  createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([usuarioId])
+  @@index([ultimaAtividadeEm])
+  @@map("sessoes_aplicacao")
 }
 
 model RedefinicaoSenha {

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CONFIGURACOES_CATALOGO,
   ConfiguracaoCatalogoError,
+  SEGURANCA_CONFIGURACAO_CHAVES,
   createConfiguracaoCatalogo,
 } from "./configuracoes.catalog";
 
@@ -14,6 +16,29 @@ const base = {
 };
 
 describe("catálogo tipado de configurações", () => {
+  it("publica a política de segurança aprovada com limites e aplicação", () => {
+    expect(CONFIGURACOES_CATALOGO.list()).toHaveLength(6);
+    expect(
+      CONFIGURACOES_CATALOGO.require(
+        SEGURANCA_CONFIGURACAO_CHAVES.sessaoTimeoutInatividadeMinutos,
+      ),
+    ).toMatchObject({
+      valorPadrao: 240,
+      validacao: { minimo: 30, maximo: 480 },
+      aplicacao: "NOVA_SESSAO",
+      permissao: "admin.configuracoes.seguranca",
+      alteracaoCritica: {
+        confirmacao: "SIMPLES",
+        criticidadeAuditoria: "ALTA",
+      },
+    });
+    expect(
+      CONFIGURACOES_CATALOGO.require(
+        SEGURANCA_CONFIGURACAO_CHAVES.senhaTamanhoMinimo,
+      ),
+    ).toMatchObject({ valorPadrao: 8, validacao: { minimo: 8, maximo: 32 } });
+  });
+
   it("suporta boolean, integer, decimal, string, enum e date", () => {
     const catalogo = createConfiguracaoCatalogo([
       { ...base, chave: "teste.boolean", tipo: "BOOLEAN", valorPadrao: true },

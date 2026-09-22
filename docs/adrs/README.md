@@ -21,3 +21,4 @@
 - [Revogação de sessões](ADR-019-revogacao-sessoes.md)
 - [Schema fixo de testes](ADR-020-schema-test.md)
 - [Único Admin ativo](ADR-021-unico-admin-ativo.md)
+- [Política administrativa de segurança](ADR-022-politica-seguranca.md)

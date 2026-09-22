@@ -11,7 +11,11 @@ export async function loginAction(input: unknown): Promise<LoginActionState> {
   const result = await executarLogin(input, {
     signInWithPassword: (credentials) =>
       runtime.authGateway.signInWithPassword(credentials),
-    resolveAccess: () => runtime.resolveAccess.execute(),
+    resolveAccess: (claimsVerificadas) =>
+      runtime.resolveAccess.execute({
+        iniciarSessao: true,
+        claimsVerificadas,
+      }),
   });
 
   if (result.status === "REDIRECIONAR") {

@@ -8,7 +8,8 @@ import {
 
 describe("ações de login e logout", () => {
   it("autentica credenciais válidas e libera a rota privada", async () => {
-    const signInWithPassword = vi.fn().mockResolvedValue(undefined);
+    const verifiedClaims = { sub: "auth-id", session_id: "session-id" };
+    const signInWithPassword = vi.fn().mockResolvedValue(verifiedClaims);
     const resolveAccess = vi.fn().mockResolvedValue({
       status: "AUTORIZADO",
       usuarioId: "usuario-interno",
@@ -26,6 +27,7 @@ describe("ações de login e logout", () => {
       email: "admin@cifraengenharia.com.br",
       senha: "senha-segura",
     });
+    expect(resolveAccess).toHaveBeenCalledWith(verifiedClaims);
   });
 
   it("retorna mensagem genérica para credenciais inválidas", async () => {
@@ -53,7 +55,7 @@ describe("ações de login e logout", () => {
     const result = await executarLogin(
       { email: "pessoa@cifraengenharia.com.br", senha: "senha-segura" },
       {
-        signInWithPassword: vi.fn().mockResolvedValue(undefined),
+        signInWithPassword: vi.fn().mockResolvedValue({ sub: "auth-id" }),
         resolveAccess: vi
           .fn()
           .mockResolvedValue({ status: "AGUARDANDO_ACESSO" }),
@@ -71,7 +73,7 @@ describe("ações de login e logout", () => {
     const result = await executarLogin(
       { email: "pessoa@cifraengenharia.com.br", senha: "senha-segura" },
       {
-        signInWithPassword: vi.fn().mockResolvedValue(undefined),
+        signInWithPassword: vi.fn().mockResolvedValue({ sub: "auth-id" }),
         resolveAccess: vi.fn().mockResolvedValue({
           status: "BLOQUEADO",
           detalhe: identificadorSensivel,

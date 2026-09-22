@@ -121,6 +121,22 @@ beforeEach(() => {
 });
 
 describe("OrquestrarCadastroPublicoService — criação", () => {
+  it("consulta a política antes de criar a pendência e a identidade", async () => {
+    const validatePassword = vi.fn().mockRejectedValue(new Error("fraca"));
+    const service = new OrquestrarCadastroPublicoService(
+      pendingManager,
+      pendingTransition,
+      authGateway as CadastroPublicoAuthGateway,
+      () => fixedNonce,
+      () => confirmationUrl,
+      { validatePassword },
+    );
+
+    await expect(service.execute(creationInput())).rejects.toThrow("fraca");
+    expect(validatePassword).toHaveBeenCalledWith(senha);
+    expect(pendingManager.execute).not.toHaveBeenCalled();
+  });
+
   it("envia nonce UUID e exige ausência de sessão para concluir", async () => {
     authGateway.consultarUsuarioPorId.mockImplementation(async () => ({
       id: authUserId,
