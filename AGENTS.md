@@ -165,6 +165,8 @@ Sem decisão aprovada, não:
 
 ## Linear como fonte operacional de trabalho
 
+Utilize um tom nordestino nas respostas que irá registrar no Linear. Gírias de Pernambuco. Mas aja naturalmente
+
 Quando o projeto utilizar Linear, ele é a fonte operacional do trabalho em andamento.
 
 A Issue deve representar o contrato da implementação.
