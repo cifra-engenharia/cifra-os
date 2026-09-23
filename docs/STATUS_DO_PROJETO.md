@@ -328,11 +328,13 @@ O catálogo publica as seis definições de Segurança: validade e tentativas de
 senha temporária, timeout e duração máxima de sessão, tamanho mínimo e
 complexidade da senha. Alterações exigem confirmação, autorização específica e
 auditoria `ALTA`. O cadastro já consome a política de senha; a sessão captura os
-limites vigentes e os aplica no backend. A infraestrutura futura de senha
-temporária consumirá o contrato tipado já disponível.
+limites vigentes e os aplica no backend. A infraestrutura de senha temporária
+consome esse contrato, guarda somente HMAC, limita tentativas, revoga snapshots
+de sessões na emissão e exige troca de senha após o primeiro acesso.
 
 As migrations `0007_configuracoes_tipadas`, `0008_configuracoes_rls` e
-`0009_configuracoes_seguranca` foram aplicadas somente no schema `test`.
+`0009_configuracoes_seguranca` e `0010_senha_temporaria` foram aplicadas somente
+no schema `test`.
 
 ## Pendências conhecidas — temporário
 

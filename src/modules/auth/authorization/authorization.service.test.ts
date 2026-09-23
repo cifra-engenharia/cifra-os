@@ -197,4 +197,16 @@ describe("AuthorizationService", () => {
       new AuthorizationError("AUTHENTICATION_REQUIRED"),
     );
   });
+
+  it("nega permissões de módulo durante a troca obrigatória", async () => {
+    authenticatedUserLoader.execute.mockResolvedValue({
+      status: "TROCA_SENHA_OBRIGATORIA",
+      usuarioId: "usuario",
+      sessionId: "sessao",
+    });
+
+    await expect(
+      createService().requirePermission("admin.usuarios.visualizar"),
+    ).rejects.toEqual(new AuthorizationError("ACCESS_DENIED"));
+  });
 });

@@ -15,6 +15,16 @@ describe("privateRouteDestination", () => {
     );
   });
 
+  it("restringe usuário com troca de senha obrigatória", () => {
+    expect(
+      privateRouteDestination({
+        status: "TROCA_SENHA_OBRIGATORIA",
+        usuarioId: "usuario",
+        sessionId: "sessao",
+      }),
+    ).toBe("/trocar-senha-obrigatoria");
+  });
+
   it("mantém usuário autorizado na rota privada", () => {
     expect(
       privateRouteDestination({

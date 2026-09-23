@@ -17,7 +17,10 @@ const loginSchema = z.object({
 
 export type LoginActionState =
   | { status: "ERRO"; mensagem: string }
-  | { status: "REDIRECIONAR"; destino: "/" | "/acesso-pendente" };
+  | {
+      status: "REDIRECIONAR";
+      destino: "/" | "/acesso-pendente" | "/trocar-senha-obrigatoria";
+    };
 
 type LoginDependencies = {
   signInWithPassword(input: {
@@ -25,6 +28,10 @@ type LoginDependencies = {
     senha: string;
   }): Promise<SessionClaims>;
   resolveAccess(claims: SessionClaims): Promise<SessionAccessResult>;
+  signInWithTemporaryPassword?(input: {
+    email: string;
+    senha: string;
+  }): Promise<SessionClaims>;
 };
 
 type LogoutDependencies = {
@@ -40,10 +47,19 @@ export async function executarLogin(
   try {
     const parsed = loginSchema.parse(input);
     senha = parsed.senha;
-    const claims = await dependencies.signInWithPassword({
-      email: parsed.email,
-      senha,
-    });
+    let claims: SessionClaims;
+    try {
+      claims = await dependencies.signInWithPassword({
+        email: parsed.email,
+        senha,
+      });
+    } catch {
+      if (!dependencies.signInWithTemporaryPassword) throw new Error();
+      claims = await dependencies.signInWithTemporaryPassword({
+        email: parsed.email,
+        senha,
+      });
+    }
     const access = await dependencies.resolveAccess(claims);
 
     if (access.status === "AUTORIZADO") {
@@ -55,6 +71,10 @@ export async function executarLogin(
         status: "REDIRECIONAR",
         destino: "/acesso-pendente",
       };
+    }
+
+    if (access.status === "TROCA_SENHA_OBRIGATORIA") {
+      return { status: "REDIRECIONAR", destino: "/trocar-senha-obrigatoria" };
     }
 
     return { status: "ERRO", mensagem: LOGIN_GENERIC_ERROR };

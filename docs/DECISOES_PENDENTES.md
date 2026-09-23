@@ -5,7 +5,6 @@
 - provedor e fluxo dos alertas administrativos;
 - fluxo interno para criação e administração futura de contas;
 - significado dos níveis de alerta;
-- algoritmo da senha temporária;
 - retenção futura ou anonimização dos registros do rate limit.
 
 ## Precisam ser resolvidas antes de novas migrations no public
@@ -21,7 +20,6 @@
 - revogação efetiva de sessões de outro usuário;
 - sincronização do e-mail local;
 - tratamento de troca de e-mail no Supabase Auth;
-- enforcement técnico do uso único da senha temporária.
 
 ## Cadastro público
 

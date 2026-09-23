@@ -9,6 +9,7 @@ import { ResolveSessionAccessService } from "./session-access.service";
 const authUserId = randomUUID();
 const funcionarioId = randomUUID();
 const usuarioId = randomUUID();
+const sessionId = randomUUID();
 
 const gateway = {
   getClaims: vi.fn(),
@@ -26,6 +27,7 @@ function claims(overrides: Record<string, unknown> = {}) {
     sub: authUserId,
     email: "admin@cifraengenharia.com.br",
     app_metadata: {},
+    session_id: sessionId,
     ...overrides,
   };
 }
@@ -38,6 +40,7 @@ function localUser(overrides: Record<string, unknown> = {}) {
     email: "admin@cifraengenharia.com.br",
     tipoUsuario: TipoUsuario.ADMIN,
     status: StatusUsuario.ATIVO,
+    trocaSenhaObrigatoria: false,
     ...overrides,
   };
 }
@@ -54,6 +57,16 @@ beforeEach(() => {
 });
 
 describe("ResolveSessionAccessService", () => {
+  it("restringe a sessão à troca obrigatória antes de autorizar qualquer módulo", async () => {
+    repository.findByAuthUserId.mockResolvedValue(
+      localUser({ trocaSenhaObrigatoria: true }),
+    );
+    await expect(createService().execute()).resolves.toEqual({
+      status: "TROCA_SENHA_OBRIGATORIA",
+      usuarioId,
+      sessionId,
+    });
+  });
   it("aplica a política server-side antes de autorizar", async () => {
     const sessionPolicy = { execute: vi.fn() };
     const service = new ResolveSessionAccessService(

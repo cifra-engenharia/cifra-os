@@ -111,6 +111,18 @@ export function getAuthRegistrationStepSecret(): Buffer {
   return Buffer.from(result.data, "base64");
 }
 
+export function getAuthTemporaryPasswordHmacSecret(): Buffer {
+  const result = base64SecretSchema.safeParse(
+    process.env.AUTH_TEMPORARY_PASSWORD_HMAC_SECRET,
+  );
+  if (!result.success) {
+    throw new Error(
+      "Variáveis de ambiente inválidas: AUTH_TEMPORARY_PASSWORD_HMAC_SECRET.",
+    );
+  }
+  return Buffer.from(result.data, "base64");
+}
+
 export function getAppUrl(): string {
   const result = appUrlSchema.safeParse(process.env.APP_URL);
 

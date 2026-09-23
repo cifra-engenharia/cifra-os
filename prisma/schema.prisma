@@ -418,6 +418,7 @@ model RedefinicaoSenha {
   status             StatusRedefinicaoSenha @default(ATIVA)
   expiraEm           DateTime               @map("expira_em") @db.Timestamptz(6)
   tentativasFalhas   Int                    @default(0) @map("tentativas_falhas")
+  senhaHmac          String?                @map("senha_hmac") @db.Char(64)
   usadaEm            DateTime?              @map("usada_em") @db.Timestamptz(6)
   invalidadaEm       DateTime?              @map("invalidada_em") @db.Timestamptz(6)
   createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -429,6 +430,17 @@ model RedefinicaoSenha {
   @@index([criadoPorUsuarioId])
   @@index([expiraEm])
   @@map("redefinicoes_senha")
+}
+
+model TentativaSenhaTemporaria {
+  id             String   @id @default(uuid()) @db.Uuid
+  ipHmac         String   @map("ip_hmac") @db.Char(64)
+  identidadeHmac String   @map("identidade_hmac") @db.Char(64)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([ipHmac, createdAt])
+  @@index([identidadeHmac, createdAt])
+  @@map("tentativas_senha_temporaria")
 }
 
 model CadastroPendente {

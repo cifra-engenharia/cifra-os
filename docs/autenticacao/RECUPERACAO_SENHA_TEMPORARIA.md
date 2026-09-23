@@ -10,13 +10,14 @@ Fluxo:
 Admin abre o usuário
 → clica em Redefinir senha
 → sistema gera senha temporária
-→ atualiza a credencial de autenticação
+→ persiste somente o HMAC da credencial e revoga as sessões da aplicação
 → mostra a senha uma única vez
 → Admin copia e repassa fora do sistema
 → usuário entra
+→ backend consome a credencial e cria sessão por magic link sem envio
 → acesso restrito a /trocar-senha-obrigatoria
 → usuário cria senha definitiva
-→ temporária é invalidada
+→ obrigação de troca é removida
 ```
 
 ## Regras da senha temporária
@@ -29,6 +30,24 @@ Admin abre o usuário
 - não registrar a senha em auditoria;
 - não permitir acesso operacional antes da troca;
 - exibir uma única vez ao responsável.
+
+A infraestrutura gera 20 caracteres com `randomInt` (CSPRNG), garantindo letra
+maiúscula, minúscula, número e símbolo. Exclui `0`, `O`, `I`, `l` e `1`. O texto
+existe somente na memória da emissão; o banco persiste HMAC-SHA-256 com a chave
+exclusiva `AUTH_TEMPORARY_PASSWORD_HMAC_SECRET` (Base64 canônico de pelo menos
+32 bytes). A comparação usa `timingSafeEqual`. A coluna de HMAC é anulada quando
+a credencial é usada, expira ou é invalidada.
+
+O primeiro acesso consome `ATIVA → USADA` na transação que confere validade e
+tentativas. Depois, `auth.admin.generateLink` cria um magic link sem envio de
+e-mail e o servidor verifica imediatamente o token com `verifyOtp`. O usuário e
+as claims verificados devem corresponder ao `auth_user_id` local. Se a criação
+da sessão falhar depois do consumo, a credencial continua usada e outra deve
+ser emitida. A senha temporária nunca é configurada como senha do Supabase Auth.
+
+Tentativas de entrada usam limite adicional de 10 por IP e 5 por identidade em
+15 minutos. Os identificadores são persistidos somente como HMAC. As respostas
+de autenticação são genéricas.
 
 Validade e tentativas são configurações administrativas. A validade é capturada
 na emissão, portanto uma alteração alcança somente novas senhas temporárias. O
@@ -69,22 +88,27 @@ Registrar:
 - uso bem-sucedido;
 - quantidade de tentativas falhas.
 
-Nunca registrar a senha temporária.
+Nunca registrar senha, HMAC completo, token do magic link ou conteúdo da sessão.
 
 
 ## Revogação de sessões
 
 Ao gerar uma senha temporária:
 
-- revogar todas as sessões existentes;
-- substituir a credencial;
-- exigir login com a temporária;
+- remover os snapshots das sessões existentes na aplicação;
+- manter a senha permanente do Supabase Auth até a troca obrigatória;
+- permitir primeiro acesso com a temporária mediante o fluxo no backend;
 - restringir o acesso à troca obrigatória.
+
+O backend rejeita sessões antigas sem snapshot local. Um login com a senha
+permanente anterior também fica restrito à troca obrigatória enquanto o
+sinalizador estiver ativo. A revogação global de tokens no provedor continua
+uma operação separada.
 
 ## Expiração
 
 Quando os 30 minutos terminarem:
 
 - a senha temporária não pode mais ser usada;
-- a senha anterior não é restaurada;
+- a senha permanente do Supabase Auth não foi substituída na emissão;
 - um responsável autorizado precisa gerar outra temporária.

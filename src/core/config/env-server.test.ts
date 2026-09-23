@@ -4,17 +4,21 @@ import {
   getAppUrl,
   getAuthRateLimitHmacSecret,
   getAuthRegistrationStepSecret,
+  getAuthTemporaryPasswordHmacSecret,
 } from "@/core/config/env-server";
 
 const variableName = "AUTH_RATE_LIMIT_HMAC_SECRET";
 const registrationVariableName = "AUTH_REGISTRATION_STEP_SECRET";
+const temporaryVariableName = "AUTH_TEMPORARY_PASSWORD_HMAC_SECRET";
 const originalValue = process.env[variableName];
 const originalRegistrationValue = process.env[registrationVariableName];
+const originalTemporaryValue = process.env[temporaryVariableName];
 const originalAppUrl = process.env.APP_URL;
 
 beforeEach(() => {
   delete process.env[variableName];
   delete process.env[registrationVariableName];
+  delete process.env[temporaryVariableName];
   delete process.env.APP_URL;
 });
 
@@ -31,11 +35,32 @@ afterAll(() => {
     process.env[registrationVariableName] = originalRegistrationValue;
   }
 
+  if (originalTemporaryValue === undefined) {
+    delete process.env[temporaryVariableName];
+  } else {
+    process.env[temporaryVariableName] = originalTemporaryValue;
+  }
+
   if (originalAppUrl === undefined) {
     delete process.env.APP_URL;
   } else {
     process.env.APP_URL = originalAppUrl;
   }
+});
+
+describe("getAuthTemporaryPasswordHmacSecret", () => {
+  it("exige segredo exclusivo Base64 com pelo menos 32 bytes", () => {
+    process.env[temporaryVariableName] = Buffer.alloc(32, 23).toString(
+      "base64",
+    );
+    expect(getAuthTemporaryPasswordHmacSecret()).toEqual(Buffer.alloc(32, 23));
+    process.env[temporaryVariableName] = Buffer.alloc(31, 23).toString(
+      "base64",
+    );
+    expect(() => getAuthTemporaryPasswordHmacSecret()).toThrow(
+      temporaryVariableName,
+    );
+  });
 });
 
 describe("getAuthRateLimitHmacSecret", () => {

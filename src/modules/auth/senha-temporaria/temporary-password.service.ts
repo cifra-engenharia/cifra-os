@@ -1,0 +1,187 @@
+import type { TipoRedefinicaoSenha } from "@/generated/prisma/client";
+import { normalizeIp } from "../cadastro-publico/security/normalization";
+
+import { generateTemporaryPassword, TemporaryPasswordHmac } from "./credential";
+import type { TemporaryPasswordRepository } from "./temporary-password.repository";
+
+type PolicyProvider = {
+  getTemporaryPasswordPolicy(): Promise<{
+    validadeMinutos: number;
+    tentativasMaximas: number;
+  }>;
+};
+
+const GENERIC_ERROR =
+  "Não foi possível entrar. Confira os dados e tente novamente.";
+
+export class TemporaryPasswordError extends Error {
+  constructor() {
+    super(GENERIC_ERROR);
+    this.name = "TemporaryPasswordError";
+  }
+}
+
+export class TemporaryPasswordService {
+  constructor(
+    private readonly repository: TemporaryPasswordRepository,
+    private readonly policy: PolicyProvider,
+    private readonly hmac = new TemporaryPasswordHmac(),
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  async issue(input: {
+    userId: string;
+    actorId: string;
+    type: TipoRedefinicaoSenha;
+  }): Promise<{ password: string; expiresAt: Date }> {
+    const { validadeMinutos } = await this.policy.getTemporaryPasswordPolicy();
+    const now = this.now();
+    const expiresAt = new Date(now.getTime() + validadeMinutos * 60_000);
+    const password = generateTemporaryPassword();
+    const digest = this.hmac.digest(password);
+
+    await this.repository.transaction(async (tx) => {
+      await tx.lock(`user:${input.userId}`);
+      const user = await tx.findUserById(input.userId);
+      if (
+        !user ||
+        user.status === "INATIVO" ||
+        (input.type === "ADMIN"
+          ? user.tipoUsuario !== "ADMIN"
+          : user.tipoUsuario !== "REGULAR")
+      )
+        throw new TemporaryPasswordError();
+      const invalidated = await tx.invalidateActive(input.userId, now);
+      for (const credentialId of invalidated) {
+        await tx.audit({
+          credentialId,
+          actorId: input.actorId,
+          action: "INVALIDACAO",
+          targetId: input.userId,
+          at: now,
+        });
+      }
+      const credentialId = await tx.create({
+        userId: input.userId,
+        actorId: input.actorId,
+        type: input.type,
+        hmac: digest,
+        expiresAt,
+      });
+      await tx.setMandatoryChange(input.userId, true);
+      await tx.revokeSessions(input.userId);
+      await tx.audit({
+        credentialId,
+        actorId: input.actorId,
+        action: "EMISSAO",
+        targetId: input.userId,
+        at: now,
+      });
+    });
+
+    return { password, expiresAt };
+  }
+
+  async consume(input: {
+    email: string;
+    password: string;
+    ip: string;
+  }): Promise<{
+    userId: string;
+    authUserId: string;
+    email: string;
+  }> {
+    const email = input.email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email) || !input.password) {
+      throw new TemporaryPasswordError();
+    }
+    let ip: string;
+    try {
+      ip = normalizeIp(input.ip);
+    } catch {
+      throw new TemporaryPasswordError();
+    }
+    const ipHmac = this.hmac.digestIdentifier(`ip:${ip}`);
+    const identityHmac = this.hmac.digestIdentifier(`identity:${email}`);
+    const { tentativasMaximas } =
+      await this.policy.getTemporaryPasswordPolicy();
+    const now = this.now();
+
+    const result = await this.repository.transaction(async (tx) => {
+      for (const key of [`identity:${identityHmac}`, `ip:${ipHmac}`].sort()) {
+        await tx.lock(key);
+      }
+      const recent = await tx.countRecentAttempts(
+        ipHmac,
+        identityHmac,
+        new Date(now.getTime() - 15 * 60_000),
+      );
+      if (recent.ip >= 10 || recent.identity >= 5) return null;
+      await tx.recordAttempt(ipHmac, identityHmac);
+      const credential = await tx.findActiveByEmail(email);
+      if (!credential) return null;
+      await tx.lock(`user:${credential.usuarioAlvoId}`);
+      const current = await tx.findActiveByEmail(email);
+      if (!current || current.id !== credential.id) return null;
+
+      if (current.expiraEm.getTime() <= now.getTime()) {
+        await tx.updateCredential(credential.id, {
+          status: "EXPIRADA",
+          at: now,
+        });
+        await tx.audit({
+          credentialId: credential.id,
+          action: "EXPIRACAO",
+          targetId: credential.usuarioAlvoId,
+          at: now,
+        });
+        return null;
+      }
+      if (current.tentativasFalhas >= tentativasMaximas) {
+        await tx.updateCredential(credential.id, {
+          status: "INVALIDADA",
+          at: now,
+        });
+        return null;
+      }
+      if (
+        !current.senhaHmac ||
+        !this.hmac.verify(input.password, current.senhaHmac)
+      ) {
+        const failedAttempts = current.tentativasFalhas + 1;
+        await tx.updateCredential(credential.id, {
+          failedAttempts,
+          ...(failedAttempts >= tentativasMaximas
+            ? { status: "INVALIDADA", at: now }
+            : {}),
+        });
+        await tx.audit({
+          credentialId: credential.id,
+          action:
+            failedAttempts >= tentativasMaximas
+              ? "INVALIDACAO"
+              : "TENTATIVA_FALHA",
+          targetId: credential.usuarioAlvoId,
+          at: now,
+          failedAttempts,
+        });
+        return null;
+      }
+      await tx.updateCredential(credential.id, { status: "USADA", at: now });
+      await tx.audit({
+        credentialId: credential.id,
+        action: "USO",
+        targetId: credential.usuarioAlvoId,
+        at: now,
+      });
+      return {
+        userId: credential.usuarioAlvoId,
+        authUserId: credential.authUserId,
+        email: credential.email,
+      };
+    });
+
+    if (!result) throw new TemporaryPasswordError();
+    return result;
+  }
+}

@@ -22,6 +22,7 @@ export type SessionAccessResult =
       identificacao: string;
     }
   | { status: "AGUARDANDO_ACESSO" }
+  | { status: "TROCA_SENHA_OBRIGATORIA"; usuarioId: string; sessionId: string }
   | { status: "NAO_AUTENTICADO" }
   | { status: "BLOQUEADO" };
 
@@ -38,7 +39,8 @@ export class ResolveSessionAccessService {
       claimsVerificadas?: SessionClaims;
     } = {},
   ): Promise<SessionAccessResult> {
-    const claims = input.claimsVerificadas ?? (await this.authGateway.getClaims());
+    const claims =
+      input.claimsVerificadas ?? (await this.authGateway.getClaims());
 
     if (!claims) {
       return { status: "NAO_AUTENTICADO" };
@@ -80,6 +82,17 @@ export class ResolveSessionAccessService {
       usuarioId: user.id,
       iniciarSessao,
     });
+
+    if (user.trocaSenhaObrigatoria) {
+      if (typeof claims.session_id !== "string") {
+        throw new Error("Sessão inválida.");
+      }
+      return {
+        status: "TROCA_SENHA_OBRIGATORIA",
+        usuarioId: user.id,
+        sessionId: validateUuid(claims.session_id),
+      };
+    }
 
     if (user.tipoUsuario === TipoUsuario.ADMIN) {
       if (user.status !== StatusUsuario.ATIVO || user.funcionarioId !== null) {
