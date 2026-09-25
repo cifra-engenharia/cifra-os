@@ -1,15 +1,33 @@
-import { privateApiError, privateApiJson } from "@/core/http/private-api-response";
-import { requirePermissionContext } from "@/modules/auth/authorization/authorization.server";
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+
+import {
+  privateApiError,
+  privateApiJson,
+} from "@/core/http/private-api-response";
+import { AuthorizationError } from "@/modules/auth/authorization/authorization.errors";
+import {
+  requirePermission,
+  requirePermissionContext,
+} from "@/modules/auth/authorization/authorization.server";
 import { ADMIN_NAVIGATION_PERMISSIONS } from "@/modules/admin/navigation/admin-navigation.permissions";
-import { presentUsuario, presentUsuarioReferences } from "@/modules/admin/usuarios/usuarios.presentation";
+import { CriarUsuarioError } from "@/modules/admin/usuarios/criar-usuario.service";
+import {
+  presentUsuario,
+  presentUsuarioReferences,
+} from "@/modules/admin/usuarios/usuarios.presentation";
 import { createUsuarioRuntime } from "@/modules/admin/usuarios/runtime";
 
 export async function GET(request: Request) {
   try {
-    const { user, permissions } = await requirePermissionContext(ADMIN_NAVIGATION_PERMISSIONS.usuariosVisualizar);
+    const { user, permissions } = await requirePermissionContext(
+      ADMIN_NAVIGATION_PERMISSIONS.usuariosVisualizar,
+    );
     const runtime = createUsuarioRuntime();
     const [result, references] = await Promise.all([
-      runtime.usuarios.list(Object.fromEntries(new URL(request.url).searchParams)),
+      runtime.usuarios.list(
+        Object.fromEntries(new URL(request.url).searchParams),
+      ),
       runtime.usuarios.references(),
     ]);
     const admin = user.tipoUsuario === "ADMIN";
@@ -22,6 +40,7 @@ export async function GET(request: Request) {
       totalPages: result.totalPages,
       filters: result.filters,
       capabilities: {
+        criar: can("admin.usuarios.criar"),
         editar: can("admin.usuarios.editar"),
         alterarStatus: can("admin.usuarios.alterar_status"),
         gerenciarPerfis: can("admin.usuarios.gerenciar_perfis"),
@@ -29,5 +48,44 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     return privateApiError(error);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const actor = await requirePermission("admin.usuarios.criar");
+    const body = await request.json();
+    const result = await createUsuarioRuntime().criarUsuario.execute({
+      ...body,
+      actorId: actor.usuarioId,
+      requestId: randomUUID(),
+    });
+    return privateApiJson(result, { status: 201 });
+  } catch (error) {
+    if (error instanceof z.ZodError || error instanceof SyntaxError) {
+      return privateApiJson(
+        { mensagem: "Revise os dados informados." },
+        { status: 400 },
+      );
+    }
+    if (error instanceof CriarUsuarioError) {
+      const messages = {
+        EMAIL_INVALIDO: ["Use um e-mail @cifraengenharia.com.br.", 400],
+        FUNCIONARIO_INEXISTENTE: ["Funcionário não encontrado.", 404],
+        FUNCIONARIO_VINCULADO: ["Funcionário já vinculado a um usuário.", 409],
+        EMAIL_DUPLICADO: ["E-mail já vinculado a um usuário.", 409],
+        PERFIL_INVALIDO: ["Perfil indisponível.", 400],
+        CRIACAO_FALHOU: ["Não foi possível criar o usuário.", 500],
+      } as const;
+      const [mensagem, status] = messages[error.code];
+      return privateApiJson({ mensagem }, { status });
+    }
+    if (error instanceof AuthorizationError) {
+      return privateApiError(error);
+    }
+    return privateApiJson(
+      { mensagem: "Não foi possível criar o usuário." },
+      { status: 500 },
+    );
   }
 }

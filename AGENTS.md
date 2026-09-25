@@ -75,6 +75,10 @@ Fronteiras:
 - não usar `db push` como substituto de migration;
 - preservar dados existentes por padrão.
 
+## Interface
+
+- Em interfaces novas ou alteradas, use os componentes shadcn compartilhados em `src/components/ui` para campos de seleção, como `Select` (`src/components/ui/select.tsx`), em vez de `<select>` nativo. Use `Combobox` (`src/components/ui/combobox.tsx`) quando a seleção também precisar de busca.
+
 ## TDD
 
 O projeto utiliza TDD:
