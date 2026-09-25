@@ -2,7 +2,10 @@ import type { TipoRedefinicaoSenha } from "@/generated/prisma/client";
 import { normalizeIp } from "../cadastro-publico/security/normalization";
 
 import { generateTemporaryPassword, TemporaryPasswordHmac } from "./credential";
-import type { TemporaryPasswordRepository } from "./temporary-password.repository";
+import type {
+  TemporaryPasswordRepository,
+  TemporaryPasswordTransaction,
+} from "./temporary-password.repository";
 
 type PolicyProvider = {
   getTemporaryPasswordPolicy(): Promise<{
@@ -34,51 +37,72 @@ export class TemporaryPasswordService {
     actorId: string;
     type: TipoRedefinicaoSenha;
   }): Promise<{ password: string; expiresAt: Date }> {
+    return this.repository.transaction((tx) =>
+      this.issueInTransaction(tx, input),
+    );
+  }
+
+  async prepareIssue(): Promise<{
+    password: string;
+    digest: string;
+    expiresAt: Date;
+    now: Date;
+  }> {
     const { validadeMinutos } = await this.policy.getTemporaryPasswordPolicy();
     const now = this.now();
     const expiresAt = new Date(now.getTime() + validadeMinutos * 60_000);
     const password = generateTemporaryPassword();
-    const digest = this.hmac.digest(password);
+    return { password, digest: this.hmac.digest(password), expiresAt, now };
+  }
 
-    await this.repository.transaction(async (tx) => {
-      await tx.lock(`user:${input.userId}`);
-      const user = await tx.findUserById(input.userId);
-      if (
-        !user ||
-        user.status === "INATIVO" ||
-        (input.type === "ADMIN"
-          ? user.tipoUsuario !== "ADMIN"
-          : user.tipoUsuario !== "REGULAR")
-      )
-        throw new TemporaryPasswordError();
-      const invalidated = await tx.invalidateActive(input.userId, now);
-      for (const credentialId of invalidated) {
-        await tx.audit({
-          credentialId,
-          actorId: input.actorId,
-          action: "INVALIDACAO",
-          targetId: input.userId,
-          at: now,
-        });
-      }
-      const credentialId = await tx.create({
-        userId: input.userId,
-        actorId: input.actorId,
-        type: input.type,
-        hmac: digest,
-        expiresAt,
-      });
-      await tx.setMandatoryChange(input.userId, true);
-      await tx.revokeSessions(input.userId);
+  async issueInTransaction(
+    tx: TemporaryPasswordTransaction,
+    input: {
+      userId: string;
+      actorId: string;
+      type: TipoRedefinicaoSenha;
+    },
+    prepared?: Awaited<ReturnType<TemporaryPasswordService["prepareIssue"]>>,
+  ): Promise<{ password: string; expiresAt: Date }> {
+    const { now, expiresAt, password, digest } =
+      prepared ?? (await this.prepareIssue());
+
+    await tx.lock(`user:${input.userId}`);
+    const user = await tx.findUserById(input.userId);
+    if (
+      !user ||
+      user.status === "INATIVO" ||
+      (input.type === "ADMIN"
+        ? user.tipoUsuario !== "ADMIN"
+        : user.tipoUsuario !== "REGULAR")
+    )
+      throw new TemporaryPasswordError();
+    const invalidated = await tx.invalidateActive(input.userId, now);
+    for (const credentialId of invalidated) {
       await tx.audit({
         credentialId,
         actorId: input.actorId,
-        action: "EMISSAO",
+        action: "INVALIDACAO",
         targetId: input.userId,
         at: now,
       });
+    }
+    const credentialId = await tx.create({
+      userId: input.userId,
+      actorId: input.actorId,
+      type: input.type,
+      hmac: digest,
+      expiresAt,
     });
-
+    await tx.setMandatoryChange(input.userId, true);
+    await tx.revokeSessions(input.userId);
+    await tx.audit({
+      credentialId,
+      actorId: input.actorId,
+      action: "EMISSAO",
+      targetId: input.userId,
+      at: now,
+    });
     return { password, expiresAt };
   }
 

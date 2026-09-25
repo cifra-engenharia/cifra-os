@@ -16,6 +16,7 @@ import {
 
 import type { UsuarioPresentation } from "../usuarios.presentation";
 import { UsuarioDetailDrawer } from "./usuario-detail-drawer";
+import { CriarUsuarioDialog } from "./criar-usuario-dialog";
 
 export type UsuariosPageData = {
   items: UsuarioPresentation[];
@@ -34,6 +35,7 @@ export type UsuariosPageData = {
     funcionarioId: string | null;
   };
   capabilities: {
+    criar: boolean;
     editar: boolean;
     alterarStatus: boolean;
     gerenciarPerfis: boolean;
@@ -68,13 +70,18 @@ export function UsuariosPageContent({
   }
   return (
     <PageContainer>
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Usuários
-        </h1>
-        <p className="mt-1 text-sm text-muted">
-          Consulte usuários, vínculos e acessos administrativos.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Usuários
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            Consulte usuários, vínculos e acessos administrativos.
+          </p>
+        </div>
+        {capabilities.criar ? (
+          <CriarUsuarioDialog references={references} />
+        ) : null}
       </header>
       <form
         onSubmit={submit}

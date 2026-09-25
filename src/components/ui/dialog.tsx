@@ -32,10 +32,18 @@ export function DialogContent({
       <DialogPrimitive.Viewport className="fixed inset-0 z-[90] grid place-items-center p-4">
         <DialogPrimitive.Popup
           data-slot="dialog-content"
-          className={joinClassNames(
-            "flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-surface text-foreground shadow-2xl shadow-slate-950/20 outline-none",
-            className,
-          )}
+          className={
+            typeof className === "function"
+              ? (state) =>
+                  joinClassNames(
+                    "flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-surface text-foreground shadow-2xl shadow-slate-950/20 outline-none",
+                    className(state),
+                  )
+              : joinClassNames(
+                  "flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-surface text-foreground shadow-2xl shadow-slate-950/20 outline-none",
+                  className,
+                )
+          }
           {...props}
         >
           {children}
@@ -65,7 +73,11 @@ export function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={joinClassNames("text-xl font-semibold", className)}
+      className={
+        typeof className === "function"
+          ? (state) => joinClassNames("text-xl font-semibold", className(state))
+          : joinClassNames("text-xl font-semibold", className)
+      }
       {...props}
     />
   );
@@ -78,7 +90,11 @@ export function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={joinClassNames("text-sm text-muted", className)}
+      className={
+        typeof className === "function"
+          ? (state) => joinClassNames("text-sm text-muted", className(state))
+          : joinClassNames("text-sm text-muted", className)
+      }
       {...props}
     />
   );

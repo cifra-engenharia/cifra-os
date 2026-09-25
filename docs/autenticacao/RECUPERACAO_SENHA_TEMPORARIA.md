@@ -22,6 +22,11 @@ Admin abre o usuário
 
 ## Regras da senha temporária
 
+Na criação manual de usuário, a emissão reutiliza as mesmas regras e participa
+da transação que cria usuário, perfil opcional e auditoria. A senha temporária
+é preparada em memória antes da criação no Auth, mas só é exibida após a
+transação local concluir. O Auth recebe uma senha interna distinta.
+
 - validade: 30 minutos;
 - um único uso bem-sucedido;
 - máximo de 3 tentativas incorretas;

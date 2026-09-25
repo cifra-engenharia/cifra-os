@@ -66,7 +66,7 @@ export interface TemporaryPasswordRepository {
   clearMandatoryChange(userId: string, sessionId: string): Promise<void>;
 }
 
-class PrismaTemporaryPasswordTransaction implements TemporaryPasswordTransaction {
+export class PrismaTemporaryPasswordTransaction implements TemporaryPasswordTransaction {
   constructor(private readonly tx: Prisma.TransactionClient) {}
 
   async lock(key: string): Promise<void> {

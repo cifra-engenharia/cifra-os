@@ -13,6 +13,20 @@ Responsabilidades:
 
 ## Usuários
 
+A criação manual exige `admin.usuarios.criar` no backend. O Admin informa um
+funcionário existente, e-mail do domínio `cifraengenharia.com.br` e um perfil
+ativo opcional. Funcionário já vinculado e e-mail em uso são rejeitados.
+Usuários criados são `REGULAR`: começam `ATIVO` com perfil ou
+`AGUARDANDO_ACESSO` sem perfil. O Supabase Auth recebe uma senha interna
+aleatória, e-mail confirmado e `app_metadata.funcionario_id`.
+
+A senha temporária segue a política da ADM-012. Somente seu HMAC é persistido;
+o texto aparece uma vez após a transação local registrar usuário, perfil,
+credencial e auditoria. Uma falha local aciona exclusão definitiva da
+identidade Auth. Se a exclusão falhar, uma auditoria técnica sanitizada com
+`requestId` registra a inconsistência para reconciliação, sem credenciais ou
+erros brutos do provedor. A credencial nunca é retornada em falhas.
+
 A consulta administrativa de usuários exige
 `admin.usuarios.visualizar` tanto na rota quanto na API. Ela permite combinar
 filtros por nome/e-mail, status, tipo, perfil e funcionário, com paginação.

@@ -21,3 +21,9 @@ export const usuarioListSchema = z.object({
 });
 
 export type UsuarioListInput = z.infer<typeof usuarioListSchema>;
+
+export const criarUsuarioSchema = z.object({
+  funcionarioId: z.uuid(),
+  email: z.string().trim().pipe(z.email().max(320)),
+  perfilId: z.uuid().nullable(),
+});
