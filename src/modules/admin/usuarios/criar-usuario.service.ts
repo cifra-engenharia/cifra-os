@@ -83,6 +83,7 @@ export class CriarUsuarioService {
             userId: user.id,
             actorId: raw.actorId,
             type: "USUARIO_COMUM",
+            requestId: raw.requestId,
           },
           preparedCredential,
         );

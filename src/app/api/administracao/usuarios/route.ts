@@ -1,16 +1,12 @@
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
-import {
-  privateApiError,
-  privateApiJson,
-} from "@/core/http/private-api-response";
 import { AuthorizationError } from "@/modules/auth/authorization/authorization.errors";
 import {
   requirePermission,
   requirePermissionContext,
 } from "@/modules/auth/authorization/authorization.server";
 import { ADMIN_NAVIGATION_PERMISSIONS } from "@/modules/admin/navigation/admin-navigation.permissions";
+import { createAdminCorrelation } from "@/modules/admin/correlation";
 import { CriarUsuarioError } from "@/modules/admin/usuarios/criar-usuario.service";
 import {
   presentUsuario,
@@ -19,6 +15,7 @@ import {
 import { createUsuarioRuntime } from "@/modules/admin/usuarios/runtime";
 
 export async function GET(request: Request) {
+  const correlation = createAdminCorrelation("usuarios.list");
   try {
     const { user, permissions } = await requirePermissionContext(
       ADMIN_NAVIGATION_PERMISSIONS.usuariosVisualizar,
@@ -32,7 +29,7 @@ export async function GET(request: Request) {
     ]);
     const admin = user.tipoUsuario === "ADMIN";
     const can = (permission: string) => admin || permissions.has(permission);
-    return privateApiJson({
+    return correlation.json({
       items: result.items.map(presentUsuario),
       references: presentUsuarioReferences(references),
       total: result.total,
@@ -47,26 +44,24 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
-    return privateApiError(error);
+    return correlation.privateError(error);
   }
 }
 
 export async function POST(request: Request) {
+  const correlation = createAdminCorrelation("usuarios.create");
   try {
     const actor = await requirePermission("admin.usuarios.criar");
     const body = await request.json();
     const result = await createUsuarioRuntime().criarUsuario.execute({
       ...body,
       actorId: actor.usuarioId,
-      requestId: randomUUID(),
+      requestId: correlation.correlationId,
     });
-    return privateApiJson(result, { status: 201 });
+    return correlation.json(result, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) {
-      return privateApiJson(
-        { mensagem: "Revise os dados informados." },
-        { status: 400 },
-      );
+      return correlation.error("Revise os dados informados.", 400);
     }
     if (error instanceof CriarUsuarioError) {
       const messages = {
@@ -78,14 +73,11 @@ export async function POST(request: Request) {
         CRIACAO_FALHOU: ["Não foi possível criar o usuário.", 500],
       } as const;
       const [mensagem, status] = messages[error.code];
-      return privateApiJson({ mensagem }, { status });
+      return correlation.error(mensagem, status);
     }
     if (error instanceof AuthorizationError) {
-      return privateApiError(error);
+      return correlation.privateError(error);
     }
-    return privateApiJson(
-      { mensagem: "Não foi possível criar o usuário." },
-      { status: 500 },
-    );
+    return correlation.error("Não foi possível criar o usuário.", 500);
   }
 }

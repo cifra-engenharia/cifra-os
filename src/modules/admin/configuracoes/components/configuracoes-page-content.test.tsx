@@ -259,6 +259,34 @@ describe("ConfiguracoesPageContent", () => {
     expect(formData.get("confirmacao")).toBe("on");
   });
 
+  it("mostra o código de rastreamento quando a atualização falha", async () => {
+    const user = userEvent.setup();
+    const correlationId = "cad086b0-86be-48a7-8987-60221da85c7e";
+    vi.mocked(updateConfiguracaoAction).mockResolvedValue({
+      status: "ERRO",
+      mensagem: "Não foi possível concluir a operação.",
+      correlationId,
+    });
+    renderPage({
+      items: [
+        integerItem({
+          chave: "admin.seguranca.sessao.timeout_inatividade_minutos",
+          nome: "Timeout por inatividade",
+          valorAtual: 240,
+          valorPadrao: 240,
+          validacao: { minimo: 30, maximo: 480 },
+          aplicacao: "NOVA_SESSAO",
+        }),
+      ],
+    });
+    const input = screen.getByRole("spinbutton", { name: "Timeout por inatividade" });
+    await user.clear(input);
+    await user.type(input, "300");
+    await user.click(screen.getByRole("checkbox", { name: /confirmo esta alteração crítica/i }));
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(correlationId);
+  });
+
   it("ordena alterações conjuntas de sessão para preservar o invariante durante o envio", async () => {
     const user = userEvent.setup();
     vi.mocked(updateConfiguracaoAction).mockResolvedValue({

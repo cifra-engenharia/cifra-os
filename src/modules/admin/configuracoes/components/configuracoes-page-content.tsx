@@ -424,6 +424,9 @@ function CategoryPanel({
             }`}
           >
             {state.mensagem}
+            {state.status === "ERRO" ? (
+              <> Código de rastreamento: {state.correlationId}.</>
+            ) : null}
           </p>
         ) : null}
 

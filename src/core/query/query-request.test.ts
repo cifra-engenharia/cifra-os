@@ -40,4 +40,20 @@ describe("requestJson", () => {
       }),
     );
   });
+
+  it("mostra o identificador de uma falha administrativa sem depender de detalhes internos", async () => {
+    const correlationId = "cad086b0-86be-48a7-8987-60221da85c7e";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ mensagem: "Acesso não autorizado.", correlationId }), {
+          status: 403,
+        }),
+      ),
+    );
+    await expect(requestJson("/api/administracao/usuarios")).rejects.toMatchObject({
+      message: `Acesso não autorizado. Código de rastreamento: ${correlationId}.`,
+      status: 403,
+    });
+  });
 });

@@ -56,6 +56,7 @@ export interface TemporaryPasswordTransaction {
     targetId: string;
     at: Date;
     failedAttempts?: number;
+    requestId?: string;
   }): Promise<void>;
 }
 
@@ -201,6 +202,7 @@ export class PrismaTemporaryPasswordTransaction implements TemporaryPasswordTran
     targetId: string;
     at: Date;
     failedAttempts?: number;
+    requestId?: string;
   }): Promise<void> {
     await this.tx.auditoria.create({
       data: {
@@ -209,6 +211,7 @@ export class PrismaTemporaryPasswordTransaction implements TemporaryPasswordTran
         entidadeId: input.credentialId,
         acao: input.action,
         usuarioId: input.actorId ?? null,
+        requestId: input.requestId,
         criticidade: "ALTA",
         dadosNovos: {
           usuarioAlvoId: input.targetId,
