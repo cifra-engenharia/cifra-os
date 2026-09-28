@@ -103,3 +103,18 @@ persistência em `localStorage`, IndexedDB ou cache compartilhado.
 O Dashboard já participa do mesmo provider e preserva o cache durante a
 navegação, mas não cria requisição artificial enquanto não possuir métricas
 reais. Dados remotos futuros do Dashboard devem seguir o mesmo padrão.
+
+## Correlação administrativa
+
+Cada entrada administrativa existente gera no servidor um UUID imprevisível
+antes da autorização. O contrato usa `correlationId` nas respostas de erro,
+`X-Correlation-ID` nos endpoints e o mesmo valor como `requestId` na auditoria
+das escritas. Um identificador recebido do cliente não é adotado. Requisições
+distintas, mesmo simultâneas, recebem identificadores próprios.
+
+Os eventos técnicos registram somente nome controlado da operação, resultado,
+status HTTP quando houver e `correlationId`. Erros brutos, credenciais, tokens e
+dados pessoais não entram nesses eventos. Novos fluxos administrativos devem
+gerar o identificador na entrada, antes de autenticação, autorização e validação,
+propagá-lo aos services e repositories que escrevem auditoria e devolvê-lo em
+falhas controladas. A política completa de logging pertence à ADM-033.

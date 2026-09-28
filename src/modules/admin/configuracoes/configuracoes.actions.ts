@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 
 import { requirePermission } from "@/modules/auth/authorization/authorization.server";
+import { createAdminCorrelation } from "@/modules/admin/correlation";
 
 import { CONFIGURACOES_CATALOGO } from "./configuracoes.catalog";
 import { ConfiguracaoError } from "./configuracoes.errors";
@@ -10,7 +11,7 @@ import { ConfiguracaoError } from "./configuracoes.errors";
 export type ConfiguracaoActionState =
   | { status: "INICIAL" }
   | { status: "SUCESSO"; mensagem: string }
-  | { status: "ERRO"; mensagem: string };
+  | { status: "ERRO"; mensagem: string; correlationId: string };
 
 export async function executeConfiguracaoUpdate(
   input: Record<string, string>,
@@ -29,6 +30,10 @@ export async function executeConfiguracaoUpdate(
     requestIdFactory(): string;
   },
 ): Promise<ConfiguracaoActionState> {
+  const correlation = createAdminCorrelation(
+    "configuracoes.update",
+    dependencies.requestIdFactory,
+  );
   try {
     await dependencies.authorize("admin.configuracoes.visualizar");
     const permission = dependencies.findPermission(input.chave ?? "");
@@ -48,15 +53,18 @@ export async function executeConfiguracaoUpdate(
         versao: version,
         confirmada: input.confirmacao === "on",
       },
-      { usuarioId: user.usuarioId, requestId: dependencies.requestIdFactory() },
+      { usuarioId: user.usuarioId, requestId: correlation.correlationId },
     );
+    correlation.log("completed");
     return {
       status: "SUCESSO",
       mensagem: "Configuração atualizada com sucesso.",
     };
   } catch (error) {
+    correlation.log("failed");
     return {
       status: "ERRO",
+      correlationId: correlation.correlationId,
       mensagem:
         error instanceof ConfiguracaoError
           ? error.message

@@ -141,6 +141,8 @@ describe("criação administrativa no schema test", () => {
         where: { requestId },
       });
       expect(audits.map((item) => item.acao)).toContain("CRIACAO_MANUAL");
+      expect(audits.map((item) => item.acao)).toContain("EMISSAO");
+      expect(audits).toHaveLength(2);
       expect(JSON.stringify(audits)).not.toContain(result.temporaryPassword);
       expect(auth.remove).not.toHaveBeenCalled();
     },

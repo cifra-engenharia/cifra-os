@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { IconPlus } from "@tabler/icons-react";
+import { withCorrelationId } from "@/core/http/correlation-message";
 
 import {
   Dialog,
@@ -65,7 +66,12 @@ export function CriarUsuarioDialog({
       });
       const result = await response.json();
       if (!response.ok) {
-        setError(result.mensagem || "Não foi possível criar o usuário.");
+        setError(
+          withCorrelationId(
+            result.mensagem || "Não foi possível criar o usuário.",
+            result.correlationId,
+          ),
+        );
         return;
       }
       form.reset();

@@ -36,6 +36,7 @@ export class TemporaryPasswordService {
     userId: string;
     actorId: string;
     type: TipoRedefinicaoSenha;
+    requestId?: string;
   }): Promise<{ password: string; expiresAt: Date }> {
     return this.repository.transaction((tx) =>
       this.issueInTransaction(tx, input),
@@ -61,6 +62,7 @@ export class TemporaryPasswordService {
       userId: string;
       actorId: string;
       type: TipoRedefinicaoSenha;
+      requestId?: string;
     },
     prepared?: Awaited<ReturnType<TemporaryPasswordService["prepareIssue"]>>,
   ): Promise<{ password: string; expiresAt: Date }> {
@@ -85,6 +87,7 @@ export class TemporaryPasswordService {
         action: "INVALIDACAO",
         targetId: input.userId,
         at: now,
+        requestId: input.requestId,
       });
     }
     const credentialId = await tx.create({
@@ -102,6 +105,7 @@ export class TemporaryPasswordService {
       action: "EMISSAO",
       targetId: input.userId,
       at: now,
+      requestId: input.requestId,
     });
     return { password, expiresAt };
   }

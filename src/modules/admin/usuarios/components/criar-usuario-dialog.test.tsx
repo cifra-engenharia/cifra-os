@@ -198,4 +198,22 @@ describe("CriarUsuarioDialog", () => {
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     expect(JSON.parse(fetch.mock.calls[0][1].body).perfilId).toBeNull();
   });
+
+  it("exibe o identificador retornado no erro de criação", async () => {
+    const { user, fetch } = setup();
+    const correlationId = "cad086b0-86be-48a7-8987-60221da85c7e";
+    fetch.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({ mensagem: "Funcionário não encontrado.", correlationId }),
+    });
+    await user.click(screen.getByRole("button", { name: "Criar usuário" }));
+    await user.click(screen.getByRole("combobox", { name: "Funcionário" }));
+    await user.click(screen.getByRole("option", { name: funcionario.nome }));
+    await user.type(
+      screen.getByRole("textbox", { name: "E-mail corporativo" }),
+      "pessoa@cifraengenharia.com.br",
+    );
+    await user.click(screen.getByRole("dialog").querySelector('button[type="submit"]')!);
+    expect(await screen.findByRole("alert")).toHaveTextContent(correlationId);
+  });
 });

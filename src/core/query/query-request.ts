@@ -1,3 +1,5 @@
+import { withCorrelationId } from "@/core/http/correlation-message";
+
 export class QueryRequestError extends Error {
   constructor(
     message: string,
@@ -17,6 +19,7 @@ export async function requestJson<T>(url: string): Promise<T> {
 
   const body = (await response.json().catch(() => null)) as {
     mensagem?: unknown;
+    correlationId?: unknown;
   } | null;
 
   if (!response.ok) {
@@ -24,7 +27,10 @@ export async function requestJson<T>(url: string): Promise<T> {
       typeof body?.mensagem === "string"
         ? body.mensagem
         : "Não foi possível carregar os dados.";
-    throw new QueryRequestError(message, response.status);
+    throw new QueryRequestError(
+      withCorrelationId(message, body?.correlationId),
+      response.status,
+    );
   }
 
   return body as T;

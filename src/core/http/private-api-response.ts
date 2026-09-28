@@ -7,35 +7,36 @@ const PRIVATE_RESPONSE_HEADERS = {
 } as const;
 
 export function privateApiJson<T>(data: T, init?: ResponseInit) {
+  const headers = new Headers(PRIVATE_RESPONSE_HEADERS);
+  new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
   return Response.json(data, {
     ...init,
-    headers: { ...PRIVATE_RESPONSE_HEADERS, ...init?.headers },
+    headers,
   });
 }
 
-export function privateApiError(error: unknown) {
+export function privateApiError(error: unknown, correlationId?: string) {
+  const response = (mensagem: string, status: number) =>
+    privateApiJson(
+      { mensagem, ...(correlationId ? { correlationId } : {}) },
+      {
+        status,
+        ...(correlationId
+          ? { headers: { "X-Correlation-ID": correlationId } }
+          : {}),
+      },
+    );
   if (error instanceof AuthorizationError) {
     const status = error.code === "AUTHENTICATION_REQUIRED" ? 401 : 403;
-    return privateApiJson(
-      {
-        mensagem:
-          status === 401
-            ? "Autenticação necessária."
-            : "Acesso não autorizado.",
-      },
-      { status },
+    return response(
+      status === 401 ? "Autenticação necessária." : "Acesso não autorizado.",
+      status,
     );
   }
 
   if (error instanceof z.ZodError) {
-    return privateApiJson(
-      { mensagem: "Revise os filtros informados." },
-      { status: 400 },
-    );
+    return response("Revise os filtros informados.", 400);
   }
 
-  return privateApiJson(
-    { mensagem: "Não foi possível carregar os dados." },
-    { status: 500 },
-  );
+  return response("Não foi possível carregar os dados.", 500);
 }

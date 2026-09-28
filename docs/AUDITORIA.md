@@ -20,6 +20,15 @@ A alteração de negócio e a auditoria ocorrem na mesma transação.
 
 O envio de e-mail não possui regra transacional final definida.
 
+## Correlação administrativa
+
+Nas escritas administrativas, `request_id` guarda o `correlationId` gerado na
+entrada da operação. A criação manual de usuário, a emissão de senha temporária
+associada e a alteração de configuração usam o mesmo valor em seus registros.
+Falhas de compensação da criação também preservam esse identificador. Consultas
+e falhas anteriores à escrita não geram auditoria apenas por terem um código;
+seus eventos técnicos e respostas de erro carregam o mesmo identificador.
+
 ## Criticidade
 
 Eventos usam `NORMAL` por padrão. Alterações das políticas administrativas de

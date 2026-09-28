@@ -120,6 +120,7 @@ describe("persistência das configurações tipadas", () => {
           dadosNovos: true,
           versaoEntidade: true,
           criticidade: true,
+          requestId: true,
         },
       }),
     ).resolves.toEqual([
@@ -129,6 +130,7 @@ describe("persistência das configurações tipadas", () => {
         dadosNovos: { valor: 4 },
         versaoEntidade: 1,
         criticidade: "ALTA",
+        requestId,
       },
       {
         acao: "ATUALIZACAO",
@@ -136,6 +138,7 @@ describe("persistência das configurações tipadas", () => {
         dadosNovos: { valor: 5 },
         versaoEntidade: 2,
         criticidade: "ALTA",
+        requestId,
       },
     ]);
   });

@@ -78,6 +78,7 @@ describe("action de configurações", () => {
     ).resolves.toEqual({
       status: "ERRO",
       mensagem: "Não foi possível concluir a operação.",
+      correlationId: "request-1",
     });
 
     expect(update).not.toHaveBeenCalled();
@@ -96,8 +97,28 @@ describe("action de configurações", () => {
     ).resolves.toEqual({
       status: "ERRO",
       mensagem: "Não foi possível concluir a operação.",
+      correlationId: "request-1",
     });
 
     expect(findPermission).not.toHaveBeenCalled();
+  });
+
+  it("gera o identificador antes da autorização e correlaciona o log do erro", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    const requestIdFactory = vi.fn().mockReturnValue("request-early");
+    try {
+      const result = await executeConfiguracaoUpdate(input, {
+        findPermission: vi.fn(),
+        authorize: vi.fn().mockRejectedValue(new Error("segredo interno")),
+        update: vi.fn(),
+        requestIdFactory,
+      });
+      expect(result).toMatchObject({ status: "ERRO", correlationId: "request-early" });
+      expect(requestIdFactory).toHaveBeenCalledOnce();
+      expect(log.mock.calls.map(([entry]) => entry).join(" ")).toContain("request-early");
+      expect(log.mock.calls.map(([entry]) => entry).join(" ")).not.toContain("segredo interno");
+    } finally {
+      log.mockRestore();
+    }
   });
 });
