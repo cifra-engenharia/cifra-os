@@ -106,6 +106,15 @@ reais. Dados remotos futuros do Dashboard devem seguir o mesmo padrão.
 
 ## Correlação administrativa
 
+A escrita de auditoria administrativa passa por
+`src/core/audit/admin-audit.ts`, consumido pelos repositories dentro da mesma
+transação da mutação. O contrato central projeta campos permitidos, protege
+secrets integralmente e gera resumos controlados. Falha de auditoria desfaz a
+escrita local; efeitos no Auth exigem a compensação do fluxo responsável.
+Eventos históricos permanecem legíveis sem resumo. Contrato e política de
+dados em logs estão em [Auditoria](AUDITORIA.md) e na
+[ADR-024](adrs/ADR-024-auditoria-administrativa.md).
+
 Cada entrada administrativa existente gera no servidor um UUID imprevisível
 antes da autorização. O contrato usa `correlationId` nas respostas de erro,
 `X-Correlation-ID` nos endpoints e o mesmo valor como `requestId` na auditoria

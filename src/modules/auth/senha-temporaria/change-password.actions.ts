@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { randomUUID } from "node:crypto";
 
 import { createSupabaseServerClient } from "@/core/supabase/server";
 import { createConfiguracaoRuntime } from "@/modules/admin/configuracoes/runtime";
@@ -15,6 +16,7 @@ export async function changeMandatoryPasswordAction(
   _previous: ChangePasswordState,
   formData: FormData,
 ): Promise<ChangePasswordState> {
+  const requestId = randomUUID();
   const password = formData.get("password");
   const confirmation = formData.get("confirmation");
   if (typeof password !== "string" || typeof confirmation !== "string") {
@@ -40,6 +42,7 @@ export async function changeMandatoryPasswordAction(
           createTemporaryPasswordRuntime().repository.clearMandatoryChange(
             access.usuarioId,
             access.sessionId,
+            requestId,
           ),
       },
     );

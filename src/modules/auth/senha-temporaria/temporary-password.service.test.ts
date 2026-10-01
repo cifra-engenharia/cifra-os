@@ -69,6 +69,37 @@ function fixture() {
 }
 
 describe("TemporaryPasswordService", () => {
+  it("compartilha a correlação da emissão com a invalidação anterior e registra estados", async () => {
+    const { service, tx } = fixture();
+    const requestId = randomUUID();
+    tx.invalidateActive.mockResolvedValueOnce([randomUUID()]);
+    await service.issue({ userId, actorId, type: "USUARIO_COMUM", requestId });
+    expect(tx.audit).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        requestId,
+        before: { status: "ATIVA" },
+        after: { status: "INVALIDADA" },
+      }),
+    );
+    expect(tx.audit).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        requestId,
+        after: { status: "ATIVA", tentativasFalhas: 0 },
+      }),
+    );
+  });
+
+  it("gera correlação por operação quando o consumidor não fornece contexto", async () => {
+    const { service, tx } = fixture();
+    await service.issue({ userId, actorId, type: "USUARIO_COMUM" });
+    await service.issue({ userId, actorId, type: "USUARIO_COMUM" });
+    const requestIds = tx.audit.mock.calls.map(([input]) => input.requestId);
+    expect(requestIds[0]).toMatch(/^[a-f0-9-]{36}$/);
+    expect(requestIds[1]).not.toBe(requestIds[0]);
+  });
+
   it("emite credencial apenas como HMAC e captura validade", async () => {
     const { service, tx } = fixture();
     const issued = await service.issue({
@@ -99,7 +130,13 @@ describe("TemporaryPasswordService", () => {
       type: "USUARIO_COMUM",
     });
     credential.senhaHmac = tx.create.mock.calls[0][0].hmac;
-    const input = { email, password: issued.password, ip: "127.0.0.1" };
+    const requestId = randomUUID();
+    const input = {
+      email,
+      password: issued.password,
+      ip: "127.0.0.1",
+      requestId,
+    };
     await expect(service.consume(input)).resolves.toEqual({
       userId,
       authUserId,
@@ -109,6 +146,14 @@ describe("TemporaryPasswordService", () => {
       status: "USADA",
       at: now,
     });
+    expect(tx.audit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: "USO",
+        requestId,
+        before: { status: "ATIVA" },
+        after: { status: "USADA" },
+      }),
+    );
     await expect(service.consume(input)).rejects.toThrow();
   });
 
@@ -122,6 +167,14 @@ describe("TemporaryPasswordService", () => {
       status: "EXPIRADA",
       at: now,
     });
+    expect(tx.audit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: "EXPIRACAO",
+        requestId: expect.stringMatching(/^[a-f0-9-]{36}$/),
+        before: { status: "ATIVA" },
+        after: { status: "EXPIRADA" },
+      }),
+    );
   });
 
   it("invalida na terceira falha conforme a política imediata", async () => {
@@ -137,6 +190,33 @@ describe("TemporaryPasswordService", () => {
       failedAttempts: 3,
       at: now,
     });
+    expect(tx.audit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: "INVALIDACAO",
+        before: { status: "ATIVA", tentativasFalhas: 2 },
+        after: { status: "INVALIDADA", tentativasFalhas: 3 },
+      }),
+    );
+  });
+
+  it("audita invalidação ao aplicar um limite menor à credencial existente", async () => {
+    const { service, tx, credential, policy } = fixture();
+    credential.tentativasFalhas = 2;
+    policy.getTemporaryPasswordPolicy.mockResolvedValue({
+      validadeMinutos: 30,
+      tentativasMaximas: 2,
+    });
+    await expect(
+      service.consume({ email, password: "errada", ip: "127.0.0.1" }),
+    ).rejects.toThrow();
+    expect(tx.audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "INVALIDACAO",
+        before: { status: "ATIVA" },
+        after: { status: "INVALIDADA" },
+        requestId: expect.stringMatching(/^[a-f0-9-]{36}$/),
+      }),
+    );
   });
 
   it("limita tentativas por IP e identidade antes de validar a credencial", async () => {

@@ -1,0 +1,175 @@
+import "server-only";
+
+import { z } from "zod";
+
+import { Prisma } from "@/generated/prisma/client";
+
+const uuid = z.uuid();
+const statusUsuario = z.enum(["ATIVO", "INATIVO", "AGUARDANDO_ACESSO"]);
+const tipoUsuario = z.enum(["ADMIN", "REGULAR"]);
+const statusCredential = z.enum(["ATIVA", "USADA", "EXPIRADA", "INVALIDADA"]);
+
+// Only explicitly reviewed business fields may reach persistence. Never pass
+// provider responses, credentials, request bodies or complete database records.
+const snapshots = {
+  USUARIO: z.object({
+    funcionarioId: uuid.nullable().optional(),
+    perfilId: uuid.nullable().optional(),
+    perfilIds: z.array(uuid).optional(),
+    email: z.email().optional(),
+    status: statusUsuario.optional(),
+    tipoUsuario: tipoUsuario.optional(),
+    tipo_usuario: tipoUsuario.optional(),
+    trocaSenhaObrigatoria: z.boolean().optional(),
+  }),
+  PERFIL: z.object({
+    ativo: z.boolean().optional(),
+    permissaoIds: z.array(uuid).optional(),
+  }),
+  PERMISSAO: z.object({
+    perfilId: uuid.optional(),
+    permissaoIds: z.array(uuid).optional(),
+  }),
+  REDEFINICAO_SENHA: z.object({
+    usuarioAlvoId: uuid.optional(),
+    ocorridoEm: z.iso.datetime().optional(),
+    status: statusCredential.optional(),
+    tentativasFalhas: z.number().int().min(0).max(5).optional(),
+  }),
+  ADMIN: z.object({
+    usuarioId: uuid.optional(),
+    tipoUsuario: tipoUsuario.optional(),
+    status: statusUsuario.optional(),
+  }),
+  CONFIGURACAO: z.object({
+    valor: z.union([z.string(), z.number().finite(), z.boolean()]).optional(),
+  }),
+  SECRET: z.object({}),
+  NOTIFICACAO: z.object({
+    usuarioId: uuid.optional(),
+    enviada: z.boolean().optional(),
+    tentativas: z.number().int().nonnegative().optional(),
+  }),
+  PENDENCIA_ADMINISTRATIVA: z.object({
+    usuarioId: uuid.optional(),
+    resolvida: z.boolean().optional(),
+  }),
+};
+
+const entities = {
+  USUARIO: "Usuário",
+  PERFIL: "Perfil",
+  PERMISSAO: "Permissão",
+  REDEFINICAO_SENHA: "Redefinição de senha",
+  ADMIN: "Admin",
+  CONFIGURACAO: "Configuração",
+  SECRET: "Secret",
+  NOTIFICACAO: "Notificação",
+  PENDENCIA_ADMINISTRATIVA: "Pendência administrativa",
+} as const;
+
+const actions = {
+  CRIACAO: "criação",
+  CRIACAO_MANUAL: "criação manual",
+  ATUALIZACAO: "atualização",
+  ALTERACAO_STATUS: "alteração de status",
+  ALTERACAO_EMAIL: "alteração de e-mail",
+  ATRIBUICAO_PERFIL: "atribuição de perfil",
+  REMOCAO_PERFIL: "remoção de perfil",
+  ALTERACAO_PERMISSOES: "alteração de permissões",
+  INATIVACAO: "inativação",
+  REATIVACAO: "reativação",
+  EMISSAO: "emissão",
+  INVALIDACAO: "invalidação",
+  EXPIRACAO: "expiração",
+  TENTATIVA_FALHA: "tentativa falha",
+  USO: "uso",
+  TROCA_SENHA_OBRIGATORIA: "troca obrigatória de senha",
+  SUBSTITUICAO_ADMIN: "substituição do Admin",
+  ENVIO: "envio",
+  REENVIO: "reenvio",
+  FALHA: "falha",
+  RESOLUCAO: "resolução",
+} as const;
+
+export type AdminAuditInput = {
+  entity: keyof typeof entities;
+  entityId: string;
+  action: keyof typeof actions;
+  actorId: string | null;
+  requestId: string;
+  before?: unknown;
+  after?: unknown;
+  changedFields?: unknown;
+  version?: number;
+  at?: Date;
+  severity?: "NORMAL" | "ALTA";
+};
+
+const contextSchema = z.object({
+  entity: z.enum(
+    Object.keys(entities) as [
+      keyof typeof entities,
+      ...Array<keyof typeof entities>,
+    ],
+  ),
+  entityId: uuid,
+  action: z.enum(
+    Object.keys(actions) as [
+      keyof typeof actions,
+      ...Array<keyof typeof actions>,
+    ],
+  ),
+  actorId: uuid.nullable(),
+  requestId: uuid,
+  version: z.number().int().positive().optional(),
+  at: z.date().optional(),
+  severity: z.enum(["NORMAL", "ALTA"]).default("NORMAL"),
+});
+
+/** Uses the caller's transaction; a persistence failure must propagate. */
+export async function writeAdminAudit(
+  transaction: Prisma.TransactionClient,
+  input: AdminAuditInput,
+): Promise<void> {
+  let data: Prisma.AuditoriaUncheckedCreateInput;
+  try {
+    const context = contextSchema.parse(input);
+    const schema = snapshots[context.entity];
+    const protect = context.entity === "SECRET";
+    const snapshot = (
+      value: unknown,
+    ): Prisma.InputJsonValue | typeof Prisma.DbNull =>
+      protect
+        ? "[PROTEGIDO]"
+        : value == null
+          ? Prisma.DbNull
+          : schema.parse(value);
+    const allowedFields = new Set(Object.keys(schema.shape));
+    const changedFields = protect
+      ? ["valor"]
+      : z
+          .array(z.string())
+          .parse(input.changedFields ?? [])
+          .filter((field) => allowedFields.has(field));
+    data = {
+      modulo: "ADMIN",
+      entidade: context.entity,
+      entidadeId: context.entityId,
+      acao: context.action,
+      usuarioId: context.actorId,
+      requestId: context.requestId,
+      resumo: `${entities[context.entity]}: ${actions[context.action]}.`,
+      dadosAnteriores: snapshot(input.before),
+      dadosNovos: snapshot(input.after),
+      camposAlterados: [...new Set(changedFields)],
+      versaoEntidade: context.version,
+      createdAt: context.at,
+      criticidade: context.severity,
+    };
+  } catch {
+    // Zod errors may contain input values; expose only a controlled message.
+    throw new Error("Evento de auditoria inválido.");
+  }
+  await transaction.auditoria.create({ data });
+}

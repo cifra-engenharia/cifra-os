@@ -1,5 +1,15 @@
 # Changelog
 
+## 01/10/2026 — Auditoria administrativa
+
+- ADM-016 / DAN-42: contrato central de eventos, resumo controlado,
+  projeção de snapshots, proteção integral de secrets e correlação;
+- integração dos fluxos existentes e rollback da escrita local documentados;
+- migrations `0010` e `0011` também aplicadas em `public` por autorização
+  explícita, após backup lógico; verificados 33 eventos antigos intactos,
+  índice de correlação e RLS sem policies na nova tabela de tentativas;
+- arquitetura, política de dados em logs e ADR-024 atualizadas.
+
 ## 29/09/2026 — Substituição do Admin único
 
 - DAN-41: conta separada e candidatura sem acesso operacional aprovadas;

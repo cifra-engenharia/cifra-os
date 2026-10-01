@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
+import { writeAdminAudit } from "@/core/audit/admin-audit";
 import type { TemporaryPasswordTransaction } from "@/modules/auth/senha-temporaria/temporary-password.repository";
 import { PrismaTemporaryPasswordTransaction } from "@/modules/auth/senha-temporaria/temporary-password.repository";
 
@@ -118,22 +119,25 @@ export class PrismaCriarUsuarioRepository implements CriarUsuarioRepository {
               },
               select: { id: true, status: true },
             });
-            await tx.auditoria.create({
-              data: {
-                modulo: "ADMIN",
-                entidade: "USUARIO",
-                entidadeId: user.id,
-                acao: "CRIACAO_MANUAL",
-                usuarioId: input.actorId,
-                requestId: input.requestId,
-                versaoEntidade: 1,
-                dadosNovos: {
-                  funcionarioId: input.funcionarioId,
-                  perfilId: input.perfilId,
-                  status: input.status,
-                  tipoUsuario: "REGULAR",
-                },
+            await writeAdminAudit(tx, {
+              entity: "USUARIO",
+              entityId: user.id,
+              action: "CRIACAO_MANUAL",
+              actorId: input.actorId,
+              requestId: input.requestId,
+              version: 1,
+              after: {
+                funcionarioId: input.funcionarioId,
+                perfilId: input.perfilId,
+                status: input.status,
+                tipoUsuario: "REGULAR",
               },
+              changedFields: [
+                "funcionarioId",
+                "perfilId",
+                "status",
+                "tipoUsuario",
+              ],
             });
             return user;
           },
@@ -152,6 +156,7 @@ export class PrismaCriarUsuarioRepository implements CriarUsuarioRepository {
         entidade: "CRIACAO_MANUAL_AUTH",
         entidadeId: input.authUserId,
         acao: "COMPENSACAO_AUTH_FALHOU",
+        resumo: "Criação manual: falha na compensação do Auth.",
         requestId: input.requestId,
         criticidade: "ALTA",
         dadosNovos: { codigo: "AUTH_ORFAO_APOS_FALHA_LOCAL" },

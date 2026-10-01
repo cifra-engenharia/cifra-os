@@ -3,6 +3,28 @@ import {
   type PrismaClient,
   type TipoRedefinicaoSenha,
 } from "@/generated/prisma/client";
+import { randomUUID } from "node:crypto";
+import {
+  writeAdminAudit,
+  type AdminAuditInput,
+} from "@/core/audit/admin-audit";
+
+type CredentialAuditState = {
+  status: "ATIVA" | "USADA" | "EXPIRADA" | "INVALIDADA";
+  tentativasFalhas?: number;
+};
+
+type CredentialAuditInput = {
+  credentialId: string;
+  actorId?: string;
+  action: AdminAuditInput["action"];
+  targetId: string;
+  at: Date;
+  failedAttempts?: number;
+  requestId: string;
+  before?: CredentialAuditState;
+  after: CredentialAuditState;
+};
 
 export type TemporaryCredential = {
   id: string;
@@ -49,22 +71,18 @@ export interface TemporaryPasswordTransaction {
     since: Date,
   ): Promise<{ ip: number; identity: number }>;
   recordAttempt(ipHmac: string, identityHmac: string): Promise<void>;
-  audit(input: {
-    credentialId: string;
-    actorId?: string;
-    action: string;
-    targetId: string;
-    at: Date;
-    failedAttempts?: number;
-    requestId?: string;
-  }): Promise<void>;
+  audit(input: CredentialAuditInput): Promise<void>;
 }
 
 export interface TemporaryPasswordRepository {
   transaction<T>(
     operation: (tx: TemporaryPasswordTransaction) => Promise<T>,
   ): Promise<T>;
-  clearMandatoryChange(userId: string, sessionId: string): Promise<void>;
+  clearMandatoryChange(
+    userId: string,
+    sessionId: string,
+    requestId?: string,
+  ): Promise<void>;
 }
 
 export class PrismaTemporaryPasswordTransaction implements TemporaryPasswordTransaction {
@@ -195,32 +213,28 @@ export class PrismaTemporaryPasswordTransaction implements TemporaryPasswordTran
     });
   }
 
-  async audit(input: {
-    credentialId: string;
-    actorId?: string;
-    action: string;
-    targetId: string;
-    at: Date;
-    failedAttempts?: number;
-    requestId?: string;
-  }): Promise<void> {
-    await this.tx.auditoria.create({
-      data: {
-        modulo: "ADMIN",
-        entidade: "REDEFINICAO_SENHA",
-        entidadeId: input.credentialId,
-        acao: input.action,
-        usuarioId: input.actorId ?? null,
-        requestId: input.requestId,
-        criticidade: "ALTA",
-        dadosNovos: {
-          usuarioAlvoId: input.targetId,
-          ocorridoEm: input.at.toISOString(),
-          ...(input.failedAttempts === undefined
-            ? {}
-            : { tentativasFalhas: input.failedAttempts }),
-        },
+  async audit(input: CredentialAuditInput): Promise<void> {
+    await writeAdminAudit(this.tx, {
+      entity: "REDEFINICAO_SENHA",
+      entityId: input.credentialId,
+      action: input.action,
+      actorId: input.actorId ?? null,
+      requestId: input.requestId,
+      severity: "ALTA",
+      at: input.at,
+      before: input.before,
+      after: {
+        ...input.after,
+        usuarioAlvoId: input.targetId,
+        ocorridoEm: input.at.toISOString(),
+        ...(input.failedAttempts === undefined
+          ? {}
+          : { tentativasFalhas: input.failedAttempts }),
       },
+      changedFields: [
+        "status",
+        ...(input.failedAttempts === undefined ? [] : ["tentativasFalhas"]),
+      ],
     });
   }
 }
@@ -237,7 +251,11 @@ export class PrismaTemporaryPasswordRepository implements TemporaryPasswordRepos
     );
   }
 
-  async clearMandatoryChange(userId: string, sessionId: string): Promise<void> {
+  async clearMandatoryChange(
+    userId: string,
+    sessionId: string,
+    requestId = randomUUID(),
+  ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`temporary-password:user:${userId}`}, 0))::text AS acquired`;
       const session = await tx.sessaoAplicacao.findUnique({
@@ -251,25 +269,25 @@ export class PrismaTemporaryPasswordRepository implements TemporaryPasswordRepos
         where: { usuarioAlvoId: userId, status: "ATIVA" },
         select: { id: true },
       });
+      const at = new Date();
       await tx.redefinicaoSenha.updateMany({
         where: { usuarioAlvoId: userId, status: "ATIVA" },
         data: {
           status: "INVALIDADA",
-          invalidadaEm: new Date(),
+          invalidadaEm: at,
           senhaHmac: null,
         },
       });
       for (const record of active) {
-        await tx.auditoria.create({
-          data: {
-            modulo: "ADMIN",
-            entidade: "REDEFINICAO_SENHA",
-            entidadeId: record.id,
-            acao: "INVALIDACAO",
-            usuarioId: userId,
-            criticidade: "ALTA",
-            dadosNovos: { usuarioAlvoId: userId },
-          },
+        await new PrismaTemporaryPasswordTransaction(tx).audit({
+          credentialId: record.id,
+          action: "INVALIDACAO",
+          actorId: userId,
+          targetId: userId,
+          at,
+          requestId,
+          before: { status: "ATIVA" },
+          after: { status: "INVALIDADA" },
         });
       }
       const updated = await tx.usuario.updateMany({
@@ -277,15 +295,17 @@ export class PrismaTemporaryPasswordRepository implements TemporaryPasswordRepos
         data: { trocaSenhaObrigatoria: false },
       });
       if (updated.count !== 1) throw new Error("Troca de senha não exigida.");
-      await tx.auditoria.create({
-        data: {
-          modulo: "ADMIN",
-          entidade: "USUARIO",
-          entidadeId: userId,
-          acao: "TROCA_SENHA_OBRIGATORIA",
-          usuarioId: userId,
-          criticidade: "ALTA",
-        },
+      await writeAdminAudit(tx, {
+        entity: "USUARIO",
+        entityId: userId,
+        action: "TROCA_SENHA_OBRIGATORIA",
+        actorId: userId,
+        requestId,
+        at,
+        severity: "ALTA",
+        before: { trocaSenhaObrigatoria: true },
+        after: { trocaSenhaObrigatoria: false },
+        changedFields: ["trocaSenhaObrigatoria"],
       });
     });
   }

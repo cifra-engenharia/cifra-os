@@ -2,11 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { randomUUID } from "node:crypto";
 
 import type { LoginActionState } from "../services/login.service";
 import { executarLogin, executarLogout } from "../services/login.service";
 
 export async function loginAction(input: unknown): Promise<LoginActionState> {
+  const requestId = randomUUID();
   const { createSessionRuntime } = await import("../../session/runtime");
   const runtime = await createSessionRuntime();
   const result = await executarLogin(input, {
@@ -29,6 +31,7 @@ export async function loginAction(input: unknown): Promise<LoginActionState> {
         email,
         password: senha,
         ip,
+        requestId,
       });
       return authenticateWithTemporaryPassword(identity);
     },

@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import { writeAdminAudit } from "@/core/audit/admin-audit";
 
 import type { ConfiguracaoValor } from "./configuracoes.catalog";
 
@@ -121,20 +122,17 @@ class PrismaConfiguracaoTransaction implements ConfiguracaoTransaction {
     next: { valor: ConfiguracaoValor };
     criticidade: "NORMAL" | "ALTA";
   }): Promise<void> {
-    await this.transaction.auditoria.create({
-      data: {
-        modulo: "ADMIN",
-        entidade: "CONFIGURACAO",
-        entidadeId: input.configuracaoId,
-        acao: input.action,
-        dadosAnteriores: input.previous,
-        dadosNovos: input.next,
-        camposAlterados: ["valor"],
-        usuarioId: input.usuarioId,
-        requestId: input.requestId,
-        versaoEntidade: input.version,
-        criticidade: input.criticidade,
-      },
+    await writeAdminAudit(this.transaction, {
+      entity: "CONFIGURACAO",
+      entityId: input.configuracaoId,
+      action: input.action,
+      before: input.previous,
+      after: input.next,
+      changedFields: ["valor"],
+      actorId: input.usuarioId,
+      requestId: input.requestId,
+      version: input.version,
+      severity: input.criticidade,
     });
   }
 }
