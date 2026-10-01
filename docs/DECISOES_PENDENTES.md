@@ -2,10 +2,19 @@
 
 ## Não bloqueiam o schema 0001 e 0002
 
-- provedor e fluxo dos alertas administrativos;
+- configuração e validação de SMTP HostGator e cron-job.org na Vercel (DAN-57),
+  incluindo limites de retry conforme o plano contratado; a escolha técnica
+  está aprovada na [ADR-023](adrs/ADR-023-entrega-email-smtp.md);
+- atribuição da implementação do evento de RH que dispara o alerta;
 - fluxo interno para criação e administração futura de contas;
 - significado dos níveis de alerta;
 - retenção futura ou anonimização dos registros do rate limit.
+
+A política inicial de notificações foi aprovada em 28/09/2026 na DAN-55:
+recuperação do Admin e vínculo encerrado com usuário ativo. Canais,
+destinatários, obrigatoriedade e tratamento de falha estão registrados em
+[Administração](modulos/admin/README.md#notificações--decisão-aprovada-em-28092026),
+ainda sem implementação.
 
 ## Precisam ser resolvidas antes de novas migrations no public
 
@@ -15,11 +24,19 @@
 - política de comunicação entre desenvolvedores;
 - backup do ambiente compartilhado.
 
-## Precisam ser resolvidas antes do Auth
+## Autenticação e alteração de e-mail
 
-- revogação efetiva de sessões de outro usuário;
-- sincronização do e-mail local;
-- tratamento de troca de e-mail no Supabase Auth;
+A política da troca administrativa de e-mail de contas regulares foi aprovada
+em 28/09/2026 na DAN-35. Confirmação pelo responsável, troca direta sem links,
+sincronização, compensação e bloqueio por inconsistência estão definidos em
+[Administração](modulos/admin/README.md#alteração-administrativa-de-e-mail--decisão-aprovada-em-28092026).
+Essa decisão ainda depende de implementação e validação da integração.
+
+Continuam fora desse contrato e pendentes de decisão/validação específica:
+
+- alteração de e-mail da conta Admin;
+- garantia de revogação global de tokens no provedor. A DAN-35 garante
+  encerramento dos acessos na aplicação por controle do backend.
 
 ## Cadastro público
 

@@ -1,5 +1,27 @@
 # Auditoria
 
+## Retenção administrativa — contrato aprovado em 29/09/2026
+
+Decisão das issues DAN-51 e DAN-44, ainda sem implementação:
+
+- prazo padrão indefinido;
+- opções de 1, 2, 5 e 10 anos, indefinido ou período personalizado de 1 a
+  120 meses inteiros;
+- contagem a partir da data do evento auditado;
+- expiração somente como classificação lógica: os registros permanecem
+  armazenados, consultáveis e exportáveis com as mesmas permissões;
+- mudanças afetam novos registros por padrão; aplicação retroativa exige
+  confirmação explícita e recalcula a classificação dos registros anteriores;
+- nenhuma exclusão ou edição do conteúdo original, antes ou depois da expiração.
+
+A DAN-51 define, valida, persiste e audita a política e seu alcance. A DAN-44
+consome essa política, calcula a expiração e executa sua aplicação temporal e
+retroativa. O aceite da DAN-51 não depende do motor da DAN-44. O contrato de
+consulta e exportação deve ser respeitado pela interface da DAN-43.
+
+A aprovação resolve as decisões de negócio; a implementação ainda depende
+da auditoria DAN-42 e, para a DAN-44, da configuração DAN-51.
+
 ## Operações auditadas
 
 - criação;

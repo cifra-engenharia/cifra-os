@@ -127,14 +127,16 @@ Não duplicar informação já documentada.
 
 Quando existir Skill correspondente, utilize-a.
 
-Workflows esperados:
+Skills do fluxo de issues do Linear:
 
 - `plan-backlog`
-- `implement-feature`
-- `bug-fix`
-- `database-change`
-- `security-review`
-- `code-review`
+- `lets-work`
+- `plan-linear-issue`
+- `implement-issue`
+- `verify-issue-acceptance`
+- `review-issue-delivery`
+- `fix-review`
+- `finalize-issue`
 
 Skills definem como executar processos.
 `docs/` define como o sistema funciona.

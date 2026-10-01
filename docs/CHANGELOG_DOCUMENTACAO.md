@@ -1,5 +1,53 @@
 # Changelog
 
+## 29/09/2026 — Substituição do Admin único
+
+- DAN-41: conta separada e candidatura sem acesso operacional aprovadas;
+- sucessor define senha definitiva e confirma posse antes da troca atômica;
+- anterior permanece ativo em falha/expiração e fica inativo histórico após
+  conclusão; decisão registrada na ADR-021, sem implementação.
+
+## 29/09/2026 — Redefinição administrativa de senha
+
+- DAN-40: aprovada autorização por Admin ou `admin.usuarios.redefinir_senha`
+  para outros usuários regulares, preservando o fluxo exclusivo da conta Admin;
+- mantidas revogação das sessões locais e troca obrigatória, sem substituição
+  imediata da senha permanente no Supabase Auth;
+- decisão registrada, sem implementação; auditoria DAN-42 ainda pendente.
+
+## 28/09/2026 — Entrega por SMTP HostGator
+
+- DAN-57: Nodemailer, SMTP HostGator/cPanel, variáveis privadas na Vercel e
+  cron-job.org a cada 5 minutos aprovados e registrados na ADR-023;
+- pendências persistidas e resultados incertos sem reenvio automático;
+- decisão registrada, sem instalação, implementação ou configuração externa.
+
+## 28/09/2026 — Política inicial de notificações
+
+- regras da DAN-55 aprovadas para recuperação do Admin e vínculo encerrado
+  com usuário ativo; destinatários, canais obrigatórios, novas tentativas e
+  prevenção de duplicação registrados;
+- recuperação do Admin passa a depender da entrega por e-mail da DAN-57;
+- decisão registrada, sem implementação; infraestrutura e integração do RH
+  continuam pendentes.
+
+## 28/09/2026 — Alteração administrativa de e-mail
+
+- política da DAN-35 aprovada: contas regulares, autorização por
+  `admin.usuarios.editar`, confirmação pelo responsável e troca direta;
+- encerramento dos acessos na aplicação, compensação e bloqueio por
+  inconsistência documentados; conta Admin e revogação global no provedor
+  permanecem fora do contrato;
+- decisão registrada, sem implementação neste ciclo.
+
+## 28/09/2026 — Regra automática de status por perfis
+
+- aprovação registrada na ADR-017 para primeiro/último perfil e efeitos de
+  inativação/reativação de perfis utilizados;
+- confirmação de impacto, preservação de usuários inativos e exceção do Admin
+  explicitadas para orientar DAN-34, DAN-36 e DAN-33;
+- registro de decisão, sem implementação dos fluxos neste ciclo.
+
 ## Administração — Configurações de segurança
 
 - seis políticas oficiais, defaults, limites e momentos de aplicação

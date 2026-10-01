@@ -2,17 +2,20 @@
 
 ## Usuário comum
 
-Somente Admin pode iniciar a redefinição.
+Admin ou usuário com `admin.usuarios.redefinir_senha` pode iniciar a redefinição
+de outro usuário regular, com autorização no backend. Decisão aprovada em
+29/09/2026 na DAN-40; o fluxo administrativo ainda depende de implementação.
+A conta Admin permanece no fluxo exclusivo de recuperação descrito abaixo.
 
 Fluxo:
 
 ```text
-Admin abre o usuário
+Responsável autorizado abre o usuário
 → clica em Redefinir senha
 → sistema gera senha temporária
 → persiste somente o HMAC da credencial e revoga as sessões da aplicação
 → mostra a senha uma única vez
-→ Admin copia e repassa fora do sistema
+→ responsável copia e repassa fora do sistema
 → usuário entra
 → backend consome a credencial e cria sessão por magic link sem envio
 → acesso restrito a /trocar-senha-obrigatoria
@@ -109,6 +112,10 @@ O backend rejeita sessões antigas sem snapshot local. Um login com a senha
 permanente anterior também fica restrito à troca obrigatória enquanto o
 sinalizador estiver ativo. A revogação global de tokens no provedor continua
 uma operação separada.
+
+Esse comportamento foi mantido explicitamente na aprovação da DAN-40 em
+29/09/2026: redefinir não significa invalidar imediatamente a senha permanente
+no provedor. A restrição é de acesso operacional na aplicação até a troca.
 
 ## Expiração
 
