@@ -157,7 +157,21 @@ describe("senha temporária no banco de teste", () => {
         duracaoMaximaHoras: 8,
       },
     });
-    await repository.clearMandatoryChange(userId, sessionId);
+    const changeRequestId = randomUUID();
+    await repository.clearMandatoryChange(userId, sessionId, changeRequestId);
+    const changeAudits = await prismaTest.auditoria.findMany({
+      where: { requestId: changeRequestId },
+    });
+    expect(changeAudits).toHaveLength(2);
+    expect(
+      changeAudits.every((event) => event.resumo && event.usuarioId === userId),
+    ).toBe(true);
+    expect(
+      changeAudits.find((event) => event.acao === "TROCA_SENHA_OBRIGATORIA"),
+    ).toMatchObject({
+      dadosAnteriores: { trocaSenhaObrigatoria: true },
+      dadosNovos: { trocaSenhaObrigatoria: false },
+    });
     expect(
       (await prismaTest.usuario.findUniqueOrThrow({ where: { id: userId } }))
         .trocaSenhaObrigatoria,
@@ -177,5 +191,26 @@ describe("senha temporária no banco de teste", () => {
       (await prismaTest.usuario.findUniqueOrThrow({ where: { id: userId } }))
         .trocaSenhaObrigatoria,
     ).toBe(true);
+    const credentialAudits = await prismaTest.auditoria.findMany({
+      where: {
+        entidade: "REDEFINICAO_SENHA",
+        dadosNovos: { path: ["usuarioAlvoId"], equals: userId },
+      },
+    });
+    expect(
+      credentialAudits.every(
+        (event) => event.requestId && event.resumo && event.dadosNovos,
+      ),
+    ).toBe(true);
+    expect(
+      credentialAudits.find((event) => event.acao === "USO"),
+    ).toMatchObject({
+      dadosAnteriores: { status: "ATIVA" },
+      dadosNovos: { status: "USADA" },
+    });
+    expect(JSON.stringify(credentialAudits)).not.toContain(second.password);
+    expect(JSON.stringify(credentialAudits)).not.toContain(
+      records[1].senhaHmac,
+    );
   });
 });

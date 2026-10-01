@@ -376,6 +376,7 @@ model Auditoria {
   entidade        String               @db.VarChar(100)
   entidadeId      String               @map("entidade_id") @db.Uuid
   acao            String               @db.VarChar(100)
+  resumo          String?              @db.VarChar(255)
   dadosAnteriores Json?                @map("dados_anteriores")
   dadosNovos      Json?                @map("dados_novos")
   camposAlterados Json?                @map("campos_alterados")
@@ -390,6 +391,7 @@ model Auditoria {
   @@index([modulo, entidade, entidadeId])
   @@index([usuarioId])
   @@index([createdAt])
+  @@index([requestId])
   @@map("auditorias")
 }
 

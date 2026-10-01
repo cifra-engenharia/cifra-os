@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 import { prismaTest } from "@/core/database/prisma-test";
+import type { PrismaClient } from "@/generated/prisma/client";
 import { PrismaCriarUsuarioRepository } from "@/modules/admin/usuarios/criar-usuario.repository";
 import { CriarUsuarioService } from "@/modules/admin/usuarios/criar-usuario.service";
 import { TemporaryPasswordHmac } from "@/modules/auth/senha-temporaria/credential";
@@ -99,6 +100,7 @@ async function fixture() {
   );
   return {
     service,
+    temporary,
     auth,
     funcionarioId,
     perfilId,
@@ -108,6 +110,46 @@ async function fixture() {
 }
 
 describe("criação administrativa no schema test", () => {
+  it("desfaz usuário, perfil e credencial e compensa Auth se a auditoria da senha falhar", async () => {
+    const { auth, temporary, funcionarioId, perfilId, authUserId, requestId } =
+      await fixture();
+    const failing = prismaTest.$extends({
+      query: {
+        auditoria: {
+          async create({ args, query }) {
+            if (args.data.acao === "EMISSAO")
+              throw new Error("Falha de auditoria induzida.");
+            return query(args);
+          },
+        },
+      },
+    });
+    const service = new CriarUsuarioService(
+      new PrismaCriarUsuarioRepository(failing as unknown as PrismaClient),
+      auth,
+      temporary,
+    );
+    await expect(
+      service.execute({
+        funcionarioId,
+        perfilId,
+        email: `adm-${randomUUID()}@cifraengenharia.com.br`,
+        actorId,
+        requestId,
+      }),
+    ).rejects.toThrow("Não foi possível criar o usuário.");
+    expect(auth.remove).toHaveBeenCalledWith(authUserId);
+    expect(await prismaTest.usuario.count({ where: { authUserId } })).toBe(0);
+    expect(await prismaTest.usuarioPerfil.count({ where: { perfilId } })).toBe(
+      0,
+    );
+    expect(
+      await prismaTest.redefinicaoSenha.count({
+        where: { usuarioAlvo: { authUserId } },
+      }),
+    ).toBe(0);
+    expect(await prismaTest.auditoria.count({ where: { requestId } })).toBe(0);
+  });
   it.each([false, true])(
     "persiste usuário, perfil opcional, HMAC e auditoria atomicamente (com perfil: %s)",
     async (withProfile) => {
@@ -143,7 +185,25 @@ describe("criação administrativa no schema test", () => {
       expect(audits.map((item) => item.acao)).toContain("CRIACAO_MANUAL");
       expect(audits.map((item) => item.acao)).toContain("EMISSAO");
       expect(audits).toHaveLength(2);
+      expect(
+        audits.every(
+          (event) =>
+            event.resumo &&
+            event.requestId === requestId &&
+            event.usuarioId === actorId,
+        ),
+      ).toBe(true);
+      expect(
+        audits.find((event) => event.acao === "CRIACAO_MANUAL"),
+      ).toMatchObject({ dadosAnteriores: null });
+      expect(audits.find((event) => event.acao === "EMISSAO")).toMatchObject({
+        dadosAnteriores: null,
+        dadosNovos: { status: "ATIVA", tentativasFalhas: 0 },
+      });
       expect(JSON.stringify(audits)).not.toContain(result.temporaryPassword);
+      expect(JSON.stringify(audits)).not.toContain(
+        user.redefinicoesRecebidas[0].senhaHmac,
+      );
       expect(auth.remove).not.toHaveBeenCalled();
     },
   );

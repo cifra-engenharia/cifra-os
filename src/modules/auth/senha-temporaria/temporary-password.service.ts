@@ -1,4 +1,5 @@
 import type { TipoRedefinicaoSenha } from "@/generated/prisma/client";
+import { randomUUID } from "node:crypto";
 import { normalizeIp } from "../cadastro-publico/security/normalization";
 
 import { generateTemporaryPassword, TemporaryPasswordHmac } from "./credential";
@@ -68,6 +69,7 @@ export class TemporaryPasswordService {
   ): Promise<{ password: string; expiresAt: Date }> {
     const { now, expiresAt, password, digest } =
       prepared ?? (await this.prepareIssue());
+    const requestId = input.requestId ?? randomUUID();
 
     await tx.lock(`user:${input.userId}`);
     const user = await tx.findUserById(input.userId);
@@ -87,7 +89,9 @@ export class TemporaryPasswordService {
         action: "INVALIDACAO",
         targetId: input.userId,
         at: now,
-        requestId: input.requestId,
+        requestId,
+        before: { status: "ATIVA" },
+        after: { status: "INVALIDADA" },
       });
     }
     const credentialId = await tx.create({
@@ -105,7 +109,8 @@ export class TemporaryPasswordService {
       action: "EMISSAO",
       targetId: input.userId,
       at: now,
-      requestId: input.requestId,
+      requestId,
+      after: { status: "ATIVA", tentativasFalhas: 0 },
     });
     return { password, expiresAt };
   }
@@ -114,11 +119,13 @@ export class TemporaryPasswordService {
     email: string;
     password: string;
     ip: string;
+    requestId?: string;
   }): Promise<{
     userId: string;
     authUserId: string;
     email: string;
   }> {
+    const requestId = input.requestId ?? randomUUID();
     const email = input.email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(email) || !input.password) {
       throw new TemporaryPasswordError();
@@ -162,6 +169,9 @@ export class TemporaryPasswordService {
           action: "EXPIRACAO",
           targetId: credential.usuarioAlvoId,
           at: now,
+          requestId,
+          before: { status: "ATIVA" },
+          after: { status: "EXPIRADA" },
         });
         return null;
       }
@@ -170,6 +180,15 @@ export class TemporaryPasswordService {
           status: "INVALIDADA",
           at: now,
         });
+        await tx.audit({
+          credentialId: credential.id,
+          action: "INVALIDACAO",
+          targetId: credential.usuarioAlvoId,
+          at: now,
+          requestId,
+          before: { status: "ATIVA" },
+          after: { status: "INVALIDADA" },
+        });
         return null;
       }
       if (
@@ -177,6 +196,7 @@ export class TemporaryPasswordService {
         !this.hmac.verify(input.password, current.senhaHmac)
       ) {
         const failedAttempts = current.tentativasFalhas + 1;
+        const previousAttempts = current.tentativasFalhas;
         await tx.updateCredential(credential.id, {
           failedAttempts,
           ...(failedAttempts >= tentativasMaximas
@@ -192,6 +212,13 @@ export class TemporaryPasswordService {
           targetId: credential.usuarioAlvoId,
           at: now,
           failedAttempts,
+          requestId,
+          before: { status: "ATIVA", tentativasFalhas: previousAttempts },
+          after: {
+            status:
+              failedAttempts >= tentativasMaximas ? "INVALIDADA" : "ATIVA",
+            tentativasFalhas: failedAttempts,
+          },
         });
         return null;
       }
@@ -201,6 +228,9 @@ export class TemporaryPasswordService {
         action: "USO",
         targetId: credential.usuarioAlvoId,
         at: now,
+        requestId,
+        before: { status: "ATIVA" },
+        after: { status: "USADA" },
       });
       return {
         userId: credential.usuarioAlvoId,

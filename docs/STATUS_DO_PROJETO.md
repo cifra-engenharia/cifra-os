@@ -57,15 +57,13 @@ Pendências operacionais serão migradas futuramente para o Trello.
 ## Estado das migrations
 
 ```text
-0001_core_admin_rh      test e public
-0002_licitacoes         test e public
-0003_cadastro_publico   test e public
-0004_remodelagem_funcionarios   somente test
-0005_campos_opcionais_funcionarios   somente test
+0001 a 0011   test e public
 ```
 
-O schema `test` está atualizado até a `0005`. O schema `public` permanece na
-`0003`; a remodelagem de funcionários não foi aplicada nele neste ciclo.
+Os schemas `test` e `public` estão atualizados até a `0011`. Em 01/10/2026,
+`public` já tinha as migrations até a `0009`; foram aplicadas a `0010` e a
+`0011`, com autorização explícita, backup lógico das tabelas afetadas e
+verificação somente leitura da preservação dos dados.
 
 A aplicação da `0003_cadastro_publico` no `public`:
 
@@ -332,9 +330,19 @@ limites vigentes e os aplica no backend. A infraestrutura de senha temporária
 consome esse contrato, guarda somente HMAC, limita tentativas, revoga snapshots
 de sessões na emissão e exige troca de senha após o primeiro acesso.
 
-As migrations `0007_configuracoes_tipadas`, `0008_configuracoes_rls` e
-`0009_configuracoes_seguranca` e `0010_senha_temporaria` foram aplicadas somente
-no schema `test`.
+As migrations `0007_configuracoes_tipadas`, `0008_configuracoes_rls`,
+`0009_configuracoes_seguranca` e `0010_senha_temporaria` estão aplicadas em
+`test` e `public`.
+
+## Administração — Auditoria administrativa
+
+Implementado na ADM-016 / DAN-42: resumo controlado, projeções validadas de
+before/after, proteção de secrets e contrato compartilhado de correlação,
+consumidos pelas escritas administrativas existentes. Falhas de auditoria
+propagam para rollback local. A migration `0011_auditoria_administrativa`
+foi aplicada nos schemas `test` e `public`, preservando eventos antigos.
+Consulta administrativa, retenção e integração de funcionalidades futuras
+continuam nas respectivas issues. Detalhes em [Auditoria](AUDITORIA.md).
 
 ## Pendências conhecidas — temporário
 

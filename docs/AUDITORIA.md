@@ -1,5 +1,62 @@
 # Auditoria
 
+## Contrato administrativo — ADM-016 / DAN-42
+
+A auditoria administrativa reutiliza `Auditoria`. Novos eventos registram
+executor (`usuario_id`, nulo quando ainda não há executor autenticado), entidade,
+ação, data/hora, `resumo`, before/after, campos alterados e correlação em
+`request_id`. Resumos são gerados por nomes controlados de entidade e ação;
+nunca contêm texto de requisição, mensagens do provedor ou credenciais.
+
+Repositories usam `writeAdminAudit` de `src/core/audit/admin-audit.ts` com o
+mesmo `Prisma.TransactionClient` da mutação. O helper não abre outra transação
+e não absorve falhas de persistência. Falha na validação ou gravação da auditoria
+desfaz a mutação local inteira. Supabase Auth permanece fora dessa transação;
+sua compensação pertence ao fluxo responsável.
+
+Before/after são projeções de campos permitidos por entidade. Campos não
+previstos são descartados, inclusive objetos aninhados, senhas permanentes ou
+temporárias, tokens, secrets, HMACs, chaves e material criptográfico. Campos
+permitidos são validados por tipo; entradas inválidas geram erro controlado sem
+o valor recebido. Não passar registros completos, payloads HTTP ou respostas
+do Auth. `CONFIGURACAO.valor` recebe somente o escalar de negócio já validado
+pelo catálogo, que exclui valores secretos. Para `SECRET`, before e after são
+sempre a string `[PROTEGIDO]`, inclusive em criação; o conteúdo nunca é lido
+pelo helper. Ausência de snapshot em outros eventos permanece nula.
+
+O contrato cobre usuários (incluindo e-mail/status/perfis), perfis, permissões,
+senha, Admin, configurações, secrets, notificações e pendências. A criação
+manual, configurações, eventos da senha temporária e auditoria do usuário no
+bootstrap já o consomem. Funcionalidades futuras devem integrá-lo em suas
+próprias issues, ampliando somente as projeções explicitamente necessárias;
+este contrato não implementa seus fluxos ou políticas.
+
+Eventos de senha incluem seus estados anterior/novo e a correlação compartilhada
+da operação. Na emissão administrativa, o executor é o responsável; na troca
+obrigatória é o usuário autenticado. No consumo anterior à autenticação,
+`usuario_id` permanece nulo e `usuarioAlvoId` identifica o alvo. Chamadores
+propagam o identificador da entrada; consumidores internos existentes sem
+contexto recebem um UUID gerado por operação, nunca um valor derivado da senha.
+
+A migration aditiva `0011_auditoria_administrativa` adiciona resumo opcional e
+índice de `request_id`. Não modifica eventos antigos, não preenche resumos
+inventados e não muda RLS ou permissões. Foi aplicada em `test` e, com
+autorização explícita em 01/10/2026, em `public`. A aplicação em `public`
+incluiu a predecessora pendente `0010_senha_temporaria`, após backup lógico
+das tabelas afetadas e do histórico de migrations. Os 33 eventos de auditoria
+existentes permaneceram intactos. Novas aplicações seguem o
+[checklist operacional](modelos/CHECKLIST_APLICACAO_MIGRATIONS.md).
+
+## Política de dados em logs
+
+Snapshots e resumos de auditoria não devem ser enviados a logs técnicos.
+Os logs administrativos existentes mantêm operação controlada, resultado,
+status e `correlationId`; nunca recebem before/after, senha, token, secret,
+material criptográfico, sessão, erro bruto ou resposta do provedor. Falhas de
+auditoria propagam para o tratamento seguro da entrada, preservando o mesmo
+identificador. A política completa de logging continua na ADM-033 / DAN-59.
+Decisão técnica: [ADR-024](adrs/ADR-024-auditoria-administrativa.md).
+
 ## Retenção administrativa — contrato aprovado em 29/09/2026
 
 Decisão das issues DAN-51 e DAN-44, ainda sem implementação:
