@@ -14,7 +14,7 @@ export async function requireAdminPagePermission(
     await requirePermission(permission);
     correlation.log("completed");
   } catch (error) {
-    correlation.log("failed");
+    correlation.failure(error);
     throw error;
   }
 }

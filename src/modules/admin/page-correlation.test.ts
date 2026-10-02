@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { AuthorizationError } from "@/modules/auth/authorization/authorization.errors";
 
 const { requirePermission } = vi.hoisted(() => ({
   requirePermission: vi.fn(),
@@ -31,7 +32,28 @@ describe("correlação das páginas administrativas", () => {
         "failed",
       ]);
       expect(events[0].correlationId).toBe(events[1].correlationId);
+      expect(events.map((event) => event.level)).toEqual(["INFO", "ERROR"]);
       expect(JSON.stringify(events)).not.toContain("detalhe secreto");
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("classifica recusa de acesso como WARN e preserva o erro de autorização", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    const error = new AuthorizationError("ACCESS_DENIED");
+    requirePermission.mockRejectedValueOnce(error);
+    try {
+      await expect(
+        requireAdminPagePermission(
+          "admin.usuarios.visualizar",
+          "usuarios.page",
+        ),
+      ).rejects.toBe(error);
+      expect(JSON.parse(log.mock.calls.at(-1)![0] as string)).toMatchObject({
+        level: "WARN",
+        outcome: "failed",
+      });
     } finally {
       log.mockRestore();
     }

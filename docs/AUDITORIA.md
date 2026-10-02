@@ -57,13 +57,61 @@ existentes permaneceram intactos. Novas aplicações seguem o
 
 ## Política de dados em logs
 
-Snapshots e resumos de auditoria não devem ser enviados a logs técnicos.
-Os logs administrativos existentes mantêm operação controlada, resultado,
-status e `correlationId`; nunca recebem before/after, senha, token, secret,
-material criptográfico, sessão, erro bruto ou resposta do provedor. Falhas de
-auditoria propagam para o tratamento seguro da entrada, preservando o mesmo
-identificador. A política completa de logging continua na ADM-033 / DAN-59.
-Decisão técnica: [ADR-024](adrs/ADR-024-auditoria-administrativa.md).
+O logger server-side de `src/modules/admin/logging.ts` emite um objeto JSON por
+linha em stdout (`console.info`), incluindo data/hora UTC, evento
+`admin.operation`, operação, resultado, nível, `correlationId` e status HTTP
+quando disponível. PostgreSQL transacional não é repositório principal desses
+logs. Coleta, retenção e fonte consultável da futura tela permanecem na DAN-60.
+
+`createAdminCorrelation` preserva o identificador criado no servidor nos logs,
+nas respostas e no `request_id` da auditoria. Não aceitar identificadores de
+sessão ou correlação enviados pelo cliente. As APIs existentes, páginas e
+Server Action de configurações usam esse contrato. Falhas de auditoria propagam
+para o tratamento seguro da entrada com o mesmo identificador.
+
+Níveis:
+
+- `INFO`: início e conclusão bem-sucedida;
+- `WARN`: falha controlada de validação, regra de configuração ou recusa de
+  autenticação/autorização; nas respostas explícitas, status abaixo de 500;
+- `ERROR`: falha inesperada, indisponibilidade da autorização ou resposta 5xx;
+- `CRITICAL`: disponível para falha crítica explicitamente classificada pelo
+  consumidor; não transforma qualquer erro 5xx em incidente crítico.
+
+O campo `level` define a gravidade; todos os níveis saem em stdout. Não é
+necessário usar stderr para classificar um erro. Os nomes de operação vêm de
+uma lista controlada; novos consumidores devem ampliá-la junto com seus testes.
+Um nome desconhecido é registrado como `unknown`, sem expor o texto recebido.
+
+Snapshots e resumos de auditoria, payloads HTTP e respostas do provedor não
+devem ser enviados ao logger. A projeção descarta todo campo desconhecido,
+inclusive senha permanente/temporária, token, cookie, sessão, API key, secret,
+hash, HMAC, salt e material criptográfico. Texto livre, mensagens, nomes e
+códigos brutos de erros também são descartados. Essa abordagem evita depender
+da grafia do campo sensível. Não usar `console` diretamente nos consumidores.
+
+O contexto permite apenas `cpf` e `email` com máscaras completas
+(`***.***.***-**` e `[EMAIL_MASCARADO]`), `status`, `count` e `durationMs` como
+inteiros não negativos, e os contêineres `context`, `details`, `items`, `error`
+e `cause`, sanitizados recursivamente. Erros registram somente tipo controlado
+(`Error`, `TypeError` ou `SyntaxError`) e causa sanitizada. Campos extras nunca
+sobrescrevem a correlação ou o nível. Objetos cíclicos são interrompidos; listas
+têm até 25 elementos e a profundidade máxima é 5. Getters customizados e
+`toJSON` não são executados; objetos impossíveis de inspecionar são descartados.
+
+Stack traces ficam desligados por padrão. Somente no servidor em ambiente
+`NODE_ENV=development`, com `ADMIN_LOG_STACK_TRACES=true` definido pelo operador
+técnico autorizado, a projeção inclui até 20 posições numéricas (`line` e
+`column`), limitando a leitura a 8192 caracteres. Mensagens, nomes de funções,
+caminhos e URLs nunca saem no trace. Em produção o trace continua desabilitado,
+mesmo com a flag. O acesso aos logs do container deve ficar restrito à equipe
+técnica autorizada; a flag não é entrada HTTP nem configuração editável na UI.
+
+As respostas públicas preservam suas mensagens controladas e genéricas com
+`correlationId`; nenhum contexto técnico ou stack é enviado ao navegador.
+Para suporte, localizar o identificador exibido ao usuário e conferir a
+operação, resultado, status e gravidade nas linhas de log.
+Decisão de auditoria: [ADR-024](adrs/ADR-024-auditoria-administrativa.md).
 
 ## Retenção administrativa — contrato aprovado em 29/09/2026
 

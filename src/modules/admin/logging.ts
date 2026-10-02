@@ -1,0 +1,143 @@
+import "server-only";
+
+export type AdminLogLevel = "INFO" | "WARN" | "ERROR" | "CRITICAL";
+export type AdminLogOutcome = "started" | "completed" | "failed";
+
+const OPERATIONS = new Set([
+  "usuarios.list",
+  "usuarios.detail",
+  "usuarios.create",
+  "usuarios.page",
+  "configuracoes.list",
+  "configuracoes.update",
+  "configuracoes.page",
+  "dashboard.page",
+  "perfis.page",
+  "pendencias.page",
+  "auditoria.page",
+]);
+const LEVELS = new Set<AdminLogLevel>(["INFO", "WARN", "ERROR", "CRITICAL"]);
+const OUTCOMES = new Set<AdminLogOutcome>(["started", "completed", "failed"]);
+const CONTAINERS = ["context", "details", "items", "error", "cause"] as const;
+const nativeStackGetter = Object.getOwnPropertyDescriptor(
+  new Error(),
+  "stack",
+)?.get;
+
+// Only own data properties: getters/toJSON never run while projecting a payload.
+function ownValue(value: object, key: string): unknown {
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  return descriptor && "value" in descriptor ? descriptor.value : undefined;
+}
+
+function ownErrorStack(error: Error): unknown {
+  const descriptor = Object.getOwnPropertyDescriptor(error, "stack");
+  if (descriptor && "value" in descriptor) return descriptor.value;
+  // Node 22 exposes stack via a native accessor. Reject user-defined getters.
+  return nativeStackGetter && descriptor?.get === nativeStackGetter
+    ? nativeStackGetter.call(error)
+    : undefined;
+}
+
+function sanitizeContext(input: unknown, includeStack: boolean): unknown {
+  const seen = new WeakSet<object>();
+  const visit = (value: unknown, depth: number): unknown => {
+    if (!value || typeof value !== "object" || depth > 5 || seen.has(value))
+      return undefined;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      const result = Array.from(
+        { length: Math.min(value.length, 25) },
+        (_, index) => visit(ownValue(value, String(index)), depth + 1),
+      ).filter((item) => item !== undefined);
+      seen.delete(value);
+      return result;
+    }
+    const result: Record<string, unknown> = {};
+    if (value instanceof Error) {
+      result.type =
+        value instanceof SyntaxError
+          ? "SyntaxError"
+          : value instanceof TypeError
+            ? "TypeError"
+            : "Error";
+      if (includeStack) {
+        const stack = ownErrorStack(value);
+        if (typeof stack === "string") {
+          // Never emit messages, function names, URLs or filesystem paths.
+          result.stack = stack
+            .slice(0, 8192)
+            .split("\n")
+            .slice(1, 21)
+            .flatMap((frame) => {
+              const position = /^\s+at .+:(\d{1,7}):(\d{1,7})\)?$/.exec(frame);
+              return position
+                ? [{ line: Number(position[1]), column: Number(position[2]) }]
+                : [];
+            });
+        }
+      }
+    }
+    for (const key of ["cpf", "email"] as const) {
+      if (ownValue(value, key) !== undefined) {
+        result[key] = key === "cpf" ? "***.***.***-**" : "[EMAIL_MASCARADO]";
+      }
+    }
+    for (const key of ["status", "count", "durationMs"] as const) {
+      const scalar = ownValue(value, key);
+      if (
+        typeof scalar === "number" &&
+        Number.isSafeInteger(scalar) &&
+        scalar >= 0
+      )
+        result[key] = scalar;
+    }
+    for (const key of CONTAINERS) {
+      const child = visit(ownValue(value, key), depth + 1);
+      if (child !== undefined) result[key] = child;
+    }
+    seen.delete(value);
+    return result;
+  };
+  try {
+    return visit(input, 0);
+  } catch {
+    // Uninspectable objects (e.g. a revoked Proxy) must not break the operation.
+    return undefined;
+  }
+}
+
+// correlationId comes only from the operation's server-side ID factory.
+export function createAdminLogger(operation: string, correlationId: string) {
+  return {
+    log(
+      level: AdminLogLevel,
+      outcome: AdminLogOutcome,
+      status?: number,
+      context?: unknown,
+    ) {
+      const sanitized = sanitizeContext(
+        context,
+        process.env.NODE_ENV === "development" &&
+          process.env.ADMIN_LOG_STACK_TRACES === "true",
+      );
+      console.info(
+        JSON.stringify({
+          timestamp: new Date().toISOString(),
+          event: "admin.operation",
+          operation: OPERATIONS.has(operation) ? operation : "unknown",
+          correlationId,
+          level: LEVELS.has(level) ? level : "ERROR",
+          outcome: OUTCOMES.has(outcome) ? outcome : "failed",
+          ...(typeof status === "number" &&
+          Number.isInteger(status) &&
+          status >= 100 &&
+          status <= 599
+            ? { status }
+            : {}),
+          ...(sanitized === undefined ? {} : { context: sanitized }),
+        }),
+      );
+    },
+  };
+}
