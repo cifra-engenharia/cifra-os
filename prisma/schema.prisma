@@ -103,6 +103,26 @@ enum CriticidadeAuditoria {
   ALTA
 }
 
+enum PrioridadePendenciaAdministrativa {
+  BAIXA
+  MEDIA
+  ALTA
+  CRITICA
+}
+
+enum StatusPendenciaAdministrativa {
+  ABERTA
+  EM_ANALISE
+  RESOLVIDA
+  CANCELADA
+}
+
+enum AcaoHistoricoPendenciaAdministrativa {
+  CRIACAO
+  RECORRENCIA
+  ATUALIZACAO
+}
+
 enum CodigoFalhaCadastroPendente {
   AUTH_SIGNUP_FALHOU
   APP_METADATA_FALHOU
@@ -302,6 +322,8 @@ model Usuario {
   redefinicoesCriadas     RedefinicaoSenha[]      @relation("RedefinicaoCriadaPor")
   importacoesFuncionarios ImportacaoFuncionario[]
   sessoesAplicacao        SessaoAplicacao[]
+  pendenciasResponsavel   PendenciaAdministrativa[]
+  historicoPendencias     HistoricoPendenciaAdministrativa[]
 
   @@index([status])
   @@index([tipoUsuario, status])
@@ -368,6 +390,58 @@ model Configuracao {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("configuracoes")
+}
+
+model PendenciaAdministrativa {
+  id                    String                          @id @default(uuid()) @db.Uuid
+  modulo                String                          @db.VarChar(100)
+  tipo                  String                          @db.VarChar(100)
+  origem                String                          @db.VarChar(100)
+  alvo                  String                          @db.VarChar(200)
+  prioridade            PrioridadePendenciaAdministrativa
+  status                StatusPendenciaAdministrativa   @default(ABERTA)
+  descricao             String                          @db.VarChar(2000)
+  responsavelId         String?                         @map("responsavel_id") @db.Uuid
+  anteriorId            String?                         @unique @map("anterior_id") @db.Uuid
+  primeiraOcorrenciaEm  DateTime                        @map("primeira_ocorrencia_em") @db.Timestamptz(6)
+  ultimaOcorrenciaEm    DateTime                        @map("ultima_ocorrencia_em") @db.Timestamptz(6)
+  contadorRecorrencia   Int                             @default(1) @map("contador_recorrencia")
+  versao                Int                             @default(1)
+  createdAt             DateTime                        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime                        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  responsavel Usuario?                         @relation(fields: [responsavelId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  anterior    PendenciaAdministrativa?          @relation("PendenciaAnterior", fields: [anteriorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  seguinte    PendenciaAdministrativa?          @relation("PendenciaAnterior")
+  historico   HistoricoPendenciaAdministrativa[]
+
+  @@index([modulo, tipo, origem, alvo, createdAt], map: "pendencias_administrativas_modulo_tipo_origem_alvo_created_at_i")
+  @@index([status, prioridade])
+  @@index([responsavelId])
+  @@map("pendencias_administrativas")
+}
+
+model HistoricoPendenciaAdministrativa {
+  id                  String                             @id @default(uuid()) @db.Uuid
+  pendenciaId         String                             @map("pendencia_id") @db.Uuid
+  acao                AcaoHistoricoPendenciaAdministrativa
+  eventoId            String?                            @unique @map("evento_id") @db.Uuid
+  ocorridoEm          DateTime?                          @map("ocorrido_em") @db.Timestamptz(6)
+  descricaoOcorrencia String?                            @map("descricao_ocorrencia") @db.VarChar(2000)
+  dadosAnteriores     Json?                              @map("dados_anteriores") @db.JsonB
+  dadosNovos          Json                               @map("dados_novos") @db.JsonB
+  usuarioId           String?                            @map("usuario_id") @db.Uuid
+  requestId           String                             @map("request_id") @db.Uuid
+  versao              Int
+  createdAt           DateTime                           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  pendencia PendenciaAdministrativa @relation(fields: [pendenciaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  usuario   Usuario?                @relation(fields: [usuarioId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@unique([pendenciaId, versao])
+  @@index([requestId])
+  @@index([usuarioId])
+  @@map("historico_pendencias_administrativas")
 }
 
 model Auditoria {

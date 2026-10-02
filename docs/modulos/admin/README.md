@@ -11,6 +11,41 @@ Responsabilidades:
 - visualizar auditoria administrativa;
 - tratar alertas de vínculo empregatício encerrado com usuário ativo.
 
+## Pendências administrativas
+
+A base interna da ADM-019 registra ocorrências idempotentes, acompanha estados
+e prioridades e preserva histórico e auditoria na mesma transação. Eventos
+distintos são agrupados por módulo, tipo, origem e alvo estável. O UUID de evento
+é estável e único no histórico; `requestId` recebe o `correlationId` da operação.
+Reprocessar o evento não altera contador nem histórico, inclusive após encerramento.
+Um evento novo após encerramento cria outro atendimento vinculado ao anterior.
+
+`ABERTA` pode passar a `EM_ANALISE`, `RESOLVIDA` ou `CANCELADA`; `EM_ANALISE`
+pode voltar a `ABERTA` ou encerrar. Estados encerrados permanecem preservados.
+As prioridades são `BAIXA`, `MEDIA`, `ALTA` e `CRITICA`. O contador começa em 1;
+recorrências preservam a primeira ocorrência registrada e não retrocedem a última.
+
+Consulta e histórico exigem `admin.pendencias.visualizar`; atualização exige
+`admin.pendencias.resolver` no service, com executor obtido da autorização no
+servidor e versão atual para impedir sobrescrita de uma edição concorrente.
+`registrarOcorrencia` é contrato interno exclusivo do servidor: seus produtores
+devem autorizar a operação de origem, fornecer executor confiável ou nulo e
+descrição sanitizada, sem erro bruto, credenciais ou payload do provedor.
+
+Locks transacionais por evento e agrupamento, unicidade parcial de atendimento
+aberto e unicidade de evento protegem contra duplicações e perda de ocorrências.
+Pendência, histórico e auditoria usam a mesma transação; falha na gravação desfaz
+a mutação inteira. As tabelas são independentes do autocadastro e têm RLS sem
+policies, sem leitura ou escrita direta aprovada pela Data API.
+A tela, comentários e fluxo de atribuição permanecem na ADM-020 / DAN-46.
+
+A migration aditiva `0012_pendencias_administrativas` foi validada em `test` e
+aplicada em `public` em 02/10/2026, com autorização explícita e backup lógico das
+23 tabelas existentes, incluindo o histórico de migrations. A conferência após
+aplicação preservou os dados anteriores e confirmou RLS sem policies nas duas
+tabelas novas. `migrate deploy` não exige shadow database; novas aplicações
+seguem o [checklist operacional](../../modelos/CHECKLIST_APLICACAO_MIGRATIONS.md).
+
 ## Usuários
 
 A criação manual exige `admin.usuarios.criar` no backend. O Admin informa um

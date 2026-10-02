@@ -53,6 +53,15 @@ const snapshots = {
   PENDENCIA_ADMINISTRATIVA: z.object({
     usuarioId: uuid.optional(),
     resolvida: z.boolean().optional(),
+    status: z
+      .enum(["ABERTA", "EM_ANALISE", "RESOLVIDA", "CANCELADA"])
+      .optional(),
+    prioridade: z.enum(["BAIXA", "MEDIA", "ALTA", "CRITICA"]).optional(),
+    responsavelId: uuid.nullable().optional(),
+    anteriorId: uuid.nullable().optional(),
+    primeiraOcorrenciaEm: z.iso.datetime().optional(),
+    ultimaOcorrenciaEm: z.iso.datetime().optional(),
+    contadorRecorrencia: z.number().int().positive().optional(),
   }),
 };
 

@@ -31,6 +31,14 @@ bootstrap já o consomem. Funcionalidades futuras devem integrá-lo em suas
 próprias issues, ampliando somente as projeções explicitamente necessárias;
 este contrato não implementa seus fluxos ou políticas.
 
+A base de pendências administrativas da ADM-019 também usa esse contrato na
+mesma transação do atendimento e de seu histórico. Os snapshots de
+`PENDENCIA_ADMINISTRATIVA` incluem status, prioridade, responsável, atendimento
+anterior, datas e contador; texto de descrição, alvo e dados do produtor ficam
+fora da auditoria. A versão liga o evento ao histórico operacional autorizado.
+Recorrências usam ação `ATUALIZACAO`; prioridade `CRITICA` usa criticidade `ALTA`.
+Detalhes estão em [Pendências administrativas](modulos/admin/README.md#pendências-administrativas).
+
 Eventos de senha incluem seus estados anterior/novo e a correlação compartilhada
 da operação. Na emissão administrativa, o executor é o responsável; na troca
 obrigatória é o usuário autenticado. No consumo anterior à autenticação,
