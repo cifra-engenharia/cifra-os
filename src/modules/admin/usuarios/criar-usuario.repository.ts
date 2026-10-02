@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { writeAdminAudit } from "@/core/audit/admin-audit";
+import { acquirePerfisLock } from "../perfis/perfis-lock";
 import type { TemporaryPasswordTransaction } from "@/modules/auth/senha-temporaria/temporary-password.repository";
 import { PrismaTemporaryPasswordTransaction } from "@/modules/auth/senha-temporaria/temporary-password.repository";
 
@@ -96,6 +97,7 @@ export class PrismaCriarUsuarioRepository implements CriarUsuarioRepository {
         operation({
           temporaryPassword: new PrismaTemporaryPasswordTransaction(tx),
           createUser: async (input) => {
+            if (input.perfilId) await acquirePerfisLock(tx);
             // Repeat mutable checks inside the transaction; database unique constraints
             // remain the final guard against concurrent creations.
             const profile = input.perfilId

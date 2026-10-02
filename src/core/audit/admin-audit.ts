@@ -23,6 +23,8 @@ const snapshots = {
     trocaSenhaObrigatoria: z.boolean().optional(),
   }),
   PERFIL: z.object({
+    nome: z.string().max(100).optional(),
+    descricao: z.string().max(500).nullable().optional(),
     ativo: z.boolean().optional(),
     permissaoIds: z.array(uuid).optional(),
   }),

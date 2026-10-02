@@ -58,6 +58,12 @@ aplicação preservou os dados anteriores e confirmou RLS sem policies nas duas
 tabelas novas. `migrate deploy` não exige shadow database; novas aplicações
 seguem o [checklist operacional](../../modelos/CHECKLIST_APLICACAO_MIGRATIONS.md).
 
+## Perfis
+
+O gerenciamento da ADM-010 permite consultar, criar, editar, inativar e reativar
+perfis, com confirmação do impacto nos usuários, versões e auditoria transacional.
+Consulte [Gerenciamento de perfis](PERFIS.md) para permissões, unicidade e concorrência.
+
 ## Usuários
 
 A criação manual exige `admin.usuarios.criar` no backend. O Admin informa um
