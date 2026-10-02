@@ -121,6 +121,10 @@ enum AcaoHistoricoPendenciaAdministrativa {
   CRIACAO
   RECORRENCIA
   ATUALIZACAO
+  ATRIBUICAO
+  COMENTARIO
+  RESOLUCAO
+  REABERTURA
 }
 
 enum CodigoFalhaCadastroPendente {
@@ -403,8 +407,9 @@ model PendenciaAdministrativa {
   descricao             String                          @db.VarChar(2000)
   responsavelId         String?                         @map("responsavel_id") @db.Uuid
   anteriorId            String?                         @unique @map("anterior_id") @db.Uuid
-  primeiraOcorrenciaEm  DateTime                        @map("primeira_ocorrencia_em") @db.Timestamptz(6)
-  ultimaOcorrenciaEm    DateTime                        @map("ultima_ocorrencia_em") @db.Timestamptz(6)
+  primeiraOcorrenciaEm  DateTime?                       @map("primeira_ocorrencia_em") @db.Timestamptz(6)
+  ultimaOcorrenciaEm    DateTime?                       @map("ultima_ocorrencia_em") @db.Timestamptz(6)
+  descricaoResolucao   String?                         @map("descricao_resolucao") @db.VarChar(2000)
   contadorRecorrencia   Int                             @default(1) @map("contador_recorrencia")
   versao                Int                             @default(1)
   createdAt             DateTime                        @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -428,6 +433,8 @@ model HistoricoPendenciaAdministrativa {
   eventoId            String?                            @unique @map("evento_id") @db.Uuid
   ocorridoEm          DateTime?                          @map("ocorrido_em") @db.Timestamptz(6)
   descricaoOcorrencia String?                            @map("descricao_ocorrencia") @db.VarChar(2000)
+  conteudo            String?                            @db.VarChar(2000)
+  autorId             String?                            @map("autor_id") @db.Uuid
   dadosAnteriores     Json?                              @map("dados_anteriores") @db.JsonB
   dadosNovos          Json                               @map("dados_novos") @db.JsonB
   usuarioId           String?                            @map("usuario_id") @db.Uuid

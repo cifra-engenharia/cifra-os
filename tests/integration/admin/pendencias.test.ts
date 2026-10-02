@@ -1,14 +1,18 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 
 import { prismaTest } from "@/core/database/prisma-test";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { PrismaPendenciaRepository } from "@/modules/admin/pendencias/pendencias.repository";
 import { PendenciaService } from "@/modules/admin/pendencias/pendencias.service";
+import { createFuncionarioPessoaData } from "../funcionario-fixtures";
 
 const targets: string[] = [];
 const requests: string[] = [];
 const users: string[] = [];
+const employees: string[] = [];
+const profiles: string[] = [];
+const permissions: string[] = [];
 const request = () => {
   const id = randomUUID();
   requests.push(id);
@@ -29,7 +33,10 @@ const occurrence = (alvo = randomUUID()) => {
   };
 };
 
-function service(actorId = randomUUID(), client: PrismaClient = prismaTest) {
+function service(
+  actorId: string = randomUUID(),
+  client: PrismaClient = prismaTest,
+) {
   return new PendenciaService(
     new PrismaPendenciaRepository(client),
     async () => ({ usuarioId: actorId }),
@@ -66,6 +73,10 @@ async function cleanup() {
     });
   }
   await prismaTest.usuario.deleteMany({ where: { id: { in: users } } });
+  await prismaTest.perfil.deleteMany({ where: { id: { in: profiles } } });
+  await prismaTest.permissao.deleteMany({ where: { id: { in: permissions } } });
+  await prismaTest.funcionario.deleteMany({ where: { id: { in: employees } } });
+  employees.length = profiles.length = permissions.length = 0;
   targets.length = requests.length = users.length = 0;
 }
 afterEach(cleanup);
@@ -75,6 +86,359 @@ afterAll(async () => {
 });
 
 describe("ADM-019 no schema test", () => {
+  it("ADM-020: atribui regular com perfil ativo e revalida elegibilidade ao gravar", async () => {
+    const employee = await prismaTest.funcionario.create({
+      data: {
+        ...createFuncionarioPessoaData(),
+        cpf: randomInt(10_000_000_000, 99_999_999_999).toString(),
+      },
+    });
+    employees.push(employee.id);
+    const user = await prismaTest.usuario.create({
+      data: {
+        authUserId: randomUUID(),
+        email: `${randomUUID()}@example.test`,
+        funcionarioId: employee.id,
+        status: "ATIVO",
+      },
+    });
+    users.push(user.id);
+    let permission = await prismaTest.permissao.findUnique({
+      where: { codigo: "admin.pendencias.resolver" },
+    });
+    if (!permission) {
+      permission = await prismaTest.permissao.create({
+        data: { codigo: "admin.pendencias.resolver" },
+      });
+      permissions.push(permission.id);
+    }
+    const profile = await prismaTest.perfil.create({
+      data: {
+        nome: `pendencias-${randomUUID()}`,
+        usuarios: { create: { usuarioId: user.id } },
+        permissoes: { create: { permissaoId: permission.id } },
+      },
+    });
+    profiles.push(profile.id);
+    const app = service(user.id);
+    const created = await app.registrarOcorrencia(occurrence(), context());
+    expect(await app.responsaveis()).toContainEqual({
+      id: user.id,
+      nome: employee.nome,
+    });
+    const assigned = await app.executar(
+      { id: created.id, versao: 1, acao: "ATRIBUICAO", responsavelId: user.id },
+      context(),
+    );
+    expect(assigned.responsavelId).toBe(user.id);
+    expect(
+      (await app.listar({ responsavelId: user.id })).items.map(
+        (item) => item.id,
+      ),
+    ).toContain(created.id);
+    await prismaTest.perfil.update({
+      where: { id: profile.id },
+      data: { ativo: false },
+    });
+    expect((await app.responsaveis()).some((item) => item.id === user.id)).toBe(
+      false,
+    );
+    await expect(
+      app.executar(
+        {
+          id: created.id,
+          versao: assigned.versao,
+          acao: "ATRIBUICAO",
+          responsavelId: user.id,
+        },
+        context(),
+      ),
+    ).rejects.toMatchObject({ code: "PENDENCIA_RESPONSAVEL_INVALIDO" });
+    expect(await app.consultar(created.id)).toEqual(assigned);
+  });
+
+  it("ADM-020: responsável Admin ativo independe de perfil e Admin inativo não é elegível", async () => {
+    const existing = await prismaTest.usuario.findFirst({
+      where: { tipoUsuario: "ADMIN", status: "ATIVO" },
+    });
+    const id = existing?.id ?? (await actor());
+    if (!existing)
+      await prismaTest.usuario.update({
+        where: { id },
+        data: { status: "ATIVO" },
+      });
+    const app = service(id);
+    const created = await app.registrarOcorrencia(occurrence(), context());
+    const assigned = await app.executar(
+      { id: created.id, versao: 1, acao: "ATRIBUICAO", responsavelId: id },
+      context(),
+    );
+    expect(assigned.responsavelId).toBe(id);
+    const inactiveId = await actor();
+    expect(
+      (await app.responsaveis()).some((user) => user.id === inactiveId),
+    ).toBe(false);
+  });
+
+  it("ADM-020: falha de histórico desfaz comentário e preserva versão", async () => {
+    const actorId = await actor();
+    const app = service(actorId);
+    const saved = await app.registrarOcorrencia(occurrence(), context());
+    const failing = prismaTest.$extends({
+      query: {
+        historicoPendenciaAdministrativa: {
+          async create() {
+            throw new Error("Histórico indisponível.");
+          },
+        },
+      },
+    });
+    await expect(
+      service(actorId, failing as unknown as PrismaClient).executar(
+        {
+          id: saved.id,
+          versao: 1,
+          acao: "COMENTARIO",
+          conteudo: "Comentário não persistido.",
+        },
+        context(),
+      ),
+    ).rejects.toThrow("Histórico indisponível.");
+    expect(await app.consultar(saved.id)).toEqual(saved);
+    expect(await app.historico(saved.id)).toHaveLength(1);
+  });
+
+  it("ADM-020: pagina e combina filtros sem misturar atendimentos", async () => {
+    const app = service();
+    const modulo = `TEST_${randomUUID().replaceAll("-", "").toUpperCase()}`;
+    for (let index = 0; index < 21; index++)
+      await app.registrarOcorrencia({ ...occurrence(), modulo }, context());
+    const first = await app.listar({
+      modulo,
+      status: "ABERTA",
+      prioridade: "ALTA",
+    });
+    const second = await app.listar({
+      modulo,
+      status: "ABERTA",
+      prioridade: "ALTA",
+      pagina: 2,
+    });
+    expect(first).toMatchObject({ total: 21, totalPages: 2, pagina: 1 });
+    expect(first.items).toHaveLength(20);
+    expect(second.items).toHaveLength(1);
+    expect(first.items.some((item) => item.id === second.items[0].id)).toBe(
+      false,
+    );
+    expect(
+      (await app.listar({ modulo, prioridade: "BAIXA" })).items,
+    ).toHaveLength(0);
+  }, 60000);
+  it("ADM-020: comenta, resolve, reabre com zero e conta somente evento real", async () => {
+    const actorId = await actor();
+    const app = service(actorId);
+    const input = occurrence();
+    const created = await app.registrarOcorrencia(input, context());
+    const commented = await app.executar(
+      {
+        id: created.id,
+        versao: 1,
+        acao: "COMENTARIO",
+        conteudo: "Documento conferido.",
+      },
+      context(),
+    );
+    const resolved = await app.executar(
+      {
+        id: created.id,
+        versao: commented.versao,
+        acao: "RESOLUCAO",
+        descricaoResolucao: "Conferência concluída.",
+      },
+      context(),
+    );
+    expect(resolved.descricao).toBe(input.descricao);
+    expect(resolved.descricaoResolucao).toBe("Conferência concluída.");
+    const history = await app.historico(created.id);
+    expect(history[1]).toMatchObject({
+      conteudo: "Documento conferido.",
+      autorId: actorId,
+      usuarioId: actorId,
+      acao: "COMENTARIO",
+      createdAt: expect.any(Date),
+    });
+    const reopened = await app.executar(
+      { id: resolved.id, versao: resolved.versao, acao: "REABERTURA" },
+      context(),
+    );
+    expect(reopened).toMatchObject({
+      anteriorId: resolved.id,
+      contadorRecorrencia: 0,
+      versao: 1,
+      primeiraOcorrenciaEm: null,
+      ultimaOcorrenciaEm: null,
+      descricaoResolucao: null,
+    });
+    expect(await app.consultar(resolved.id)).toEqual(resolved);
+    expect(await app.historico(resolved.id)).toEqual(history);
+    expect(await app.historico(reopened.id)).toMatchObject([
+      {
+        acao: "REABERTURA",
+        eventoId: null,
+        ocorridoEm: null,
+        autorId: actorId,
+      },
+    ]);
+    await expect(
+      app.executar(
+        { id: resolved.id, versao: resolved.versao, acao: "REABERTURA" },
+        context(),
+      ),
+    ).rejects.toMatchObject({
+      code: "PENDENCIA_SUCESSOR_EXISTENTE",
+      successorId: reopened.id,
+    });
+    const event = await app.registrarOcorrencia(
+      { ...input, eventoId: randomUUID() },
+      context(),
+    );
+    expect(event).toMatchObject({
+      id: reopened.id,
+      contadorRecorrencia: 1,
+      versao: 2,
+      primeiraOcorrenciaEm: input.ocorridoEm,
+      ultimaOcorrenciaEm: input.ocorridoEm,
+    });
+    const audits = await prismaTest.auditoria.findMany({
+      where: { entidadeId: { in: [created.id, reopened.id] } },
+    });
+    expect(JSON.stringify(audits)).not.toContain("Documento conferido.");
+    expect(JSON.stringify(audits)).not.toContain("Conferência concluída.");
+  });
+
+  it("ADM-020: duas reaberturas concorrentes produzem um único sucessor", async () => {
+    const app = service(await actor());
+    const first = await app.registrarOcorrencia(occurrence(), context());
+    const closed = await app.executar(
+      { id: first.id, versao: 1, acao: "RESOLUCAO" },
+      context(),
+    );
+    const results = await Promise.allSettled(
+      [0, 1].map(() =>
+        app.executar(
+          { id: closed.id, versao: closed.versao, acao: "REABERTURA" },
+          context(),
+        ),
+      ),
+    );
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.find((r) => r.status === "rejected")).toMatchObject({
+      reason: { code: "PENDENCIA_SUCESSOR_EXISTENTE" },
+    });
+    expect(
+      await prismaTest.pendenciaAdministrativa.count({
+        where: { anteriorId: closed.id },
+      }),
+    ).toBe(1);
+    expect(await app.consultar(closed.id)).toEqual(closed);
+  });
+
+  it("ADM-020: reabertura disputa com produtor sem duplicar atendimento aberto", async () => {
+    const app = service(await actor());
+    const input = occurrence();
+    const first = await app.registrarOcorrencia(input, context());
+    const closed = await app.executar(
+      { id: first.id, versao: 1, acao: "RESOLUCAO" },
+      context(),
+    );
+    const results = await Promise.allSettled([
+      app.executar(
+        { id: closed.id, versao: closed.versao, acao: "REABERTURA" },
+        context(),
+      ),
+      app.registrarOcorrencia({ ...input, eventoId: randomUUID() }, context()),
+    ]);
+    expect(results[1].status).toBe("fulfilled");
+    if (results[0].status === "rejected")
+      expect(results[0].reason).toMatchObject({
+        code: "PENDENCIA_SUCESSOR_EXISTENTE",
+      });
+    const records = await prismaTest.pendenciaAdministrativa.findMany({
+      where: { alvo: input.alvo },
+    });
+    expect(records).toHaveLength(2);
+    expect(records.filter((r) => r.status === "ABERTA")).toHaveLength(1);
+    expect(records.find((r) => r.id !== closed.id)).toMatchObject({
+      anteriorId: closed.id,
+      contadorRecorrencia: 1,
+    });
+    expect(await app.consultar(closed.id)).toEqual(closed);
+  });
+
+  it.each(["COMENTARIO", "RESOLUCAO", "REABERTURA"] as const)(
+    "ADM-020: falha de auditoria reverte %s",
+    async (acao) => {
+      const actorId = await actor();
+      const app = service(actorId);
+      let saved = await app.registrarOcorrencia(occurrence(), context());
+      if (acao === "REABERTURA")
+        saved = await app.executar(
+          { id: saved.id, versao: saved.versao, acao: "RESOLUCAO" },
+          context(),
+        );
+      const history = await app.historico(saved.id);
+      const failing = prismaTest.$extends({
+        query: {
+          auditoria: {
+            async create() {
+              throw new Error("Auditoria indisponível.");
+            },
+          },
+        },
+      });
+      const broken = service(actorId, failing as unknown as PrismaClient);
+      await expect(
+        broken.executar(
+          {
+            id: saved.id,
+            versao: saved.versao,
+            acao,
+            ...(acao === "COMENTARIO"
+              ? { conteudo: "Comentário transacional." }
+              : {}),
+          },
+          context(),
+        ),
+      ).rejects.toThrow("Auditoria indisponível.");
+      expect(await app.consultar(saved.id)).toEqual(saved);
+      expect(await app.historico(saved.id)).toEqual(history);
+      expect(
+        await prismaTest.pendenciaAdministrativa.count({
+          where: { anteriorId: saved.id },
+        }),
+      ).toBe(0);
+    },
+  );
+
+  it("ADM-020: filtros combinados, responsável inelegível e histórico no detalhe", async () => {
+    const actorId = await actor();
+    const app = service(actorId);
+    const saved = await app.registrarOcorrencia(occurrence(), context());
+    await expect(
+      app.executar(
+        { id: saved.id, versao: 1, acao: "ATRIBUICAO", responsavelId: actorId },
+        context(),
+      ),
+    ).rejects.toMatchObject({ code: "PENDENCIA_RESPONSAVEL_INVALIDO" });
+    const list = await app.listar({
+      status: "ABERTA",
+      prioridade: "ALTA",
+      modulo: "ADMIN",
+      responsavelId: "SEM_RESPONSAVEL",
+    });
+    expect(list.items.some((r) => r.id === saved.id)).toBe(true);
+    expect((await app.detalhar(saved.id)).historico).toHaveLength(1);
+  });
   it("persiste campos, responsável, mudanças, snapshots e correlação sem alterar histórico anterior", async () => {
     const actorId = await actor();
     const app = service(actorId);

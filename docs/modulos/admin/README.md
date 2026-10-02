@@ -22,8 +22,10 @@ Um evento novo após encerramento cria outro atendimento vinculado ao anterior.
 
 `ABERTA` pode passar a `EM_ANALISE`, `RESOLVIDA` ou `CANCELADA`; `EM_ANALISE`
 pode voltar a `ABERTA` ou encerrar. Estados encerrados permanecem preservados.
-As prioridades são `BAIXA`, `MEDIA`, `ALTA` e `CRITICA`. O contador começa em 1;
-recorrências preservam a primeira ocorrência registrada e não retrocedem a última.
+As prioridades são `BAIXA`, `MEDIA`, `ALTA` e `CRITICA`. A criação por produtor começa
+com contador 1; recorrências preservam a primeira ocorrência registrada e não
+retrocedem a última. A reabertura manual cria sucessor com contador zero e datas
+de ocorrência vazias até o primeiro evento real, conforme decisão de 02/10/2026.
 
 Consulta e histórico exigem `admin.pendencias.visualizar`; atualização exige
 `admin.pendencias.resolver` no service, com executor obtido da autorização no
@@ -37,7 +39,17 @@ aberto e unicidade de evento protegem contra duplicações e perda de ocorrênci
 Pendência, histórico e auditoria usam a mesma transação; falha na gravação desfaz
 a mutação inteira. As tabelas são independentes do autocadastro e têm RLS sem
 policies, sem leitura ou escrita direta aprovada pela Data API.
-A tela, comentários e fluxo de atribuição permanecem na ADM-020 / DAN-46.
+A central da ADM-020 / DAN-46 oferece filtros, paginação, detalhes, atribuição,
+comentários, resolução e reabertura manual. Consulta exige `visualizar`; as ações
+exigem `resolver`, sem concessão implícita entre permissões. Responsáveis devem
+estar ativos e ter permissão efetiva de resolver, incluindo o Admin ativo.
+Comentários são imutáveis e a descrição opcional da resolução não sobrescreve
+a descrição original. Veja o [fluxo da central](CENTRAL_PENDENCIAS.md).
+
+A migration `0013_central_pendencias` amplia o modelo existente sem remover dados.
+Foi validada em `test` e aplicada em `public` em 02/10/2026, após autorização
+explícita e backup lógico das 25 tabelas. A conferência preservou os 223 registros
+anteriores e confirmou as novas colunas e RLS sem policies nas tabelas afetadas.
 
 A migration aditiva `0012_pendencias_administrativas` foi validada em `test` e
 aplicada em `public` em 02/10/2026, com autorização explícita e backup lógico das
