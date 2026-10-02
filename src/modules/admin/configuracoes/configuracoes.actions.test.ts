@@ -5,6 +5,7 @@ vi.mock("@/modules/auth/authorization/authorization.server", () => ({
 }));
 
 import { executeConfiguracaoUpdate } from "./configuracoes.actions";
+import { ConfiguracaoError } from "./configuracoes.errors";
 
 const input = {
   chave: "admin.teste.limite",
@@ -13,6 +14,37 @@ const input = {
 };
 
 describe("action de configurações", () => {
+  it.each([
+    [new ConfiguracaoError("CONFIGURACAO_CONFLITO_VERSAO"), "WARN"],
+    [new Error("provider-secret"), "ERROR"],
+  ])(
+    "classifica falha controlada/inesperada e mantém o identificador na resposta",
+    async (error, level) => {
+      const log = vi.spyOn(console, "info").mockImplementation(() => {});
+      try {
+        const result = await executeConfiguracaoUpdate(input, {
+          findPermission: vi.fn().mockReturnValue("admin.configuracoes.editar"),
+          authorize: vi.fn().mockResolvedValue({ usuarioId: "usuario-1" }),
+          update: vi.fn().mockRejectedValue(error),
+          requestIdFactory: () => "request-action",
+        });
+        expect(result).toMatchObject({
+          status: "ERRO",
+          correlationId: "request-action",
+        });
+        expect(JSON.parse(log.mock.calls.at(-1)![0] as string)).toMatchObject({
+          level,
+          correlationId: "request-action",
+        });
+        expect(JSON.stringify({ result, logs: log.mock.calls })).not.toContain(
+          "provider-secret",
+        );
+      } finally {
+        log.mockRestore();
+      }
+    },
+  );
+
   it("autoriza pela permissão declarada antes de alterar", async () => {
     const authorize = vi.fn().mockResolvedValue({ usuarioId: "usuario-1" });
     const update = vi.fn();

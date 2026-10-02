@@ -61,7 +61,7 @@ export async function executeConfiguracaoUpdate(
       mensagem: "Configuração atualizada com sucesso.",
     };
   } catch (error) {
-    correlation.log("failed");
+    correlation.failure(error);
     return {
       status: "ERRO",
       correlationId: correlation.correlationId,
