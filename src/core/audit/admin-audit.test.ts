@@ -134,4 +134,42 @@ describe("auditoria administrativa", () => {
     create.mockRejectedValueOnce(failure);
     await expect(writeAdminAudit(tx, input)).rejects.toBe(failure);
   });
+
+  it("projeta estados, recorrência e vínculos de pendências sem texto livre ou credenciais", async () => {
+    const { tx, create, input } = fixture();
+    const after = {
+      status: "EM_ANALISE",
+      prioridade: "CRITICA",
+      responsavelId: input.actorId,
+      anteriorId: input.entityId,
+      primeiraOcorrenciaEm: input.at.toISOString(),
+      ultimaOcorrenciaEm: input.at.toISOString(),
+      contadorRecorrencia: 3,
+    };
+    await writeAdminAudit(tx, {
+      ...input,
+      entity: "PENDENCIA_ADMINISTRATIVA",
+      before: undefined,
+      after: {
+        ...after,
+        descricao: "texto-sensivel",
+        alvo: "alvo-sensivel",
+        eventoId: "evento-sensivel",
+        token: "credencial-sensivel",
+      },
+      changedFields: [
+        "prioridade",
+        "contadorRecorrencia",
+        "descricao",
+        "token",
+      ],
+    });
+    expect(create.mock.calls[0][0].data).toMatchObject({
+      dadosNovos: after,
+      camposAlterados: ["prioridade", "contadorRecorrencia"],
+    });
+    expect(JSON.stringify(create.mock.calls)).not.toMatch(
+      /texto-sensivel|alvo-sensivel|evento-sensivel|credencial-sensivel/,
+    );
+  });
 });
