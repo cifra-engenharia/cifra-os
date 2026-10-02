@@ -25,6 +25,7 @@ function fixture() {
     status: "ABERTA" as const,
     prioridade: "ALTA" as const,
     responsavelId: null,
+    descricaoResolucao: null,
     anteriorId: null,
     primeiraOcorrenciaEm: at,
     ultimaOcorrenciaEm: at,
@@ -34,6 +35,8 @@ function fixture() {
     updatedAt: at,
   };
   const tx = {
+    findSuccessor: vi.fn().mockResolvedValue(null),
+    eligibleResponsible: vi.fn().mockResolvedValue(true),
     acquireLock: vi.fn().mockResolvedValue(undefined),
     findEvent: vi
       .fn<PendenciaTransaction["findEvent"]>()
@@ -54,6 +57,10 @@ function fixture() {
     createAudit: vi.fn().mockResolvedValue(undefined),
   } satisfies PendenciaTransaction;
   const repository = {
+    references: vi.fn().mockResolvedValue({ modulos: [], responsaveis: [] }),
+    eligibleResponsibles: vi.fn().mockResolvedValue([]),
+    findDetail: vi.fn().mockResolvedValue(record),
+    list: vi.fn().mockResolvedValue({ items: [record], total: 1 }),
     findById: vi.fn().mockResolvedValue(record),
     findHistory: vi.fn().mockResolvedValue([]),
     withTransaction: vi.fn(
@@ -70,6 +77,214 @@ function fixture() {
 }
 
 describe("pendências administrativas", () => {
+  it.each(["", "   ", "x".repeat(2001)])(
+    "recusa comentário vazio ou longo sem gravar",
+    async (conteudo) => {
+      const { service, record, context, tx } = fixture();
+      await expect(
+        service.executar(
+          { id: record.id, versao: 1, acao: "COMENTARIO", conteudo },
+          context,
+        ),
+      ).rejects.toMatchObject({ code: "PENDENCIA_ENTRADA_INVALIDA" });
+      expect(tx.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it("recusa comentário em atendimento encerrado", async () => {
+    const { service, record, context, tx } = fixture();
+    tx.findById.mockResolvedValue({ ...record, status: "RESOLVIDA" });
+    await expect(
+      service.executar(
+        {
+          id: record.id,
+          versao: 1,
+          acao: "COMENTARIO",
+          conteudo: "Conferido.",
+        },
+        context,
+      ),
+    ).rejects.toMatchObject({ code: "PENDENCIA_ENCERRADA" });
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+  it("separa consulta de referências e escolha de responsáveis", async () => {
+    const { service, authorize, repository } = fixture();
+    await service.referencias();
+    expect(authorize).toHaveBeenLastCalledWith("admin.pendencias.visualizar");
+    await service.responsaveis();
+    expect(authorize).toHaveBeenLastCalledWith("admin.pendencias.resolver");
+    expect(repository.eligibleResponsibles).toHaveBeenCalledOnce();
+  });
+
+  it("recusa versão obsoleta nas ações de atendimento", async () => {
+    const { service, record, tx, context } = fixture();
+    await expect(
+      service.executar(
+        {
+          id: record.id,
+          versao: 2,
+          acao: "COMENTARIO",
+          conteudo: "Conferido.",
+        },
+        context,
+      ),
+    ).rejects.toMatchObject({ code: "PENDENCIA_CONFLITO_VERSAO" });
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+  it("reabre sem ocorrência fictícia e preserva registro encerrado", async () => {
+    const { service, record, tx, actor, context } = fixture();
+    tx.findById.mockResolvedValue({ ...record, status: "RESOLVIDA" });
+    await service.executar(
+      { id: record.id, versao: 1, acao: "REABERTURA" },
+      context,
+    );
+    expect(tx.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        anteriorId: record.id,
+        contadorRecorrencia: 0,
+        primeiraOcorrenciaEm: null,
+        ultimaOcorrenciaEm: null,
+        responsavelId: null,
+        descricaoResolucao: null,
+      }),
+    );
+    expect(tx.update).not.toHaveBeenCalled();
+    expect(tx.createHistory).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "REABERTURA",
+        actorId: actor.usuarioId,
+      }),
+    );
+    expect(tx.createHistory.mock.calls[0][0]).not.toHaveProperty("eventoId");
+  });
+
+  it("informa sucessor existente sem criar ramificação", async () => {
+    const { service, record, tx, context } = fixture();
+    tx.findById.mockResolvedValue({ ...record, status: "CANCELADA" });
+    const successorId = randomUUID();
+    tx.findSuccessor.mockResolvedValue({ id: successorId });
+    await expect(
+      service.executar(
+        { id: record.id, versao: 1, acao: "REABERTURA" },
+        context,
+      ),
+    ).rejects.toMatchObject({
+      code: "PENDENCIA_SUCESSOR_EXISTENTE",
+      successorId,
+    });
+    expect(tx.create).not.toHaveBeenCalled();
+  });
+
+  it("atribui somente responsável elegível", async () => {
+    const { service, record, tx, context } = fixture();
+    tx.eligibleResponsible.mockResolvedValue(false);
+    await expect(
+      service.executar(
+        {
+          id: record.id,
+          versao: 1,
+          acao: "ATRIBUICAO",
+          responsavelId: randomUUID(),
+        },
+        context,
+      ),
+    ).rejects.toMatchObject({ code: "PENDENCIA_RESPONSAVEL_INVALIDO" });
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+
+  it("preserva comentário e executor autorizado no histórico", async () => {
+    const { service, record, tx, context, actor } = fixture();
+    await service.executar(
+      {
+        id: record.id,
+        versao: 1,
+        acao: "COMENTARIO",
+        conteudo: "Conferência realizada.",
+      },
+      context,
+    );
+    expect(tx.createHistory).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "COMENTARIO",
+        conteudo: "Conferência realizada.",
+        actorId: actor.usuarioId,
+        requestId: context.requestId,
+      }),
+    );
+    expect(tx.update).toHaveBeenCalledWith(record.id, {});
+  });
+
+  it.each([undefined, "Cadastro conferido."])(
+    "resolve com descrição opcional %s sem sobrescrever original",
+    async (descricaoResolucao) => {
+      const { service, record, tx, context } = fixture();
+      await service.executar(
+        { id: record.id, versao: 1, acao: "RESOLUCAO", descricaoResolucao },
+        context,
+      );
+      expect(tx.update).toHaveBeenCalledWith(record.id, {
+        status: "RESOLVIDA",
+        descricaoResolucao: descricaoResolucao ?? null,
+      });
+    },
+  );
+
+  it.each(["ATRIBUICAO", "COMENTARIO", "RESOLUCAO", "REABERTURA"])(
+    "nega ação %s antes de ler dados",
+    async (acao) => {
+      const { service, record, repository, authorize, context } = fixture();
+      authorize.mockRejectedValue(new Error("Acesso não autorizado."));
+      await expect(
+        service.executar({ id: record.id, versao: 1, acao }, context),
+      ).rejects.toThrow("Acesso não autorizado.");
+      expect(repository.withTransaction).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejeita executor forjado na entrada", async () => {
+    const { service, record, context, tx } = fixture();
+    await expect(
+      service.executar(
+        { id: record.id, versao: 1, acao: "RESOLUCAO", actorId: randomUUID() },
+        context,
+      ),
+    ).rejects.toMatchObject({ code: "PENDENCIA_ENTRADA_INVALIDA" });
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+  it("lista com filtros combinados e paginação após autorizar consulta", async () => {
+    const { service, repository, authorize } = fixture();
+    const filters = {
+      status: "ABERTA",
+      prioridade: "ALTA",
+      modulo: "ADMIN",
+      responsavelId: randomUUID(),
+      pagina: 2,
+    };
+    repository.list.mockResolvedValue({ items: [], total: 25 });
+    const result = await service.listar(filters);
+    expect(authorize).toHaveBeenCalledWith("admin.pendencias.visualizar");
+    expect(repository.list).toHaveBeenCalledWith({ ...filters, pageSize: 20 });
+    expect(result).toMatchObject({ total: 25, totalPages: 2, pagina: 2 });
+  });
+
+  it("nega listagem sem permissão antes de consultar dados", async () => {
+    const { service, repository, authorize } = fixture();
+    authorize.mockRejectedValue(new Error("Acesso não autorizado."));
+    await expect(service.listar({})).rejects.toThrow("Acesso não autorizado.");
+    expect(repository.list).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { pagina: 0 },
+    { status: "INVALIDO" },
+    { responsavelId: "invalido" },
+  ])("rejeita filtros inválidos: %j", async (input) => {
+    const { service, repository } = fixture();
+    await expect(service.listar(input)).rejects.toMatchObject({
+      code: "PENDENCIA_ENTRADA_INVALIDA",
+    });
+    expect(repository.list).not.toHaveBeenCalled();
+  });
   it("cria a primeira ocorrência com histórico e auditoria correlacionados", async () => {
     const { service, input, context, record, tx } = fixture();
     expect(await service.registrarOcorrencia(input, context)).toEqual(record);

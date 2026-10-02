@@ -1,5 +1,15 @@
 # Changelog
 
+## 02/10/2026 — Central de pendências administrativas
+
+- ADM-020 / DAN-46: fluxo da central, permissões por operação, comentários
+  imutáveis, responsáveis elegíveis e resolução com descrição opcional;
+- reabertura manual cria sucessor com contador zero, sem ocorrência fictícia,
+  preservando a cadeia, o histórico e a proteção contra concorrência;
+- migration `0013_central_pendencias` validada em `test` e depois aplicada em
+  `public` com autorização explícita e backup lógico das 25 tabelas; os 223
+  registros anteriores foram preservados e RLS sem policies foi conferida.
+
 ## 01/10/2026 — Auditoria administrativa
 
 - ADM-016 / DAN-42: contrato central de eventos, resumo controlado,

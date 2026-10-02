@@ -14,6 +14,10 @@ const OPERATIONS = new Set([
   "dashboard.page",
   "perfis.page",
   "pendencias.page",
+  "pendencias.list",
+  "pendencias.detail",
+  "pendencias.update",
+  "pendencias.responsaveis",
   "auditoria.page",
 ]);
 const LEVELS = new Set<AdminLogLevel>(["INFO", "WARN", "ERROR", "CRITICAL"]);

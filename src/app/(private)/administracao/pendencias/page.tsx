@@ -1,5 +1,7 @@
 import { requireAdminPagePermission } from "@/modules/admin/page-correlation";
-import { AdminNavigationPage } from "@/modules/admin/navigation/components/admin-navigation-page";
+import { Suspense } from "react";
+import { PendenciasPage } from "@/modules/admin/pendencias/components/pendencias-page";
+import { QueryPageLoading } from "@/core/query/query-page-state";
 import { ADMIN_NAVIGATION_PERMISSIONS } from "@/modules/admin/navigation/admin-navigation.permissions";
 
 export default async function PendenciasAdministracaoPage() {
@@ -9,9 +11,8 @@ export default async function PendenciasAdministracaoPage() {
   );
 
   return (
-    <AdminNavigationPage
-      title="Pendências Administrativas"
-      description="Área administrativa de pendências."
-    />
+    <Suspense fallback={<QueryPageLoading label="Carregando pendências" />}>
+      <PendenciasPage />
+    </Suspense>
   );
 }

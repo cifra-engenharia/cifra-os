@@ -59,9 +59,9 @@ const snapshots = {
     prioridade: z.enum(["BAIXA", "MEDIA", "ALTA", "CRITICA"]).optional(),
     responsavelId: uuid.nullable().optional(),
     anteriorId: uuid.nullable().optional(),
-    primeiraOcorrenciaEm: z.iso.datetime().optional(),
-    ultimaOcorrenciaEm: z.iso.datetime().optional(),
-    contadorRecorrencia: z.number().int().positive().optional(),
+    primeiraOcorrenciaEm: z.iso.datetime().nullable().optional(),
+    ultimaOcorrenciaEm: z.iso.datetime().nullable().optional(),
+    contadorRecorrencia: z.number().int().nonnegative().optional(),
   }),
 };
 
@@ -99,6 +99,9 @@ const actions = {
   REENVIO: "reenvio",
   FALHA: "falha",
   RESOLUCAO: "resolução",
+  REABERTURA: "reabertura",
+  COMENTARIO: "comentário",
+  ATRIBUICAO: "atribuição",
 } as const;
 
 export type AdminAuditInput = {

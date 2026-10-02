@@ -13,6 +13,11 @@ Pendências operacionais serão migradas futuramente para o Trello.
 
 ## Implementado
 
+- Central de pendências administrativas (ADM-020 / DAN-46), com filtros,
+  histórico e atendimento autorizado; migration `0013` validada em `test` e
+  aplicada em `public` em 02/10/2026, com autorização e backup. Fluxo em
+  [Central de pendências](modulos/admin/CENTRAL_PENDENCIAS.md).
+
 - Prisma ORM 7;
 - `prisma.config.ts`;
 - `prisma-client` com output explícito;
