@@ -13,6 +13,10 @@ Pendências operacionais serão migradas futuramente para o Trello.
 
 ## Implementado
 
+- Gerenciamento de perfis (ADM-010 / DAN-34), com unicidade normalizada,
+  versões, confirmação do impacto e recálculo transacional do acesso dos usuários.
+  Sem migration; fluxo em [Gerenciamento de perfis](modulos/admin/PERFIS.md).
+
 - Central de pendências administrativas (ADM-020 / DAN-46), com filtros,
   histórico e atendimento autorizado; migration `0013` validada em `test` e
   aplicada em `public` em 02/10/2026, com autorização e backup. Fluxo em

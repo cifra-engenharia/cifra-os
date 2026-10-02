@@ -56,6 +56,7 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 ## Administrador
 
 - [Visão geral](modulos/admin/README.md)
+- [Gerenciamento de perfis](modulos/admin/PERFIS.md)
 - [Matriz de perfis e permissões](modulos/admin/MATRIZ_PERFIS_PERMISSOES.md)
 - [Catálogo de permissões](modulos/admin/CATALOGO_PERMISSOES.md)
 - [Seed inicial](modulos/admin/SEED_PERFIS_V1.md)

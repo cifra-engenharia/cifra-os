@@ -1,5 +1,14 @@
 # Changelog
 
+## 02/10/2026 — Gerenciamento de perfis
+
+- ADM-010 / DAN-34: cadastro, consulta, edição e status de perfis documentados,
+  com permissões independentes e confirmação de usuários afetados;
+- comparação de nomes por caixa/espaços, versões e coordenação concorrente com
+  criação manual de usuário, preservando dados e seguindo a ADR-017;
+- auditoria e recálculo de acesso na mesma transação, sem migration ou alteração
+  no Supabase Auth.
+
 ## 02/10/2026 — Central de pendências administrativas
 
 - ADM-020 / DAN-46: fluxo da central, permissões por operação, comentários
