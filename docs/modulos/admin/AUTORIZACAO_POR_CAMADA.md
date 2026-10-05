@@ -20,6 +20,40 @@ criado ou alterado pela interface.
 Não existe cache persistente. Alterações em perfis, vínculos ou permissões são
 observadas na próxima requisição. O proxy não participa dessa resolução.
 
+## Gerenciamento dos perfis do usuário — ADM-009
+
+A ação **Gerenciar perfis** na listagem de usuários permite selecionar múltiplos
+perfis e conferir as inclusões, remoções, permissões ganhas/perdidas e o status
+resultante antes de confirmar. A navegação e a listagem preservam suas permissões
+existentes. As operações específicas exigem `admin.usuarios.gerenciar_perfis`
+na fronteira do service, sem conceder consulta administrativa ampla implicitamente:
+
+- `GET /api/administracao/usuarios/[id]/perfis`: associações e catálogo;
+- `POST /api/administracao/usuarios/[id]/perfis/impacto`: prévia sem escrita;
+- `PATCH /api/administracao/usuarios/[id]/perfis`: gravação confirmada.
+
+IDs repetidos são deduplicados; perfis inexistentes e campos desconhecidos são
+rejeitados. Perfis inativos podem permanecer associados, mas não concedem acesso.
+Atribuição a usuário `INATIVO` é proibida; remover associações mantém seu bloqueio.
+O primeiro perfil ativo torna o regular `ATIVO`; remover o último, após confirmação
+explícita do impacto, leva a `AGUARDANDO_ACESSO`, conforme a ADR-017. O Admin mantém
+seu tipo e status, com acesso independente de perfis.
+
+A gravação exige versão do usuário, confirmação e resumo SHA-256 da prévia. O
+servidor recalcula o impacto sob o mesmo lock transacional utilizado pelas escritas
+de perfis e pela criação manual. Mudanças nos vínculos, usuário ou perfis envolvidos
+invalidam a confirmação anterior. O resumo detecta obsolescência e não substitui
+autorização. Cancelar não grava; seleção sem diferenças não incrementa versão nem
+gera auditoria.
+
+Associações, status, versão e eventos `ATRIBUICAO_PERFIL`, `REMOCAO_PERFIL` e, quando
+necessário, `ALTERACAO_STATUS` são persistidos na mesma transação. Os eventos de
+associação guardam somente os IDs adicionados/removidos. Executor e correlação
+vêm do servidor; falha na auditoria desfaz toda a alteração. As respostas são
+privadas e sem cache. A interface atualiza listagem/detalhes após salvar e o backend
+aplica as permissões atuais na próxima requisição protegida. Não há migration,
+alteração no Supabase Auth ou mudança no tipo do usuário.
+
 ## Regras efetivas
 
 - Admin `ATIVO` possui acesso total sem funcionário, perfil ou permissão;

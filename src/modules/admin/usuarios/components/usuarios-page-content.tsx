@@ -17,6 +17,7 @@ import {
 import type { UsuarioPresentation } from "../usuarios.presentation";
 import { UsuarioDetailDrawer } from "./usuario-detail-drawer";
 import { CriarUsuarioDialog } from "./criar-usuario-dialog";
+import { UsuarioPerfisAction } from "./usuario-perfis-editor";
 
 export type UsuariosPageData = {
   items: UsuarioPresentation[];
@@ -211,6 +212,9 @@ export function UsuariosPageContent({
                           id={item.id}
                           label={item.nome ?? item.email}
                         />
+                        {capabilities.gerenciarPerfis && (
+                          <UsuarioPerfisAction id={item.id} />
+                        )}
                         <Actions capabilities={capabilities} />
                       </div>
                     </td>
@@ -280,8 +284,8 @@ function Actions({
   const labels = [
     capabilities.editar ? "Editar" : null,
     capabilities.alterarStatus ? "Alterar status" : null,
-    capabilities.gerenciarPerfis ? "Gerenciar perfis" : null,
   ].filter(Boolean);
+  if (!labels.length && capabilities.gerenciarPerfis) return null;
   return (
     <span className="text-xs text-muted">
       {labels.length ? labels.join(" · ") : "Somente consulta"}
