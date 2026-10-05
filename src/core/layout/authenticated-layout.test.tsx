@@ -636,6 +636,11 @@ describe("AuthenticatedLayout", () => {
     );
     expect(document.documentElement).toHaveClass("dark");
 
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Perfil: Administrador" }),
+    ).toHaveFocus();
+
     await browserUser.click(
       screen.getByRole("button", { name: "Perfil: Administrador" }),
     );
@@ -643,6 +648,10 @@ describe("AuthenticatedLayout", () => {
       screen.getByRole("menuitemradio", { name: "Claro" }),
     );
     expect(document.documentElement).not.toHaveClass("dark");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Perfil: Administrador" }),
+    ).toHaveFocus();
   });
 
   it("disponibiliza o menu de perfil na sidebar compacta e no drawer móvel", async () => {

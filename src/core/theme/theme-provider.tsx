@@ -10,8 +10,13 @@ import {
   useMemo,
   useSyncExternalStore,
 } from "react";
+import { flushSync } from "react-dom";
 
 import { isTheme, type Theme, THEME_STORAGE_KEY } from "@/core/theme/theme";
+import {
+  cancelThemeTransition,
+  transitionTheme,
+} from "@/core/theme/theme-transition";
 
 export { THEME_STORAGE_KEY } from "@/core/theme/theme";
 
@@ -48,6 +53,7 @@ function emitThemeChange() {
 
 function syncStoredTheme(event: StorageEvent) {
   if (event.key !== THEME_STORAGE_KEY) return;
+  cancelThemeTransition();
   applyTheme(isTheme(event.newValue) ? event.newValue : "light");
   emitThemeChange();
 }
@@ -75,15 +81,22 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 
   const setTheme = useCallback((nextTheme: Theme) => {
-    applyTheme(nextTheme);
-
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-    } catch {
-      // O tema continua aplicado durante a sessão quando o storage não está disponível.
+    // Cancel even when returning to the current theme before capture has run.
+    if (nextTheme === getBrowserTheme()) {
+      cancelThemeTransition();
+      return;
     }
+    transitionTheme(() => {
+      applyTheme(nextTheme);
 
-    emitThemeChange();
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+      } catch {
+        // O tema continua aplicado durante a sessão quando o storage não está disponível.
+      }
+
+      flushSync(emitThemeChange);
+    });
   }, []);
 
   useLayoutEffect(() => {

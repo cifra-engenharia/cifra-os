@@ -602,6 +602,8 @@ function CurrentUser({
   compact?: boolean;
 }) {
   const { theme, setTheme } = useTheme();
+  const pendingTheme = useRef<"light" | "dark" | null>(null);
+  const profileTrigger = useRef<HTMLButtonElement>(null);
   const typeLabel = accessLabel(user.tipoUsuario);
 
   return (
@@ -611,6 +613,7 @@ function CurrentUser({
           <button
             type="button"
             aria-label={`Perfil: ${typeLabel}`}
+            ref={profileTrigger}
             className={`flex min-h-11 w-full min-w-0 cursor-pointer items-center rounded-xl text-left transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
               compact ? "justify-center px-0" : "gap-3 px-2"
             }`}
@@ -639,7 +642,18 @@ function CurrentUser({
             ) : null}
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align={compact ? "center" : "start"} side="top">
+        <DropdownMenuContent
+          align={compact ? "center" : "start"}
+          side="top"
+          onCloseAutoFocus={(event) => {
+            if (!pendingTheme.current) return;
+            event.preventDefault();
+            profileTrigger.current?.focus();
+            const nextTheme = pendingTheme.current;
+            pendingTheme.current = null;
+            setTheme(nextTheme);
+          }}
+        >
           <DropdownMenuLabel>
             <span className="block truncate">{typeLabel}</span>
             <span className="block truncate text-xs font-normal text-muted">
@@ -652,9 +666,9 @@ function CurrentUser({
           </DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={theme}
-            onValueChange={(value) =>
-              setTheme(value === "dark" ? "dark" : "light")
-            }
+            onValueChange={(value) => {
+              pendingTheme.current = value === "dark" ? "dark" : "light";
+            }}
           >
             <DropdownMenuRadioItem value="light">Claro</DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="dark">Escuro</DropdownMenuRadioItem>

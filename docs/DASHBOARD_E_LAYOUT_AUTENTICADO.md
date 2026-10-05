@@ -11,6 +11,18 @@ entre Claro e Escuro pelo menu de perfil na sidebar. A escolha fica persistida
 somente no navegador, é aplicada antes da hidratação da página e não acompanha
 automaticamente a preferência do sistema operacional.
 
+Trocas explícitas de tema revelam a interface com uma onda curva de 650 ms,
+do canto inferior esquerdo ao superior direito, no mesmo sentido para Claro e
+Escuro. O menu fecha e devolve o foco antes da captura. A região revelada permanece
+no novo tema. O efeito acompanha as dimensões da janela, inclusive no mobile e
+na sidebar compacta, sem deslocar conteúdo ou rolagem.
+
+A animação utiliza View Transitions quando disponível. Movimento reduzido e
+navegadores sem suporte recebem troca imediata. Inicialização e sincronização
+entre abas não animam. Uma nova escolha interrompe o efeito e aplica o último
+tema imediatamente; falhas, redimensionamento e ocultação da página encerram o
+efeito com o tema solicitado.
+
 A composição utiliza tokens semânticos compartilhados, que preservam o mesmo
 papel visual nos dois temas:
 
