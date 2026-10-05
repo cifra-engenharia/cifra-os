@@ -105,8 +105,18 @@ desabilitar um item visual não substitui autorização de rota e de service.
 Na sidebar expandida, os módulos com subdivisões iniciam recolhidos, exceto o
 módulo que contém a rota atual. A seta posicionada no extremo direito abre ou
 fecha somente aquele módulo, permitindo manter vários grupos abertos ao mesmo tempo.
-As subdivisões aparecem abaixo do item principal e são conectadas visualmente por
-uma linha vertical.
+As subdivisões aparecem abaixo do item principal, sem linha vertical de conexão.
+O módulo da rota atual é identificado por uma faixa amarela de 6 px na borda
+esquerda da sidebar, sem fundo persistente no botão. O Dashboard principal usa
+a mesma faixa quando está ativo. Abrir ou recolher um grupo não altera essa
+identificação.
+
+A subdivisão ativa recebe fundo amarelo suave, cantos de 8 px e uma bolinha de
+8 px antes do texto. As demais reservam esse espaço para manter os rótulos
+alinhados. O padrão também se aplica ao drawer móvel e aos subitens do painel
+flutuante compacto; no modo compacto, a faixa continua indicando o módulo ativo.
+As cores usam os tokens semânticos dos temas claro e escuro, preservando os
+efeitos de hover, foco e a identificação acessível da página atual.
 
 Na sidebar compacta, itens diretos apresentam tooltip ao receber hover ou foco.
 Ao clicar em um módulo com subdivisões, o sistema abre um único painel flutuante

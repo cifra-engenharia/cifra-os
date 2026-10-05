@@ -220,12 +220,12 @@ function SubitemHoverLabel({ children }: { children: ReactNode }) {
   );
 }
 
-function ActiveRouteIndicator() {
+function ActiveRouteIndicator({ active }: { active: boolean }) {
   return (
     <span
-      data-active-route-indicator
+      data-active-route-indicator={active || undefined}
       aria-hidden="true"
-      className="ml-auto size-1.5 shrink-0 rounded-full bg-accent-border"
+      className={`size-2 shrink-0 rounded-full ${active ? "bg-accent" : ""}`}
     />
   );
 }
@@ -298,12 +298,14 @@ function CompactItemDetails({
               role="menuitem"
               aria-current={childIsActive ? "page" : undefined}
               onClick={onNavigate}
-              className={`group/subitem flex min-h-10 items-center rounded-xl px-3 text-sm font-semibold transition-colors hover:text-accent-foreground ${
-                childIsActive ? "text-accent-foreground" : "text-secondary"
+              className={`group/subitem flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors hover:text-accent-foreground ${
+                childIsActive
+                  ? "bg-accent-soft text-foreground"
+                  : "text-secondary"
               }`}
             >
+              <ActiveRouteIndicator active={childIsActive} />
               <SubitemHoverLabel>{child.label}</SubitemHoverLabel>
-              {childIsActive ? <ActiveRouteIndicator /> : null}
             </Link>
           ) : (
             <button
@@ -449,6 +451,13 @@ function Navigation({
 
           return (
             <li key={item.label} className="group/nav relative">
+              {itemIsActive ? (
+                <span
+                  data-active-module-indicator
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute top-0 h-11 w-1.5 bg-accent ${compact ? "-left-3" : "-left-5 sm:-left-6"}`}
+                />
+              ) : null}
               {item.href ? (
                 <Link
                   href={item.href}
@@ -456,7 +465,7 @@ function Navigation({
                   onClick={onNavigate}
                   className={`flex min-h-11 items-center rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                     itemIsActive
-                      ? "bg-accent-soft text-accent-foreground hover:bg-accent-soft"
+                      ? "text-foreground hover:bg-accent-soft hover:text-accent-foreground"
                       : "text-secondary hover:bg-accent-soft hover:text-accent-foreground"
                   } ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
                 >
@@ -494,7 +503,7 @@ function Navigation({
                   }
                   className={`flex min-h-11 w-full cursor-pointer items-center rounded-xl text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                     itemIsActive
-                      ? "bg-accent-soft text-accent-foreground"
+                      ? "font-semibold text-foreground hover:bg-accent-soft hover:text-accent-foreground"
                       : "text-muted hover:bg-accent-soft hover:text-accent-foreground"
                   } ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
                 >
@@ -526,7 +535,7 @@ function Navigation({
                 <ul
                   id={submenuId}
                   data-testid={`navigation-submenu-${item.label.toLowerCase()}`}
-                  className="ml-8 mt-1 grid gap-1 border-l border-border pl-3"
+                  className="ml-8 mt-1 grid gap-1"
                 >
                   {item.children.map((child) => (
                     <li key={child.label}>
@@ -537,16 +546,16 @@ function Navigation({
                             pathname === child.href ? "page" : undefined
                           }
                           onClick={onNavigate}
-                          className={`group/subitem flex min-h-9 items-center rounded-lg px-3 text-sm transition-colors hover:text-accent-foreground ${
+                          className={`group/subitem flex min-h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors hover:text-accent-foreground ${
                             pathname === child.href
-                              ? "font-semibold text-accent-foreground"
+                              ? "bg-accent-soft font-semibold text-foreground"
                               : "text-secondary"
                           }`}
                         >
+                          <ActiveRouteIndicator
+                            active={pathname === child.href}
+                          />
                           <SubitemHoverLabel>{child.label}</SubitemHoverLabel>
-                          {pathname === child.href ? (
-                            <ActiveRouteIndicator />
-                          ) : null}
                         </Link>
                       ) : (
                         <span className="flex min-h-9 cursor-not-allowed items-center justify-between rounded-lg px-3 text-sm text-muted">
@@ -700,7 +709,7 @@ function SidebarContent({
       ) : null}
       <div
         data-testid="sidebar-navigation-scroll"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${compact ? "-mx-3 px-3" : "-mx-5 px-5 sm:-mx-6 sm:px-6"}`}
       >
         <Navigation
           onNavigate={onNavigate}
