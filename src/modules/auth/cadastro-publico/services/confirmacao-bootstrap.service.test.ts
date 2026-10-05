@@ -174,6 +174,70 @@ describe("ConfirmarCadastroPendenteService", () => {
 });
 
 describe("BootstrapUsuarioLocalService", () => {
+  it.each([StatusUsuario.AGUARDANDO_ACESSO, StatusUsuario.INATIVO])(
+    "reutiliza conta manual %s sem pendência de autocadastro",
+    async (status) => {
+      const transaction = createTransaction();
+      const user = createUser(status);
+      vi.mocked(transaction.findPendingByAuthUserId).mockResolvedValue(null);
+      vi.mocked(transaction.findLocalUserByAuthUserId).mockResolvedValue(user);
+      vi.mocked(transaction.findLocalUserByFuncionarioId).mockResolvedValue(
+        user,
+      );
+      const service = new BootstrapUsuarioLocalService(
+        createRepository(transaction),
+      );
+
+      await expect(
+        service.execute({ ...confirmationInput, email }),
+      ).resolves.toMatchObject({
+        usuarioId: userId,
+        status,
+        criado: false,
+      });
+      expect(transaction.createLocalUser).not.toHaveBeenCalled();
+      expect(transaction.transitionPending).not.toHaveBeenCalled();
+      expect(transaction.updateLocalUserStatus).not.toHaveBeenCalled();
+    },
+  );
+
+  it("não cria usuário sem pendência nem conta local", async () => {
+    const transaction = createTransaction();
+    vi.mocked(transaction.findPendingByAuthUserId).mockResolvedValue(null);
+    const service = new BootstrapUsuarioLocalService(
+      createRepository(transaction),
+    );
+    await expect(
+      service.execute({ ...confirmationInput, email }),
+    ).rejects.toMatchObject({ code: "PENDENCIA_NAO_ENCONTRADA" });
+    expect(transaction.createLocalUser).not.toHaveBeenCalled();
+  });
+
+  it.each(["email", "funcionario", "tipo", "vinculo_inativo"])(
+    "rejeita conta manual com %s inconsistente",
+    async (scenario) => {
+      const transaction = createTransaction();
+      const user = createUser();
+      vi.mocked(transaction.findPendingByAuthUserId).mockResolvedValue(null);
+      if (scenario === "email") user.email = "outro@cifraengenharia.com.br";
+      if (scenario === "tipo") user.tipoUsuario = TipoUsuario.ADMIN;
+      vi.mocked(transaction.findLocalUserByAuthUserId).mockResolvedValue(user);
+      vi.mocked(transaction.findLocalUserByFuncionarioId).mockResolvedValue(
+        scenario === "funcionario" ? null : user,
+      );
+      if (scenario === "vinculo_inativo")
+        vi.mocked(transaction.findFuncionarioById).mockResolvedValue(null);
+      const service = new BootstrapUsuarioLocalService(
+        createRepository(transaction),
+      );
+      await expect(
+        service.execute({ ...confirmationInput, email }),
+      ).rejects.toBeInstanceOf(InconsistenciaVinculoAuthError);
+      expect(transaction.createLocalUser).not.toHaveBeenCalled();
+      expect(transaction.updateLocalUserStatus).not.toHaveBeenCalled();
+    },
+  );
+
   it("cria usuário regular em AGUARDANDO_ACESSO sem atribuir perfil", async () => {
     const transaction = createTransaction();
     vi.mocked(transaction.findPendingByAuthUserId).mockResolvedValue(

@@ -50,6 +50,78 @@ const licitacoesPermissions = [
 ];
 
 describe("AuthenticatedLayout", () => {
+  it.each([
+    {
+      permissions: ["rh.funcionarios.visualizar"],
+      visible: "Funcionários",
+      hidden: "Cargos",
+    },
+    {
+      permissions: ["rh.cargos.visualizar"],
+      visible: "Cargos",
+      hidden: "Funcionários",
+    },
+  ])(
+    "filtra os destinos de RH e preserva acesso combinado: $visible",
+    async ({ permissions, visible, hidden }) => {
+      const browserUser = userEvent.setup();
+      render(
+        <AuthenticatedLayout
+          user={{ ...user, tipoUsuario: "REGULAR" }}
+          permissions={[...licitacoesPermissions, ...permissions]}
+          logoutAction={vi.fn()}
+        >
+          <p>Conteúdo privado</p>
+        </AuthenticatedLayout>,
+      );
+      expect(
+        screen.getByRole("button", { name: "Licitações" }),
+      ).toBeInTheDocument();
+      await browserUser.click(screen.getByRole("button", { name: "RH/DP" }));
+      expect(screen.getByRole("link", { name: visible })).toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: hidden }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(licitacoesPermissions)(
+    "oculta RH no desktop e mobile para acesso somente a %s",
+    async (permission) => {
+      const browserUser = userEvent.setup();
+      render(
+        <AuthenticatedLayout
+          user={{ ...user, tipoUsuario: "REGULAR" }}
+          permissions={[permission]}
+          logoutAction={vi.fn()}
+        >
+          <p>Conteúdo privado</p>
+        </AuthenticatedLayout>,
+      );
+      expect(
+        screen.queryByRole("button", { name: "RH/DP" }),
+      ).not.toBeInTheDocument();
+      await browserUser.click(
+        screen.getByRole("button", { name: "Recolher sidebar" }),
+      );
+      expect(
+        screen.queryByRole("button", { name: "RH/DP" }),
+      ).not.toBeInTheDocument();
+      await browserUser.click(
+        screen.getByRole("button", { name: "Abrir menu" }),
+      );
+      const mobile = screen.getByRole("dialog", {
+        name: "Navegação principal",
+      });
+      expect(
+        within(mobile).queryByRole("button", { name: "RH/DP" }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(mobile).getByRole("button", { name: "Licitações" }),
+      ).toBeInTheDocument();
+    },
+  );
+
   it("exibe somente os destinos de Licitações autorizados", async () => {
     const browserUser = userEvent.setup();
 
@@ -322,7 +394,11 @@ describe("AuthenticatedLayout", () => {
     navigationMocks.pathname = "/rh-dp/funcionarios";
     const browserUser = userEvent.setup();
     render(
-      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+      <AuthenticatedLayout
+        user={user}
+        permissions={["rh.funcionarios.visualizar", "rh.cargos.visualizar"]}
+        logoutAction={vi.fn()}
+      >
         <p>Conteúdo privado</p>
       </AuthenticatedLayout>,
     );
@@ -429,7 +505,11 @@ describe("AuthenticatedLayout", () => {
   it("abre o submenu compacto por clique alinhado ao item e controla seu fechamento", async () => {
     const browserUser = userEvent.setup();
     render(
-      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+      <AuthenticatedLayout
+        user={user}
+        permissions={["rh.funcionarios.visualizar", "rh.cargos.visualizar"]}
+        logoutAction={vi.fn()}
+      >
         <p>Conteúdo privado</p>
       </AuthenticatedLayout>,
     );
@@ -492,6 +572,8 @@ describe("AuthenticatedLayout", () => {
       <AuthenticatedLayout
         user={user}
         permissions={[
+          "rh.funcionarios.visualizar",
+          "rh.cargos.visualizar",
           "admin.dashboard.visualizar",
           "admin.usuarios.visualizar",
           "admin.perfis.visualizar",
@@ -734,23 +816,34 @@ describe("AuthenticatedLayout", () => {
     expect(screen.getByTestId("desktop-sidebar")).toHaveClass("w-72");
   });
 
-  it("usa a action de logout recebida", async () => {
-    const browserUser = userEvent.setup();
-    const logoutAction = vi.fn().mockResolvedValue(undefined);
+  it.each(["click", "Enter", " "])(
+    "mantém o formulário conectado ao sair via %s",
+    async (activation) => {
+      const browserUser = userEvent.setup();
+      const logoutAction = vi.fn().mockResolvedValue(undefined);
 
-    render(
-      <AuthenticatedLayout user={user} logoutAction={logoutAction}>
-        <p>Conteúdo privado</p>
-      </AuthenticatedLayout>,
-    );
+      render(
+        <AuthenticatedLayout user={user} logoutAction={logoutAction}>
+          <p>Conteúdo privado</p>
+        </AuthenticatedLayout>,
+      );
 
-    await browserUser.click(
-      screen.getByRole("button", { name: "Perfil: Administrador" }),
-    );
-    await browserUser.click(screen.getByRole("menuitem", { name: "Sair" }));
+      await browserUser.click(
+        screen.getByRole("button", { name: "Perfil: Administrador" }),
+      );
+      const logoutButton = screen.getByRole("menuitem", { name: "Sair" });
+      const logoutForm = logoutButton.closest("form");
+      if (activation === "click") {
+        await browserUser.click(logoutButton);
+      } else {
+        logoutButton.focus();
+        await browserUser.keyboard(activation === "Enter" ? "{Enter}" : " ");
+      }
 
-    await waitFor(() => expect(logoutAction).toHaveBeenCalledOnce());
-  });
+      expect(logoutForm).toBeInTheDocument();
+      await waitFor(() => expect(logoutAction).toHaveBeenCalledOnce());
+    },
+  );
 
   it("abre e fecha a navegação móvel como drawer", async () => {
     const browserUser = userEvent.setup();

@@ -66,6 +66,12 @@ Consulte [Gerenciamento de perfis](PERFIS.md) para permissões, unicidade e conc
 
 ## Usuários
 
+A ADM-009 permite adicionar e remover múltiplos perfis pela ação **Gerenciar
+perfis** da listagem, com conferência do impacto e confirmação antes de gravar.
+O primeiro perfil ativo libera o regular; remover o último leva a
+`AGUARDANDO_ACESSO`. Usuários inativos não recebem novas atribuições e o Admin
+preserva sua exceção. Veja o [contrato de autorização e persistência](AUTORIZACAO_POR_CAMADA.md#gerenciamento-dos-perfis-do-usuário--adm-009).
+
 A criação manual exige `admin.usuarios.criar` no backend. O Admin informa um
 funcionário existente, e-mail do domínio `cifraengenharia.com.br` e um perfil
 ativo opcional. Funcionário já vinculado e e-mail em uso são rejeitados.

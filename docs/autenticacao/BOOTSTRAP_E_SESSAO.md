@@ -27,6 +27,13 @@ Na primeira requisição autenticada após a confirmação:
 
 A operação deve ser idempotente e protegida contra concorrência.
 
+Contas criadas manualmente pelo Administrador já possuem usuário local e não
+possuem pendência de autocadastro. Nesse caso, o bootstrap reutiliza somente uma
+conta regular com Auth, e-mail e funcionário coincidentes e vínculo ativo. Não
+cria usuário sem pendência, não reativa inativos e mantém a reconciliação de
+status pelos perfis ativos. Após a troca obrigatória de senha, uma conta sem
+perfil permanece em `/acesso-pendente`.
+
 `getSession()` não é usado para estabelecer a identidade.
 
 Se o banco falhar temporariamente depois de `verifyOtp`, a sessão é preservada e

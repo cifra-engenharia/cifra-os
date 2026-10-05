@@ -50,6 +50,9 @@ O layout contém:
 - coluna de conteúdo com rolagem independente e topbar fixa no topo;
 - menu de perfil com identificação sanitizada, tema e logout da sessão atual.
 
+Ao acionar Sair por clique ou teclado, o menu preserva o formulário até o envio
+da Server Action de logout, que encerra a sessão atual e redireciona para `/login`.
+
 As views privadas utilizam o componente compartilhado `PageContainer`, que
 centraliza o conteúdo com largura máxima de 1400 px e aplica os mesmos paddings
 responsivos e espaçamento vertical. Novas views devem reutilizar esse componente
@@ -89,6 +92,12 @@ Os itens navegáveis neste marco são:
 - Dashboard;
 - RH/DP → Funcionários;
 - RH/DP → Cargos.
+
+RH/DP aparece somente quando há permissão para visualizar Funcionários
+(`rh.funcionarios.visualizar`) ou Cargos (`rh.cargos.visualizar`). Cada item é
+exibido conforme sua permissão. Usuários com apenas perfis de Licitações não
+veem RH/DP; quem possui permissões dos dois módulos vê ambos. O Admin mantém
+acesso total. A regra vale na sidebar expandida, compacta e no menu móvel.
 
 Licitações aparece somente quando o usuário possuir acesso a pelo menos uma
 das áreas do módulo. As entradas são exibidas individualmente conforme as

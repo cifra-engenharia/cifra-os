@@ -163,6 +163,39 @@ afterAll(async () => {
 });
 
 describe("confirmação e bootstrap do cadastro público", () => {
+  it("reutiliza conta manual sem pendência e sem duplicar usuário ou auditoria", async () => {
+    const employee = await createEmployee();
+    const user = await createUser({
+      employeeId: employee.id,
+      authUserId: randomUUID(),
+      email: createEmail(),
+    });
+    const input = {
+      authUserId: user.authUserId,
+      funcionarioId: employee.id,
+      email: user.email,
+      requestId: createRequestId(),
+    };
+    await expect(bootstrapService.execute(input)).resolves.toEqual({
+      usuarioId: user.id,
+      status: StatusUsuario.AGUARDANDO_ACESSO,
+      criado: false,
+    });
+    await expect(bootstrapService.execute(input)).resolves.toEqual({
+      usuarioId: user.id,
+      status: StatusUsuario.AGUARDANDO_ACESSO,
+      criado: false,
+    });
+    expect(
+      await prismaTest.cadastroPendente.count({
+        where: { authUserId: user.authUserId },
+      }),
+    ).toBe(0);
+    expect(
+      await prismaTest.auditoria.count({ where: { entidadeId: user.id } }),
+    ).toBe(0);
+  });
+
   it("confirma a pendência e grava a auditoria na mesma transação", async () => {
     const employee = await createEmployee();
     const pending = await createPending({ employeeId: employee.id });

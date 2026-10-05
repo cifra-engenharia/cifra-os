@@ -42,6 +42,8 @@ import { ADMIN_NAVIGATION_PERMISSIONS } from "@/modules/admin/navigation/admin-n
 import { AUDITORIA_LICITACOES_PERMISSIONS } from "@/modules/licitacoes/auditoria/auditoria.permissions";
 import { CLIENTE_PERMISSIONS } from "@/modules/licitacoes/clientes/clientes.permissions";
 import { CONTRATO_PERMISSIONS } from "@/modules/licitacoes/contratos/contratos.permissions";
+import { CARGO_PERMISSIONS } from "@/modules/rh/cargos/cargos.permissions";
+import { FUNCIONARIO_PERMISSIONS } from "@/modules/rh/funcionarios/funcionarios.permissions";
 
 export type AuthenticatedUserPresentation = {
   identificacao: string;
@@ -77,10 +79,6 @@ const baseNavigationItems: NavigationItem[] = [
   {
     label: "RH/DP",
     icon: IconUsersGroup,
-    children: [
-      { label: "Funcionários", href: "/rh-dp/funcionarios" },
-      { label: "Cargos", href: "/rh-dp/cargos" },
-    ],
   },
   {
     label: "Administração",
@@ -94,6 +92,14 @@ function navigationItemsForPermissions(
   const permissionSet = new Set(permissions);
   const hasPermission = (permission: string) =>
     permissionSet.has("*") || permissionSet.has(permission);
+  const rhChildren = [
+    hasPermission(FUNCIONARIO_PERMISSIONS.visualizar)
+      ? { label: "Funcionários", href: "/rh-dp/funcionarios" }
+      : null,
+    hasPermission(CARGO_PERMISSIONS.visualizar)
+      ? { label: "Cargos", href: "/rh-dp/cargos" }
+      : null,
+  ].filter((item): item is { label: string; href: string } => item !== null);
   const licitacoesChildren = [
     hasPermission(CONTRATO_PERMISSIONS.visualizar)
       ? { label: "Contratos", href: "/licitacoes/contratos" }
@@ -154,7 +160,9 @@ function navigationItemsForPermissions(
           },
         ]
       : []),
-    baseNavigationItems[1],
+    ...(rhChildren.length > 0
+      ? [{ ...baseNavigationItems[1], children: rhChildren }]
+      : []),
     ...(administrationItem ? [administrationItem] : []),
   ];
 
@@ -675,7 +683,13 @@ function CurrentUser({
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <form action={logoutAction}>
-            <DropdownMenuItem asChild>
+            <DropdownMenuItem
+              asChild
+              onSelect={(event) => {
+                // Preserve the form until the browser dispatches its submit event.
+                event.preventDefault();
+              }}
+            >
               <button type="submit" className="w-full gap-2 text-left">
                 <IconLogout aria-hidden="true" size={18} stroke={1.8} />
                 Sair
