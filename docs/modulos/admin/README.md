@@ -66,6 +66,15 @@ Consulte [Gerenciamento de perfis](PERFIS.md) para permissões, unicidade e conc
 
 ## Usuários
 
+A ADM-008 oferece a ação **Alterar status** para contas `REGULAR`, com
+confirmação e `admin.usuarios.alterar_status` no backend. Contas `ATIVO` ou
+`AGUARDANDO_ACESSO` podem ficar `INATIVO`, com motivo opcional e escolha de
+encerrar sessões do ERP. A reativação explícita resulta em `ATIVO` com perfil
+ativo ou `AGUARDANDO_ACESSO` sem perfil ativo, conforme cálculo do servidor.
+A conta Admin é protegida deste fluxo. Consulte o
+[contrato de status](AUTORIZACAO_POR_CAMADA.md#alteração-de-status-do-usuário--adm-008)
+e o [alcance do encerramento de sessões](../../autenticacao/BOOTSTRAP_E_SESSAO.md#5-usuário-inativado).
+
 A ADM-009 permite adicionar e remover múltiplos perfis pela ação **Gerenciar
 perfis** da listagem, com conferência do impacto e confirmação antes de gravar.
 O primeiro perfil ativo libera o regular; remover o último leva a

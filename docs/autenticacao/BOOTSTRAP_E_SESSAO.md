@@ -67,7 +67,9 @@ INATIVO
 
 Não muda automaticamente por atribuição de perfil.
 
-A reativação precisa ser uma ação explícita do Admin.
+A reativação precisa ser uma ação administrativa explícita, autorizada por
+`admin.usuarios.alterar_status`. A ADM-008 trata somente contas regulares:
+com perfil ativo, o destino é `ATIVO`; sem perfil ativo, `AGUARDANDO_ACESSO`.
 
 ### Admin
 
@@ -134,8 +136,19 @@ controles.
 
 ## 5. Usuário inativado
 
-Quando o Admin inativa:
+Quando uma conta regular é inativada pela ADM-008:
 
 - o backend passa a negar novas requisições;
-- o sistema tenta revogar todas as sessões;
+- o responsável pode escolher encerrar todas as sessões do ERP;
+- quando escolhida, a opção remove os snapshots de `sessaoAplicacao` na mesma
+  transação do status e da auditoria;
+- a sessão antiga permanece inválida após reativação, inclusive com access
+  token externo renovado, porque requisições comuns não recriam o snapshot;
+- novo login é necessário e segue o status vigente;
 - o logout não é a única garantia de segurança.
+
+Sem essa opção, os snapshots são preservados e continuam sujeitos à política
+de expiração. O status `INATIVO` bloqueia o acesso mesmo com snapshot e token
+externo existentes. Após reativação, um snapshot ainda válido pode voltar a
+ser utilizado. A garantia aprovada cobre o ERP; não inclui revogação global
+de tokens ou sessões no Supabase.

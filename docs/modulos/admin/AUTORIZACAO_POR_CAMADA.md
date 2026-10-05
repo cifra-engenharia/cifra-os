@@ -54,6 +54,37 @@ privadas e sem cache. A interface atualiza listagem/detalhes após salvar e o ba
 aplica as permissões atuais na próxima requisição protegida. Não há migration,
 alteração no Supabase Auth ou mudança no tipo do usuário.
 
+## Alteração de status do usuário — ADM-008
+
+`GET /api/administracao/usuarios/[id]/status` consulta a confirmação e
+`PATCH` no mesmo endpoint grava a alteração. Ambos exigem
+`admin.usuarios.alterar_status` na fronteira do service. A permissão não
+concede consulta administrativa ampla. Somente contas `REGULAR` são aceitas.
+
+`ATIVO` ou `AGUARDANDO_ACESSO` podem passar para `INATIVO`. A inativação aceita
+motivo opcional de até 500 caracteres e `revogarSessoes`, desmarcado por padrão.
+`INATIVO` pode ser reativado explicitamente: o servidor calcula `ATIVO` com
+ao menos um perfil ativo associado ou `AGUARDANDO_ACESSO` sem perfil ativo.
+Não se escolhe um status arbitrário nem se altera o tipo ou os perfis da conta.
+
+A gravação exige ação, versão, confirmação e resumo SHA-256 da consulta. O
+servidor confere novamente usuário e presença de perfil ativo sob o lock
+compartilhado com as escritas de perfis. Versão ou impacto desatualizados e
+transições incompatíveis são recusados; a interface exige recarregar antes
+de confirmar novamente. Cancelar não grava.
+
+Status, incremento de versão, encerramento opcional das sessões locais e
+auditoria `ALTERACAO_STATUS` pertencem à mesma transação. A auditoria registra
+estado anterior/novo, executor, correlação e versão; na inativação também
+guarda o motivo validado (ou nulo) e a escolha `sessoesEncerradas`.
+Falha na auditoria ou no encerramento desfaz a operação inteira. Executor e
+correlação vêm do servidor. As respostas são privadas e sem cache.
+
+Usuário inativo continua bloqueado pelo backend independentemente da opção
+de sessões e não recebe novos perfis. Alterações de perfis não substituem sua
+reativação explícita. A listagem e os detalhes são invalidados após salvar.
+Não há migration ou chamada para revogação global no Supabase.
+
 ## Regras efetivas
 
 - Admin `ATIVO` possui acesso total sem funcionário, perfil ou permissão;

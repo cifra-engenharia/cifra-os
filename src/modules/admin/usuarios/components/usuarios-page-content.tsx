@@ -18,6 +18,7 @@ import type { UsuarioPresentation } from "../usuarios.presentation";
 import { UsuarioDetailDrawer } from "./usuario-detail-drawer";
 import { CriarUsuarioDialog } from "./criar-usuario-dialog";
 import { UsuarioPerfisAction } from "./usuario-perfis-editor";
+import { UsuarioStatusAction } from "./usuario-status-dialog";
 
 export type UsuariosPageData = {
   items: UsuarioPresentation[];
@@ -194,7 +195,7 @@ export function UsuariosPageContent({
                       {item.funcionario?.nome ?? "Não vinculado"}
                     </td>
                     <td className="px-5 py-4">
-                      <Badge>{labelStatus(item.status)}</Badge>
+                      <Badge status={item.status} />
                     </td>
                     <td className="px-5 py-4 text-secondary">
                       {item.tipo === "ADMIN" ? "Administrador" : "Regular"}
@@ -207,7 +208,7 @@ export function UsuariosPageContent({
                     </td>
                     <td className="px-5 py-4 text-secondary">Não disponível</td>
                     <td className="px-5 py-4 text-right">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex items-center justify-end gap-2">
                         <UsuarioDetailDrawer
                           id={item.id}
                           label={item.nome ?? item.email}
@@ -215,6 +216,10 @@ export function UsuariosPageContent({
                         {capabilities.gerenciarPerfis && (
                           <UsuarioPerfisAction id={item.id} />
                         )}
+                        {capabilities.alterarStatus &&
+                          item.tipo === "REGULAR" && (
+                            <UsuarioStatusAction id={item.id} />
+                          )}
                         <Actions capabilities={capabilities} />
                       </div>
                     </td>
@@ -262,10 +267,17 @@ function FilterSelect({
     </Select>
   );
 }
-function Badge({ children }: { children: React.ReactNode }) {
+function Badge({ status }: { status: UsuarioPresentation["status"] }) {
+  const colors = {
+    ATIVO: "bg-success-soft text-success-foreground",
+    INATIVO: "bg-danger-soft text-danger-foreground",
+    AGUARDANDO_ACESSO: "bg-accent-soft text-accent-foreground",
+  };
   return (
-    <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-foreground">
-      {children}
+    <span
+      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${colors[status]}`}
+    >
+      {labelStatus(status)}
     </span>
   );
 }
@@ -281,11 +293,12 @@ function Actions({
 }: {
   capabilities: UsuariosPageData["capabilities"];
 }) {
-  const labels = [
-    capabilities.editar ? "Editar" : null,
-    capabilities.alterarStatus ? "Alterar status" : null,
-  ].filter(Boolean);
-  if (!labels.length && capabilities.gerenciarPerfis) return null;
+  const labels = [capabilities.editar ? "Editar" : null].filter(Boolean);
+  if (
+    !labels.length &&
+    (capabilities.gerenciarPerfis || capabilities.alterarStatus)
+  )
+    return null;
   return (
     <span className="text-xs text-muted">
       {labels.length ? labels.join(" · ") : "Somente consulta"}
