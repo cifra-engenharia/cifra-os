@@ -2,7 +2,8 @@
 
 A ADM-010 disponibiliza o cadastro em `/administracao/perfis-permissoes`, com
 busca por nome, filtro de status e páginas de 20 registros. Perfis novos começam
-ativos, sem permissões associadas. A associação de permissões pertence à ADM-011.
+ativos, sem permissões associadas. A ADM-011 permite gerenciar suas permissões
+na ação **Permissões** da mesma listagem.
 
 ## Autorizações
 
@@ -11,6 +12,7 @@ ativos, sem permissões associadas. A associação de permissões pertence à AD
 | Listagem | `admin.perfis.visualizar` |
 | Criação e edição de nome/descrição | `admin.perfis.gerenciar` |
 | Prévia de impacto, inativação e reativação | `admin.perfis.alterar_status` |
+| Catálogo, prévia e alteração das permissões do perfil | `admin.perfis.gerenciar_permissoes` |
 
 As permissões são independentes. O cadastro rejeita campos extras, incluindo
 status, executor e tipo de usuário. O executor vem da autorização no servidor.
@@ -55,3 +57,39 @@ status e as permissões atualizados no banco local.
 Os testes de integração de perfis e criação manual usam exclusivamente o schema
 `test`, com registros próprios, cobrindo concorrência, rollback, versões,
 confirmação e autorização após a alteração.
+
+## Permissões do perfil
+
+A seleção segue módulo → funcionalidade → ação e usa somente códigos oficiais
+de `prisma/seed-core.ts` já persistidos. Não existe edição de definições do catálogo.
+Os códigos legados de auditoria com dois segmentos são agrupados em Auditoria,
+sem renomeá-los. A navegação e a listagem mantêm suas autorizações existentes.
+
+`GET /api/administracao/perfis/[id]/permissoes` consulta a seleção;
+`POST /api/administracao/perfis/[id]/permissoes/impacto` calcula a prévia;
+`PATCH /api/administracao/perfis/[id]/permissoes` grava após confirmação.
+Todos exigem `admin.perfis.gerenciar_permissoes` no service e retornam respostas
+privadas, sem cache. Entrada desconhecida, código inválido e duplicidade na
+seleção são rejeitados. O executor e a correlação são obtidos no servidor.
+
+Antes de qualquer gravação, inclusive inclusão sem usuários e remoção sem
+usuários, a interface apresenta inclusões, remoções e todos os usuários vinculados.
+Para usuários regulares ativos, distingue novas permissões efetivas, perdas e
+permissões removidas deste perfil que continuam concedidas por outro perfil ativo.
+Perfil inativo não concede acesso; Admin mantém sua exceção. Usuários inativos
+ou aguardando acesso não são liberados por essa alteração. Nenhum status de
+usuário é alterado; um perfil ativo sem permissões continua sendo um perfil ativo.
+
+A gravação exige confirmação explícita, versão e resumo SHA-256 da prévia.
+Sob o mesmo lock transacional do cadastro, o servidor recalcula o impacto e
+rejeita prévias obsoletas, inclusive por alterações de usuários ou de sobreposição
+com outros perfis. Em conflito, recarregue as permissões e confira uma nova
+prévia. Cancelar ou voltar à seleção não grava.
+
+Somente associações adicionadas/removidas são escritas. A versão do perfil é
+incrementada e o evento `ALTERACAO_PERMISSOES` é gravado na mesma transação:
+`dadosAnteriores.permissaoIds` contém apenas IDs removidos e
+`dadosNovos.permissaoIds` apenas IDs adicionados, com executor e correlação.
+Permissões mantidas não são copiadas para a auditoria. Sem diferenças, não há
+escrita, incremento de versão ou evento. Falha na auditoria desfaz associações
+e versão. Não há migration nem alteração no Supabase Auth.

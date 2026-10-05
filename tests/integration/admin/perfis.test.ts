@@ -95,6 +95,258 @@ afterEach(async () => {
 });
 afterAll(() => db.$disconnect());
 
+async function catalogPermission(codigo: string) {
+  const existing = await db.permissao.findUnique({ where: { codigo } });
+  if (existing) return existing;
+  const created = await db.permissao.create({ data: { codigo } });
+  permissions.push(created.id);
+  return created;
+}
+async function permissionChange(
+  s: PerfilService,
+  id: string,
+  codigos: string[],
+) {
+  const { perfil } = await s.permissions(id);
+  const preview = await s.previewPermissions(id, {
+    versao: perfil.versao,
+    codigos,
+  });
+  const requestId = randomUUID();
+  const saved = await s.changePermissions(
+    id,
+    {
+      versao: perfil.versao,
+      codigos,
+      confirmado: true,
+      impacto: preview.impacto,
+    },
+    requestId,
+  );
+  return { saved, preview, requestId };
+}
+
+describe("ADM-011 no schema test", () => {
+  it("adiciona e remove sem usuários, exige confirmação e audita apenas diferenças", async () => {
+    const s = await fixture(),
+      p = await profile();
+    const a = await catalogPermission("admin.perfis.visualizar");
+    const b = await catalogPermission("admin.dashboard.visualizar");
+    const first = await permissionChange(s, p.id, [a.codigo, b.codigo]);
+    expect(first.preview.usuarios).toEqual([]);
+    expect(await db.perfilPermissao.count({ where: { perfilId: p.id } })).toBe(
+      2,
+    );
+    const preview = await s.previewPermissions(p.id, {
+      versao: 2,
+      codigos: [b.codigo],
+    });
+    await expect(
+      s.changePermissions(
+        p.id,
+        { versao: 2, codigos: [b.codigo], impacto: preview.impacto },
+        randomUUID(),
+      ),
+    ).rejects.toThrow();
+    expect(await db.perfilPermissao.count({ where: { perfilId: p.id } })).toBe(
+      2,
+    );
+    const second = await permissionChange(s, p.id, [b.codigo]);
+    const audit = await db.auditoria.findFirstOrThrow({
+      where: { entidadeId: p.id, requestId: second.requestId },
+    });
+    expect(audit).toMatchObject({
+      acao: "ALTERACAO_PERMISSOES",
+      usuarioId: actorId,
+      versaoEntidade: 3,
+      dadosAnteriores: { permissaoIds: [a.id] },
+      dadosNovos: { permissaoIds: [] },
+      camposAlterados: ["permissaoIds"],
+    });
+    expect(
+      await db.perfilPermissao.findMany({ where: { perfilId: p.id } }),
+    ).toMatchObject([{ permissaoId: b.id }]);
+    const unchanged = await permissionChange(s, p.id, [b.codigo]);
+    expect(unchanged.saved.versao).toBe(3);
+    expect(await db.auditoria.count({ where: { entidadeId: p.id } })).toBe(2);
+    await expect(
+      s.previewPermissions(p.id, { versao: 3, codigos: ["admin.inventada"] }),
+    ).rejects.toMatchObject({ code: "PERMISSAO_INVALIDA" });
+  });
+  it("trata muitos usuários, sobreposição, perfil inativo e exceções sem alterar status", async () => {
+    const s = await fixture(),
+      p = await profile(),
+      other = await profile();
+    const inactiveProfile = await profile(false);
+    const permission = await catalogPermission("admin.perfis.visualizar");
+    const regulars: Awaited<ReturnType<typeof user>>[] = [];
+    for (let i = 0; i < 24; i++) {
+      const u = await user();
+      regulars.push(u);
+      await link(u.id, p.id);
+    }
+    const inactive = await user("INATIVO"),
+      waiting = await user("AGUARDANDO_ACESSO");
+    for (const id of [inactive.id, waiting.id, actorId]) await link(id, p.id);
+    await link(regulars[0].id, other.id);
+    await link(regulars[1].id, inactiveProfile.id);
+    await permissionChange(s, other.id, [permission.codigo]);
+    await permissionChange(s, inactiveProfile.id, [permission.codigo]);
+    const add = await permissionChange(s, p.id, [permission.codigo]);
+    expect(add.preview.usuarios).toHaveLength(27);
+    expect(
+      add.preview.usuarios.find((u) => u.id === regulars[0].id)?.concedidas,
+    ).toEqual([]);
+    expect(
+      add.preview.usuarios.find((u) => u.id === regulars[1].id)?.concedidas,
+    ).toEqual([permission.codigo]);
+    const remove = await permissionChange(s, p.id, []);
+    expect(
+      remove.preview.usuarios.find((u) => u.id === regulars[0].id),
+    ).toMatchObject({
+      perdidas: [],
+      mantidasPorOutroPerfil: [permission.codigo],
+    });
+    expect(
+      remove.preview.usuarios.find((u) => u.id === regulars[1].id)?.perdidas,
+    ).toEqual([permission.codigo]);
+    for (const id of [inactive.id, waiting.id, actorId]) {
+      expect(remove.preview.usuarios.find((u) => u.id === id)).toMatchObject({
+        perdidas: [],
+        concedidas: [],
+      });
+    }
+    expect(
+      await db.usuario.findUniqueOrThrow({ where: { id: regulars[1].id } }),
+    ).toMatchObject({ status: "ATIVO", versao: 1 });
+    expect(
+      await db.usuario.findUniqueOrThrow({ where: { id: inactive.id } }),
+    ).toMatchObject({ status: "INATIVO", versao: 1 });
+    const inactivePreview = await s.previewPermissions(inactiveProfile.id, {
+      versao: 2,
+      codigos: [],
+    });
+    expect(inactivePreview.usuarios[0].perdidas).toEqual([]);
+  });
+  it("observa concessão e remoção na próxima requisição e isola recuperação do Admin", async () => {
+    const s = await fixture(),
+      p = await profile(),
+      u = await user();
+    await link(u.id, p.id);
+    const permission = await catalogPermission("admin.perfis.visualizar");
+    const recovery = await catalogPermission(
+      "admin.usuarios.redefinir_senha_admin",
+    );
+    const authorization = new AuthorizationService(
+      new ResolveSessionAccessService(new PrismaSessionAccessRepository(db), {
+        signInWithPassword: vi.fn(),
+        signOutCurrent: vi.fn(),
+        getClaims: async () => ({
+          sub: u.authUserId,
+          email: u.email,
+          app_metadata: { funcionario_id: u.funcionarioId },
+        }),
+      }),
+      new PrismaAuthorizationRepository(db),
+    );
+    await expect(
+      authorization.requirePermission(permission.codigo),
+    ).rejects.toMatchObject({ code: "ACCESS_DENIED" });
+    await permissionChange(s, p.id, [permission.codigo]);
+    await expect(
+      authorization.requirePermission(permission.codigo),
+    ).resolves.toMatchObject({ usuarioId: u.id });
+    await permissionChange(s, p.id, [recovery.codigo]);
+    await expect(
+      authorization.requirePermission(permission.codigo),
+    ).rejects.toMatchObject({ code: "ACCESS_DENIED" });
+    await expect(
+      authorization.requirePermission(recovery.codigo),
+    ).resolves.toMatchObject({ usuarioId: u.id });
+    const protectedService = new PerfilService(
+      new PrismaPerfilRepository(db),
+      (code) => authorization.requirePermission(code),
+    );
+    await expect(protectedService.permissions(p.id)).rejects.toMatchObject({
+      code: "ACCESS_DENIED",
+    });
+    await expect(
+      protectedService.previewPermissions(p.id, { versao: 3, codigos: [] }),
+    ).rejects.toMatchObject({ code: "ACCESS_DENIED" });
+    await expect(
+      protectedService.changePermissions(p.id, {}, randomUUID()),
+    ).rejects.toMatchObject({ code: "ACCESS_DENIED" });
+    expect(
+      await authorization.hasPermission("admin.dashboard.visualizar"),
+    ).toBe(false);
+  });
+  it("desfaz associações e versão quando a auditoria falha", async () => {
+    const s = await fixture(),
+      p = await profile();
+    const a = await catalogPermission("admin.perfis.visualizar");
+    const b = await catalogPermission("admin.dashboard.visualizar");
+    await permissionChange(s, p.id, [a.codigo]);
+    const failing = db.$extends({
+      query: {
+        auditoria: {
+          async create() {
+            throw new Error("audit failure");
+          },
+        },
+      },
+    });
+    await expect(
+      permissionChange(service(failing as unknown as PrismaClient), p.id, [
+        b.codigo,
+      ]),
+    ).rejects.toThrow("audit failure");
+    expect(
+      await db.perfil.findUniqueOrThrow({ where: { id: p.id } }),
+    ).toMatchObject({ versao: 2 });
+    expect(
+      await db.perfilPermissao.findMany({ where: { perfilId: p.id } }),
+    ).toMatchObject([{ permissaoId: a.id }]);
+    expect(await db.auditoria.count({ where: { entidadeId: p.id } })).toBe(1);
+  });
+  it("recusa prévia após novos usuários e mudança de sobreposição; serializa gravações concorrentes", async () => {
+    const s = await fixture(),
+      p = await profile(),
+      other = await profile();
+    const permission = await catalogPermission("admin.perfis.visualizar");
+    const data = { versao: 1, codigos: [permission.codigo] };
+    const emptyPreview = await s.previewPermissions(p.id, data);
+    const u = await user();
+    await link(u.id, p.id);
+    await link(u.id, other.id);
+    const save = (impacto: string) =>
+      s.changePermissions(
+        p.id,
+        { ...data, confirmado: true, impacto },
+        randomUUID(),
+      );
+    await expect(save(emptyPreview.impacto)).rejects.toMatchObject({
+      code: "IMPACTO_ALTERADO",
+    });
+    const beforeOverlap = await s.previewPermissions(p.id, data);
+    await permissionChange(s, other.id, [permission.codigo]);
+    await expect(save(beforeOverlap.impacto)).rejects.toMatchObject({
+      code: "IMPACTO_ALTERADO",
+    });
+    const fresh = await s.previewPermissions(p.id, data);
+    const results = await Promise.allSettled([
+      save(fresh.impacto),
+      save(fresh.impacto),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.find((r) => r.status === "rejected")).toMatchObject({
+      reason: { code: "CONFLITO" },
+    });
+    expect(await db.perfilPermissao.count({ where: { perfilId: p.id } })).toBe(
+      1,
+    );
+  });
+});
+
 describe("ADM-010 no schema test", () => {
   it("cria, edita, audita e bloqueia nome normalizado ativo/inativo e versão antiga", async () => {
     const s = await fixture();

@@ -26,6 +26,11 @@ import { GET, POST } from "./route";
 import { PATCH as edit } from "./[id]/route";
 import { POST as preview } from "./[id]/impacto/route";
 import { PATCH as status } from "./[id]/status/route";
+import {
+  GET as permissions,
+  PATCH as savePermissions,
+} from "./[id]/permissoes/route";
+import { POST as previewPermissions } from "./[id]/permissoes/impacto/route";
 const id = randomUUID(),
   actorId = randomUUID();
 const context = { params: Promise.resolve({ id }) };
@@ -62,10 +67,31 @@ describe("endpoints de perfis", () => {
       await edit(request({}), context),
       await preview(request({}), context),
       await status(request({}), context),
+      await permissions(request({}), context),
+      await previewPermissions(request({}), context),
+      await savePermissions(request({}), context),
     ])
       expect(result.status).toBe(403);
     expect(mocks.transaction).not.toHaveBeenCalled();
     expect(mocks.list).not.toHaveBeenCalled();
+  });
+  it("recuperação do Admin não concede gerenciamento de permissões", async () => {
+    mocks.context.mockResolvedValue({
+      user: { tipoUsuario: "REGULAR" },
+      permissions: new Set(["admin.usuarios.redefinir_senha_admin"]),
+    });
+    mocks.list.mockResolvedValue({ items: [], total: 0 });
+    expect(
+      await (await GET(new Request("http://localhost"))).json(),
+    ).toMatchObject({ capabilities: { gerenciarPermissoes: false } });
+    mocks.authorize.mockImplementation(async (code) => {
+      if (code !== "admin.usuarios.redefinir_senha_admin")
+        throw new AuthorizationError("ACCESS_DENIED");
+    });
+    expect((await permissions(request({}), context)).status).toBe(403);
+    expect((await previewPermissions(request({}), context)).status).toBe(403);
+    expect((await savePermissions(request({}), context)).status).toBe(403);
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
   it("cadastro não permite alterar status nem fornecer executor", async () => {
     expect(

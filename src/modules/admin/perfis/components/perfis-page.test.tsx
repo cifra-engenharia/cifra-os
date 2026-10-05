@@ -16,18 +16,20 @@ const perfil = {
 function response(data: unknown, status = 200) {
   return Promise.resolve(new Response(JSON.stringify(data), { status }));
 }
-function setup(gerenciar = true, alterarStatus = true) {
-  const fetch = vi
-    .fn()
-    .mockImplementation(() =>
-      response({
-        items: [perfil],
-        total: 1,
-        pagina: 1,
-        totalPages: 1,
-        capabilities: { gerenciar, alterarStatus },
-      }),
-    );
+function setup(
+  gerenciar = true,
+  alterarStatus = true,
+  gerenciarPermissoes = false,
+) {
+  const fetch = vi.fn().mockImplementation(() =>
+    response({
+      items: [perfil],
+      total: 1,
+      pagina: 1,
+      totalPages: 1,
+      capabilities: { gerenciar, alterarStatus, gerenciarPermissoes },
+    }),
+  );
   vi.stubGlobal("fetch", fetch);
   render(
     <QueryClientProvider
@@ -45,9 +47,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("gerenciamento de perfis", () => {
+  it("oferece permissões independentemente de editar cadastro e status", async () => {
+    setup(false, false, true);
+    expect(
+      await screen.findByRole("button", { name: "Permissões de Operador" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Editar Operador" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Inativar Operador" }),
+    ).not.toBeInTheDocument();
+  });
   it("consulta sem oferecer mutações sem permissão", async () => {
     setup(false, false);
     expect(await screen.findByText("Operador")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Permissões de Operador" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Criar perfil" }),
     ).not.toBeInTheDocument();

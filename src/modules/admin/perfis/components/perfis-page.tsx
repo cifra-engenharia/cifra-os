@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { IconLoader2 } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageContainer } from "@/core/layout/page-container";
 import {
@@ -23,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { PerfilService } from "../perfis.service";
+import { PermissoesEditor } from "./permissoes-editor";
 
 type Perfil = {
   id: string;
@@ -39,7 +41,11 @@ type Data = {
   total: number;
   pagina: number;
   totalPages: number;
-  capabilities: { gerenciar: boolean; alterarStatus: boolean };
+  capabilities: {
+    gerenciar: boolean;
+    alterarStatus: boolean;
+    gerenciarPermissoes: boolean;
+  };
 };
 type Existing = Pick<Perfil, "id" | "nome" | "ativo" | "versao">;
 const button =
@@ -98,6 +104,9 @@ export function PerfisPage() {
     pagina: 1,
   });
   const [editor, setEditor] = useState<Perfil | "novo" | null>(null);
+  const [permissionsEditor, setPermissionsEditor] = useState<Perfil | null>(
+    null,
+  );
   const [target, setTarget] = useState<Existing | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [existing, setExisting] = useState<Existing | null>(null);
@@ -213,12 +222,13 @@ export function PerfisPage() {
             Perfis e Permissões
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Gerencie o cadastro e a disponibilidade dos perfis de acesso.
+            Gerencie o cadastro, a disponibilidade e as permissões dos perfis de
+            acesso.
           </p>
         </div>
         {data.capabilities.gerenciar && (
           <button
-            className={`${button} cursor-pointer`}
+            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35 active:translate-y-px"
             onClick={() => startEdit("novo")}
           >
             Criar perfil
@@ -300,6 +310,18 @@ export function PerfisPage() {
                 </td>
                 <td className="p-4">
                   <div className="flex gap-2">
+                    {data.capabilities.gerenciarPermissoes && (
+                      <button
+                        className={`${button} cursor-pointer`}
+                        aria-label={`Permissões de ${perfil.nome}`}
+                        onClick={() => {
+                          setNotice("");
+                          setPermissionsEditor(perfil);
+                        }}
+                      >
+                        Permissões
+                      </button>
+                    )}
                     {data.capabilities.gerenciar && (
                       <button
                         className={`${button} cursor-pointer`}
@@ -355,15 +377,36 @@ export function PerfisPage() {
             Próxima
           </button>
           <button
-            className={button}
+            className={`${button} inline-flex cursor-pointer items-center gap-2`}
             disabled={query.isFetching}
+            aria-busy={query.isFetching}
             onClick={() => void query.refetch()}
           >
+            {query.isFetching && (
+              <IconLoader2
+                aria-hidden="true"
+                size={16}
+                className="animate-spin motion-reduce:animate-none"
+              />
+            )}
             Atualizar
           </button>
         </div>
       </nav>
 
+      {permissionsEditor && (
+        <PermissoesEditor
+          key={permissionsEditor.id}
+          perfil={permissionsEditor}
+          request={api}
+          onClose={() => setPermissionsEditor(null)}
+          onSaved={() => {
+            setPermissionsEditor(null);
+            setNotice("Permissões do perfil atualizadas.");
+            void client.invalidateQueries({ queryKey: ["admin-perfis"] });
+          }}
+        />
+      )}
       <Dialog
         open={editor !== null}
         onOpenChange={(open) => {

@@ -19,6 +19,7 @@ export async function GET(request: Request) {
       capabilities: {
         gerenciar: can("admin.perfis.gerenciar"),
         alterarStatus: can("admin.perfis.alterar_status"),
+        gerenciarPermissoes: can("admin.perfis.gerenciar_permissoes"),
       },
     });
   } catch (error) {

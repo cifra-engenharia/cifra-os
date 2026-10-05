@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { permissoes as officialPermissions } from "../../../../prisma/seed-core";
 import type {
   PerfilRepository,
   PerfilTransaction,
@@ -14,12 +15,18 @@ import {
   listSchema,
   previaSchema,
   statusSchema,
+  permissoesPreviaSchema,
+  permissoesSalvarSchema,
 } from "./perfis.schemas";
 
 export class PerfilError extends Error {
   constructor(
     public readonly code:
-      "NAO_ENCONTRADO" | "DUPLICADO" | "CONFLITO" | "IMPACTO_ALTERADO",
+      | "NAO_ENCONTRADO"
+      | "DUPLICADO"
+      | "CONFLITO"
+      | "IMPACTO_ALTERADO"
+      | "PERMISSAO_INVALIDA",
     public readonly existente?: {
       id: string;
       nome: string;
@@ -143,6 +150,157 @@ export class PerfilService {
       });
       return saved;
     });
+  }
+  async permissions(id: string) {
+    await this.authorize("admin.perfis.gerenciar_permissoes");
+    z.uuid().parse(id);
+    return this.repository.withTransaction(async (tx) => {
+      const perfil = await this.require(tx, id);
+      const official = new Set<string>(
+        officialPermissions.map((item) => item.codigo),
+      );
+      return {
+        perfil: {
+          id: perfil.id,
+          nome: perfil.nome,
+          ativo: perfil.ativo,
+          versao: perfil.versao,
+        },
+        catalogo: (await tx.catalog()).filter((item) =>
+          official.has(item.codigo),
+        ),
+        codigos: (await tx.permissions(id)).map((item) => item.codigo),
+      };
+    });
+  }
+  async previewPermissions(id: string, raw: unknown) {
+    await this.authorize("admin.perfis.gerenciar_permissoes");
+    z.uuid().parse(id);
+    const data = permissoesPreviaSchema.parse(raw);
+    return this.repository.withTransaction(
+      async (tx) => (await this.permissionImpact(tx, id, data)).preview,
+    );
+  }
+  async changePermissions(id: string, raw: unknown, requestId: string) {
+    const actor = await this.authorize("admin.perfis.gerenciar_permissoes");
+    z.uuid().parse(id);
+    const data = permissoesSalvarSchema.parse(raw);
+    return this.repository.withTransaction(async (tx) => {
+      const { preview, added, removed, perfil } = await this.permissionImpact(
+        tx,
+        id,
+        data,
+      );
+      if (preview.impacto !== data.impacto)
+        throw new PerfilError("IMPACTO_ALTERADO");
+      if (!added.length && !removed.length) return perfil;
+      const saved = await tx.update(id, data.versao, {});
+      if (!saved) throw new PerfilError("CONFLITO");
+      await tx.changePermissions(id, added, removed);
+      await tx.audit({
+        entity: "PERFIL",
+        entityId: id,
+        action: "ALTERACAO_PERMISSOES",
+        actorId: actor.usuarioId,
+        requestId,
+        version: saved.versao,
+        before: { permissaoIds: removed },
+        after: { permissaoIds: added },
+        changedFields: ["permissaoIds"],
+      });
+      return saved;
+    });
+  }
+  private async permissionImpact(
+    tx: PerfilTransaction,
+    id: string,
+    data: { versao: number; codigos: string[] },
+  ) {
+    const perfil = await this.require(tx, id);
+    if (perfil.versao !== data.versao) throw new PerfilError("CONFLITO");
+    const official = new Set<string>(
+      officialPermissions.map((item) => item.codigo),
+    );
+    const catalog = (await tx.catalog()).filter((item) =>
+      official.has(item.codigo),
+    );
+    const current = await tx.permissions(id);
+    if (data.codigos.some((code) => !catalog.some((p) => p.codigo === code)))
+      throw new PerfilError("PERMISSAO_INVALIDA");
+    const selected = new Set(data.codigos);
+    const previous = new Set(current.map((item) => item.codigo));
+    const adicionadas = data.codigos.filter((code) => !previous.has(code));
+    const removidas = [...previous]
+      .filter((code) => !selected.has(code))
+      .sort();
+    const users = await tx.permissionUsers(id);
+    const usuarios = users.map((user) => {
+      const other = new Set(
+        user.perfis
+          .filter((p) => p.perfilId !== id && p.perfil.ativo)
+          .flatMap((p) =>
+            p.perfil.permissoes.map((item) => item.permissao.codigo),
+          ),
+      );
+      const operational =
+        perfil.ativo && user.tipoUsuario !== "ADMIN" && user.status === "ATIVO";
+      return {
+        id: user.id,
+        email: user.email,
+        status: user.status,
+        tipoUsuario: user.tipoUsuario,
+        concedidas: operational
+          ? adicionadas.filter((code) => !other.has(code))
+          : [],
+        perdidas: operational
+          ? removidas.filter((code) => !other.has(code))
+          : [],
+        mantidasPorOutroPerfil: operational
+          ? removidas.filter((code) => other.has(code))
+          : [],
+      };
+    });
+    const added = catalog
+      .filter((p) => adicionadas.includes(p.codigo))
+      .map((p) => p.id)
+      .sort();
+    const removed = current
+      .filter((p) => removidas.includes(p.codigo))
+      .map((p) => p.id)
+      .sort();
+    const impacto = createHash("sha256")
+      .update(
+        JSON.stringify({
+          id,
+          versao: perfil.versao,
+          ativo: perfil.ativo,
+          codigos: data.codigos,
+          current: current.map((p) => [p.id, p.codigo]).sort(),
+          added,
+          removed,
+          usuarios,
+          versions: users.map((u) => u.versao),
+        }),
+      )
+      .digest("hex");
+    return {
+      perfil,
+      added,
+      removed,
+      preview: {
+        perfil: {
+          id,
+          nome: perfil.nome,
+          ativo: perfil.ativo,
+          versao: perfil.versao,
+        },
+        codigos: data.codigos,
+        adicionadas,
+        removidas,
+        usuarios,
+        impacto,
+      },
+    };
   }
   private impact(
     perfil: PerfilRecord,
