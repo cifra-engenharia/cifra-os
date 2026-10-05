@@ -11,6 +11,8 @@ const OPERATIONS = new Set([
   "usuarios.perfis.read",
   "usuarios.perfis.preview",
   "usuarios.perfis.save",
+  "usuarios.status.read",
+  "usuarios.status.save",
   "configuracoes.list",
   "configuracoes.update",
   "configuracoes.page",

@@ -18,6 +18,8 @@ const snapshots = {
     perfilIds: z.array(uuid).optional(),
     email: z.email().optional(),
     status: statusUsuario.optional(),
+    motivo: z.string().max(500).nullable().optional(),
+    sessoesEncerradas: z.boolean().optional(),
     tipoUsuario: tipoUsuario.optional(),
     tipo_usuario: tipoUsuario.optional(),
     trocaSenhaObrigatoria: z.boolean().optional(),

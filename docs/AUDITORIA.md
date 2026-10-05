@@ -55,6 +55,13 @@ das tabelas afetadas e do histórico de migrations. Os 33 eventos de auditoria
 existentes permaneceram intactos. Novas aplicações seguem o
 [checklist operacional](modelos/CHECKLIST_APLICACAO_MIGRATIONS.md).
 
+A alteração de status da ADM-008 usa `ALTERACAO_STATUS` com status anterior e
+novo, versão, executor e correlação. Na inativação, a projeção de `USUARIO`
+também permite `motivo` opcional, validado em até 500 caracteres, e
+`sessoesEncerradas` booleano. Esses campos ficam no snapshot de auditoria;
+texto do motivo não entra em resumo ou logs. Status e encerramento opcional
+dos snapshots de sessão são desfeitos se a auditoria falhar.
+
 ## Política de dados em logs
 
 O logger server-side de `src/modules/admin/logging.ts` emite um objeto JSON por

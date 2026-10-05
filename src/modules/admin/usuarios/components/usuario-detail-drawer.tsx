@@ -28,7 +28,7 @@ export function UsuarioDetailDrawer({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-secondary hover:bg-surface-strong"
+        className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-secondary hover:bg-surface-strong"
       >
         <IconEye aria-hidden="true" size={16} />
         Detalhes
