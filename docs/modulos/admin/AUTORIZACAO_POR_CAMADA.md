@@ -124,6 +124,17 @@ permissão admin.usuarios.redefinir_senha_admin
 
 A permissão não libera navegação administrativa.
 
+O gerenciamento de permissões de perfil da ADM-011 exige exclusivamente
+`admin.perfis.gerenciar_permissoes` na consulta, prévia e gravação do service.
+Possuir `admin.usuarios.redefinir_senha_admin` não concede essa capacidade,
+listagem de perfis ou entrada no módulo. Associar a permissão de recuperação
+não acrescenta permissões operacionais implicitamente.
+
+As alterações confirmadas de permissões são observadas na próxima requisição
+protegida. A prévia distingue perda efetiva e acesso mantido por outro perfil
+ativo; perfis inativos não contribuem para essa união. Admin ativo continua
+independente das associações. Veja o [fluxo de perfis](PERFIS.md).
+
 A rota ou ação específica deve ser acessível sem expor o restante do módulo.
 
 Admin continua autorizado a redefinir usuários comuns pelo seu acesso excepcional.

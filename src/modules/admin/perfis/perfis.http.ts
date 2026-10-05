@@ -15,6 +15,8 @@ export function perfilErrorResponse(
   if (error instanceof PerfilError) {
     const messages = {
       NAO_ENCONTRADO: "Perfil não encontrado.",
+      PERMISSAO_INVALIDA:
+        "Selecione somente permissões do catálogo oficial disponível.",
       DUPLICADO:
         "Já existe um perfil com esse nome. Se estiver inativo, reative o cadastro existente.",
       CONFLITO:
@@ -39,7 +41,11 @@ export function perfilErrorResponse(
     }
     return correlation.error(
       messages[error.code],
-      error.code === "NAO_ENCONTRADO" ? 404 : 409,
+      error.code === "NAO_ENCONTRADO"
+        ? 404
+        : error.code === "PERMISSAO_INVALIDA"
+          ? 400
+          : 409,
     );
   }
   return correlation.privateError(error);
