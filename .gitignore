@@ -41,3 +41,6 @@ next-env.d.ts
 
 # prisma generated client
 /src/generated/prisma/
+
+/docs/plan
+/docs/modulos/admin/PENDENCIAS.md
