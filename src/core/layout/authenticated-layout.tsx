@@ -38,9 +38,12 @@ import { Drawer } from "@/components/godui/drawer";
 import { QueryProvider } from "@/core/query/query-provider";
 import { useTheme } from "@/core/theme/theme-provider";
 import { logoutAction as defaultLogoutAction } from "@/modules/auth/login/actions/login.actions";
+import { ADMIN_NAVIGATION_PERMISSIONS } from "@/modules/admin/navigation/admin-navigation.permissions";
 import { AUDITORIA_LICITACOES_PERMISSIONS } from "@/modules/licitacoes/auditoria/auditoria.permissions";
 import { CLIENTE_PERMISSIONS } from "@/modules/licitacoes/clientes/clientes.permissions";
 import { CONTRATO_PERMISSIONS } from "@/modules/licitacoes/contratos/contratos.permissions";
+import { CARGO_PERMISSIONS } from "@/modules/rh/cargos/cargos.permissions";
+import { FUNCIONARIO_PERMISSIONS } from "@/modules/rh/funcionarios/funcionarios.permissions";
 
 export type AuthenticatedUserPresentation = {
   identificacao: string;
@@ -76,19 +79,10 @@ const baseNavigationItems: NavigationItem[] = [
   {
     label: "RH/DP",
     icon: IconUsersGroup,
-    children: [
-      { label: "Funcionários", href: "/rh-dp/funcionarios" },
-      { label: "Cargos", href: "/rh-dp/cargos" },
-    ],
   },
   {
     label: "Administração",
     icon: IconShieldLock,
-    children: [
-      { label: "Usuários" },
-      { label: "Perfis" },
-      { label: "Permissões" },
-    ],
   },
 ];
 
@@ -98,6 +92,14 @@ function navigationItemsForPermissions(
   const permissionSet = new Set(permissions);
   const hasPermission = (permission: string) =>
     permissionSet.has("*") || permissionSet.has(permission);
+  const rhChildren = [
+    hasPermission(FUNCIONARIO_PERMISSIONS.visualizar)
+      ? { label: "Funcionários", href: "/rh-dp/funcionarios" }
+      : null,
+    hasPermission(CARGO_PERMISSIONS.visualizar)
+      ? { label: "Cargos", href: "/rh-dp/cargos" }
+      : null,
+  ].filter((item): item is { label: string; href: string } => item !== null);
   const licitacoesChildren = [
     hasPermission(CONTRATO_PERMISSIONS.visualizar)
       ? { label: "Contratos", href: "/licitacoes/contratos" }
@@ -110,17 +112,61 @@ function navigationItemsForPermissions(
       : null,
   ].filter((item): item is { label: string; href: string } => item !== null);
 
-  if (licitacoesChildren.length === 0) return baseNavigationItems;
+  const adminChildren = [
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.dashboardVisualizar)
+      ? { label: "Dashboard", href: "/administracao" }
+      : null,
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.usuariosVisualizar)
+      ? { label: "Usuários", href: "/administracao/usuarios" }
+      : null,
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.perfisVisualizar)
+      ? {
+          label: "Perfis e Permissões",
+          href: "/administracao/perfis-permissoes",
+        }
+      : null,
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.auditoriaGerenciar)
+      ? { label: "Auditoria", href: "/administracao/auditoria" }
+      : null,
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.pendenciasVisualizar)
+      ? {
+          label: "Pendências Administrativas",
+          href: "/administracao/pendencias",
+        }
+      : null,
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.configuracoesVisualizar)
+      ? { label: "Configurações", href: "/administracao/configuracoes" }
+      : null,
+  ].filter((item): item is { label: string; href: string } => item !== null);
 
-  return [
+  const administrationItem = hasPermission(
+    ADMIN_NAVIGATION_PERMISSIONS.dashboardVisualizar,
+  )
+    ? {
+        label: "Administração",
+        icon: IconShieldLock,
+        children: adminChildren,
+      }
+    : null;
+
+  const navigationItems: NavigationItem[] = [
     baseNavigationItems[0],
-    {
-      label: "Licitações",
-      icon: IconFileDescription,
-      children: licitacoesChildren,
-    },
-    ...baseNavigationItems.slice(1),
+    ...(licitacoesChildren.length > 0
+      ? [
+          {
+            label: "Licitações",
+            icon: IconFileDescription,
+            children: licitacoesChildren,
+          },
+        ]
+      : []),
+    ...(rhChildren.length > 0
+      ? [{ ...baseNavigationItems[1], children: rhChildren }]
+      : []),
+    ...(administrationItem ? [administrationItem] : []),
   ];
+
+  return navigationItems;
 }
 
 function accessLabel(type: AuthenticatedUserPresentation["tipoUsuario"]) {
@@ -182,12 +228,12 @@ function SubitemHoverLabel({ children }: { children: ReactNode }) {
   );
 }
 
-function ActiveRouteIndicator() {
+function ActiveRouteIndicator({ active }: { active: boolean }) {
   return (
     <span
-      data-active-route-indicator
+      data-active-route-indicator={active || undefined}
       aria-hidden="true"
-      className="ml-auto size-1.5 shrink-0 rounded-full bg-accent-border"
+      className={`size-2 shrink-0 rounded-full ${active ? "bg-accent" : ""}`}
     />
   );
 }
@@ -260,12 +306,14 @@ function CompactItemDetails({
               role="menuitem"
               aria-current={childIsActive ? "page" : undefined}
               onClick={onNavigate}
-              className={`group/subitem flex min-h-10 items-center rounded-xl px-3 text-sm font-semibold transition-colors hover:text-accent-foreground ${
-                childIsActive ? "text-accent-foreground" : "text-secondary"
+              className={`group/subitem flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors hover:text-accent-foreground ${
+                childIsActive
+                  ? "bg-accent-soft text-foreground"
+                  : "text-secondary"
               }`}
             >
+              <ActiveRouteIndicator active={childIsActive} />
               <SubitemHoverLabel>{child.label}</SubitemHoverLabel>
-              {childIsActive ? <ActiveRouteIndicator /> : null}
             </Link>
           ) : (
             <button
@@ -402,7 +450,7 @@ function Navigation({
         {navigationItems.map((item) => {
           const ItemIcon = item.icon;
           const itemIsActive = item.href
-            ? pathname === item.href
+            ? pathname === item.href || pathname.startsWith(`${item.href}/`)
             : item.children?.some((child) => child.href === pathname);
           const itemIsExpanded = expandedItems.has(item.label);
           const submenuId = `${submenuIdPrefix}-${item.label
@@ -411,6 +459,13 @@ function Navigation({
 
           return (
             <li key={item.label} className="group/nav relative">
+              {itemIsActive ? (
+                <span
+                  data-active-module-indicator
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute top-0 h-11 w-1.5 bg-accent ${compact ? "-left-3" : "-left-5 sm:-left-6"}`}
+                />
+              ) : null}
               {item.href ? (
                 <Link
                   href={item.href}
@@ -418,7 +473,7 @@ function Navigation({
                   onClick={onNavigate}
                   className={`flex min-h-11 items-center rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                     itemIsActive
-                      ? "bg-accent-soft text-accent-foreground hover:bg-accent-soft"
+                      ? "text-foreground hover:bg-accent-soft hover:text-accent-foreground"
                       : "text-secondary hover:bg-accent-soft hover:text-accent-foreground"
                   } ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
                 >
@@ -456,7 +511,7 @@ function Navigation({
                   }
                   className={`flex min-h-11 w-full cursor-pointer items-center rounded-xl text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                     itemIsActive
-                      ? "bg-accent-soft text-accent-foreground"
+                      ? "font-semibold text-foreground hover:bg-accent-soft hover:text-accent-foreground"
                       : "text-muted hover:bg-accent-soft hover:text-accent-foreground"
                   } ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
                 >
@@ -488,7 +543,7 @@ function Navigation({
                 <ul
                   id={submenuId}
                   data-testid={`navigation-submenu-${item.label.toLowerCase()}`}
-                  className="ml-8 mt-1 grid gap-1 border-l border-border pl-3"
+                  className="ml-8 mt-1 grid gap-1"
                 >
                   {item.children.map((child) => (
                     <li key={child.label}>
@@ -499,16 +554,16 @@ function Navigation({
                             pathname === child.href ? "page" : undefined
                           }
                           onClick={onNavigate}
-                          className={`group/subitem flex min-h-9 items-center rounded-lg px-3 text-sm transition-colors hover:text-accent-foreground ${
+                          className={`group/subitem flex min-h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors hover:text-accent-foreground ${
                             pathname === child.href
-                              ? "font-semibold text-accent-foreground"
+                              ? "bg-accent-soft font-semibold text-foreground"
                               : "text-secondary"
                           }`}
                         >
+                          <ActiveRouteIndicator
+                            active={pathname === child.href}
+                          />
                           <SubitemHoverLabel>{child.label}</SubitemHoverLabel>
-                          {pathname === child.href ? (
-                            <ActiveRouteIndicator />
-                          ) : null}
                         </Link>
                       ) : (
                         <span className="flex min-h-9 cursor-not-allowed items-center justify-between rounded-lg px-3 text-sm text-muted">
@@ -555,6 +610,8 @@ function CurrentUser({
   compact?: boolean;
 }) {
   const { theme, setTheme } = useTheme();
+  const pendingTheme = useRef<"light" | "dark" | null>(null);
+  const profileTrigger = useRef<HTMLButtonElement>(null);
   const typeLabel = accessLabel(user.tipoUsuario);
 
   return (
@@ -564,6 +621,7 @@ function CurrentUser({
           <button
             type="button"
             aria-label={`Perfil: ${typeLabel}`}
+            ref={profileTrigger}
             className={`flex min-h-11 w-full min-w-0 cursor-pointer items-center rounded-xl text-left transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
               compact ? "justify-center px-0" : "gap-3 px-2"
             }`}
@@ -592,7 +650,18 @@ function CurrentUser({
             ) : null}
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align={compact ? "center" : "start"} side="top">
+        <DropdownMenuContent
+          align={compact ? "center" : "start"}
+          side="top"
+          onCloseAutoFocus={(event) => {
+            if (!pendingTheme.current) return;
+            event.preventDefault();
+            profileTrigger.current?.focus();
+            const nextTheme = pendingTheme.current;
+            pendingTheme.current = null;
+            setTheme(nextTheme);
+          }}
+        >
           <DropdownMenuLabel>
             <span className="block truncate">{typeLabel}</span>
             <span className="block truncate text-xs font-normal text-muted">
@@ -605,16 +674,22 @@ function CurrentUser({
           </DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={theme}
-            onValueChange={(value) =>
-              setTheme(value === "dark" ? "dark" : "light")
-            }
+            onValueChange={(value) => {
+              pendingTheme.current = value === "dark" ? "dark" : "light";
+            }}
           >
             <DropdownMenuRadioItem value="light">Claro</DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="dark">Escuro</DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <form action={logoutAction}>
-            <DropdownMenuItem asChild>
+            <DropdownMenuItem
+              asChild
+              onSelect={(event) => {
+                // Preserve the form until the browser dispatches its submit event.
+                event.preventDefault();
+              }}
+            >
               <button type="submit" className="w-full gap-2 text-left">
                 <IconLogout aria-hidden="true" size={18} stroke={1.8} />
                 Sair
@@ -662,7 +737,7 @@ function SidebarContent({
       ) : null}
       <div
         data-testid="sidebar-navigation-scroll"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${compact ? "-mx-3 px-3" : "-mx-5 px-5 sm:-mx-6 sm:px-6"}`}
       >
         <Navigation
           onNavigate={onNavigate}

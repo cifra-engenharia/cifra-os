@@ -7,6 +7,7 @@ import {
   IconEye,
   IconFileSearch,
   IconLock,
+  IconX,
 } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 
@@ -18,6 +19,14 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Combobox } from "@/components/ui/combobox";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -197,9 +206,16 @@ export function AuditoriaPageContent(data: AuditoriaQueryData) {
           </div>
         )}
 
-        {selected ? <AuditDetails event={selected} /> : null}
         {data.totalPages > 1 ? <Pagination data={data} /> : null}
       </section>
+      {selected ? (
+        <AuditDetailsDialog
+          event={selected}
+          onOpenChange={(open) => {
+            if (!open) setSelectedId(null);
+          }}
+        />
+      ) : null}
     </PageContainer>
   );
 }
@@ -334,7 +350,13 @@ function SelectFilter({
   );
 }
 
-function AuditDetails({ event }: { event: AuditoriaEvent }) {
+function AuditDetailsDialog({
+  event,
+  onOpenChange,
+}: {
+  event: AuditoriaEvent;
+  onOpenChange(open: boolean): void;
+}) {
   const previous = asRecord(event.dadosAnteriores);
   const next = asRecord(event.dadosNovos);
   const changedFields = Array.isArray(event.camposAlterados)
@@ -353,55 +375,72 @@ function AuditDetails({ event }: { event: AuditoriaEvent }) {
         ];
 
   return (
-    <section
-      className="border-t border-border bg-surface-muted px-5 py-5"
-      aria-live="polite"
-    >
-      <h2 className="font-semibold text-foreground">Detalhes do evento</h2>
-      <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
-        <DetailMeta label="ID da entidade" value={event.entidadeId} />
-        <DetailMeta
-          label="Request ID"
-          value={event.requestId ?? "Não informado"}
-        />
-        <DetailMeta
-          label="Versão"
-          value={String(event.versaoEntidade ?? "Não informada")}
-        />
-      </dl>
-      {previous || next ? (
-        <div className="mt-5 overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full min-w-[620px] text-left text-sm">
-            <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Campo</th>
-                <th className="px-4 py-3 font-semibold">Antes</th>
-                <th className="px-4 py-3 font-semibold">Depois</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {fields.map((field) => (
-                <tr key={field}>
-                  <th className="px-4 py-3 font-medium text-foreground">
-                    {humanize(field)}
-                  </th>
-                  <td className="px-4 py-3 text-secondary">
-                    <AuditValue value={previous?.[field]} />
-                  </td>
-                  <td className="px-4 py-3 text-secondary">
-                    <AuditValue value={next?.[field]} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-5xl">
+        <DialogHeader>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent-foreground">
+              Licitações
+            </p>
+            <DialogTitle className="mt-1">Detalhes do evento</DialogTitle>
+            <DialogDescription className="mt-1">
+              Compare os dados registrados antes e depois da operação.
+            </DialogDescription>
+          </div>
+          <DialogClose
+            aria-label="Fechar"
+            className="grid size-9 cursor-pointer place-items-center rounded-lg text-muted hover:bg-surface-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          >
+            <IconX aria-hidden="true" size={20} />
+          </DialogClose>
+        </DialogHeader>
+        <div className="min-h-0 overflow-y-auto bg-surface-muted px-5 py-5 sm:px-7">
+          <dl className="grid gap-3 text-sm sm:grid-cols-3">
+            <DetailMeta label="ID da entidade" value={event.entidadeId} />
+            <DetailMeta
+              label="Request ID"
+              value={event.requestId ?? "Não informado"}
+            />
+            <DetailMeta
+              label="Versão"
+              value={String(event.versaoEntidade ?? "Não informada")}
+            />
+          </dl>
+          {previous || next ? (
+            <div className="mt-5 overflow-x-auto rounded-xl border border-border bg-surface">
+              <table className="w-full min-w-[620px] text-left text-sm">
+                <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Campo</th>
+                    <th className="px-4 py-3 font-semibold">Antes</th>
+                    <th className="px-4 py-3 font-semibold">Depois</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {fields.map((field) => (
+                    <tr key={field}>
+                      <th className="px-4 py-3 font-medium text-foreground">
+                        {humanize(field)}
+                      </th>
+                      <td className="px-4 py-3 text-secondary">
+                        <AuditValue value={previous?.[field]} />
+                      </td>
+                      <td className="px-4 py-3 text-secondary">
+                        <AuditValue value={next?.[field]} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="mt-4 text-sm text-muted">
+              Este evento não possui snapshot anterior ou posterior.
+            </p>
+          )}
         </div>
-      ) : (
-        <p className="mt-4 text-sm text-muted">
-          Este evento não possui snapshot anterior ou posterior.
-        </p>
-      )}
-    </section>
+      </DialogContent>
+    </Dialog>
   );
 }
 

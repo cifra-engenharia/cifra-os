@@ -1,5 +1,106 @@
 # Changelog
 
+## 02/10/2026 — Gerenciamento de perfis
+
+- ADM-010 / DAN-34: cadastro, consulta, edição e status de perfis documentados,
+  com permissões independentes e confirmação de usuários afetados;
+- comparação de nomes por caixa/espaços, versões e coordenação concorrente com
+  criação manual de usuário, preservando dados e seguindo a ADR-017;
+- auditoria e recálculo de acesso na mesma transação, sem migration ou alteração
+  no Supabase Auth.
+
+## 02/10/2026 — Central de pendências administrativas
+
+- ADM-020 / DAN-46: fluxo da central, permissões por operação, comentários
+  imutáveis, responsáveis elegíveis e resolução com descrição opcional;
+- reabertura manual cria sucessor com contador zero, sem ocorrência fictícia,
+  preservando a cadeia, o histórico e a proteção contra concorrência;
+- migration `0013_central_pendencias` validada em `test` e depois aplicada em
+  `public` com autorização explícita e backup lógico das 25 tabelas; os 223
+  registros anteriores foram preservados e RLS sem policies foi conferida.
+
+## 01/10/2026 — Auditoria administrativa
+
+- ADM-016 / DAN-42: contrato central de eventos, resumo controlado,
+  projeção de snapshots, proteção integral de secrets e correlação;
+- integração dos fluxos existentes e rollback da escrita local documentados;
+- migrations `0010` e `0011` também aplicadas em `public` por autorização
+  explícita, após backup lógico; verificados 33 eventos antigos intactos,
+  índice de correlação e RLS sem policies na nova tabela de tentativas;
+- arquitetura, política de dados em logs e ADR-024 atualizadas.
+
+## 29/09/2026 — Substituição do Admin único
+
+- DAN-41: conta separada e candidatura sem acesso operacional aprovadas;
+- sucessor define senha definitiva e confirma posse antes da troca atômica;
+- anterior permanece ativo em falha/expiração e fica inativo histórico após
+  conclusão; decisão registrada na ADR-021, sem implementação.
+
+## 29/09/2026 — Redefinição administrativa de senha
+
+- DAN-40: aprovada autorização por Admin ou `admin.usuarios.redefinir_senha`
+  para outros usuários regulares, preservando o fluxo exclusivo da conta Admin;
+- mantidas revogação das sessões locais e troca obrigatória, sem substituição
+  imediata da senha permanente no Supabase Auth;
+- decisão registrada, sem implementação; auditoria DAN-42 ainda pendente.
+
+## 28/09/2026 — Entrega por SMTP HostGator
+
+- DAN-57: Nodemailer, SMTP HostGator/cPanel, variáveis privadas na Vercel e
+  cron-job.org a cada 5 minutos aprovados e registrados na ADR-023;
+- pendências persistidas e resultados incertos sem reenvio automático;
+- decisão registrada, sem instalação, implementação ou configuração externa.
+
+## 28/09/2026 — Política inicial de notificações
+
+- regras da DAN-55 aprovadas para recuperação do Admin e vínculo encerrado
+  com usuário ativo; destinatários, canais obrigatórios, novas tentativas e
+  prevenção de duplicação registrados;
+- recuperação do Admin passa a depender da entrega por e-mail da DAN-57;
+- decisão registrada, sem implementação; infraestrutura e integração do RH
+  continuam pendentes.
+
+## 28/09/2026 — Alteração administrativa de e-mail
+
+- política da DAN-35 aprovada: contas regulares, autorização por
+  `admin.usuarios.editar`, confirmação pelo responsável e troca direta;
+- encerramento dos acessos na aplicação, compensação e bloqueio por
+  inconsistência documentados; conta Admin e revogação global no provedor
+  permanecem fora do contrato;
+- decisão registrada, sem implementação neste ciclo.
+
+## 28/09/2026 — Regra automática de status por perfis
+
+- aprovação registrada na ADR-017 para primeiro/último perfil e efeitos de
+  inativação/reativação de perfis utilizados;
+- confirmação de impacto, preservação de usuários inativos e exceção do Admin
+  explicitadas para orientar DAN-34, DAN-36 e DAN-33;
+- registro de decisão, sem implementação dos fluxos neste ciclo.
+
+## Administração — Configurações de segurança
+
+- seis políticas oficiais, defaults, limites e momentos de aplicação
+  registrados;
+- confirmação server-side e auditoria `ALTA` definidas para toda alteração;
+- timeout de quatro horas e duração absoluta de oito horas aplicados no backend
+  com snapshot por sessão;
+- política de senha integrada ao cadastro, com mínimo padrão de oito caracteres;
+- migration `0009_configuracoes_seguranca` registrada como aplicada somente no
+  schema `test`.
+
+## Administração — Configurações tipadas
+
+- catálogo oficial em código registrado como fonte das definições;
+- tipos, defaults, limites, módulos proprietários, permissões e momentos de
+  aplicação documentados;
+- persistência limitada às sobrescritas e fallback para o valor padrão
+  descritos;
+- autorização por definição, concorrência otimista e auditoria transacional
+  registradas;
+- migrations `0007_configuracoes_tipadas` e `0008_configuracoes_rls`, com RLS
+  sem policies amplas, registradas como aplicadas somente no schema `test`;
+- página e endpoint privados de configurações adicionados ao estado do projeto.
+
 ## Menu de perfil da sidebar
 
 - identificação sanitizada passou a acionar um menu acessível na sidebar;

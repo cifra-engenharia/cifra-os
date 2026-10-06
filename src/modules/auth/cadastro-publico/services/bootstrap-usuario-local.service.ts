@@ -57,6 +57,20 @@ export class BootstrapUsuarioLocalService {
             );
 
           if (confirmation.status === "INCONSISTENTE") {
+            if (confirmation.codigo === "PENDENCIA_NAO_ENCONTRADA") {
+              const funcionario = await transaction.findFuncionarioById(
+                identity.funcionarioId,
+              );
+              if (!funcionario?.possuiVinculoAtivo) {
+                throw new InconsistenciaVinculoAuthError("FUNCIONARIO_INATIVO");
+              }
+              // Manual accounts already exist locally and have no public registration.
+              return this.bootstrapInTransaction(
+                transaction,
+                { ...identity, email },
+                false,
+              );
+            }
             return confirmation;
           }
 
@@ -84,6 +98,7 @@ export class BootstrapUsuarioLocalService {
   private async bootstrapInTransaction(
     transaction: CadastroPublicoTransaction,
     input: BootstrapUsuarioLocalInput,
+    allowCreation = true,
   ): Promise<ResultadoBootstrapTransacional> {
     const [byAuthUser, byFuncionario] = await Promise.all([
       transaction.findLocalUserByAuthUserId(input.authUserId),
@@ -113,6 +128,10 @@ export class BootstrapUsuarioLocalService {
       }
 
       return this.reconcileExistingUser(transaction, byAuthUser, input);
+    }
+
+    if (!allowCreation) {
+      throw new InconsistenciaVinculoAuthError("PENDENCIA_NAO_ENCONTRADA");
     }
 
     const now = await transaction.getDatabaseNow();

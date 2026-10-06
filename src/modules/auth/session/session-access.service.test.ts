@@ -9,6 +9,7 @@ import { ResolveSessionAccessService } from "./session-access.service";
 const authUserId = randomUUID();
 const funcionarioId = randomUUID();
 const usuarioId = randomUUID();
+const sessionId = randomUUID();
 
 const gateway = {
   getClaims: vi.fn(),
@@ -26,6 +27,7 @@ function claims(overrides: Record<string, unknown> = {}) {
     sub: authUserId,
     email: "admin@cifraengenharia.com.br",
     app_metadata: {},
+    session_id: sessionId,
     ...overrides,
   };
 }
@@ -38,6 +40,7 @@ function localUser(overrides: Record<string, unknown> = {}) {
     email: "admin@cifraengenharia.com.br",
     tipoUsuario: TipoUsuario.ADMIN,
     status: StatusUsuario.ATIVO,
+    trocaSenhaObrigatoria: false,
     ...overrides,
   };
 }
@@ -54,6 +57,63 @@ beforeEach(() => {
 });
 
 describe("ResolveSessionAccessService", () => {
+  it("restringe a sessão à troca obrigatória antes de autorizar qualquer módulo", async () => {
+    repository.findByAuthUserId.mockResolvedValue(
+      localUser({ trocaSenhaObrigatoria: true }),
+    );
+    await expect(createService().execute()).resolves.toEqual({
+      status: "TROCA_SENHA_OBRIGATORIA",
+      usuarioId,
+      sessionId,
+    });
+  });
+  it("aplica a política server-side antes de autorizar", async () => {
+    const sessionPolicy = { execute: vi.fn() };
+    const service = new ResolveSessionAccessService(
+      repository,
+      gateway,
+      sessionPolicy,
+    );
+
+    await expect(service.execute()).resolves.toMatchObject({
+      status: "AUTORIZADO",
+    });
+    expect(sessionPolicy.execute).toHaveBeenCalledWith({
+      claims: expect.any(Object),
+      usuarioId,
+      iniciarSessao: false,
+    });
+  });
+
+  it("sinaliza o login como único fluxo autorizado a iniciar snapshot", async () => {
+    const sessionPolicy = { execute: vi.fn() };
+    const service = new ResolveSessionAccessService(
+      repository,
+      gateway,
+      sessionPolicy,
+    );
+
+    const verifiedClaims = claims();
+    await service.execute({
+      iniciarSessao: true,
+      claimsVerificadas: verifiedClaims,
+    });
+
+    expect(sessionPolicy.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ iniciarSessao: true }),
+    );
+    expect(gateway.getClaims).not.toHaveBeenCalled();
+  });
+
+  it("fecha o acesso quando a política de sessão rejeita", async () => {
+    const service = new ResolveSessionAccessService(repository, gateway, {
+      execute: vi.fn().mockRejectedValue(new Error("expirada")),
+    });
+
+    await expect(service.execute()).resolves.toEqual({ status: "BLOQUEADO" });
+    expect(gateway.signOutCurrent).toHaveBeenCalledOnce();
+  });
+
   it("valida a identidade com getClaims sem usar getSession", async () => {
     await expect(createService().execute()).resolves.toMatchObject({
       status: "AUTORIZADO",

@@ -13,8 +13,77 @@ usuário local, seu status, tipo e vínculo. Depois disso, o repository de
 autorização consulta `usuarios_perfis`, `perfis`, `perfis_permissoes` e
 `permissoes` para resolver o acesso atual.
 
+Os códigos administrativos oficiais são definidos em `prisma/seed-core.ts` e
+validados pelos helpers com o código exato solicitado. O catálogo não pode ser
+criado ou alterado pela interface.
+
 Não existe cache persistente. Alterações em perfis, vínculos ou permissões são
 observadas na próxima requisição. O proxy não participa dessa resolução.
+
+## Gerenciamento dos perfis do usuário — ADM-009
+
+A ação **Gerenciar perfis** na listagem de usuários permite selecionar múltiplos
+perfis e conferir as inclusões, remoções, permissões ganhas/perdidas e o status
+resultante antes de confirmar. A navegação e a listagem preservam suas permissões
+existentes. As operações específicas exigem `admin.usuarios.gerenciar_perfis`
+na fronteira do service, sem conceder consulta administrativa ampla implicitamente:
+
+- `GET /api/administracao/usuarios/[id]/perfis`: associações e catálogo;
+- `POST /api/administracao/usuarios/[id]/perfis/impacto`: prévia sem escrita;
+- `PATCH /api/administracao/usuarios/[id]/perfis`: gravação confirmada.
+
+IDs repetidos são deduplicados; perfis inexistentes e campos desconhecidos são
+rejeitados. Perfis inativos podem permanecer associados, mas não concedem acesso.
+Atribuição a usuário `INATIVO` é proibida; remover associações mantém seu bloqueio.
+O primeiro perfil ativo torna o regular `ATIVO`; remover o último, após confirmação
+explícita do impacto, leva a `AGUARDANDO_ACESSO`, conforme a ADR-017. O Admin mantém
+seu tipo e status, com acesso independente de perfis.
+
+A gravação exige versão do usuário, confirmação e resumo SHA-256 da prévia. O
+servidor recalcula o impacto sob o mesmo lock transacional utilizado pelas escritas
+de perfis e pela criação manual. Mudanças nos vínculos, usuário ou perfis envolvidos
+invalidam a confirmação anterior. O resumo detecta obsolescência e não substitui
+autorização. Cancelar não grava; seleção sem diferenças não incrementa versão nem
+gera auditoria.
+
+Associações, status, versão e eventos `ATRIBUICAO_PERFIL`, `REMOCAO_PERFIL` e, quando
+necessário, `ALTERACAO_STATUS` são persistidos na mesma transação. Os eventos de
+associação guardam somente os IDs adicionados/removidos. Executor e correlação
+vêm do servidor; falha na auditoria desfaz toda a alteração. As respostas são
+privadas e sem cache. A interface atualiza listagem/detalhes após salvar e o backend
+aplica as permissões atuais na próxima requisição protegida. Não há migration,
+alteração no Supabase Auth ou mudança no tipo do usuário.
+
+## Alteração de status do usuário — ADM-008
+
+`GET /api/administracao/usuarios/[id]/status` consulta a confirmação e
+`PATCH` no mesmo endpoint grava a alteração. Ambos exigem
+`admin.usuarios.alterar_status` na fronteira do service. A permissão não
+concede consulta administrativa ampla. Somente contas `REGULAR` são aceitas.
+
+`ATIVO` ou `AGUARDANDO_ACESSO` podem passar para `INATIVO`. A inativação aceita
+motivo opcional de até 500 caracteres e `revogarSessoes`, desmarcado por padrão.
+`INATIVO` pode ser reativado explicitamente: o servidor calcula `ATIVO` com
+ao menos um perfil ativo associado ou `AGUARDANDO_ACESSO` sem perfil ativo.
+Não se escolhe um status arbitrário nem se altera o tipo ou os perfis da conta.
+
+A gravação exige ação, versão, confirmação e resumo SHA-256 da consulta. O
+servidor confere novamente usuário e presença de perfil ativo sob o lock
+compartilhado com as escritas de perfis. Versão ou impacto desatualizados e
+transições incompatíveis são recusados; a interface exige recarregar antes
+de confirmar novamente. Cancelar não grava.
+
+Status, incremento de versão, encerramento opcional das sessões locais e
+auditoria `ALTERACAO_STATUS` pertencem à mesma transação. A auditoria registra
+estado anterior/novo, executor, correlação e versão; na inativação também
+guarda o motivo validado (ou nulo) e a escolha `sessoesEncerradas`.
+Falha na auditoria ou no encerramento desfaz a operação inteira. Executor e
+correlação vêm do servidor. As respostas são privadas e sem cache.
+
+Usuário inativo continua bloqueado pelo backend independentemente da opção
+de sessões e não recebe novos perfis. Alterações de perfis não substituem sua
+reativação explícita. A listagem e os detalhes são invalidados após salvar.
+Não há migration ou chamada para revogação global no Supabase.
 
 ## Regras efetivas
 
@@ -119,6 +188,17 @@ permissão admin.usuarios.redefinir_senha_admin
 ```
 
 A permissão não libera navegação administrativa.
+
+O gerenciamento de permissões de perfil da ADM-011 exige exclusivamente
+`admin.perfis.gerenciar_permissoes` na consulta, prévia e gravação do service.
+Possuir `admin.usuarios.redefinir_senha_admin` não concede essa capacidade,
+listagem de perfis ou entrada no módulo. Associar a permissão de recuperação
+não acrescenta permissões operacionais implicitamente.
+
+As alterações confirmadas de permissões são observadas na próxima requisição
+protegida. A prévia distingue perda efetiva e acesso mantido por outro perfil
+ativo; perfis inativos não contribuem para essa união. Admin ativo continua
+independente das associações. Veja o [fluxo de perfis](PERFIS.md).
 
 A rota ou ação específica deve ser acessível sem expor o restante do módulo.
 

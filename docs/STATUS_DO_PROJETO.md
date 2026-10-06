@@ -13,6 +13,15 @@ Pendências operacionais serão migradas futuramente para o Trello.
 
 ## Implementado
 
+- Gerenciamento de perfis (ADM-010 / DAN-34), com unicidade normalizada,
+  versões, confirmação do impacto e recálculo transacional do acesso dos usuários.
+  Sem migration; fluxo em [Gerenciamento de perfis](modulos/admin/PERFIS.md).
+
+- Central de pendências administrativas (ADM-020 / DAN-46), com filtros,
+  histórico e atendimento autorizado; migration `0013` validada em `test` e
+  aplicada em `public` em 02/10/2026, com autorização e backup. Fluxo em
+  [Central de pendências](modulos/admin/CENTRAL_PENDENCIAS.md).
+
 - Prisma ORM 7;
 - `prisma.config.ts`;
 - `prisma-client` com output explícito;
@@ -57,15 +66,13 @@ Pendências operacionais serão migradas futuramente para o Trello.
 ## Estado das migrations
 
 ```text
-0001_core_admin_rh      test e public
-0002_licitacoes         test e public
-0003_cadastro_publico   test e public
-0004_remodelagem_funcionarios   somente test
-0005_campos_opcionais_funcionarios   somente test
+0001 a 0011   test e public
 ```
 
-O schema `test` está atualizado até a `0005`. O schema `public` permanece na
-`0003`; a remodelagem de funcionários não foi aplicada nele neste ciclo.
+Os schemas `test` e `public` estão atualizados até a `0011`. Em 01/10/2026,
+`public` já tinha as migrations até a `0009`; foram aplicadas a `0010` e a
+`0011`, com autorização explícita, backup lógico das tabelas afetadas e
+verificação somente leitura da preservação dos dados.
 
 A aplicação da `0003_cadastro_publico` no `public`:
 
@@ -211,6 +218,9 @@ Implementado:
   descritivos, classificação indisponível e filtros derivados desabilitados;
 - apresentação neutra para `NAO_INICIADO` e `VENCIDO`, mantendo `VENCIDO` em
   cinza e sem semáforo;
+- exportação CSV de Contratos pelos filtros atuais, sem paginação, limitada a
+  10.000 linhas e protegida conjuntamente pelas permissões de consulta e
+  visualização de valores;
 - testes unitários de service e repository, testes de rota e interface e teste
   de integração no schema `test`.
 
@@ -303,6 +313,45 @@ Implementado:
 
 O código do vínculo é imutável na interface e no service para preservar a regra
 de não reutilização. Idade é derivada da data de nascimento e não é coluna.
+
+## Administração — Configurações tipadas
+
+Implementado:
+
+- catálogo oficial definido em código, sem criação livre pela interface;
+- tipos boolean, integer, decimal, string, enum e date;
+- validação de tipo, limites e valor padrão ao registrar definições;
+- persistência somente das sobrescritas na tabela `configuracoes`;
+- fallback explícito para o padrão quando não existe sobrescrita;
+- endpoint e página privados com cache HTTP `no-store`;
+- autorização de leitura e permissão de alteração por definição;
+- advisory lock por chave e concorrência otimista por `versao`;
+- auditoria na mesma transação da criação ou atualização;
+- estados de carregamento, erro, catálogo vazio e edição sem permissão;
+- RLS habilitada sem policies de acesso pela Data API;
+- testes unitários e de integração no schema `test`.
+
+O catálogo publica as seis definições de Segurança: validade e tentativas de
+senha temporária, timeout e duração máxima de sessão, tamanho mínimo e
+complexidade da senha. Alterações exigem confirmação, autorização específica e
+auditoria `ALTA`. O cadastro já consome a política de senha; a sessão captura os
+limites vigentes e os aplica no backend. A infraestrutura de senha temporária
+consome esse contrato, guarda somente HMAC, limita tentativas, revoga snapshots
+de sessões na emissão e exige troca de senha após o primeiro acesso.
+
+As migrations `0007_configuracoes_tipadas`, `0008_configuracoes_rls`,
+`0009_configuracoes_seguranca` e `0010_senha_temporaria` estão aplicadas em
+`test` e `public`.
+
+## Administração — Auditoria administrativa
+
+Implementado na ADM-016 / DAN-42: resumo controlado, projeções validadas de
+before/after, proteção de secrets e contrato compartilhado de correlação,
+consumidos pelas escritas administrativas existentes. Falhas de auditoria
+propagam para rollback local. A migration `0011_auditoria_administrativa`
+foi aplicada nos schemas `test` e `public`, preservando eventos antigos.
+Consulta administrativa, retenção e integração de funcionalidades futuras
+continuam nas respectivas issues. Detalhes em [Auditoria](AUDITORIA.md).
 
 ## Pendências conhecidas — temporário
 

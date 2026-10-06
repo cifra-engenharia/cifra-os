@@ -2,6 +2,49 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Keep both snapshots opaque: only the curved mask reveals the new theme. */
+html[data-theme-transition]::view-transition-group(root) {
+  animation: none;
+}
+
+html[data-theme-transition]::view-transition-old(root),
+html[data-theme-transition]::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transition]::view-transition-old(root) {
+  animation: none;
+  z-index: 1;
+}
+
+html[data-theme-transition]::view-transition-new(root) {
+  z-index: 2;
+  animation: theme-wave 650ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+/* Capture final token colors, including components with transition-colors. */
+html[data-theme-transition] *,
+html[data-theme-transition] *::before,
+html[data-theme-transition] *::after {
+  transition: none !important;
+}
+
+@keyframes theme-wave {
+  from {
+    clip-path: ellipse(0% 0% at 0% 100%);
+  }
+  to {
+    /* sqrt(2) covers the opposite corner at every viewport aspect ratio. */
+    clip-path: ellipse(142% 142% at 0% 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme-transition]::view-transition-new(root) {
+    animation: none;
+  }
+}
+
 :root {
   --background: oklch(0.985 0.004 250);
   --foreground: oklch(0.22 0.012 250);

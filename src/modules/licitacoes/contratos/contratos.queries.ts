@@ -123,7 +123,20 @@ export function contratosQueryOptions(filters: ContratoListInput) {
   });
 }
 
+export function contratoExportUrl(filters: ContratoListInput) {
+  const params = contratoQueryParams(filters);
+  const query = params.toString();
+  return `/api/licitacoes/contratos/exportacao${query ? `?${query}` : ""}`;
+}
+
 function contratoQueryUrl(filters: ContratoListInput) {
+  const params = contratoQueryParams(filters);
+  if (filters.pagina !== 1) params.set("pagina", String(filters.pagina));
+  const query = params.toString();
+  return `/api/licitacoes/contratos${query ? `?${query}` : ""}`;
+}
+
+function contratoQueryParams(filters: ContratoListInput) {
   const params = new URLSearchParams();
   if (filters.busca) params.set("busca", filters.busca);
   if (filters.status !== "TODOS") params.set("status", filters.status);
@@ -135,7 +148,5 @@ function contratoQueryUrl(filters: ContratoListInput) {
   if (filters.statusVigencia !== "TODOS")
     params.set("statusVigencia", filters.statusVigencia);
   if (filters.semaforo !== "TODOS") params.set("semaforo", filters.semaforo);
-  if (filters.pagina !== 1) params.set("pagina", String(filters.pagina));
-  const query = params.toString();
-  return `/api/licitacoes/contratos${query ? `?${query}` : ""}`;
+  return params;
 }

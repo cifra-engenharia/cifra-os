@@ -11,8 +11,14 @@ import {
   THEME_STORAGE_KEY,
   ThemeProvider,
   ThemeToggle,
+  useTheme,
 } from "@/core/theme/theme-provider";
 import { THEME_INITIALIZATION_SCRIPT } from "@/core/theme/theme";
+
+function ThemeChoices() {
+  const { setTheme } = useTheme();
+  return <button onClick={() => setTheme("light")}>Claro</button>;
+}
 
 describe("ThemeProvider", () => {
   beforeEach(() => {
@@ -39,6 +45,26 @@ describe("ThemeProvider", () => {
     expect(
       screen.getByRole("button", { name: "Ativar modo escuro" }),
     ).toBeVisible();
+  });
+
+  it("não inicia uma transição ao selecionar o tema atual", () => {
+    const start = vi.fn();
+    Object.defineProperty(document, "startViewTransition", {
+      configurable: true,
+      value: start,
+    });
+    vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: false }));
+    try {
+      render(
+        <ThemeProvider>
+          <ThemeChoices />
+        </ThemeProvider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Claro" }));
+      expect(start).not.toHaveBeenCalled();
+    } finally {
+      delete (document as Partial<Document>).startViewTransition;
+    }
   });
 
   it("troca para o modo escuro e persiste a escolha", () => {

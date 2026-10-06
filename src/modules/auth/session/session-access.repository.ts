@@ -11,6 +11,7 @@ export type SessionLocalUser = {
   email: string;
   tipoUsuario: TipoUsuario;
   status: StatusUsuario;
+  trocaSenhaObrigatoria: boolean;
 };
 
 export interface SessionAccessRepository {
@@ -32,6 +33,7 @@ export class PrismaSessionAccessRepository implements SessionAccessRepository {
         email: true,
         tipoUsuario: true,
         status: true,
+        trocaSenhaObrigatoria: true,
       },
     });
   }

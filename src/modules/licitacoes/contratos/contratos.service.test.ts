@@ -51,6 +51,7 @@ function contratoRecord(
 function createRuntime() {
   const repository: ContratoRepository = {
     list: vi.fn(),
+    export: vi.fn(),
     findById: vi.fn(),
     references: vi.fn(),
     creationReferences: vi.fn(),
@@ -77,6 +78,7 @@ describe("ContratoService", () => {
       items: [],
       total: 24,
     });
+    vi.mocked(runtime.repository.export).mockResolvedValue([]);
     vi.mocked(runtime.repository.references).mockResolvedValue({
       estados: [],
       clientes: [],
@@ -243,6 +245,41 @@ describe("ContratoService", () => {
       statusVigencia: "REGULAR",
       semaforo: "VERDE",
     });
+  });
+
+  it("exporta todos os resultados dos filtros derivados e bloqueia acima do limite", async () => {
+    const records = Array.from({ length: 10_001 }, (_, index) => ({
+      ...contratoRecord(`contrato-${index}`, "2026-01-01", "2026-12-31"),
+      diretor: { id: "diretor-id", nome: "Diretora" },
+      dtEncExec: new Date("2026-11-30T00:00:00.000Z"),
+      renovavel: null,
+      reajusteDisp: null,
+      adtRecomendado: null,
+      saldoEstimado: null,
+      percExecutado: null,
+      tpGarantia: null,
+      valorGarantia: null,
+      vigGarantia: null,
+      nvAlerta: null,
+      obs: null,
+      versao: 1,
+    }));
+    vi.mocked(runtime.repository.export).mockResolvedValue(
+      records.slice(0, 10_000),
+    );
+
+    await expect(
+      runtime.service.export({ statusVigencia: "REGULAR" }),
+    ).resolves.toHaveLength(10_000);
+
+    vi.mocked(runtime.repository.export).mockResolvedValue(records);
+
+    await expect(
+      runtime.service.export({ statusVigencia: "REGULAR" }),
+    ).rejects.toThrow("A exportação possui mais de 10.000 contratos");
+    expect(runtime.repository.export).toHaveBeenCalledWith(
+      expect.objectContaining({ statusVigencia: "REGULAR" }),
+    );
   });
 
   it("rejeita identificador inválido antes de consultar o banco", async () => {

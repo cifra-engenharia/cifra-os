@@ -27,6 +27,13 @@ Na primeira requisição autenticada após a confirmação:
 
 A operação deve ser idempotente e protegida contra concorrência.
 
+Contas criadas manualmente pelo Administrador já possuem usuário local e não
+possuem pendência de autocadastro. Nesse caso, o bootstrap reutiliza somente uma
+conta regular com Auth, e-mail e funcionário coincidentes e vínculo ativo. Não
+cria usuário sem pendência, não reativa inativos e mantém a reconciliação de
+status pelos perfis ativos. Após a troca obrigatória de senha, uma conta sem
+perfil permanece em `/acesso-pendente`.
+
 `getSession()` não é usado para estabelecer a identidade.
 
 Se o banco falhar temporariamente depois de `verifyOtp`, a sessão é preservada e
@@ -60,7 +67,9 @@ INATIVO
 
 Não muda automaticamente por atribuição de perfil.
 
-A reativação precisa ser uma ação explícita do Admin.
+A reativação precisa ser uma ação administrativa explícita, autorizada por
+`admin.usuarios.alterar_status`. A ADM-008 trata somente contas regulares:
+com perfil ativo, o destino é `ATIVO`; sem perfil ativo, `AGUARDANDO_ACESSO`.
 
 ### Admin
 
@@ -97,10 +106,49 @@ identidade local inexistente durante o login comum.
 
 O logout encerra somente a sessão atual e redireciona para `/login`.
 
+### Timeout e duração máxima
+
+No login que cria cada `session_id`, o backend captura a política administrativa
+vigente e registra:
+
+```text
+início da sessão
+última atividade autenticada
+timeout por inatividade
+duração máxima absoluta
+```
+
+As claims usadas nessa inicialização são verificadas diretamente a partir do
+access token devolvido pela autenticação por senha. O fluxo não depende de o
+cookie recém-emitido já estar visível em uma segunda leitura na mesma Server
+Action.
+
+O padrão aprovado é quatro horas de inatividade e oito horas de duração
+absoluta. Atividade autenticada atualiza o marco de inatividade no servidor. Ao
+atingir qualquer limite, o acesso é bloqueado e a sessão corrente é encerrada.
+
+Mudanças administrativas valem para novas sessões. Sessões já registradas
+preservam os valores capturados no início; revogação emergencial é uma operação
+separada. Uma sessão sem snapshot local não é recriada durante uma requisição
+comum: ela deve passar novamente pelo login. Assim, a renovação do access token
+não reinicia a duração máxima. O navegador não é fonte de autoridade para esses
+controles.
+
 ## 5. Usuário inativado
 
-Quando o Admin inativa:
+Quando uma conta regular é inativada pela ADM-008:
 
 - o backend passa a negar novas requisições;
-- o sistema tenta revogar todas as sessões;
+- o responsável pode escolher encerrar todas as sessões do ERP;
+- quando escolhida, a opção remove os snapshots de `sessaoAplicacao` na mesma
+  transação do status e da auditoria;
+- a sessão antiga permanece inválida após reativação, inclusive com access
+  token externo renovado, porque requisições comuns não recriam o snapshot;
+- novo login é necessário e segue o status vigente;
 - o logout não é a única garantia de segurança.
+
+Sem essa opção, os snapshots são preservados e continuam sujeitos à política
+de expiração. O status `INATIVO` bloqueia o acesso mesmo com snapshot e token
+externo existentes. Após reativação, um snapshot ainda válido pode voltar a
+ser utilizado. A garantia aprovada cobre o ERP; não inclui revogação global
+de tokens ou sessões no Supabase.

@@ -1,5 +1,147 @@
 # Auditoria
 
+## Contrato administrativo — ADM-016 / DAN-42
+
+A auditoria administrativa reutiliza `Auditoria`. Novos eventos registram
+executor (`usuario_id`, nulo quando ainda não há executor autenticado), entidade,
+ação, data/hora, `resumo`, before/after, campos alterados e correlação em
+`request_id`. Resumos são gerados por nomes controlados de entidade e ação;
+nunca contêm texto de requisição, mensagens do provedor ou credenciais.
+
+Repositories usam `writeAdminAudit` de `src/core/audit/admin-audit.ts` com o
+mesmo `Prisma.TransactionClient` da mutação. O helper não abre outra transação
+e não absorve falhas de persistência. Falha na validação ou gravação da auditoria
+desfaz a mutação local inteira. Supabase Auth permanece fora dessa transação;
+sua compensação pertence ao fluxo responsável.
+
+Before/after são projeções de campos permitidos por entidade. Campos não
+previstos são descartados, inclusive objetos aninhados, senhas permanentes ou
+temporárias, tokens, secrets, HMACs, chaves e material criptográfico. Campos
+permitidos são validados por tipo; entradas inválidas geram erro controlado sem
+o valor recebido. Não passar registros completos, payloads HTTP ou respostas
+do Auth. `CONFIGURACAO.valor` recebe somente o escalar de negócio já validado
+pelo catálogo, que exclui valores secretos. Para `SECRET`, before e after são
+sempre a string `[PROTEGIDO]`, inclusive em criação; o conteúdo nunca é lido
+pelo helper. Ausência de snapshot em outros eventos permanece nula.
+
+O contrato cobre usuários (incluindo e-mail/status/perfis), perfis, permissões,
+senha, Admin, configurações, secrets, notificações e pendências. A criação
+manual, configurações, eventos da senha temporária e auditoria do usuário no
+bootstrap já o consomem. Funcionalidades futuras devem integrá-lo em suas
+próprias issues, ampliando somente as projeções explicitamente necessárias;
+este contrato não implementa seus fluxos ou políticas.
+
+A base de pendências administrativas da ADM-019 também usa esse contrato na
+mesma transação do atendimento e de seu histórico. Os snapshots de
+`PENDENCIA_ADMINISTRATIVA` incluem status, prioridade, responsável, atendimento
+anterior, datas e contador; texto de descrição, alvo e dados do produtor ficam
+fora da auditoria. A versão liga o evento ao histórico operacional autorizado.
+Recorrências usam ação `ATUALIZACAO`; prioridade `CRITICA` usa criticidade `ALTA`.
+Detalhes estão em [Pendências administrativas](modulos/admin/README.md#pendências-administrativas).
+
+Eventos de senha incluem seus estados anterior/novo e a correlação compartilhada
+da operação. Na emissão administrativa, o executor é o responsável; na troca
+obrigatória é o usuário autenticado. No consumo anterior à autenticação,
+`usuario_id` permanece nulo e `usuarioAlvoId` identifica o alvo. Chamadores
+propagam o identificador da entrada; consumidores internos existentes sem
+contexto recebem um UUID gerado por operação, nunca um valor derivado da senha.
+
+A migration aditiva `0011_auditoria_administrativa` adiciona resumo opcional e
+índice de `request_id`. Não modifica eventos antigos, não preenche resumos
+inventados e não muda RLS ou permissões. Foi aplicada em `test` e, com
+autorização explícita em 01/10/2026, em `public`. A aplicação em `public`
+incluiu a predecessora pendente `0010_senha_temporaria`, após backup lógico
+das tabelas afetadas e do histórico de migrations. Os 33 eventos de auditoria
+existentes permaneceram intactos. Novas aplicações seguem o
+[checklist operacional](modelos/CHECKLIST_APLICACAO_MIGRATIONS.md).
+
+A alteração de status da ADM-008 usa `ALTERACAO_STATUS` com status anterior e
+novo, versão, executor e correlação. Na inativação, a projeção de `USUARIO`
+também permite `motivo` opcional, validado em até 500 caracteres, e
+`sessoesEncerradas` booleano. Esses campos ficam no snapshot de auditoria;
+texto do motivo não entra em resumo ou logs. Status e encerramento opcional
+dos snapshots de sessão são desfeitos se a auditoria falhar.
+
+## Política de dados em logs
+
+O logger server-side de `src/modules/admin/logging.ts` emite um objeto JSON por
+linha em stdout (`console.info`), incluindo data/hora UTC, evento
+`admin.operation`, operação, resultado, nível, `correlationId` e status HTTP
+quando disponível. PostgreSQL transacional não é repositório principal desses
+logs. Coleta, retenção e fonte consultável da futura tela permanecem na DAN-60.
+
+`createAdminCorrelation` preserva o identificador criado no servidor nos logs,
+nas respostas e no `request_id` da auditoria. Não aceitar identificadores de
+sessão ou correlação enviados pelo cliente. As APIs existentes, páginas e
+Server Action de configurações usam esse contrato. Falhas de auditoria propagam
+para o tratamento seguro da entrada com o mesmo identificador.
+
+Níveis:
+
+- `INFO`: início e conclusão bem-sucedida;
+- `WARN`: falha controlada de validação, regra de configuração ou recusa de
+  autenticação/autorização; nas respostas explícitas, status abaixo de 500;
+- `ERROR`: falha inesperada, indisponibilidade da autorização ou resposta 5xx;
+- `CRITICAL`: disponível para falha crítica explicitamente classificada pelo
+  consumidor; não transforma qualquer erro 5xx em incidente crítico.
+
+O campo `level` define a gravidade; todos os níveis saem em stdout. Não é
+necessário usar stderr para classificar um erro. Os nomes de operação vêm de
+uma lista controlada; novos consumidores devem ampliá-la junto com seus testes.
+Um nome desconhecido é registrado como `unknown`, sem expor o texto recebido.
+
+Snapshots e resumos de auditoria, payloads HTTP e respostas do provedor não
+devem ser enviados ao logger. A projeção descarta todo campo desconhecido,
+inclusive senha permanente/temporária, token, cookie, sessão, API key, secret,
+hash, HMAC, salt e material criptográfico. Texto livre, mensagens, nomes e
+códigos brutos de erros também são descartados. Essa abordagem evita depender
+da grafia do campo sensível. Não usar `console` diretamente nos consumidores.
+
+O contexto permite apenas `cpf` e `email` com máscaras completas
+(`***.***.***-**` e `[EMAIL_MASCARADO]`), `status`, `count` e `durationMs` como
+inteiros não negativos, e os contêineres `context`, `details`, `items`, `error`
+e `cause`, sanitizados recursivamente. Erros registram somente tipo controlado
+(`Error`, `TypeError` ou `SyntaxError`) e causa sanitizada. Campos extras nunca
+sobrescrevem a correlação ou o nível. Objetos cíclicos são interrompidos; listas
+têm até 25 elementos e a profundidade máxima é 5. Getters customizados e
+`toJSON` não são executados; objetos impossíveis de inspecionar são descartados.
+
+Stack traces ficam desligados por padrão. Somente no servidor em ambiente
+`NODE_ENV=development`, com `ADMIN_LOG_STACK_TRACES=true` definido pelo operador
+técnico autorizado, a projeção inclui até 20 posições numéricas (`line` e
+`column`), limitando a leitura a 8192 caracteres. Mensagens, nomes de funções,
+caminhos e URLs nunca saem no trace. Em produção o trace continua desabilitado,
+mesmo com a flag. O acesso aos logs do container deve ficar restrito à equipe
+técnica autorizada; a flag não é entrada HTTP nem configuração editável na UI.
+
+As respostas públicas preservam suas mensagens controladas e genéricas com
+`correlationId`; nenhum contexto técnico ou stack é enviado ao navegador.
+Para suporte, localizar o identificador exibido ao usuário e conferir a
+operação, resultado, status e gravidade nas linhas de log.
+Decisão de auditoria: [ADR-024](adrs/ADR-024-auditoria-administrativa.md).
+
+## Retenção administrativa — contrato aprovado em 29/09/2026
+
+Decisão das issues DAN-51 e DAN-44, ainda sem implementação:
+
+- prazo padrão indefinido;
+- opções de 1, 2, 5 e 10 anos, indefinido ou período personalizado de 1 a
+  120 meses inteiros;
+- contagem a partir da data do evento auditado;
+- expiração somente como classificação lógica: os registros permanecem
+  armazenados, consultáveis e exportáveis com as mesmas permissões;
+- mudanças afetam novos registros por padrão; aplicação retroativa exige
+  confirmação explícita e recalcula a classificação dos registros anteriores;
+- nenhuma exclusão ou edição do conteúdo original, antes ou depois da expiração.
+
+A DAN-51 define, valida, persiste e audita a política e seu alcance. A DAN-44
+consome essa política, calcula a expiração e executa sua aplicação temporal e
+retroativa. O aceite da DAN-51 não depende do motor da DAN-44. O contrato de
+consulta e exportação deve ser respeitado pela interface da DAN-43.
+
+A aprovação resolve as decisões de negócio; a implementação ainda depende
+da auditoria DAN-42 e, para a DAN-44, da configuração DAN-51.
+
 ## Operações auditadas
 
 - criação;
@@ -19,6 +161,21 @@
 A alteração de negócio e a auditoria ocorrem na mesma transação.
 
 O envio de e-mail não possui regra transacional final definida.
+
+## Correlação administrativa
+
+Nas escritas administrativas, `request_id` guarda o `correlationId` gerado na
+entrada da operação. A criação manual de usuário, a emissão de senha temporária
+associada e a alteração de configuração usam o mesmo valor em seus registros.
+Falhas de compensação da criação também preservam esse identificador. Consultas
+e falhas anteriores à escrita não geram auditoria apenas por terem um código;
+seus eventos técnicos e respostas de erro carregam o mesmo identificador.
+
+## Criticidade
+
+Eventos usam `NORMAL` por padrão. Alterações das políticas administrativas de
+segurança usam `ALTA` e são gravadas na mesma transação da configuração. A
+classificação não autoriza exposição de senha, token ou conteúdo de sessão.
 
 ## Licitações e valores financeiros
 

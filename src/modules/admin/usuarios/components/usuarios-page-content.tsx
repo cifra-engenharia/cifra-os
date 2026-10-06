@@ -1,0 +1,353 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { IconSearch } from "@tabler/icons-react";
+
+import { PageContainer } from "@/core/layout/page-container";
+import { Combobox } from "@/components/ui/combobox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+import type { UsuarioPresentation } from "../usuarios.presentation";
+import { UsuarioDetailDrawer } from "./usuario-detail-drawer";
+import { CriarUsuarioDialog } from "./criar-usuario-dialog";
+import { UsuarioPerfisAction } from "./usuario-perfis-editor";
+import { UsuarioStatusAction } from "./usuario-status-dialog";
+
+export type UsuariosPageData = {
+  items: UsuarioPresentation[];
+  references: {
+    perfis: Array<{ id: string; nome: string }>;
+    funcionarios: Array<{ id: string; nome: string }>;
+  };
+  total: number;
+  pagina: number;
+  totalPages: number;
+  filters: {
+    busca: string;
+    status: "TODOS" | "ATIVO" | "INATIVO" | "AGUARDANDO_ACESSO";
+    tipo: "TODOS" | "ADMIN" | "REGULAR";
+    perfilId: string | null;
+    funcionarioId: string | null;
+  };
+  capabilities: {
+    criar: boolean;
+    editar: boolean;
+    alterarStatus: boolean;
+    gerenciarPerfis: boolean;
+  };
+};
+
+export function UsuariosPageContent({
+  items,
+  references,
+  total,
+  pagina,
+  totalPages,
+  filters,
+  capabilities,
+}: UsuariosPageData) {
+  const router = useRouter();
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const params = new URLSearchParams();
+    for (const name of [
+      "busca",
+      "status",
+      "tipo",
+      "perfilId",
+      "funcionarioId",
+    ] as const) {
+      const value = String(data.get(name) ?? "").trim();
+      if (value && value !== "TODOS") params.set(name, value);
+    }
+    router.push(`/administracao/usuarios${params.size ? `?${params}` : ""}`);
+  }
+  return (
+    <PageContainer>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Usuários
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            Consulte usuários, vínculos e acessos administrativos.
+          </p>
+        </div>
+        {capabilities.criar ? (
+          <CriarUsuarioDialog references={references} />
+        ) : null}
+      </header>
+      <form
+        onSubmit={submit}
+        className="mt-6 grid gap-3 rounded-2xl border border-border bg-surface p-4 md:grid-cols-2 xl:grid-cols-6"
+      >
+        <label className="relative xl:col-span-2">
+          <span className="sr-only">Buscar por nome ou e-mail</span>
+          <IconSearch
+            aria-hidden="true"
+            size={18}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+          />
+          <input
+            name="busca"
+            defaultValue={filters.busca}
+            placeholder="Nome ou e-mail"
+            className="h-11 w-full rounded-xl border border-border-strong bg-surface pl-10 pr-3 text-sm text-secondary outline-none focus:border-focus focus:ring-4 focus:ring-focus/25"
+          />
+        </label>
+        <FilterSelect
+          name="status"
+          label="Filtrar por status"
+          value={filters.status}
+          options={[
+            ["TODOS", "Todos os status"],
+            ["ATIVO", "Ativo"],
+            ["INATIVO", "Inativo"],
+            ["AGUARDANDO_ACESSO", "Aguardando acesso"],
+          ]}
+        />
+        <FilterSelect
+          name="tipo"
+          label="Filtrar por tipo"
+          value={filters.tipo}
+          options={[
+            ["TODOS", "Todos os tipos"],
+            ["ADMIN", "Administrador"],
+            ["REGULAR", "Regular"],
+          ]}
+        />
+        <Combobox
+          key={`perfil-${filters.perfilId ?? "todos"}`}
+          name="perfilId"
+          ariaLabel="Filtrar por perfil"
+          defaultValue={filters.perfilId ?? ""}
+          placeholder="Todos os perfis"
+          searchPlaceholder="Buscar perfil..."
+          emptyMessage="Nenhum perfil encontrado."
+          options={[
+            { value: "", label: "Todos os perfis" },
+            ...references.perfis.map((item) => ({
+              value: item.id,
+              label: item.nome,
+            })),
+          ]}
+        />
+        <Combobox
+          key={`funcionario-${filters.funcionarioId ?? "todos"}`}
+          name="funcionarioId"
+          ariaLabel="Filtrar por funcionário"
+          defaultValue={filters.funcionarioId ?? ""}
+          placeholder="Todos os funcionários"
+          searchPlaceholder="Buscar funcionário..."
+          emptyMessage="Nenhum funcionário encontrado."
+          options={[
+            { value: "", label: "Todos os funcionários" },
+            ...references.funcionarios.map((item) => ({
+              value: item.id,
+              label: item.nome,
+            })),
+          ]}
+        />
+        <button className="h-11 rounded-xl border border-border-strong px-5 text-sm font-semibold text-secondary hover:bg-surface-muted">
+          Filtrar
+        </button>
+      </form>
+      <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="border-b border-border px-5 py-4 text-sm font-semibold text-foreground">
+          {total} {total === 1 ? "usuário encontrado" : "usuários encontrados"}
+        </div>
+        {items.length === 0 ? (
+          <p className="px-5 py-16 text-center text-sm text-muted">
+            Nenhum usuário encontrado.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1050px] text-left text-sm">
+              <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
+                <tr>
+                  <th className="px-5 py-3">Usuário</th>
+                  <th className="px-5 py-3">Funcionário</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3">Tipo</th>
+                  <th className="px-5 py-3">Perfis ativos</th>
+                  <th className="px-5 py-3">Último login</th>
+                  <th className="px-5 py-3 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <td className="px-5 py-4">
+                      <p className="font-semibold text-foreground">
+                        {item.nome ?? "Sem funcionário vinculado"}
+                      </p>
+                      <p className="mt-1 text-xs text-muted">{item.email}</p>
+                    </td>
+                    <td className="px-5 py-4 text-secondary">
+                      {item.funcionario?.nome ?? "Não vinculado"}
+                    </td>
+                    <td className="px-5 py-4">
+                      <Badge status={item.status} />
+                    </td>
+                    <td className="px-5 py-4 text-secondary">
+                      {item.tipo === "ADMIN" ? "Administrador" : "Regular"}
+                    </td>
+                    <td className="px-5 py-4 text-secondary">
+                      {item.perfis
+                        .filter((perfil) => perfil.ativo)
+                        .map((perfil) => perfil.nome)
+                        .join(", ") || "Sem perfil ativo"}
+                    </td>
+                    <td className="px-5 py-4 text-secondary">Não disponível</td>
+                    <td className="px-5 py-4 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <UsuarioDetailDrawer
+                          id={item.id}
+                          label={item.nome ?? item.email}
+                        />
+                        {capabilities.gerenciarPerfis && (
+                          <UsuarioPerfisAction id={item.id} />
+                        )}
+                        {capabilities.alterarStatus &&
+                          item.tipo === "REGULAR" && (
+                            <UsuarioStatusAction id={item.id} />
+                          )}
+                        <Actions capabilities={capabilities} />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {totalPages > 1 ? (
+          <Pagination
+            pagina={pagina}
+            totalPages={totalPages}
+            filters={filters}
+          />
+        ) : null}
+      </section>
+    </PageContainer>
+  );
+}
+
+function FilterSelect({
+  name,
+  label,
+  value,
+  options,
+}: {
+  name: string;
+  label: string;
+  value: string;
+  options: Array<[string, string]>;
+}) {
+  return (
+    <Select name={name} defaultValue={value}>
+      <SelectTrigger aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map(([key, text]) => (
+          <SelectItem key={key} value={key}>
+            {text}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+function Badge({ status }: { status: UsuarioPresentation["status"] }) {
+  const colors = {
+    ATIVO: "bg-success-soft text-success-foreground",
+    INATIVO: "bg-danger-soft text-danger-foreground",
+    AGUARDANDO_ACESSO: "bg-accent-soft text-accent-foreground",
+  };
+  return (
+    <span
+      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${colors[status]}`}
+    >
+      {labelStatus(status)}
+    </span>
+  );
+}
+function labelStatus(status: UsuariosPageData["filters"]["status"]) {
+  return status === "AGUARDANDO_ACESSO"
+    ? "Aguardando acesso"
+    : status === "ATIVO"
+      ? "Ativo"
+      : "Inativo";
+}
+function Actions({
+  capabilities,
+}: {
+  capabilities: UsuariosPageData["capabilities"];
+}) {
+  const labels = [capabilities.editar ? "Editar" : null].filter(Boolean);
+  if (
+    !labels.length &&
+    (capabilities.gerenciarPerfis || capabilities.alterarStatus)
+  )
+    return null;
+  return (
+    <span className="text-xs text-muted">
+      {labels.length ? labels.join(" · ") : "Somente consulta"}
+    </span>
+  );
+}
+function Pagination({
+  pagina,
+  totalPages,
+  filters,
+}: {
+  pagina: number;
+  totalPages: number;
+  filters: UsuariosPageData["filters"];
+}) {
+  const href = (next: number) => {
+    const params = new URLSearchParams();
+    if (filters.busca) params.set("busca", filters.busca);
+    if (filters.status !== "TODOS") params.set("status", filters.status);
+    if (filters.tipo !== "TODOS") params.set("tipo", filters.tipo);
+    if (filters.perfilId) params.set("perfilId", filters.perfilId);
+    if (filters.funcionarioId)
+      params.set("funcionarioId", filters.funcionarioId);
+    params.set("pagina", String(next));
+    return `/administracao/usuarios?${params}`;
+  };
+  return (
+    <div className="flex items-center justify-between border-t border-border px-5 py-4 text-sm">
+      <span className="text-muted">
+        Página {pagina} de {totalPages}
+      </span>
+      <div className="flex gap-2">
+        {pagina > 1 ? (
+          <Link
+            href={href(pagina - 1)}
+            className="rounded-lg border border-border px-3 py-2 font-semibold text-secondary"
+          >
+            Anterior
+          </Link>
+        ) : null}
+        {pagina < totalPages ? (
+          <Link
+            href={href(pagina + 1)}
+            className="rounded-lg border border-border px-3 py-2 font-semibold text-secondary"
+          >
+            Próxima
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}

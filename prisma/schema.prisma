@@ -98,6 +98,35 @@ enum StatusCadastroPendente {
   FALHA
 }
 
+enum CriticidadeAuditoria {
+  NORMAL
+  ALTA
+}
+
+enum PrioridadePendenciaAdministrativa {
+  BAIXA
+  MEDIA
+  ALTA
+  CRITICA
+}
+
+enum StatusPendenciaAdministrativa {
+  ABERTA
+  EM_ANALISE
+  RESOLVIDA
+  CANCELADA
+}
+
+enum AcaoHistoricoPendenciaAdministrativa {
+  CRIACAO
+  RECORRENCIA
+  ATUALIZACAO
+  ATRIBUICAO
+  COMENTARIO
+  RESOLUCAO
+  REABERTURA
+}
+
 enum CodigoFalhaCadastroPendente {
   AUTH_SIGNUP_FALHOU
   APP_METADATA_FALHOU
@@ -296,6 +325,9 @@ model Usuario {
   redefinicoesRecebidas   RedefinicaoSenha[]      @relation("RedefinicaoUsuarioAlvo")
   redefinicoesCriadas     RedefinicaoSenha[]      @relation("RedefinicaoCriadaPor")
   importacoesFuncionarios ImportacaoFuncionario[]
+  sessoesAplicacao        SessaoAplicacao[]
+  pendenciasResponsavel   PendenciaAdministrativa[]
+  historicoPendencias     HistoricoPendenciaAdministrativa[]
 
   @@index([status])
   @@index([tipoUsuario, status])
@@ -353,26 +385,112 @@ model PerfilPermissao {
   @@map("perfis_permissoes")
 }
 
+model Configuracao {
+  id        String   @id @default(uuid()) @db.Uuid
+  chave     String   @unique @db.VarChar(150)
+  valor     Json     @db.JsonB
+  versao    Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("configuracoes")
+}
+
+model PendenciaAdministrativa {
+  id                    String                          @id @default(uuid()) @db.Uuid
+  modulo                String                          @db.VarChar(100)
+  tipo                  String                          @db.VarChar(100)
+  origem                String                          @db.VarChar(100)
+  alvo                  String                          @db.VarChar(200)
+  prioridade            PrioridadePendenciaAdministrativa
+  status                StatusPendenciaAdministrativa   @default(ABERTA)
+  descricao             String                          @db.VarChar(2000)
+  responsavelId         String?                         @map("responsavel_id") @db.Uuid
+  anteriorId            String?                         @unique @map("anterior_id") @db.Uuid
+  primeiraOcorrenciaEm  DateTime?                       @map("primeira_ocorrencia_em") @db.Timestamptz(6)
+  ultimaOcorrenciaEm    DateTime?                       @map("ultima_ocorrencia_em") @db.Timestamptz(6)
+  descricaoResolucao   String?                         @map("descricao_resolucao") @db.VarChar(2000)
+  contadorRecorrencia   Int                             @default(1) @map("contador_recorrencia")
+  versao                Int                             @default(1)
+  createdAt             DateTime                        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime                        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  responsavel Usuario?                         @relation(fields: [responsavelId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  anterior    PendenciaAdministrativa?          @relation("PendenciaAnterior", fields: [anteriorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  seguinte    PendenciaAdministrativa?          @relation("PendenciaAnterior")
+  historico   HistoricoPendenciaAdministrativa[]
+
+  @@index([modulo, tipo, origem, alvo, createdAt], map: "pendencias_administrativas_modulo_tipo_origem_alvo_created_at_i")
+  @@index([status, prioridade])
+  @@index([responsavelId])
+  @@map("pendencias_administrativas")
+}
+
+model HistoricoPendenciaAdministrativa {
+  id                  String                             @id @default(uuid()) @db.Uuid
+  pendenciaId         String                             @map("pendencia_id") @db.Uuid
+  acao                AcaoHistoricoPendenciaAdministrativa
+  eventoId            String?                            @unique @map("evento_id") @db.Uuid
+  ocorridoEm          DateTime?                          @map("ocorrido_em") @db.Timestamptz(6)
+  descricaoOcorrencia String?                            @map("descricao_ocorrencia") @db.VarChar(2000)
+  conteudo            String?                            @db.VarChar(2000)
+  autorId             String?                            @map("autor_id") @db.Uuid
+  dadosAnteriores     Json?                              @map("dados_anteriores") @db.JsonB
+  dadosNovos          Json                               @map("dados_novos") @db.JsonB
+  usuarioId           String?                            @map("usuario_id") @db.Uuid
+  requestId           String                             @map("request_id") @db.Uuid
+  versao              Int
+  createdAt           DateTime                           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  pendencia PendenciaAdministrativa @relation(fields: [pendenciaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  usuario   Usuario?                @relation(fields: [usuarioId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@unique([pendenciaId, versao])
+  @@index([requestId])
+  @@index([usuarioId])
+  @@map("historico_pendencias_administrativas")
+}
+
 model Auditoria {
-  id              String   @id @default(uuid()) @db.Uuid
-  modulo          String   @db.VarChar(100)
-  entidade        String   @db.VarChar(100)
-  entidadeId      String   @map("entidade_id") @db.Uuid
-  acao            String   @db.VarChar(100)
-  dadosAnteriores Json?    @map("dados_anteriores")
-  dadosNovos      Json?    @map("dados_novos")
-  camposAlterados Json?    @map("campos_alterados")
-  usuarioId       String?  @map("usuario_id") @db.Uuid
-  requestId       String?  @map("request_id") @db.VarChar(100)
-  versaoEntidade  Int?     @map("versao_entidade")
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id              String               @id @default(uuid()) @db.Uuid
+  modulo          String               @db.VarChar(100)
+  entidade        String               @db.VarChar(100)
+  entidadeId      String               @map("entidade_id") @db.Uuid
+  acao            String               @db.VarChar(100)
+  resumo          String?              @db.VarChar(255)
+  dadosAnteriores Json?                @map("dados_anteriores")
+  dadosNovos      Json?                @map("dados_novos")
+  camposAlterados Json?                @map("campos_alterados")
+  usuarioId       String?              @map("usuario_id") @db.Uuid
+  requestId       String?              @map("request_id") @db.VarChar(100)
+  versaoEntidade  Int?                 @map("versao_entidade")
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  criticidade     CriticidadeAuditoria @default(NORMAL)
 
   usuario Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@index([modulo, entidade, entidadeId])
   @@index([usuarioId])
   @@index([createdAt])
+  @@index([requestId])
   @@map("auditorias")
+}
+
+model SessaoAplicacao {
+  sessionId                 String   @id @map("session_id") @db.Uuid
+  usuarioId                 String   @map("usuario_id") @db.Uuid
+  iniciadaEm                DateTime @map("iniciada_em") @db.Timestamptz(6)
+  ultimaAtividadeEm         DateTime @map("ultima_atividade_em") @db.Timestamptz(6)
+  timeoutInatividadeMinutos Int      @map("timeout_inatividade_minutos")
+  duracaoMaximaHoras        Int      @map("duracao_maxima_horas")
+  createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([usuarioId])
+  @@index([ultimaAtividadeEm])
+  @@map("sessoes_aplicacao")
 }
 
 model RedefinicaoSenha {
@@ -383,6 +501,7 @@ model RedefinicaoSenha {
   status             StatusRedefinicaoSenha @default(ATIVA)
   expiraEm           DateTime               @map("expira_em") @db.Timestamptz(6)
   tentativasFalhas   Int                    @default(0) @map("tentativas_falhas")
+  senhaHmac          String?                @map("senha_hmac") @db.Char(64)
   usadaEm            DateTime?              @map("usada_em") @db.Timestamptz(6)
   invalidadaEm       DateTime?              @map("invalidada_em") @db.Timestamptz(6)
   createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -394,6 +513,17 @@ model RedefinicaoSenha {
   @@index([criadoPorUsuarioId])
   @@index([expiraEm])
   @@map("redefinicoes_senha")
+}
+
+model TentativaSenhaTemporaria {
+  id             String   @id @default(uuid()) @db.Uuid
+  ipHmac         String   @map("ip_hmac") @db.Char(64)
+  identidadeHmac String   @map("identidade_hmac") @db.Char(64)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([ipHmac, createdAt])
+  @@index([identidadeHmac, createdAt])
+  @@map("tentativas_senha_temporaria")
 }
 
 model CadastroPendente {

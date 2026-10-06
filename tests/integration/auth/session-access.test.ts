@@ -8,11 +8,14 @@ import type {
   SessionAuthGateway,
   SessionClaims,
 } from "@/modules/auth/session/session-auth.gateway";
+import { PrismaSessionPolicyRepository } from "@/modules/auth/session/session-policy.repository";
+import { EnforceSessionPolicyService } from "@/modules/auth/session/session-policy.service";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { createFuncionarioPessoaData } from "../funcionario-fixtures";
 
 const trackedUserIds = new Set<string>();
 const trackedEmployeeIds = new Set<string>();
+const adminIdsToRestore = new Set<string>();
 
 function createEmail(): string {
   return `it-session-${randomUUID()}@cifraengenharia.com.br`;
@@ -35,6 +38,24 @@ async function createUser(input: {
   status: StatusUsuario;
   funcionarioId?: string | null;
 }) {
+  if (
+    input.tipoUsuario === TipoUsuario.ADMIN &&
+    input.status === StatusUsuario.ATIVO
+  ) {
+    const existing = await prismaTest.usuario.findFirst({
+      where: {
+        tipoUsuario: TipoUsuario.ADMIN,
+        status: StatusUsuario.ATIVO,
+      },
+    });
+    if (existing) {
+      await prismaTest.usuario.update({
+        where: { id: existing.id },
+        data: { status: StatusUsuario.INATIVO },
+      });
+      adminIdsToRestore.add(existing.id);
+    }
+  }
   const user = await prismaTest.usuario.create({
     data: {
       authUserId: randomUUID(),
@@ -89,8 +110,16 @@ async function cleanupOwnRecords() {
     });
   }
 
+  if (adminIdsToRestore.size > 0) {
+    await prismaTest.usuario.updateMany({
+      where: { id: { in: [...adminIdsToRestore] } },
+      data: { status: StatusUsuario.ATIVO },
+    });
+  }
+
   trackedUserIds.clear();
   trackedEmployeeIds.clear();
+  adminIdsToRestore.clear();
 }
 
 afterEach(async () => {
@@ -102,6 +131,62 @@ afterAll(async () => {
 });
 
 describe("acesso da sessão com persistência real", () => {
+  it("captura e preserva a política de uma nova sessão", async () => {
+    const employee = await createEmployee();
+    const user = await createUser({
+      tipoUsuario: TipoUsuario.REGULAR,
+      status: StatusUsuario.ATIVO,
+      funcionarioId: employee.id,
+    });
+    const sessionId = randomUUID();
+    const gateway = createGateway({
+      ...claimsFor(user),
+      session_id: sessionId,
+      iat: Math.floor(new Date("2026-09-21T08:00:00.000Z").getTime() / 1_000),
+    });
+    const policyProvider = {
+      getSessionPolicy: vi.fn().mockResolvedValue({
+        timeoutInatividadeMinutos: 240,
+        duracaoMaximaHoras: 8,
+      }),
+    };
+    const enforcer = new EnforceSessionPolicyService(
+      new PrismaSessionPolicyRepository(prismaTest),
+      policyProvider,
+      () => new Date("2026-09-21T09:00:00.000Z"),
+    );
+    const service = new ResolveSessionAccessService(
+      new PrismaSessionAccessRepository(prismaTest),
+      gateway,
+      enforcer,
+    );
+
+    await expect(
+      service.execute({ iniciarSessao: true }),
+    ).resolves.toMatchObject({
+      status: "AUTORIZADO",
+    });
+    await expect(
+      prismaTest.sessaoAplicacao.findUniqueOrThrow({ where: { sessionId } }),
+    ).resolves.toMatchObject({
+      timeoutInatividadeMinutos: 240,
+      duracaoMaximaHoras: 8,
+    });
+
+    policyProvider.getSessionPolicy.mockResolvedValue({
+      timeoutInatividadeMinutos: 30,
+      duracaoMaximaHoras: 1,
+    });
+    await service.execute();
+    await expect(
+      prismaTest.sessaoAplicacao.findUniqueOrThrow({ where: { sessionId } }),
+    ).resolves.toMatchObject({
+      timeoutInatividadeMinutos: 240,
+      duracaoMaximaHoras: 8,
+    });
+    expect(policyProvider.getSessionPolicy).toHaveBeenCalledOnce();
+  });
+
   it("autoriza Admin ativo sem funcionário e sem perfil", async () => {
     const user = await createUser({
       tipoUsuario: TipoUsuario.ADMIN,
@@ -117,7 +202,7 @@ describe("acesso da sessão com persistência real", () => {
       status: "AUTORIZADO",
       usuarioId: user.id,
       tipoUsuario: TipoUsuario.ADMIN,
-      identificacao: `i***@cifraengenharia.com.br`,
+      identificacao: `${user.email.slice(0, 1)}***@${user.email.split("@")[1]}`,
     });
     await expect(
       prismaTest.usuarioPerfil.count({ where: { usuarioId: user.id } }),

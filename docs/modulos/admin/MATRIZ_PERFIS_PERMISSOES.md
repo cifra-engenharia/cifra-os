@@ -51,7 +51,7 @@ Admin é a exceção com acesso total.
 |---|---|---|
 | Auditoria de Licitações | `auditoria.visualizar_licitacoes` | Não |
 | Auditoria de RH | `auditoria.visualizar_rh` | Não |
-| Auditoria Administrativa | `auditoria.visualizar_admin` | Não |
+| Auditoria Administrativa | `admin.auditoria.gerenciar` | Não |
 | Recuperação do Admin | `admin.usuarios.redefinir_senha_admin` | Não |
 
 ## Recuperação do Admin

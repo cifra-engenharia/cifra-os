@@ -7,8 +7,36 @@ import {
 } from "../services/login.service";
 
 describe("ações de login e logout", () => {
+  it("usa a credencial temporária após rejeição da senha comum e restringe a sessão", async () => {
+    const signInWithTemporaryPassword = vi
+      .fn()
+      .mockResolvedValue({ sub: "auth-id" });
+    const result = await executarLogin(
+      { email: "pessoa@cifraengenharia.com.br", senha: "temporaria" },
+      {
+        signInWithPassword: vi.fn().mockRejectedValue(new Error("rejeitada")),
+        signInWithTemporaryPassword,
+        resolveAccess: vi
+          .fn()
+          .mockResolvedValue({
+            status: "TROCA_SENHA_OBRIGATORIA",
+            usuarioId: "usuario",
+            sessionId: "sessao",
+          }),
+      },
+    );
+    expect(result).toEqual({
+      status: "REDIRECIONAR",
+      destino: "/trocar-senha-obrigatoria",
+    });
+    expect(signInWithTemporaryPassword).toHaveBeenCalledWith({
+      email: "pessoa@cifraengenharia.com.br",
+      senha: "temporaria",
+    });
+  });
   it("autentica credenciais válidas e libera a rota privada", async () => {
-    const signInWithPassword = vi.fn().mockResolvedValue(undefined);
+    const verifiedClaims = { sub: "auth-id", session_id: "session-id" };
+    const signInWithPassword = vi.fn().mockResolvedValue(verifiedClaims);
     const resolveAccess = vi.fn().mockResolvedValue({
       status: "AUTORIZADO",
       usuarioId: "usuario-interno",
@@ -26,6 +54,7 @@ describe("ações de login e logout", () => {
       email: "admin@cifraengenharia.com.br",
       senha: "senha-segura",
     });
+    expect(resolveAccess).toHaveBeenCalledWith(verifiedClaims);
   });
 
   it("retorna mensagem genérica para credenciais inválidas", async () => {
@@ -53,7 +82,7 @@ describe("ações de login e logout", () => {
     const result = await executarLogin(
       { email: "pessoa@cifraengenharia.com.br", senha: "senha-segura" },
       {
-        signInWithPassword: vi.fn().mockResolvedValue(undefined),
+        signInWithPassword: vi.fn().mockResolvedValue({ sub: "auth-id" }),
         resolveAccess: vi
           .fn()
           .mockResolvedValue({ status: "AGUARDANDO_ACESSO" }),
@@ -71,7 +100,7 @@ describe("ações de login e logout", () => {
     const result = await executarLogin(
       { email: "pessoa@cifraengenharia.com.br", senha: "senha-segura" },
       {
-        signInWithPassword: vi.fn().mockResolvedValue(undefined),
+        signInWithPassword: vi.fn().mockResolvedValue({ sub: "auth-id" }),
         resolveAccess: vi.fn().mockResolvedValue({
           status: "BLOQUEADO",
           detalhe: identificadorSensivel,

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { writeAdminAudit } from "@/core/audit/admin-audit";
 
 import {
   type CadastroPendente,
@@ -652,19 +653,16 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
   }
 
   async createUserAudit(input: CriarAuditoriaUsuarioInput): Promise<void> {
-    await this.transaction.auditoria.create({
-      data: {
-        modulo: "ADMIN",
-        entidade: "USUARIO",
-        entidadeId: input.usuarioId,
-        acao: input.acao,
-        dadosAnteriores: input.dadosAnteriores,
-        dadosNovos: input.dadosNovos,
-        camposAlterados: input.camposAlterados,
-        usuarioId: null,
-        requestId: input.requestId,
-        versaoEntidade: input.versaoEntidade,
-      },
+    await writeAdminAudit(this.transaction, {
+      entity: "USUARIO",
+      entityId: input.usuarioId,
+      action: input.acao,
+      before: input.dadosAnteriores,
+      after: input.dadosNovos,
+      changedFields: input.camposAlterados,
+      actorId: null,
+      requestId: input.requestId,
+      version: input.versaoEntidade,
     });
   }
 

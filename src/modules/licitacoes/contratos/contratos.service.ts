@@ -1,5 +1,6 @@
 import type {
   ContratoDetailRecord,
+  ContratoExportRecord,
   ContratoListRecord,
   ContratoListResult,
   ContratoReferences,
@@ -35,6 +36,12 @@ type WriteContext = { usuarioId: string; requestId: string };
 type ClassifiedContratoListRecord = ContratoListRecord & {
   vigencia: ContratoVigenciaClassification | null;
 };
+
+export type ContratoExportItem = ContratoExportRecord & {
+  vigencia: ContratoVigenciaClassification | null;
+};
+
+export const CONTRATO_EXPORT_LIMIT = 10_000;
 
 export class ContratoService {
   constructor(
@@ -195,7 +202,10 @@ export class ContratoService {
           detail,
           references: {
             ...references,
-            gestores: includeHistoricalReference(references.gestores, detail.gestor),
+            gestores: includeHistoricalReference(
+              references.gestores,
+              detail.gestor,
+            ),
             diretores: includeHistoricalReference(
               references.diretores,
               detail.diretor,
@@ -203,6 +213,50 @@ export class ContratoService {
           },
         }
       : null;
+  }
+
+  async export(input: unknown): Promise<ContratoExportItem[]> {
+    const requestedFilters = contratoListSchema.parse(input);
+    const { faixas, configuracao } = await this.vigencia.getConfiguration();
+    const filters =
+      configuracao.status === "VALIDA"
+        ? requestedFilters
+        : {
+            ...requestedFilters,
+            statusVigencia: "TODOS" as const,
+            semaforo: "TODOS" as const,
+          };
+    const items = await this.repository.export(filters);
+    const classified =
+      configuracao.status === "VALIDA"
+        ? items.map((item) => ({
+            ...item,
+            vigencia: classifyContratoVigencia({
+              dtInicioCont: item.dtInicioCont,
+              dtEncVigCont: item.dtEncVigCont,
+              referencia: this.now(),
+              faixas,
+            }),
+          }))
+        : items.map((item) => ({ ...item, vigencia: null }));
+    const filtered = classified.filter(
+      ({ vigencia }) =>
+        vigencia !== null &&
+        (filters.statusVigencia === "TODOS" ||
+          vigencia.statusVigencia === filters.statusVigencia) &&
+        (filters.semaforo === "TODOS" ||
+          vigencia.semaforo === filters.semaforo),
+    );
+    const result =
+      filters.statusVigencia === "TODOS" && filters.semaforo === "TODOS"
+        ? classified
+        : filtered;
+
+    if (result.length > CONTRATO_EXPORT_LIMIT) {
+      throw new ContratoError("CONTRATO_EXPORTACAO_LIMITE_EXCEDIDO");
+    }
+
+    return result;
   }
 
   async create(input: unknown, context: WriteContext) {

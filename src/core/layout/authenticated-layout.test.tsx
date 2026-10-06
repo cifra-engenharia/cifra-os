@@ -50,6 +50,78 @@ const licitacoesPermissions = [
 ];
 
 describe("AuthenticatedLayout", () => {
+  it.each([
+    {
+      permissions: ["rh.funcionarios.visualizar"],
+      visible: "Funcionários",
+      hidden: "Cargos",
+    },
+    {
+      permissions: ["rh.cargos.visualizar"],
+      visible: "Cargos",
+      hidden: "Funcionários",
+    },
+  ])(
+    "filtra os destinos de RH e preserva acesso combinado: $visible",
+    async ({ permissions, visible, hidden }) => {
+      const browserUser = userEvent.setup();
+      render(
+        <AuthenticatedLayout
+          user={{ ...user, tipoUsuario: "REGULAR" }}
+          permissions={[...licitacoesPermissions, ...permissions]}
+          logoutAction={vi.fn()}
+        >
+          <p>Conteúdo privado</p>
+        </AuthenticatedLayout>,
+      );
+      expect(
+        screen.getByRole("button", { name: "Licitações" }),
+      ).toBeInTheDocument();
+      await browserUser.click(screen.getByRole("button", { name: "RH/DP" }));
+      expect(screen.getByRole("link", { name: visible })).toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: hidden }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(licitacoesPermissions)(
+    "oculta RH no desktop e mobile para acesso somente a %s",
+    async (permission) => {
+      const browserUser = userEvent.setup();
+      render(
+        <AuthenticatedLayout
+          user={{ ...user, tipoUsuario: "REGULAR" }}
+          permissions={[permission]}
+          logoutAction={vi.fn()}
+        >
+          <p>Conteúdo privado</p>
+        </AuthenticatedLayout>,
+      );
+      expect(
+        screen.queryByRole("button", { name: "RH/DP" }),
+      ).not.toBeInTheDocument();
+      await browserUser.click(
+        screen.getByRole("button", { name: "Recolher sidebar" }),
+      );
+      expect(
+        screen.queryByRole("button", { name: "RH/DP" }),
+      ).not.toBeInTheDocument();
+      await browserUser.click(
+        screen.getByRole("button", { name: "Abrir menu" }),
+      );
+      const mobile = screen.getByRole("dialog", {
+        name: "Navegação principal",
+      });
+      expect(
+        within(mobile).queryByRole("button", { name: "RH/DP" }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(mobile).getByRole("button", { name: "Licitações" }),
+      ).toBeInTheDocument();
+    },
+  );
+
   it("exibe somente os destinos de Licitações autorizados", async () => {
     const browserUser = userEvent.setup();
 
@@ -180,7 +252,11 @@ describe("AuthenticatedLayout", () => {
     const browserUser = userEvent.setup();
 
     render(
-      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+      <AuthenticatedLayout
+        user={user}
+        permissions={["*"]}
+        logoutAction={vi.fn()}
+      >
         <p>Conteúdo privado</p>
       </AuthenticatedLayout>,
     );
@@ -191,7 +267,7 @@ describe("AuthenticatedLayout", () => {
       "page",
     );
 
-    for (const moduleName of ["RH/DP", "Administração"]) {
+    for (const moduleName of ["RH/DP"]) {
       const moduleButton = screen.getByRole("button", { name: moduleName });
 
       expect(moduleButton).toHaveAttribute("aria-expanded", "false");
@@ -228,12 +304,36 @@ describe("AuthenticatedLayout", () => {
       "href",
       "/rh-dp/funcionarios",
     );
+
+    const administrationButton = screen.getByRole("button", {
+      name: "Administração",
+    });
+
+    expect(administrationButton).toHaveAttribute("aria-expanded", "false");
+
+    await browserUser.click(administrationButton);
+
+    expect(administrationButton).toHaveAttribute("aria-expanded", "true");
+    expect(
+      within(screen.getByTestId("navigation-submenu-administração")).getByRole(
+        "link",
+        { name: "Dashboard" },
+      ),
+    ).toHaveAttribute("href", "/administracao");
+    expect(screen.getByRole("link", { name: "Usuários" })).toHaveAttribute(
+      "href",
+      "/administracao/usuarios",
+    );
   });
 
   it("usa linha animada no hover dos subitens sem fundo persistente", async () => {
     const browserUser = userEvent.setup();
     render(
-      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+      <AuthenticatedLayout
+        user={user}
+        permissions={["*"]}
+        logoutAction={vi.fn()}
+      >
         <p>Conteúdo privado</p>
       </AuthenticatedLayout>,
     );
@@ -242,7 +342,7 @@ describe("AuthenticatedLayout", () => {
     const funcionariosLink = screen.getByRole("link", {
       name: "Funcionários",
     });
-    const funcionariosLabel = funcionariosLink.querySelector("span");
+    const funcionariosLabel = funcionariosLink.querySelector("span.relative");
 
     expect(funcionariosLink).not.toHaveClass("hover:bg-accent-soft");
     expect(funcionariosLink).toHaveClass(
@@ -269,7 +369,7 @@ describe("AuthenticatedLayout", () => {
     });
 
     expect(compactLink).not.toHaveClass("hover:bg-accent-soft");
-    expect(compactLink.querySelector("span")).toHaveClass(
+    expect(compactLink.querySelector("span.relative")).toHaveClass(
       "group-hover/subitem:after:scale-x-100",
     );
 
@@ -285,16 +385,20 @@ describe("AuthenticatedLayout", () => {
     });
 
     expect(mobileLink).not.toHaveClass("hover:bg-accent-soft");
-    expect(mobileLink.querySelector("span")).toHaveClass(
+    expect(mobileLink.querySelector("span.relative")).toHaveClass(
       "group-hover/subitem:after:scale-x-100",
     );
   });
 
-  it("marca a rota ativa com uma bolinha âmbar no extremo direito", async () => {
+  it("marca a rota ativa com fundo suave e bolinha antes do texto", async () => {
     navigationMocks.pathname = "/rh-dp/funcionarios";
     const browserUser = userEvent.setup();
     render(
-      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+      <AuthenticatedLayout
+        user={user}
+        permissions={["rh.funcionarios.visualizar", "rh.cargos.visualizar"]}
+        logoutAction={vi.fn()}
+      >
         <p>Conteúdo privado</p>
       </AuthenticatedLayout>,
     );
@@ -308,16 +412,14 @@ describe("AuthenticatedLayout", () => {
     );
 
     expect(funcionariosLink).toHaveAttribute("aria-current", "page");
-    expect(funcionariosLink).not.toHaveClass("bg-accent-soft");
-    expect(funcionariosLink).toHaveClass(
-      "font-semibold",
-      "text-accent-foreground",
-    );
-    expect(activeIndicator).toHaveClass(
-      "ml-auto",
-      "size-1.5",
-      "rounded-full",
-      "bg-accent-border",
+    expect(funcionariosLink).toHaveClass("bg-accent-soft");
+    expect(funcionariosLink).toHaveClass("font-semibold", "text-foreground");
+    expect(activeIndicator).toHaveClass("size-2", "rounded-full", "bg-accent");
+    expect(funcionariosLink.firstElementChild).toBe(activeIndicator);
+    expect(activeIndicator).toHaveAttribute("aria-hidden", "true");
+    expect(cargosLink.firstElementChild).toHaveClass("size-2", "shrink-0");
+    expect(screen.getByTestId("navigation-submenu-rh/dp")).not.toHaveClass(
+      "border-l",
     );
     expect(cargosLink).not.toHaveAttribute("aria-current");
     expect(
@@ -336,13 +438,78 @@ describe("AuthenticatedLayout", () => {
     expect(compactLink).toHaveAttribute("aria-current", "page");
     expect(
       compactLink.querySelector("[data-active-route-indicator]"),
-    ).toHaveClass("ml-auto", "size-1.5", "bg-accent-border");
+    ).toHaveClass("size-2", "bg-accent");
+    expect(compactLink).toHaveClass("bg-accent-soft", "rounded-lg");
+  });
+
+  it("mantém a faixa no módulo da rota ao recolher e abrir outro grupo", async () => {
+    navigationMocks.pathname = "/rh-dp/funcionarios";
+    const browserUser = userEvent.setup();
+    render(
+      <AuthenticatedLayout
+        user={user}
+        permissions={["*"]}
+        logoutAction={vi.fn()}
+      >
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+    const moduleButton = screen.getByRole("button", { name: "RH/DP" });
+    const indicator = () =>
+      moduleButton.parentElement?.querySelector(
+        "[data-active-module-indicator]",
+      );
+    expect(indicator()).toHaveClass("w-1.5", "bg-accent");
+    expect(moduleButton).not.toHaveClass("bg-accent-soft");
+    await browserUser.click(moduleButton);
+    await browserUser.click(
+      screen.getByRole("button", { name: "Administração" }),
+    );
+    expect(indicator()).toBeInTheDocument();
+    expect(
+      screen
+        .getByRole("button", { name: "Administração" })
+        .parentElement?.querySelector("[data-active-module-indicator]"),
+    ).toBeNull();
+    await browserUser.click(
+      screen.getByRole("button", { name: "Recolher sidebar" }),
+    );
+    expect(indicator()).toBeInTheDocument();
+    await browserUser.click(screen.getByRole("button", { name: "Abrir menu" }));
+    const mobileMenu = screen.getByRole("dialog", {
+      name: "Navegação principal",
+    });
+    const mobileLink = within(mobileMenu).getByRole("link", {
+      name: "Funcionários",
+    });
+    expect(mobileLink).toHaveClass("bg-accent-soft");
+    expect(mobileLink.firstElementChild).toHaveAttribute(
+      "data-active-route-indicator",
+    );
+  });
+
+  it("identifica Dashboard com faixa lateral sem fundo persistente", () => {
+    render(
+      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+    const link = screen.getByRole("link", { name: "Dashboard" });
+    expect(link).toHaveAttribute("aria-current", "page");
+    expect(link).not.toHaveClass("bg-accent-soft");
+    expect(
+      link.parentElement?.querySelector("[data-active-module-indicator]"),
+    ).toHaveAttribute("aria-hidden", "true");
   });
 
   it("abre o submenu compacto por clique alinhado ao item e controla seu fechamento", async () => {
     const browserUser = userEvent.setup();
     render(
-      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+      <AuthenticatedLayout
+        user={user}
+        permissions={["rh.funcionarios.visualizar", "rh.cargos.visualizar"]}
+        logoutAction={vi.fn()}
+      >
         <p>Conteúdo privado</p>
       </AuthenticatedLayout>,
     );
@@ -402,14 +569,24 @@ describe("AuthenticatedLayout", () => {
     const browserUser = userEvent.setup();
 
     render(
-      <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+      <AuthenticatedLayout
+        user={user}
+        permissions={[
+          "rh.funcionarios.visualizar",
+          "rh.cargos.visualizar",
+          "admin.dashboard.visualizar",
+          "admin.usuarios.visualizar",
+          "admin.perfis.visualizar",
+        ]}
+        logoutAction={vi.fn()}
+      >
         <p>Conteúdo privado</p>
       </AuthenticatedLayout>,
     );
 
     const sidebar = screen.getByTestId("desktop-sidebar");
 
-    for (const moduleName of ["RH/DP", "Administração"]) {
+    for (const moduleName of ["RH/DP"]) {
       await browserUser.click(
         within(sidebar).getByRole("button", { name: moduleName }),
       );
@@ -424,7 +601,12 @@ describe("AuthenticatedLayout", () => {
     expect(
       within(sidebar).getByRole("link", { name: "Cargos" }),
     ).toBeInTheDocument();
-    expect(within(sidebar).getByText("Permissões")).toBeInTheDocument();
+    await browserUser.click(
+      within(sidebar).getByRole("button", { name: "Administração" }),
+    );
+    expect(
+      within(sidebar).getByRole("link", { name: "Perfis e Permissões" }),
+    ).toBeInTheDocument();
 
     expect(
       within(sidebar).getByTestId("sidebar-navigation-scroll"),
@@ -536,6 +718,11 @@ describe("AuthenticatedLayout", () => {
     );
     expect(document.documentElement).toHaveClass("dark");
 
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Perfil: Administrador" }),
+    ).toHaveFocus();
+
     await browserUser.click(
       screen.getByRole("button", { name: "Perfil: Administrador" }),
     );
@@ -543,6 +730,10 @@ describe("AuthenticatedLayout", () => {
       screen.getByRole("menuitemradio", { name: "Claro" }),
     );
     expect(document.documentElement).not.toHaveClass("dark");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Perfil: Administrador" }),
+    ).toHaveFocus();
   });
 
   it("disponibiliza o menu de perfil na sidebar compacta e no drawer móvel", async () => {
@@ -625,23 +816,34 @@ describe("AuthenticatedLayout", () => {
     expect(screen.getByTestId("desktop-sidebar")).toHaveClass("w-72");
   });
 
-  it("usa a action de logout recebida", async () => {
-    const browserUser = userEvent.setup();
-    const logoutAction = vi.fn().mockResolvedValue(undefined);
+  it.each(["click", "Enter", " "])(
+    "mantém o formulário conectado ao sair via %s",
+    async (activation) => {
+      const browserUser = userEvent.setup();
+      const logoutAction = vi.fn().mockResolvedValue(undefined);
 
-    render(
-      <AuthenticatedLayout user={user} logoutAction={logoutAction}>
-        <p>Conteúdo privado</p>
-      </AuthenticatedLayout>,
-    );
+      render(
+        <AuthenticatedLayout user={user} logoutAction={logoutAction}>
+          <p>Conteúdo privado</p>
+        </AuthenticatedLayout>,
+      );
 
-    await browserUser.click(
-      screen.getByRole("button", { name: "Perfil: Administrador" }),
-    );
-    await browserUser.click(screen.getByRole("menuitem", { name: "Sair" }));
+      await browserUser.click(
+        screen.getByRole("button", { name: "Perfil: Administrador" }),
+      );
+      const logoutButton = screen.getByRole("menuitem", { name: "Sair" });
+      const logoutForm = logoutButton.closest("form");
+      if (activation === "click") {
+        await browserUser.click(logoutButton);
+      } else {
+        logoutButton.focus();
+        await browserUser.keyboard(activation === "Enter" ? "{Enter}" : " ");
+      }
 
-    await waitFor(() => expect(logoutAction).toHaveBeenCalledOnce());
-  });
+      expect(logoutForm).toBeInTheDocument();
+      await waitFor(() => expect(logoutAction).toHaveBeenCalledOnce());
+    },
+  );
 
   it("abre e fecha a navegação móvel como drawer", async () => {
     const browserUser = userEvent.setup();

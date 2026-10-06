@@ -1,0 +1,84 @@
+import type {
+  UsuarioDetailResult,
+  UsuarioListRecord,
+  UsuarioReferenceData,
+} from "./usuarios.repository";
+
+export type UsuarioPresentation = {
+  id: string;
+  nome: string | null;
+  email: string;
+  funcionario: { id: string; nome: string } | null;
+  status: "AGUARDANDO_ACESSO" | "ATIVO" | "INATIVO";
+  tipo: "REGULAR" | "ADMIN";
+  perfis: Array<{ id: string; nome: string; ativo: boolean }>;
+  ultimoLogin: null;
+};
+
+export function presentUsuario(user: UsuarioListRecord): UsuarioPresentation {
+  return {
+    id: user.id,
+    nome: user.funcionario?.nome ?? null,
+    email: user.email,
+    funcionario: user.funcionario,
+    status: user.status,
+    tipo: user.tipoUsuario,
+    perfis: user.perfis.map(({ perfil }) => perfil),
+    // O banco local ainda não persiste evento de login; a integração de Auth
+    // será tratada quando houver contrato de auditoria para esse dado.
+    ultimoLogin: null,
+  };
+}
+
+export function presentUsuarioReferences(references: UsuarioReferenceData) {
+  return references;
+}
+
+export function presentUsuarioDetail({
+  usuario,
+  historico,
+  todasPermissoes,
+}: UsuarioDetailResult) {
+  const perfis = usuario.perfis.map(({ perfil }) => ({
+    id: perfil.id,
+    nome: perfil.nome,
+    ativo: perfil.ativo,
+    permissoes: perfil.permissoes
+      .map(({ permissao }) => permissao.codigo)
+      .sort(),
+  }));
+  const permissoesEfetivas =
+    usuario.tipoUsuario === "ADMIN"
+      ? todasPermissoes
+      : [
+          ...new Set(
+            perfis
+              .filter((perfil) => perfil.ativo)
+              .flatMap((perfil) => perfil.permissoes),
+          ),
+        ].sort();
+  const senha = usuario.redefinicoesRecebidas[0] ?? null;
+  return {
+    id: usuario.id,
+    email: usuario.email,
+    tipo: usuario.tipoUsuario,
+    status: usuario.status,
+    funcionario: usuario.funcionario,
+    perfis,
+    permissoesEfetivas,
+    ultimoLogin: null,
+    senhaTemporaria: senha
+      ? {
+          status: senha.status,
+          expiraEm: senha.expiraEm.toISOString(),
+          usadaEm: senha.usadaEm?.toISOString() ?? null,
+          invalidadaEm: senha.invalidadaEm?.toISOString() ?? null,
+          tentativasFalhas: senha.tentativasFalhas,
+        }
+      : null,
+    historico: historico.map((item) => ({
+      ...item,
+      createdAt: item.createdAt.toISOString(),
+    })),
+  };
+}

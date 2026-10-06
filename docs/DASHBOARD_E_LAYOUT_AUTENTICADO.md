@@ -11,6 +11,18 @@ entre Claro e Escuro pelo menu de perfil na sidebar. A escolha fica persistida
 somente no navegador, é aplicada antes da hidratação da página e não acompanha
 automaticamente a preferência do sistema operacional.
 
+Trocas explícitas de tema revelam a interface com uma onda curva de 650 ms,
+do canto inferior esquerdo ao superior direito, no mesmo sentido para Claro e
+Escuro. O menu fecha e devolve o foco antes da captura. A região revelada permanece
+no novo tema. O efeito acompanha as dimensões da janela, inclusive no mobile e
+na sidebar compacta, sem deslocar conteúdo ou rolagem.
+
+A animação utiliza View Transitions quando disponível. Movimento reduzido e
+navegadores sem suporte recebem troca imediata. Inicialização e sincronização
+entre abas não animam. Uma nova escolha interrompe o efeito e aplica o último
+tema imediatamente; falhas, redimensionamento e ocultação da página encerram o
+efeito com o tema solicitado.
+
 A composição utiliza tokens semânticos compartilhados, que preservam o mesmo
 papel visual nos dois temas:
 
@@ -37,6 +49,9 @@ O layout contém:
 - topbar;
 - coluna de conteúdo com rolagem independente e topbar fixa no topo;
 - menu de perfil com identificação sanitizada, tema e logout da sessão atual.
+
+Ao acionar Sair por clique ou teclado, o menu preserva o formulário até o envio
+da Server Action de logout, que encerra a sessão atual e redireciona para `/login`.
 
 As views privadas utilizam o componente compartilhado `PageContainer`, que
 centraliza o conteúdo com largura máxima de 1400 px e aplica os mesmos paddings
@@ -78,6 +93,12 @@ Os itens navegáveis neste marco são:
 - RH/DP → Funcionários;
 - RH/DP → Cargos.
 
+RH/DP aparece somente quando há permissão para visualizar Funcionários
+(`rh.funcionarios.visualizar`) ou Cargos (`rh.cargos.visualizar`). Cada item é
+exibido conforme sua permissão. Usuários com apenas perfis de Licitações não
+veem RH/DP; quem possui permissões dos dois módulos vê ambos. O Admin mantém
+acesso total. A regra vale na sidebar expandida, compacta e no menu móvel.
+
 Licitações aparece somente quando o usuário possuir acesso a pelo menos uma
 das áreas do módulo. As entradas são exibidas individualmente conforme as
 permissões efetivas:
@@ -86,10 +107,18 @@ permissões efetivas:
 - Licitações → Clientes (`licitacoes.clientes.visualizar`);
 - Licitações → Auditoria (`auditoria.visualizar_licitacoes`).
 
-Os itens de Administração ainda permanecem visíveis, desabilitados e
-identificados como `Em breve`:
+Administração aparece quando o usuário possuir
+`admin.dashboard.visualizar`. Como os demais grupos com subdivisões, seu botão
+abre ou fecha exclusivamente o submenu. `Dashboard` é a primeira entrada e
+navega para o Dashboard Administrativo. Cada subdivisão depende de sua própria
+permissão:
 
-- Administração.
+- Administração → Dashboard (`admin.dashboard.visualizar`);
+- Administração → Usuários (`admin.usuarios.visualizar`);
+- Administração → Perfis e Permissões (`admin.perfis.visualizar`);
+- Administração → Auditoria (`admin.auditoria.gerenciar`);
+- Administração → Pendências Administrativas (`admin.pendencias.visualizar`);
+- Administração → Configurações (`admin.configuracoes.visualizar`).
 
 Não existem rotas vazias nem links quebrados para esses módulos. Ocultar ou
 desabilitar um item visual não substitui autorização de rota e de service.
@@ -97,8 +126,18 @@ desabilitar um item visual não substitui autorização de rota e de service.
 Na sidebar expandida, os módulos com subdivisões iniciam recolhidos, exceto o
 módulo que contém a rota atual. A seta posicionada no extremo direito abre ou
 fecha somente aquele módulo, permitindo manter vários grupos abertos ao mesmo tempo.
-As subdivisões aparecem abaixo do item principal e são conectadas visualmente por
-uma linha vertical.
+As subdivisões aparecem abaixo do item principal, sem linha vertical de conexão.
+O módulo da rota atual é identificado por uma faixa amarela de 6 px na borda
+esquerda da sidebar, sem fundo persistente no botão. O Dashboard principal usa
+a mesma faixa quando está ativo. Abrir ou recolher um grupo não altera essa
+identificação.
+
+A subdivisão ativa recebe fundo amarelo suave, cantos de 8 px e uma bolinha de
+8 px antes do texto. As demais reservam esse espaço para manter os rótulos
+alinhados. O padrão também se aplica ao drawer móvel e aos subitens do painel
+flutuante compacto; no modo compacto, a faixa continua indicando o módulo ativo.
+As cores usam os tokens semânticos dos temas claro e escuro, preservando os
+efeitos de hover, foco e a identificação acessível da página atual.
 
 Na sidebar compacta, itens diretos apresentam tooltip ao receber hover ou foco.
 Ao clicar em um módulo com subdivisões, o sistema abre um único painel flutuante
@@ -107,13 +146,13 @@ mesmo módulo fecha o painel; outro módulo substitui o conteúdo aberto. O pain
 também fecha ao selecionar um subitem, clicar fora, mover o foco para fora ou
 pressionar `Escape`. O painel mostra somente o módulo acionado e suas próprias
 subdivisões, sem repetir as demais opções principais. `Funcionários`, `Cargos`
-e as opções autorizadas de Licitações navegam para suas rotas privadas; os
-subitens de Administração continuam desabilitados e identificados como `Em breve`.
-As subdivisões são:
+e as opções autorizadas de Licitações e Administração navegam para suas rotas
+privadas. As subdivisões são:
 
 - Licitações: Contratos, Clientes e Auditoria, conforme as permissões;
 - RH/DP: Funcionários e Cargos;
-- Administração: Usuários, Perfis e Permissões.
+- Administração: Usuários, Perfis e Permissões, Auditoria, Pendências
+  Administrativas e Configurações, conforme as permissões.
 
 A marca e o controle não ocupam espaço dentro da sidebar. Por isso, o título
 `Módulos` e os links começam no topo útil da navegação.

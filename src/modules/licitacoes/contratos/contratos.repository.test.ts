@@ -6,7 +6,9 @@ function createRuntime() {
   const transaction = {
     cliente: { findFirst: vi.fn().mockResolvedValue({ id: "cliente" }) },
     estado: { findUnique: vi.fn().mockResolvedValue({ id: "estado" }) },
-    funcionario: { findFirst: vi.fn().mockResolvedValue({ id: "funcionario" }) },
+    funcionario: {
+      findFirst: vi.fn().mockResolvedValue({ id: "funcionario" }),
+    },
   };
   const prisma = {
     contrato: {
@@ -125,6 +127,26 @@ describe("PrismaContratoRepository", () => {
     expect(call).not.toHaveProperty("take");
   });
 
+  it("seleciona todos os campos necessários para a exportação", async () => {
+    await runtime.repository.export(filters);
+
+    const call = runtime.prisma.contrato.findMany.mock.calls[0]?.[0];
+    expect(call).toMatchObject({
+      where: expect.objectContaining({ ativo: true }),
+      orderBy: [{ nomeFantasia: "asc" }, { codigo: "asc" }, { id: "asc" }],
+    });
+    expect(call.select).toMatchObject({
+      diretor: { select: { id: true, nome: true } },
+      dtEncExec: true,
+      valorContratual: true,
+      saldoEstimado: true,
+      percExecutado: true,
+      valorGarantia: true,
+      nvAlerta: true,
+      obs: true,
+    });
+  });
+
   it("carrega todos os Estados e limita as demais referências aos Contratos", async () => {
     await runtime.repository.references();
 
@@ -226,9 +248,9 @@ describe("PrismaContratoRepository", () => {
       }),
     );
 
-    runtime.transaction.funcionario.findFirst.mockReset().mockResolvedValueOnce(
-      null,
-    );
+    runtime.transaction.funcionario.findFirst
+      .mockReset()
+      .mockResolvedValueOnce(null);
     await expect(
       runtime.repository.withTransaction((transaction) =>
         transaction.validateAssignments({

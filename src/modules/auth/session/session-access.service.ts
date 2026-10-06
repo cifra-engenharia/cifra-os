@@ -6,6 +6,14 @@ import { validateUuid } from "../cadastro-publico/services/validation";
 import type { SessionAccessRepository } from "./session-access.repository";
 import type { SessionAuthGateway, SessionClaims } from "./session-auth.gateway";
 
+type SessionPolicyEnforcer = {
+  execute(input: {
+    claims: SessionClaims;
+    usuarioId: string;
+    iniciarSessao: boolean;
+  }): Promise<void>;
+};
+
 export type SessionAccessResult =
   | {
       status: "AUTORIZADO";
@@ -14,6 +22,7 @@ export type SessionAccessResult =
       identificacao: string;
     }
   | { status: "AGUARDANDO_ACESSO" }
+  | { status: "TROCA_SENHA_OBRIGATORIA"; usuarioId: string; sessionId: string }
   | { status: "NAO_AUTENTICADO" }
   | { status: "BLOQUEADO" };
 
@@ -21,17 +30,27 @@ export class ResolveSessionAccessService {
   constructor(
     private readonly repository: SessionAccessRepository,
     private readonly authGateway: SessionAuthGateway,
+    private readonly sessionPolicy?: SessionPolicyEnforcer,
   ) {}
 
-  async execute(): Promise<SessionAccessResult> {
-    const claims = await this.authGateway.getClaims();
+  async execute(
+    input: {
+      iniciarSessao?: boolean;
+      claimsVerificadas?: SessionClaims;
+    } = {},
+  ): Promise<SessionAccessResult> {
+    const claims =
+      input.claimsVerificadas ?? (await this.authGateway.getClaims());
 
     if (!claims) {
       return { status: "NAO_AUTENTICADO" };
     }
 
     try {
-      return await this.resolveAuthenticatedClaims(claims);
+      return await this.resolveAuthenticatedClaims(
+        claims,
+        input.iniciarSessao === true,
+      );
     } catch {
       await this.invalidateCurrentSession();
       return { status: "BLOQUEADO" };
@@ -40,6 +59,7 @@ export class ResolveSessionAccessService {
 
   private async resolveAuthenticatedClaims(
     claims: SessionClaims,
+    iniciarSessao: boolean,
   ): Promise<SessionAccessResult> {
     if (typeof claims.sub !== "string" || typeof claims.email !== "string") {
       throw new Error("Identidade inválida.");
@@ -55,6 +75,23 @@ export class ResolveSessionAccessService {
 
     if (user.status === StatusUsuario.INATIVO) {
       throw new Error("Usuário inativo.");
+    }
+
+    await this.sessionPolicy?.execute({
+      claims,
+      usuarioId: user.id,
+      iniciarSessao,
+    });
+
+    if (user.trocaSenhaObrigatoria) {
+      if (typeof claims.session_id !== "string") {
+        throw new Error("Sessão inválida.");
+      }
+      return {
+        status: "TROCA_SENHA_OBRIGATORIA",
+        usuarioId: user.id,
+        sessionId: validateUuid(claims.session_id),
+      };
     }
 
     if (user.tipoUsuario === TipoUsuario.ADMIN) {

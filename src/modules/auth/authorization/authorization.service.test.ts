@@ -52,6 +52,24 @@ describe("AuthorizationService", () => {
     expect(repository.findEffectivePermissionCodes).not.toHaveBeenCalled();
   });
 
+  it("valida códigos administrativos específicos para usuários regulares", async () => {
+    repository.findEffectivePermissionCodes.mockResolvedValue([
+      "admin.usuarios.criar",
+      "admin.configuracoes.seguranca",
+    ]);
+    const service = createService();
+
+    await expect(service.hasPermission("admin.usuarios.criar")).resolves.toBe(
+      true,
+    );
+    await expect(
+      service.hasPermission("admin.configuracoes.seguranca"),
+    ).resolves.toBe(true);
+    await expect(
+      service.hasPermission("admin.secrets.gerenciar"),
+    ).resolves.toBe(false);
+  });
+
   it("bloqueia Admin cuja autenticação local não foi autorizada", async () => {
     authenticatedUserLoader.execute.mockResolvedValue({ status: "BLOQUEADO" });
 
@@ -178,5 +196,17 @@ describe("AuthorizationService", () => {
     await expect(createService().requireAuthenticatedUser()).rejects.toEqual(
       new AuthorizationError("AUTHENTICATION_REQUIRED"),
     );
+  });
+
+  it("nega permissões de módulo durante a troca obrigatória", async () => {
+    authenticatedUserLoader.execute.mockResolvedValue({
+      status: "TROCA_SENHA_OBRIGATORIA",
+      usuarioId: "usuario",
+      sessionId: "sessao",
+    });
+
+    await expect(
+      createService().requirePermission("admin.usuarios.visualizar"),
+    ).rejects.toEqual(new AuthorizationError("ACCESS_DENIED"));
   });
 });
