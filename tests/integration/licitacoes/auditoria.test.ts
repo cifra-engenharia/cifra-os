@@ -22,6 +22,7 @@ const tracked = {
   clientes: new Set<string>(),
   usuarios: new Set<string>(),
   funcionarios: new Set<string>(),
+  cargos: new Set<string>(),
   faixas: new Set<string>(),
   faixasInativas: new Set<string>(),
 };
@@ -56,6 +57,11 @@ async function cleanup() {
       where: { id: { in: [...tracked.funcionarios] } },
     });
   }
+  if (tracked.cargos.size > 0) {
+    await prismaTest.cargo.deleteMany({
+      where: { id: { in: [...tracked.cargos] } },
+    });
+  }
   if (tracked.faixas.size > 0)
     await prismaTest.faixaVigencia.deleteMany({
       where: { id: { in: [...tracked.faixas] } },
@@ -87,19 +93,51 @@ describe("consulta da Auditoria de Licitações", () => {
         data: { ativo: false },
       });
 
-    const funcionario = await prismaTest.funcionario.create({
-      data: {
-        ...createFuncionarioPessoaData(),
-        nome: `Auditoria ${randomUUID()}`,
-        cpf: cpf(),
-        vinculos: { create: createVinculoFuncionarioData() },
-      },
-    });
-    tracked.funcionarios.add(funcionario.id);
+    const [cargoGestor, cargoDiretor] = await Promise.all([
+      prismaTest.cargo.create({
+        data: {
+          nome: `Auditoria gerência ${randomUUID()}`,
+          categoria: "GERENCIA",
+        },
+      }),
+      prismaTest.cargo.create({
+        data: {
+          nome: `Auditoria diretoria ${randomUUID()}`,
+          categoria: "DIRETORIA",
+        },
+      }),
+    ]);
+    tracked.cargos.add(cargoGestor.id);
+    tracked.cargos.add(cargoDiretor.id);
+    const [gestor, diretor] = await Promise.all(
+      [cargoGestor, cargoDiretor].map((cargo) =>
+        prismaTest.funcionario.create({
+          data: {
+            ...createFuncionarioPessoaData(),
+            nome: `Auditoria ${randomUUID()}`,
+            cpf: cpf(),
+            vinculos: {
+              create: {
+                ...createVinculoFuncionarioData(),
+                movimentacoes: {
+                  create: {
+                    cargoId: cargo.id,
+                    inicioEm: new Date("2020-01-10T00:00:00.000Z"),
+                    origem: "MANUAL",
+                  },
+                },
+              },
+            },
+          },
+        }),
+      ),
+    );
+    tracked.funcionarios.add(gestor.id);
+    tracked.funcionarios.add(diretor.id);
     const usuario = await prismaTest.usuario.create({
       data: {
         authUserId: randomUUID(),
-        funcionarioId: funcionario.id,
+        funcionarioId: gestor.id,
         email: `${randomUUID()}@example.test`,
         tipoUsuario: "REGULAR",
         status: "ATIVO",
@@ -142,8 +180,8 @@ describe("consulta da Auditoria de Licitações", () => {
         contrato: "Contrato de auditoria",
         clienteId: cliente.id,
         estadoId: estado.id,
-        gestorId: funcionario.id,
-        diretorId: funcionario.id,
+        gestorId: gestor.id,
+        diretorId: diretor.id,
         dtInicioCont: "2026-01-01",
         dtEncExec: "2026-11-30",
         dtEncVigCont: "2026-12-31",
@@ -162,8 +200,8 @@ describe("consulta da Auditoria de Licitações", () => {
         contrato: contrato.contrato,
         clienteId: cliente.id,
         estadoId: estado.id,
-        gestorId: funcionario.id,
-        diretorId: funcionario.id,
+        gestorId: gestor.id,
+        diretorId: diretor.id,
         dtInicioCont: "2026-01-01",
         dtEncExec: "2026-11-30",
         dtEncVigCont: "2026-12-31",

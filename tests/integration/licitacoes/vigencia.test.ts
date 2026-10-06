@@ -7,6 +7,7 @@ import { afterAll, afterEach, describe, expect, it } from "vitest";
 
 const tracked = new Set<string>();
 const trackedUsers = new Set<string>();
+const trackedTemporarilyInactivated = new Set<string>();
 
 async function cleanup() {
   if (tracked.size > 0) {
@@ -26,6 +27,13 @@ async function cleanup() {
       where: { id: { in: [...trackedUsers] } },
     });
     trackedUsers.clear();
+  }
+  if (trackedTemporarilyInactivated.size > 0) {
+    await prismaTest.faixaVigencia.updateMany({
+      where: { id: { in: [...trackedTemporarilyInactivated] } },
+      data: { ativo: true },
+    });
+    trackedTemporarilyInactivated.clear();
   }
 }
 
@@ -106,6 +114,18 @@ describe("consulta da configuração global de vigência", () => {
   });
 
   it("mantém mutação e auditoria juntas com controle de versão", async () => {
+    const activeBefore = await prismaTest.faixaVigencia.findMany({
+      where: { ativo: true },
+      select: { id: true },
+    });
+    activeBefore.forEach(({ id }) => trackedTemporarilyInactivated.add(id));
+    if (activeBefore.length > 0) {
+      await prismaTest.faixaVigencia.updateMany({
+        where: { id: { in: activeBefore.map(({ id }) => id) } },
+        data: { ativo: false },
+      });
+    }
+
     const active = await prismaTest.faixaVigencia.findMany({
       where: { ativo: true },
       orderBy: [{ diasMin: "asc" }, { id: "asc" }],

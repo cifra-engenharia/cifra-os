@@ -14,6 +14,14 @@ const trackedUserIds = new Set<string>();
 const service = new ClienteService(new PrismaClienteRepository(prismaTest));
 
 async function createActor() {
+  const existingAdmin = await prismaTest.usuario.findFirst({
+    where: {
+      tipoUsuario: TipoUsuario.ADMIN,
+      status: StatusUsuario.ATIVO,
+    },
+  });
+  if (existingAdmin) return existingAdmin;
+
   const user = await prismaTest.usuario.create({
     data: {
       authUserId: randomUUID(),
