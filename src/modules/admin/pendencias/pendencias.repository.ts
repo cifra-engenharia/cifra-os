@@ -140,7 +140,7 @@ function historySnapshot(record: PendenciaRecord) {
   };
 }
 
-class PrismaPendenciaTransaction implements PendenciaTransaction {
+export class PrismaPendenciaTransaction implements PendenciaTransaction {
   constructor(private readonly tx: Prisma.TransactionClient) {}
 
   findSuccessor(id: string) {

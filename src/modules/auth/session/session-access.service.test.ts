@@ -82,6 +82,7 @@ describe("ResolveSessionAccessService", () => {
       claims: expect.any(Object),
       usuarioId,
       iniciarSessao: false,
+      email: "admin@cifraengenharia.com.br",
     });
   });
 

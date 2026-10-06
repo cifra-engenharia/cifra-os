@@ -19,6 +19,7 @@ import { UsuarioDetailDrawer } from "./usuario-detail-drawer";
 import { CriarUsuarioDialog } from "./criar-usuario-dialog";
 import { UsuarioPerfisAction } from "./usuario-perfis-editor";
 import { UsuarioStatusAction } from "./usuario-status-dialog";
+import { UsuarioEmailAction } from "./usuario-email-dialog";
 
 export type UsuariosPageData = {
   items: UsuarioPresentation[];
@@ -221,6 +222,9 @@ export function UsuariosPageContent({
                             <UsuarioStatusAction id={item.id} />
                           )}
                         <Actions capabilities={capabilities} />
+                        {capabilities.editar && item.tipo === "REGULAR" && (
+                          <UsuarioEmailAction id={item.id} />
+                        )}
                       </div>
                     </td>
                   </tr>

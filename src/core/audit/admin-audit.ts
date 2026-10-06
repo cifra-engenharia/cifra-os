@@ -23,6 +23,11 @@ const snapshots = {
     tipoUsuario: tipoUsuario.optional(),
     tipo_usuario: tipoUsuario.optional(),
     trocaSenhaObrigatoria: z.boolean().optional(),
+    operacaoEmailId: uuid.optional(),
+    resultadoAlteracaoEmail: z
+      .enum(["CONCLUIDA", "FALHA_AUTH", "COMPENSADA", "INCONSISTENTE"])
+      .optional(),
+    bloqueioTecnicoEmail: z.boolean().optional(),
   }),
   PERFIL: z.object({
     nome: z.string().max(100).optional(),
