@@ -11,6 +11,7 @@ type SessionPolicyEnforcer = {
     claims: SessionClaims;
     usuarioId: string;
     iniciarSessao: boolean;
+    email?: string;
   }): Promise<void>;
 };
 
@@ -73,7 +74,7 @@ export class ResolveSessionAccessService {
       throw new Error("Vínculo local inválido.");
     }
 
-    if (user.status === StatusUsuario.INATIVO) {
+    if (user.bloqueioTecnicoEmail || user.status === StatusUsuario.INATIVO) {
       throw new Error("Usuário inativo.");
     }
 
@@ -81,7 +82,20 @@ export class ResolveSessionAccessService {
       claims,
       usuarioId: user.id,
       iniciarSessao,
+      email,
     });
+
+    // Recheck after session creation: an email operation may have committed
+    // between the first read and policy enforcement.
+    const current = await this.repository.findByAuthUserId(authUserId);
+    if (
+      !current ||
+      current.email !== email ||
+      current.bloqueioTecnicoEmail ||
+      current.status === StatusUsuario.INATIVO
+    ) {
+      throw new Error("Acesso bloqueado.");
+    }
 
     if (user.trocaSenhaObrigatoria) {
       if (typeof claims.session_id !== "string") {

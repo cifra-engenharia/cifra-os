@@ -30,7 +30,11 @@ A política da troca administrativa de e-mail de contas regulares foi aprovada
 em 28/09/2026 na DAN-35. Confirmação pelo responsável, troca direta sem links,
 sincronização, compensação e bloqueio por inconsistência estão definidos em
 [Administração](modulos/admin/README.md#alteração-administrativa-de-e-mail--decisão-aprovada-em-28092026).
-Essa decisão ainda depende de implementação e validação da integração.
+A implementação da ADM-007 foi concluída em 06/10/2026, com testes de
+persistência no schema `test` e Auth simulado. A migration foi aplicada em
+`public` com autorização explícita em 06/10/2026 e a estrutura foi conferida,
+preservando os dados existentes. A validação com conta controlada no Supabase
+real permanece pendente. A reconciliação posterior continua na DAN-47.
 
 Continuam fora desse contrato e pendentes de decisão/validação específica:
 

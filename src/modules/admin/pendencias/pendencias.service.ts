@@ -66,6 +66,7 @@ export class PendenciaService {
   async registrarOcorrencia(
     raw: unknown,
     rawContext: { requestId: string; actorId: string | null },
+    transaction?: PendenciaTransaction,
   ) {
     const input = parse(ocorrenciaSchema, raw);
     const context = parse(contextoOcorrenciaSchema, rawContext);
@@ -75,7 +76,7 @@ export class PendenciaService {
       origem: input.origem,
       alvo: input.alvo,
     };
-    return this.repository.withTransaction(async (tx) => {
+    const operation = async (tx: PendenciaTransaction) => {
       // Event first, grouping second: the same event cannot race across targets.
       await tx.acquireLock(`evento:${input.eventoId.toLowerCase()}`);
       await tx.acquireLock(`grupo:${identityKey(identity)}`);
@@ -121,7 +122,10 @@ export class PendenciaService {
         descricaoOcorrencia: input.descricao,
       });
       return saved;
-    });
+    };
+    return transaction
+      ? operation(transaction)
+      : this.repository.withTransaction(operation);
   }
 
   async atualizar(raw: unknown, rawContext: { requestId: string }) {

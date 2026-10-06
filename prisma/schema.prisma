@@ -60,6 +60,15 @@ enum StatusUsuario {
   INATIVO
 }
 
+enum StatusAlteracaoEmail {
+  PREPARADA
+  COMPENSANDO
+  CONCLUIDA
+  FALHA_AUTH
+  COMPENSADA
+  INCONSISTENTE
+}
+
 enum TipoRedefinicaoSenha {
   USUARIO_COMUM
   ADMIN
@@ -315,6 +324,7 @@ model Usuario {
   tipoUsuario           TipoUsuario   @default(REGULAR) @map("tipo_usuario")
   status                StatusUsuario @default(AGUARDANDO_ACESSO)
   trocaSenhaObrigatoria Boolean       @default(false) @map("troca_senha_obrigatoria")
+  bloqueioTecnicoEmail  Boolean       @default(false) @map("bloqueio_tecnico_email")
   versao                Int           @default(1)
   createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -328,10 +338,35 @@ model Usuario {
   sessoesAplicacao        SessaoAplicacao[]
   pendenciasResponsavel   PendenciaAdministrativa[]
   historicoPendencias     HistoricoPendenciaAdministrativa[]
+  alteracoesEmail           AlteracaoEmailUsuario[]            @relation("EmailUsuarioAlvo")
+  alteracoesEmailExecutadas AlteracaoEmailUsuario[]            @relation("EmailExecutor")
 
   @@index([status])
   @@index([tipoUsuario, status])
   @@map("usuarios")
+}
+
+model AlteracaoEmailUsuario {
+  id                    String               @id @db.Uuid
+  usuarioId             String               @map("usuario_id") @db.Uuid
+  authUserId            String               @map("auth_user_id") @db.Uuid
+  executorId            String               @map("executor_id") @db.Uuid
+  requestId             String               @map("request_id") @db.Uuid
+  emailAnterior         String               @map("email_anterior") @db.VarChar(320)
+  emailNovo             String               @map("email_novo") @db.VarChar(320)
+  versao                Int
+  status                StatusAlteracaoEmail @default(PREPARADA)
+  tentativasAuth        Int                  @default(0) @map("tentativas_auth")
+  tentativasBanco       Int                  @default(0) @map("tentativas_banco")
+  tentativasCompensacao Int                  @default(0) @map("tentativas_compensacao")
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  usuario               Usuario              @relation("EmailUsuarioAlvo", fields: [usuarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  executor              Usuario              @relation("EmailExecutor", fields: [executorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([usuarioId, createdAt])
+  @@index([status])
+  @@map("alteracoes_email_usuarios")
 }
 
 model Perfil {
