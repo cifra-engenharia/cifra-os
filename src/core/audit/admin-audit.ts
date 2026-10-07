@@ -56,6 +56,10 @@ const snapshots = {
   SECRET: z.object({}),
   NOTIFICACAO: z.object({
     usuarioId: uuid.optional(),
+    status: z.enum(["NOVA", "LIDA", "ARQUIVADA"]).optional(),
+    criticidade: z.enum(["NORMAL", "ALTA"]).optional(),
+    lidaEm: z.iso.datetime().nullable().optional(),
+    arquivadaEm: z.iso.datetime().nullable().optional(),
     enviada: z.boolean().optional(),
     tentativas: z.number().int().nonnegative().optional(),
   }),

@@ -13,6 +13,12 @@ Pendências operacionais serão migradas futuramente para o Trello.
 
 ## Implementado
 
+- Notificações internas (ADM-028 / DAN-54): central própria, criticidade,
+  leitura, arquivamento e contador no sino, com isolamento por destinatário e
+  auditoria transacional. Migration `0016` validada somente em `test`;
+  aplicação em `public` pendente de autorização. Eventos, e-mail e retry ficam
+  nas issues responsáveis. Fluxo em [Notificações internas](modulos/admin/NOTIFICACOES.md).
+
 - Gerenciamento de perfis (ADM-010 / DAN-34), com unicidade normalizada,
   versões, confirmação do impacto e recálculo transacional do acesso dos usuários.
   Sem migration; fluxo em [Gerenciamento de perfis](modulos/admin/PERFIS.md).

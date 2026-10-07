@@ -1,5 +1,14 @@
 # Changelog
 
+## 07/10/2026 — Notificações internas
+
+- ADM-028 / DAN-54: contrato interno de criação, central por destinatário,
+  leitura, arquivamento após leitura, criticidade e contador no sino;
+- autorização no service, concorrência e auditoria transacional sanitizada,
+  sem emissão HTTP, produtores de negócio, entrega externa ou retry;
+- migration aditiva `0016_notificacoes_internas` validada somente em `test`,
+  com RLS sem policies; aplicação em `public` exige procedimento separado.
+
 ## 07/10/2026 — Aplicação da migration de secrets
 
 - `0015_secrets` aplicada em `public` após autorização explícita do usuário e

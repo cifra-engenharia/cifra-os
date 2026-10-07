@@ -26,6 +26,24 @@ describe("logging técnico administrativo", () => {
   const entries = () =>
     output.mock.calls.map(([line]) => JSON.parse(line as string));
 
+  it.each(["notificacoes.list", "notificacoes.count", "notificacoes.update"])(
+    "registra %s sem dados do aviso",
+    (operation) => {
+      createAdminLogger(operation, correlationId).log(
+        "INFO",
+        "completed",
+        200,
+        {
+          titulo: "titulo-privado",
+          conteudo: "conteudo-privado",
+          destinatarioId: "destinatario-privado",
+        },
+      );
+      expect(entries()[0]).toMatchObject({ operation, correlationId });
+      expect(JSON.stringify(entries())).not.toContain("privado");
+    },
+  );
+
   it.each(["usuarios.status.read", "usuarios.status.save"])(
     "registra a operação controlada %s sem motivo ou payload",
     (operation) => {

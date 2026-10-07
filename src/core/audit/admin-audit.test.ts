@@ -23,6 +23,32 @@ function fixture() {
 }
 
 describe("auditoria administrativa", () => {
+  it("projeta estados de notificação sem título, conteúdo ou credenciais", async () => {
+    const { tx, create, input } = fixture();
+    const after = {
+      usuarioId: randomUUID(),
+      status: "LIDA",
+      criticidade: "ALTA",
+      lidaEm: "2026-10-07T12:00:00Z",
+      arquivadaEm: null,
+    };
+    await writeAdminAudit(tx, {
+      ...input,
+      entity: "NOTIFICACAO",
+      before: { status: "NOVA" },
+      after: {
+        ...after,
+        titulo: "titulo-privado",
+        conteudo: "conteudo-privado",
+        token: "credencial-ficticia",
+      },
+      changedFields: ["status", "lidaEm", "conteudo"],
+    });
+    const data = create.mock.calls[0][0].data;
+    expect(data.dadosNovos).toEqual(after);
+    expect(data.camposAlterados).toEqual(["status", "lidaEm"]);
+    expect(JSON.stringify(data)).not.toMatch(/privado|credencial-ficticia/);
+  });
   it("registra executor, entidade, ação, data, resumo, snapshots e correlação", async () => {
     const { tx, create, input } = fixture();
     await writeAdminAudit(tx, input);
