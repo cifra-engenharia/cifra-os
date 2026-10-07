@@ -420,6 +420,22 @@ model PerfilPermissao {
   @@map("perfis_permissoes")
 }
 
+model Secret {
+  id            String   @id @default(uuid()) @db.Uuid
+  chave         String   @unique @db.VarChar(150)
+  formatVersion Int      @map("format_version")
+  keyVersion    String   @map("key_version") @db.VarChar(64)
+  ciphertext    Bytes    @db.ByteA
+  nonce         Bytes    @db.ByteA
+  authTag       Bytes    @map("auth_tag") @db.ByteA
+  wrappedDek    Bytes    @map("wrapped_dek") @db.ByteA
+  dekNonce      Bytes    @map("dek_nonce") @db.ByteA
+  dekAuthTag    Bytes    @map("dek_auth_tag") @db.ByteA
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("secrets")
+}
+
 model Configuracao {
   id        String   @id @default(uuid()) @db.Uuid
   chave     String   @unique @db.VarChar(150)
