@@ -112,6 +112,17 @@ enum CriticidadeAuditoria {
   ALTA
 }
 
+enum StatusNotificacao {
+  NOVA
+  LIDA
+  ARQUIVADA
+}
+
+enum CriticidadeNotificacao {
+  NORMAL
+  ALTA
+}
+
 enum PrioridadePendenciaAdministrativa {
   BAIXA
   MEDIA
@@ -332,6 +343,7 @@ model Usuario {
   funcionario             Funcionario?            @relation(fields: [funcionarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   perfis                  UsuarioPerfil[]
   auditorias              Auditoria[]
+  notificacoes            Notificacao[]
   redefinicoesRecebidas   RedefinicaoSenha[]      @relation("RedefinicaoUsuarioAlvo")
   redefinicoesCriadas     RedefinicaoSenha[]      @relation("RedefinicaoCriadaPor")
   importacoesFuncionarios ImportacaoFuncionario[]
@@ -418,6 +430,23 @@ model PerfilPermissao {
   @@id([perfilId, permissaoId])
   @@index([permissaoId])
   @@map("perfis_permissoes")
+}
+
+model Notificacao {
+  id             String                 @id @default(uuid()) @db.Uuid
+  destinatarioId String                 @map("destinatario_id") @db.Uuid
+  titulo         String                 @db.VarChar(200)
+  conteudo       String                 @db.VarChar(2000)
+  criticidade    CriticidadeNotificacao  @default(NORMAL)
+  status         StatusNotificacao      @default(NOVA)
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  lidaEm         DateTime?              @map("lida_em") @db.Timestamptz(6)
+  arquivadaEm    DateTime?              @map("arquivada_em") @db.Timestamptz(6)
+  destinatario   Usuario                @relation(fields: [destinatarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([destinatarioId, createdAt, id])
+  @@index([destinatarioId, status, createdAt, id])
+  @@map("notificacoes")
 }
 
 model Secret {

@@ -179,14 +179,17 @@ A topbar mostra:
 
 - título correspondente à rota atual (`Dashboard`, `Funcionários` ou `Cargos`);
 - busca apenas visual e desabilitada;
-- notificação apenas visual e desabilitada;
+- sino de notificações com contador de novos avisos e link para `/notificacoes`;
 - alinhamento horizontal com o mesmo container da área principal da rota.
 
 Nome, tipo de acesso e identificação sanitizada permanecem no menu de perfil da
 sidebar e não são repetidos na topbar. O avatar com iniciais também não aparece
 na topbar.
 
-Busca e notificações ainda não possuem comportamento. O perfil abre um menu
+O sino consulta somente os avisos do usuário autorizado, inclusive para Admin.
+A central permite leitura e arquivamento e atualiza o contador após ações,
+conforme [Notificações internas](modulos/admin/NOTIFICACOES.md).
+A busca permanece desabilitada. O perfil abre um menu
 acessível com as opções explícitas Claro e Escuro e a ação Sair. O avatar usa
 as iniciais `AD` ou `UR`, pois a sessão não fornece foto de perfil.
 
@@ -264,5 +267,5 @@ usuário corrige o problema.
 
 - configuração e indicadores de vigência.
 
-Busca, notificações e métricas reais somente serão ativadas quando seus requisitos
+Busca e métricas reais somente serão ativadas quando seus requisitos
 e fontes de dados estiverem aprovados.

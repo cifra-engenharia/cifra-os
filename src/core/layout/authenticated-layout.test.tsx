@@ -19,6 +19,14 @@ vi.mock("next/navigation", () => ({
   usePathname: () => navigationMocks.pathname,
 }));
 
+vi.mock("@/modules/admin/notificacoes/components/notificacao-bell", () => ({
+  NotificacaoBell: () => (
+    <a href="/notificacoes" aria-label="Notificações">
+      Notificações
+    </a>
+  ),
+}));
+
 function render(ui: ReactElement) {
   const result = renderBase(<ThemeProvider>{ui}</ThemeProvider>);
 
@@ -236,8 +244,8 @@ describe("AuthenticatedLayout", () => {
       within(applicationBar).getByRole("searchbox", { name: "Busca em breve" }),
     ).toBeInTheDocument();
     expect(
-      within(applicationBar).getByRole("button", {
-        name: "Notificações, em breve",
+      within(applicationBar).getByRole("link", {
+        name: "Notificações",
       }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("topbar-content")).not.toBeInTheDocument();
@@ -662,9 +670,7 @@ describe("AuthenticatedLayout", () => {
     );
     expect(header).toHaveClass("h-12");
     expect(screen.getByRole("main")).not.toHaveClass("overflow-y-auto");
-    expect(
-      within(header).getByLabelText("Notificações, em breve"),
-    ).toBeInTheDocument();
+    expect(within(header).getByLabelText("Notificações")).toBeInTheDocument();
   });
 
   it("abre o menu de perfil acessível com avatar de fallback", async () => {

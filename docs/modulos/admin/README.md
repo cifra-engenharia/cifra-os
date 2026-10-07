@@ -192,6 +192,13 @@ precisam de conta controlada em ambiente de teste.
 
 ## Notificações — decisão aprovada em 28/09/2026
 
+A ADM-028 / DAN-54 entrega a central interna por destinatário, leitura,
+arquivamento e contador de novos avisos no sino. O Admin também consulta somente
+os próprios avisos. O contrato interno de criação e a auditoria transacional
+estão descritos em [Notificações internas](NOTIFICACOES.md). A migration aditiva
+`0016_notificacoes_internas` foi validada somente em `test`; aplicação em `public`
+continua no procedimento operacional separado.
+
 Contrato da DAN-55, ainda a implementar:
 
 | Evento | Destinatários e canais | Regra |

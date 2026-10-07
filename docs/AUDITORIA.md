@@ -46,6 +46,12 @@ obrigatória é o usuário autenticado. No consumo anterior à autenticação,
 propagam o identificador da entrada; consumidores internos existentes sem
 contexto recebem um UUID gerado por operação, nunca um valor derivado da senha.
 
+Notificações internas (ADM-028 / DAN-54) registram criação e alteração de estado
+na mesma transação do aviso, com destinatário, status, criticidade e datas nos
+snapshots. Título e conteúdo não entram na auditoria nem nos logs. Repetir uma
+leitura ou arquivamento não gera evento duplicado. O isolamento e as transições
+estão em [Notificações internas](modulos/admin/NOTIFICACOES.md).
+
 A migration aditiva `0011_auditoria_administrativa` adiciona resumo opcional e
 índice de `request_id`. Não modifica eventos antigos, não preenche resumos
 inventados e não muda RLS ou permissões. Foi aplicada em `test` e, com
