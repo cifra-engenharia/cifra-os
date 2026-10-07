@@ -226,3 +226,8 @@ autoriza cada alteração pela permissão declarada na própria definição.
 Valores sobrescritos possuem controle de versão e são gravados na mesma
 transação da auditoria. Tipos, limites, fluxo de consumo e persistência estão
 descritos em [Configurações administrativas tipadas](CONFIGURACOES.md).
+
+Secrets usam armazenamento separado, envelope criptográfico AES-256-GCM,
+chave mestra externa e autorização explícita por consumidor interno no servidor.
+Criação e auditoria protegida são transacionais, sem rota para revelar valores.
+Consulte [Serviço criptográfico de secrets](SECRETS.md).

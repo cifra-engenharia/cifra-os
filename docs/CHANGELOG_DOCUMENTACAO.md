@@ -1,5 +1,22 @@
 # Changelog
 
+## 07/10/2026 — Aplicação da migration de secrets
+
+- `0015_secrets` aplicada em `public` após autorização explícita do usuário e
+  backup local restrito do histórico de migrations;
+- conferidos 11 campos, 11 constraints, RLS habilitada sem policies e tabela
+  vazia; preservadas as 26 tabelas anteriores e os 14 registros do histórico;
+- Prisma confirmou as 15 migrations em dia, sem provisionar chaves reais.
+
+## 06/10/2026 — Serviço criptográfico de secrets
+
+- ADM-026 / DAN-52: envelope AES-256-GCM, autorização interna por consumidor
+  e persistência separada das configurações comuns, conforme ADR-025;
+- configuração externa versionada das chaves, leitura de envelopes anteriores
+  e procedimento de guarda/restauração documentados em `SECRETS.md`;
+- migration aditiva `0015_secrets` aplicada somente em `test`, com RLS sem
+  policies; KMS, rotação completa e gestão administrativa ficam nas próximas issues.
+
 ## 02/10/2026 — Gerenciamento de perfis
 
 - ADM-010 / DAN-34: cadastro, consulta, edição e status de perfis documentados,
