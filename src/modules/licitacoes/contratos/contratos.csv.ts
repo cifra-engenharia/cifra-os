@@ -1,21 +1,23 @@
+import { contratoLabel, contratoTermDays } from "./contratos.presentation";
 import type { ContratoExportItem } from "./contratos.service";
 
 export const CONTRATO_CSV_HEADERS = [
   "ID (Código)",
   "Estado",
-  "Projeto/Contrato",
+  "Nome fantasia",
+  "Objeto",
   "Gestor",
   "Diretor",
   "Cliente/Órgão",
-  "Dt Início Contrato",
+  "Data Início da Execução",
   "Dt Encerramento Execução",
+  "Data Início da Vigência",
   "Dt Encerramento Vigencia do Contrato",
   "Prazo Exec (dias)",
+  "Prazo Vigência (dias)",
   "Dias restantes vigencia contratual",
   "Status Vigência",
   "Semáforo",
-  "Nível Alerta",
-  "Renovável?",
   "Reajuste Disponível?",
   "Aditivo Recomendado?",
   "Valor Contratual (R$)",
@@ -31,30 +33,38 @@ export function serializeContratosCsv(items: ContratoExportItem[]): string {
   return [
     CONTRATO_CSV_HEADERS,
     ...items.map((item) => [
-      item.codigo,
-      item.estado.uf,
-      item.contrato,
-      item.gestor.nome,
-      item.diretor.nome,
-      item.cliente.nome,
+      item.codigo ?? "Não informado",
+      item.estado?.uf ?? "Não informado",
+      contratoLabel(item),
+      item.contrato ?? "Não informado",
+      item.gestor?.nome ?? "Não informado",
+      item.diretor?.nome ?? "Não informado",
+      item.cliente?.nome ?? "Não informado",
       formatDate(item.dtInicioCont),
       formatDate(item.dtEncExec),
+      formatDate(item.dtInicioVigCont),
       formatDate(item.dtEncVigCont),
-      executionTermDays(item.dtInicioCont, item.dtEncExec),
-      item.vigencia?.diasRestantesVigencia ?? "",
-      item.vigencia ? vigenciaStatusLabel(item.vigencia.statusVigencia) : "",
+      contratoTermDays(item.dtInicioCont, item.dtEncExec) ?? "Não informado",
+      contratoTermDays(item.dtInicioVigCont, item.dtEncVigCont) ??
+        "Não informado",
+      item.vigencia?.diasRestantesVigencia ?? "Não informado",
+      item.vigencia
+        ? vigenciaStatusLabel(item.vigencia.statusVigencia)
+        : !item.dtInicioVigCont || !item.dtEncVigCont
+          ? "Vigência não informada"
+          : "Classificação indisponível",
       item.vigencia?.semaforo ? semaphoreLabel(item.vigencia.semaforo) : "",
-      item.nvAlerta ?? "",
-      booleanLabel(item.renovavel),
       booleanLabel(item.reajusteDisp),
       booleanLabel(item.adtRecomendado),
       formatNumber(item.valorContratual),
       formatNumber(item.saldoEstimado),
-      item.percExecutado === null ? "" : `${formatNumber(item.percExecutado)}%`,
-      item.tpGarantia ?? "",
+      item.percExecutado === null
+        ? "Não informado"
+        : `${formatNumber(item.percExecutado)}%`,
+      item.tpGarantia ?? "Não informado",
       formatNumber(item.valorGarantia),
       formatDate(item.vigGarantia),
-      item.obs ?? "",
+      item.obs ?? "Não informado",
     ]),
   ]
     .map((row) => row.map(escapeCsvValue).join(";"))
@@ -82,33 +92,19 @@ function escapeCsvValue(value: string | number): string {
 }
 
 function formatDate(value: Date | null): string {
-  if (!value) return "";
+  if (!value) return "Não informado";
   return new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(value);
 }
 
-function executionTermDays(start: Date, end: Date): number {
-  const startDay = Date.UTC(
-    start.getUTCFullYear(),
-    start.getUTCMonth(),
-    start.getUTCDate(),
-  );
-  const endDay = Date.UTC(
-    end.getUTCFullYear(),
-    end.getUTCMonth(),
-    end.getUTCDate(),
-  );
-  return Math.floor((endDay - startDay) / 86_400_000) + 1;
-}
-
 function formatNumber(value: { toString(): string } | null): string {
-  if (value === null) return "";
+  if (value === null) return "Não informado";
   const [integer, decimal = ""] = value.toString().split(".");
   const groupedInteger = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return `${groupedInteger},${decimal.padEnd(2, "0").slice(0, 2)}`;
 }
 
 function booleanLabel(value: boolean | null): string {
-  if (value === null) return "";
+  if (value === null) return "Não informado";
   return value ? "Sim" : "Não";
 }
 
@@ -129,7 +125,6 @@ function semaphoreLabel(
   return {
     VERDE: "Verde",
     AMARELO: "Amarelo",
-    LARANJA: "Laranja",
     VERMELHO: "Vermelho",
   }[value!];
 }

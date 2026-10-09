@@ -35,9 +35,9 @@ beforeEach(() => {
       diretor: { id: "diretor", nome: "Diretor" },
       situacao: "ATIVO",
       dtInicioCont: new Date(),
+      dtInicioVigCont: new Date(),
       dtEncExec: new Date(),
       dtEncVigCont: new Date(),
-      renovavel: null,
       reajusteDisp: null,
       adtRecomendado: null,
       valorContratual: null,
@@ -46,12 +46,10 @@ beforeEach(() => {
       tpGarantia: null,
       valorGarantia: null,
       vigGarantia: null,
-      nvAlerta: null,
       obs: null,
       ativo: true,
       versao: 1,
       vigencia: null,
-      vigenciaConfiguration: { status: "VALIDA", problemas: [] },
     },
   });
 });

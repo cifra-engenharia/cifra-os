@@ -1,8 +1,5 @@
-import {
-  IconAlertTriangle,
-  IconArrowLeft,
-  IconBriefcase,
-} from "@tabler/icons-react";
+import { contratoLabel } from "../contratos.presentation";
+import { IconArrowLeft, IconBriefcase } from "@tabler/icons-react";
 import Link from "next/link";
 import { PageContainer } from "@/core/layout/page-container";
 import type { ContratoDetailData } from "../contratos.queries";
@@ -15,7 +12,6 @@ export function ContratoDetailContent({
   contrato,
   canViewValues,
   capabilities,
-  vigenciaConfiguration,
 }: ContratoDetailData) {
   return (
     <PageContainer>
@@ -29,12 +25,15 @@ export function ContratoDetailContent({
       <header className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-accent-foreground">
-            <IconBriefcase aria-hidden="true" size={17} /> {contrato.codigo}
+            <IconBriefcase aria-hidden="true" size={17} />{" "}
+            {contrato.codigo ?? "Não informado"}
           </div>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
-            {contrato.nomeFantasia}
+            {contratoLabel(contrato)}
           </h1>
-          <p className="mt-1 text-sm text-muted">{contrato.contrato}</p>
+          <p className="mt-1 text-sm text-muted">
+            {contrato.contrato ?? "Não informado"}
+          </p>
         </div>
         {capabilities.editar ||
         capabilities.inativar ||
@@ -60,34 +59,20 @@ export function ContratoDetailContent({
         ) : null}
       </header>
 
-      {vigenciaConfiguration.status !== "VALIDA" ? (
-        <section
-          role="alert"
-          className="flex gap-3 rounded-2xl border border-accent-border bg-accent-soft p-4 text-accent-foreground"
-        >
-          <IconAlertTriangle
-            aria-hidden="true"
-            className="shrink-0"
-            size={20}
-          />
-          <div>
-            <h2 className="font-semibold">
-              Classificação de vigência indisponível
-            </h2>
-            <p className="mt-1 text-sm">
-              A configuração global precisa ser corrigida antes que a
-              classificação possa ser apresentada.
-            </p>
-          </div>
-        </section>
-      ) : null}
-
       <div className="grid gap-5 xl:grid-cols-2">
         <Section title="Identificação">
-          <Field label="Cliente" value={contrato.cliente.nome} />
+          <Field label="Objeto" value={contrato.contrato ?? "Não informado"} />
+          <Field
+            label="Cliente"
+            value={contrato.cliente?.nome ?? "Não informado"}
+          />
           <Field
             label="Estado"
-            value={`${contrato.estado.uf} — ${contrato.estado.nome}`}
+            value={
+              contrato.estado
+                ? `${contrato.estado.uf} — ${contrato.estado.nome}`
+                : "Não informado"
+            }
           />
           <Field label="Situação" value={labelEnum(contrato.situacao)} />
           <Field
@@ -96,12 +81,18 @@ export function ContratoDetailContent({
           />
         </Section>
         <Section title="Responsáveis">
-          <Field label="Gestor" value={contrato.gestor.nome} />
-          <Field label="Diretor" value={contrato.diretor.nome} />
+          <Field
+            label="Gestor"
+            value={contrato.gestor?.nome ?? "Não informado"}
+          />
+          <Field
+            label="Diretor"
+            value={contrato.diretor?.nome ?? "Não informado"}
+          />
         </Section>
         <Section title="Prazos e vigência">
           <Field
-            label="Data de início"
+            label="Data Início da Execução"
             value={formatDate(contrato.dtInicioCont)}
           />
           <Field
@@ -109,16 +100,29 @@ export function ContratoDetailContent({
             value={formatDate(contrato.dtEncExec)}
           />
           <Field
+            label="Data Início da Vigência"
+            value={formatDate(contrato.dtInicioVigCont)}
+          />
+          <Field
             label="Encerramento da vigência"
             value={formatDate(contrato.dtEncVigCont)}
           />
-          <Field label="Renovável" value={booleanLabel(contrato.renovavel)} />
+          <Field
+            label="Prazo de execução"
+            value={contrato.prazoExecDias?.toString() ?? "Não informado"}
+          />
+          <Field
+            label="Prazo de vigência"
+            value={contrato.prazoVigCont?.toString() ?? "Não informado"}
+          />
           <Field
             label="Status de vigência"
             value={
               contrato.vigencia
                 ? labelEnum(contrato.vigencia.statusVigencia)
-                : "Classificação indisponível"
+                : !contrato.dtInicioVigCont || !contrato.dtEncVigCont
+                  ? "Vigência não informada"
+                  : "Classificação indisponível"
             }
           />
           <Field
@@ -126,7 +130,7 @@ export function ContratoDetailContent({
             value={
               contrato.vigencia
                 ? String(contrato.vigencia.diasRestantesVigencia)
-                : "—"
+                : "Não informado"
             }
           />
           <Field
@@ -134,7 +138,7 @@ export function ContratoDetailContent({
             value={
               contrato.vigencia?.semaforo
                 ? labelEnum(contrato.vigencia.semaforo)
-                : "—"
+                : "Não informado"
             }
           />
         </Section>
@@ -163,7 +167,10 @@ export function ContratoDetailContent({
           />
         </Section>
         <Section title="Garantia">
-          <Field label="Tipo de garantia" value={contrato.tpGarantia ?? "—"} />
+          <Field
+            label="Tipo de garantia"
+            value={contrato.tpGarantia ?? "Não informado"}
+          />
           <FinancialField
             label="Valor da garantia"
             value={contrato.valorGarantia}
@@ -173,7 +180,9 @@ export function ContratoDetailContent({
           <Field
             label="Vigência da garantia"
             value={
-              contrato.vigGarantia ? formatDate(contrato.vigGarantia) : "—"
+              contrato.vigGarantia
+                ? formatDate(contrato.vigGarantia)
+                : "Não informado"
             }
           />
         </Section>
@@ -183,10 +192,10 @@ export function ContratoDetailContent({
             value={booleanLabel(contrato.adtRecomendado)}
           />
           <Field
-            label="Nível de alerta"
-            value={contrato.nvAlerta?.toString() ?? "—"}
+            label="Observações"
+            value={contrato.obs ?? "Não informado"}
+            wide
           />
-          <Field label="Observações" value={contrato.obs ?? "—"} wide />
         </Section>
       </div>
     </PageContainer>
@@ -246,7 +255,7 @@ function FinancialField({
     return <Field label={label} value={`•••••••• — ${RESTRICTED}`} />;
   const formatted =
     value === null
-      ? "—"
+      ? "Não informado"
       : currency
         ? formatCurrency(value)
         : percent
@@ -260,7 +269,8 @@ function formatCurrency(value: string) {
     .format(Number(value))
     .replaceAll("\u00a0", " ");
 }
-function formatDate(value: string) {
+function formatDate(value: string | null) {
+  if (!value) return "Não informado";
   return new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(
     new Date(value),
   );

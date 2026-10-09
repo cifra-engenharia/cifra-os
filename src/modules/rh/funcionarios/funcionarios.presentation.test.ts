@@ -7,6 +7,19 @@ import {
 } from "./funcionarios.presentation";
 
 describe("apresentação de contratos no RH", () => {
+  it("usa código ou ID quando o contrato não tem nome", () => {
+    const result = presentFuncionarioReferences({
+      cargos: [],
+      contratos: [
+        { id: "a", codigo: "ct-a", nomeFantasia: null, contrato: null },
+        { id: "b", codigo: null, nomeFantasia: null, contrato: null },
+      ],
+    });
+    expect(result.contratos.map((item) => item.nome)).toEqual([
+      "ct-a",
+      "Contrato sem identificação — b",
+    ]);
+  });
   it("usa o nome fantasia como rótulo das referências de contratos", () => {
     const references = {
       cargos: [],

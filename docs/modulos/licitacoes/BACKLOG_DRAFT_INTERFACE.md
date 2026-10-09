@@ -1,5 +1,8 @@
 # BACKLOG DRAFT — Interface de Licitações
 
+> Registro histórico: a personalização de vigência e o nível de alerta foram
+> substituídos em 09/10/2026 pela regra fixa documentada em REGRAS_DE_NEGOCIO.md.
+
 ## Premissas consolidadas
 
 - A interface seguirá `docs/modulos/licitacoes/INTERFACE_E_FLUXOS.MD`.

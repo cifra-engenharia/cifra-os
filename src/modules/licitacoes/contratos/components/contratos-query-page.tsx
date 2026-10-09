@@ -56,7 +56,7 @@ function contratoFilters(searchParams: SearchParamsReader): ContratoListInput {
     ? (statusVigenciaValue as ContratoListInput["statusVigencia"])
     : "TODOS";
   const semaforoValue = searchParams.get("semaforo");
-  const semaforo = ["VERDE", "AMARELO", "LARANJA", "VERMELHO"].includes(
+  const semaforo = ["VERDE", "AMARELO", "VERMELHO"].includes(
     semaforoValue ?? "",
   )
     ? (semaforoValue as ContratoListInput["semaforo"])

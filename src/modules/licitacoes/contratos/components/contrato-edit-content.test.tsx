@@ -43,7 +43,10 @@ const data: ContratoEditData = {
     gestor: { id: "gestor-id", nome: "Maria Gestora" },
     diretor: { id: "diretor-id", nome: "João Diretor" },
     situacao: "ATIVO",
+    prazoExecDias: 334,
+    prazoVigCont: 365,
     dtInicioCont: "2026-01-01T00:00:00.000Z",
+    dtInicioVigCont: "2026-01-01T00:00:00.000Z",
     dtEncExec: "2026-11-30T00:00:00.000Z",
     dtEncVigCont: "2026-12-31T00:00:00.000Z",
     ativo: true,
@@ -51,13 +54,12 @@ const data: ContratoEditData = {
     valorContratual: "125000.50",
     saldoEstimado: "80000.25",
     percExecutado: "36.5",
-    renovavel: true,
+
     reajusteDisp: false,
     adtRecomendado: true,
     tpGarantia: "Seguro garantia",
     valorGarantia: "10000.00",
     vigGarantia: "2027-01-31T00:00:00.000Z",
-    nvAlerta: 2,
     obs: "Contrato prioritário.",
     vigencia: {
       diasRestantesVigencia: 120,
@@ -65,7 +67,6 @@ const data: ContratoEditData = {
       semaforo: "VERDE",
     },
   },
-  vigenciaConfiguration: { status: "VALIDA", problemas: [] },
   references: {
     estados: [{ id: "estado-id", uf: "PE", nome: "Pernambuco" }],
     clientes: [{ id: "cliente-id", nome: "Compesa" }],
@@ -78,7 +79,7 @@ const data: ContratoEditData = {
 };
 
 describe("ContratoEditContent", () => {
-  it("reutiliza o formulário-base, preenche os dados e mantém o código imutável", () => {
+  it("reutiliza o formulário-base, preenche os dados e permite editar o código", () => {
     const { container } = render(<ContratoEditContent {...data} />);
 
     expect(container.querySelector('[data-slot="contrato-form"]')).toHaveClass(
@@ -90,7 +91,7 @@ describe("ContratoEditContent", () => {
       screen.getByRole("button", { name: "Salvar alterações" }).parentElement,
     ).toHaveClass("flex-wrap");
     expect(screen.getByLabelText("Código")).toHaveValue("ct-001");
-    expect(screen.getByLabelText("Código")).toBeDisabled();
+    expect(screen.getByLabelText("Código")).toBeEnabled();
     expect(screen.getByLabelText("Nome fantasia")).toHaveValue(
       "Operação Agreste",
     );
@@ -109,19 +110,16 @@ describe("ContratoEditContent", () => {
     expect(
       screen.getByRole("combobox", { name: "Situação" }),
     ).toHaveTextContent("Ativo");
-    expect(
-      screen.getByRole("combobox", { name: "Renovável" }),
-    ).toHaveTextContent("Sim");
+    expect(screen.queryByRole("combobox", { name: "Renovável" })).toBeNull();
     expect(
       screen.getByRole("combobox", { name: "Reajuste disponível" }),
     ).toHaveTextContent("Não");
     expect(
       screen.getByRole("combobox", { name: "Aditivo recomendado" }),
     ).toHaveTextContent("Sim");
-    expect(screen.getByDisplayValue("2026-01-01")).toHaveAttribute(
-      "name",
-      "dtInicioCont",
-    );
+    expect(
+      container.querySelector('input[name="dtInicioCont"]'),
+    ).toHaveAttribute("name", "dtInicioCont");
     expect(screen.getByDisplayValue("2026-11-30")).toHaveAttribute(
       "name",
       "dtEncExec",
@@ -153,33 +151,33 @@ describe("ContratoEditContent", () => {
         'input[name="valorContratual"]',
       ),
     ).toHaveValue("125000.50");
-    expect(screen.getByLabelText("Nível de alerta")).toHaveValue(2);
+    expect(screen.queryByLabelText("Nível de alerta")).not.toBeInTheDocument();
     expect(container.querySelector('input[type="date"]')).toBeNull();
     expect(
       screen.getByRole("button", { name: "Salvar alterações" }),
     ).toHaveClass("cursor-pointer", "disabled:cursor-not-allowed");
   });
 
-  it("identifica os campos obrigatórios e explica o marcador", () => {
+  it("permite preenchimento parcial sem marcadores obrigatórios", () => {
     render(<ContratoEditContent {...data} />);
 
     expect(
-      screen.getByText("Campos marcados com * são obrigatórios."),
-    ).toBeInTheDocument();
+      screen.queryByText("Campos marcados com * são obrigatórios."),
+    ).not.toBeInTheDocument();
     for (const label of [
       "Nome fantasia",
-      "Contrato formal",
+      "Objeto",
       "Cliente",
       "Estado",
       "Situação",
       "Gestor",
       "Diretor",
-      "Data de início",
+      "Data Início da Execução",
       "Encerramento da execução",
       "Encerramento da vigência",
       "Valor contratual",
     ]) {
-      expect(screen.getByText(label).parentElement).toHaveTextContent("*");
+      expect(screen.getByText(label).parentElement).not.toHaveTextContent("*");
     }
   });
 

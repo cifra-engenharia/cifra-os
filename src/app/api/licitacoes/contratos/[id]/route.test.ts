@@ -26,9 +26,9 @@ const detail = {
   diretor: { id: "diretor", nome: "Diretora" },
   situacao: "ATIVO",
   dtInicioCont: new Date("2026-01-01T00:00:00.000Z"),
+  dtInicioVigCont: new Date("2026-01-01T00:00:00.000Z"),
   dtEncExec: new Date("2026-11-30T00:00:00.000Z"),
   dtEncVigCont: new Date("2026-12-31T00:00:00.000Z"),
-  renovavel: true,
   reajusteDisp: false,
   adtRecomendado: null,
   valorContratual: "1000.00",
@@ -37,7 +37,6 @@ const detail = {
   tpGarantia: "Seguro",
   valorGarantia: "100.00",
   vigGarantia: null,
-  nvAlerta: 1,
   obs: null,
   ativo: true,
   versao: 1,
@@ -46,7 +45,6 @@ const detail = {
     statusVigencia: "REGULAR",
     semaforo: "VERDE",
   },
-  vigenciaConfiguration: { status: "VALIDA", problemas: [] },
 };
 
 beforeEach(() => {

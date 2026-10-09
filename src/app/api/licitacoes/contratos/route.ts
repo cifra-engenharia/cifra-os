@@ -6,7 +6,6 @@ import { requirePermissionContext } from "@/modules/auth/authorization/authoriza
 import { CONTRATO_PERMISSIONS } from "@/modules/licitacoes/contratos/contratos.permissions";
 import type { ContratosQueryData } from "@/modules/licitacoes/contratos/contratos.queries";
 import { createContratoRuntime } from "@/modules/licitacoes/contratos/runtime";
-import { VIGENCIA_PERMISSIONS } from "@/modules/licitacoes/vigencia/vigencia.permissions";
 
 export async function GET(request: Request) {
   try {
@@ -16,9 +15,6 @@ export async function GET(request: Request) {
     const canViewValues =
       user.tipoUsuario === "ADMIN" ||
       permissions.has(CONTRATO_PERMISSIONS.visualizarValores);
-    const canViewVigencia =
-      user.tipoUsuario === "ADMIN" ||
-      permissions.has(VIGENCIA_PERMISSIONS.visualizar);
     const canCreate =
       user.tipoUsuario === "ADMIN" ||
       (permissions.has(CONTRATO_PERMISSIONS.criar) &&
@@ -43,8 +39,9 @@ export async function GET(request: Request) {
         estado: contrato.estado,
         gestor: contrato.gestor,
         situacao: contrato.situacao,
-        dtInicioCont: contrato.dtInicioCont.toISOString(),
-        dtEncVigCont: contrato.dtEncVigCont.toISOString(),
+        dtInicioCont: contrato.dtInicioCont?.toISOString() ?? null,
+        dtInicioVigCont: contrato.dtInicioVigCont?.toISOString() ?? null,
+        dtEncVigCont: contrato.dtEncVigCont?.toISOString() ?? null,
         ativo: contrato.ativo,
         versao: contrato.versao,
         valorContratual:
@@ -58,9 +55,7 @@ export async function GET(request: Request) {
       totalPages: result.totalPages,
       filters: result.filters,
       references: result.references,
-      vigenciaConfiguration: result.vigenciaConfiguration,
       canViewValues,
-      canViewVigencia,
       canCreate,
       canInactivate,
       canReactivate,

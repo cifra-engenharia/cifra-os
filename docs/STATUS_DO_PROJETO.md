@@ -225,9 +225,7 @@ Implementado:
   responsáveis, prazos, garantia e outras informações;
 - criação protegida conjuntamente por `licitacoes.contratos.criar` e
   `licitacoes.contratos.editar_valor`;
-- configuração global válida exigida no backend antes de qualquer escrita;
-- bloqueio orientado para configuração vazia ou inválida, abrindo o drawer para
-  quem pode editar as faixas e informando os demais usuários;
+- criação e edição independentes de configuração de vigência;
 - código ativo protegido por lock transacional, validação de associações ativas
   e auditoria gravada na mesma transação do Contrato;
 - valor contratual selecionado e retornado somente quando o usuário possui
@@ -240,8 +238,6 @@ Implementado:
   status, dias restantes e semáforo integrados à tabela e aos cartões;
 - filtros derivados aplicados antes da paginação, sem duplicar o cálculo no
   frontend;
-- estado explícito para configuração global vazia ou inválida, com problemas
-  descritivos, classificação indisponível e filtros derivados desabilitados;
 - apresentação neutra para `NAO_INICIADO` e `VENCIDO`, mantendo `VENCIDO` em
   cinza e sem semáforo;
 - exportação CSV de Contratos pelos filtros atuais, sem paginação, limitada a
@@ -265,39 +261,19 @@ Implementado:
 - estados de loading, vazio, erro e ausência de permissão;
 - testes com nenhuma, uma e ambas as permissões e integração com eventos reais
   de Clientes, criação, edição, inativação e reativação de Contratos e
-  configuração global de vigência.
+  eventos históricos de configuração de vigência.
 
-## Licitações — Configuração global de vigência
+## Licitações — Vigência fixa
 
-Implementado:
+Implementado em 09/10/2026:
 
-- consulta privada das faixas globais com autorização server-side por
-  `licitacoes.configuracoes_vigencia.visualizar`;
-- acesso em drawer lateral, a partir da listagem de Contratos, somente para
-  usuários autorizados;
-- apresentação de ordem, limites, status, semáforo e estado ativo ou inativo;
-- faixas ativas antes das inativas, preservando a ordem de cada grupo;
-- estados de loading, erro, configuração vazia, inválida e válida;
-- criação, edição e inativação das faixas no mesmo drawer;
-- reordenação por controles explícitos de subir e descer, sem dependência de
-  arrastar;
-- modo somente leitura para usuário sem permissão de edição;
-- autorização server-side única por
-  `licitacoes.configuracoes_vigencia.editar` para todas as mutações;
-- validação Zod dos payloads e validação da cobertura completa do conjunto
-  ativo, do dia 0 em diante, sem lacunas nem sobreposições;
-- mensagens que identificam o intervalo incorreto e tooltip acessível com um
-  exemplo prático de configuração;
-- serialização das mutações por advisory lock global;
-- concorrência otimista por `versao` em edição, inativação e reordenação;
-- auditoria gravada na mesma transação de cada escrita;
-- contrato `requireValidConfiguration()` disponível para o futuro fluxo de
-  criação de Contratos;
-- classificador de domínio que calcula dias restantes pela data civil de
-  `America/Sao_Paulo`, aplica limites inclusivos e devolve `NAO_INICIADO` ou
-  `VENCIDO` sem semáforo fora do período contratual.
-
-Não existe seed automático, página independente ou reativação de faixa.
+- cálculo único no backend: 0–60 dias vermelho/A vencer, 61–90 amarelo/A vencer,
+  acima de 90 verde/Regular, usando o dia civil de America/Sao_Paulo;
+- preservados os estados neutros de não iniciado, vencido e datas incompletas;
+- removidos configuração, drawer, endpoint, Server Actions e nível de alerta;
+- migration `0019_vigencia_fixa` remove campo, tabela, enums e permissões exclusivos;
+- auditorias históricas preservadas e cadastro independente de configuração;
+- migration aplicada no Docker local (`dev` e `test`); `public` aguarda finalização.
 
 ## RH/DP — Cargos
 
@@ -389,4 +365,3 @@ continuam nas respectivas issues. Detalhes em [Auditoria](AUDITORIA.md).
 - estratégia operacional da shadow database;
 - métricas e atalhos reais, após a ativação dos módulos correspondentes;
 - importação CSV e exportação de funcionários;
-- significado de `nv_alerta`.

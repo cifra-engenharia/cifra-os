@@ -32,18 +32,18 @@ export function ContratoEditContent({
   }, [router, state]);
 
   const initialValues: ContratoFormValues = {
-    codigo: contrato.codigo,
-    nomeFantasia: contrato.nomeFantasia,
-    contrato: contrato.contrato,
-    clienteId: contrato.cliente.id,
-    estadoId: contrato.estado.id,
+    codigo: contrato.codigo ?? "",
+    nomeFantasia: contrato.nomeFantasia ?? "",
+    contrato: contrato.contrato ?? "",
+    clienteId: contrato.cliente?.id ?? "",
+    estadoId: contrato.estado?.id ?? "",
     situacao: contrato.situacao,
-    gestorId: contrato.gestor.id,
-    diretorId: contrato.diretor.id,
+    gestorId: contrato.gestor?.id ?? "",
+    diretorId: contrato.diretor?.id ?? "",
     dtInicioCont: dateOnly(contrato.dtInicioCont),
     dtEncExec: dateOnly(contrato.dtEncExec),
     dtEncVigCont: dateOnly(contrato.dtEncVigCont),
-    renovavel: booleanValue(contrato.renovavel),
+    dtInicioVigCont: dateOnly(contrato.dtInicioVigCont),
     valorContratual: contrato.valorContratual ?? "",
     saldoEstimado: contrato.saldoEstimado ?? "",
     percExecutado: contrato.percExecutado ?? "",
@@ -52,7 +52,6 @@ export function ContratoEditContent({
     valorGarantia: contrato.valorGarantia ?? "",
     vigGarantia: contrato.vigGarantia ? dateOnly(contrato.vigGarantia) : "",
     adtRecomendado: booleanValue(contrato.adtRecomendado),
-    nvAlerta: contrato.nvAlerta?.toString() ?? "",
     obs: contrato.obs ?? "",
   };
 
@@ -60,12 +59,7 @@ export function ContratoEditContent({
     <ContratoForm
       mode="edit"
       title="Editar contrato"
-      description={
-        <>
-          O código <strong>{contrato.codigo}</strong> não pode ser alterado
-          neste fluxo.
-        </>
-      }
+      description="Complete ou atualize os dados do contrato."
       backHref={`/licitacoes/contratos/${contrato.id}`}
       references={references}
       action={action}
@@ -82,8 +76,8 @@ export function ContratoEditContent({
   );
 }
 
-function dateOnly(value: string) {
-  return value.slice(0, 10);
+function dateOnly(value: string | null) {
+  return value?.slice(0, 10) ?? "";
 }
 
 function booleanValue(value: boolean | null) {

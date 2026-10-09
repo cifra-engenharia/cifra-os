@@ -6,7 +6,6 @@
 licitacoes.clientes.visualizar
 licitacoes.contratos.visualizar
 licitacoes.contratos.visualizar_valores
-licitacoes.configuracoes_vigencia.visualizar
 ```
 
 ## Operador Licitações
@@ -39,15 +38,8 @@ licitacoes.contratos.visualizar_valores
 licitacoes.contratos.editar_valor
 licitacoes.contratos.inativar
 licitacoes.contratos.reativar
-licitacoes.configuracoes_vigencia.visualizar
-licitacoes.configuracoes_vigencia.editar
 auditoria.visualizar_licitacoes
 ```
-
-## Configuração global de vigência
-
-`licitacoes.configuracoes_vigencia.editar` autoriza criar, editar, inativar e
-reordenar faixas de vigência.
 
 ## Matriz financeira de Contratos
 

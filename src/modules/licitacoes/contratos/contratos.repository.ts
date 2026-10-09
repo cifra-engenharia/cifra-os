@@ -14,15 +14,16 @@ import { ContratoError } from "./contratos.errors";
 
 export type ContratoListRecord = {
   id: string;
-  codigo: string;
-  nomeFantasia: string;
-  contrato: string;
-  cliente: { id: string; nome: string };
-  estado: { id: string; uf: string; nome: string };
-  gestor: { id: string; nome: string };
+  codigo: string | null;
+  nomeFantasia: string | null;
+  contrato: string | null;
+  cliente: { id: string; nome: string } | null;
+  estado: { id: string; uf: string; nome: string } | null;
+  gestor: { id: string; nome: string } | null;
   situacao: SituacaoContrato;
-  dtInicioCont: Date;
-  dtEncVigCont: Date;
+  dtInicioCont: Date | null;
+  dtInicioVigCont: Date | null;
+  dtEncVigCont: Date | null;
   ativo: boolean;
   versao?: number;
   valorContratual: Prisma.Decimal | null;
@@ -41,9 +42,8 @@ export type ContratoListResult = {
 };
 
 export type ContratoDetailRecord = ContratoListRecord & {
-  diretor: { id: string; nome: string };
-  dtEncExec: Date;
-  renovavel: boolean | null;
+  diretor: { id: string; nome: string } | null;
+  dtEncExec: Date | null;
   reajusteDisp: boolean | null;
   adtRecomendado: boolean | null;
   saldoEstimado: Prisma.Decimal | null;
@@ -51,7 +51,6 @@ export type ContratoDetailRecord = ContratoListRecord & {
   tpGarantia: string | null;
   valorGarantia: Prisma.Decimal | null;
   vigGarantia: Date | null;
-  nvAlerta: number | null;
   obs: string | null;
   versao: number;
 };
@@ -76,7 +75,7 @@ export interface ContratoTransaction {
     id: string;
     versao: number;
     ativo: boolean;
-    codigo?: string;
+    codigo?: string | null;
   }): Promise<Contrato>;
   createAudit(input: {
     contratoId: string;
@@ -162,33 +161,45 @@ class PrismaContratoTransaction implements ContratoTransaction {
     >,
   ): Promise<void> {
     const [cliente, estado, gestor, diretor] = await Promise.all([
-      this.transaction.cliente.findFirst({
-        where: { id: input.clienteId, ativo: true },
-        select: { id: true },
-      }),
-      this.transaction.estado.findUnique({
-        where: { id: input.estadoId },
-        select: { id: true },
-      }),
-      this.transaction.funcionario.findFirst({
-        where: {
-          id: input.gestorId,
-          ...eligibleResponsavelWhere("GERENCIA"),
-        },
-        select: { id: true },
-      }),
-      this.transaction.funcionario.findFirst({
-        where: {
-          id: input.diretorId,
-          ...eligibleResponsavelWhere("DIRETORIA"),
-        },
-        select: { id: true },
-      }),
+      input.clienteId
+        ? this.transaction.cliente.findFirst({
+            where: { id: input.clienteId, ativo: true },
+            select: { id: true },
+          })
+        : null,
+      input.estadoId
+        ? this.transaction.estado.findUnique({
+            where: { id: input.estadoId },
+            select: { id: true },
+          })
+        : null,
+      input.gestorId
+        ? this.transaction.funcionario.findFirst({
+            where: {
+              id: input.gestorId,
+              ...eligibleResponsavelWhere("GERENCIA"),
+            },
+            select: { id: true },
+          })
+        : null,
+      input.diretorId
+        ? this.transaction.funcionario.findFirst({
+            where: {
+              id: input.diretorId,
+              ...eligibleResponsavelWhere("DIRETORIA"),
+            },
+            select: { id: true },
+          })
+        : null,
     ]);
-    if (!cliente) throw new ContratoError("CONTRATO_CLIENTE_INVALIDO");
-    if (!estado) throw new ContratoError("CONTRATO_ESTADO_INVALIDO");
-    if (!gestor) throw new ContratoError("CONTRATO_GESTOR_INVALIDO");
-    if (!diretor) throw new ContratoError("CONTRATO_DIRETOR_INVALIDO");
+    if (input.clienteId && !cliente)
+      throw new ContratoError("CONTRATO_CLIENTE_INVALIDO");
+    if (input.estadoId && !estado)
+      throw new ContratoError("CONTRATO_ESTADO_INVALIDO");
+    if (input.gestorId && !gestor)
+      throw new ContratoError("CONTRATO_GESTOR_INVALIDO");
+    if (input.diretorId && !diretor)
+      throw new ContratoError("CONTRATO_DIRETOR_INVALIDO");
   }
 
   create(input: CreateContratoInput): Promise<Contrato> {
@@ -210,13 +221,13 @@ class PrismaContratoTransaction implements ContratoTransaction {
     id: string;
     versao: number;
     ativo: boolean;
-    codigo?: string;
+    codigo?: string | null;
   }): Promise<Contrato> {
     const result = await this.transaction.contrato.updateMany({
       where: { id: input.id, versao: input.versao, ativo: !input.ativo },
       data: {
         ativo: input.ativo,
-        ...(input.codigo ? { codigo: input.codigo } : {}),
+        ...(input.codigo !== undefined ? { codigo: input.codigo } : {}),
         versao: { increment: 1 },
       },
     });
@@ -285,6 +296,7 @@ const contratoBaseSelect = {
   gestor: { select: { id: true, nome: true } },
   situacao: true,
   dtInicioCont: true,
+  dtInicioVigCont: true,
   dtEncVigCont: true,
   ativo: true,
   versao: true,
@@ -294,12 +306,10 @@ const contratoDetailBaseSelect = {
   ...contratoBaseSelect,
   diretor: { select: { id: true, nome: true } },
   dtEncExec: true,
-  renovavel: true,
   reajusteDisp: true,
   adtRecomendado: true,
   tpGarantia: true,
   vigGarantia: true,
-  nvAlerta: true,
   obs: true,
   versao: true,
 } satisfies Prisma.ContratoSelect;

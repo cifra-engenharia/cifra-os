@@ -28,6 +28,7 @@ const listResult = {
       gestor: { id: "gestor-id", nome: "Maria Gestora" },
       situacao: "ATIVO",
       dtInicioCont: new Date("2026-01-01T00:00:00.000Z"),
+      dtInicioVigCont: new Date("2026-01-01T00:00:00.000Z"),
       dtEncVigCont: new Date("2026-12-31T00:00:00.000Z"),
       ativo: true,
       valorContratual: "125000.50",
@@ -54,7 +55,6 @@ const listResult = {
     pagina: 1,
   },
   references: { estados: [], clientes: [], gestores: [], diretores: [] },
-  vigenciaConfiguration: { status: "VALIDA", problemas: [] },
 };
 
 beforeEach(() => {
@@ -81,9 +81,7 @@ describe("GET /api/licitacoes/contratos", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     await expect(response.json()).resolves.toMatchObject({
       canViewValues: false,
-      canViewVigencia: false,
       canCreate: false,
-      vigenciaConfiguration: { status: "VALIDA" },
       items: [
         {
           nomeFantasia: "Operação Agreste",
@@ -100,7 +98,6 @@ describe("GET /api/licitacoes/contratos", () => {
       permissions: new Set([
         "licitacoes.contratos.visualizar",
         "licitacoes.contratos.visualizar_valores",
-        "licitacoes.configuracoes_vigencia.visualizar",
         "licitacoes.contratos.criar",
         "licitacoes.contratos.editar_valor",
       ]),
@@ -113,7 +110,6 @@ describe("GET /api/licitacoes/contratos", () => {
     expect(mocks.list).toHaveBeenCalledWith({}, { includeFinancial: true });
     await expect(response.json()).resolves.toMatchObject({
       canViewValues: true,
-      canViewVigencia: true,
       canCreate: true,
       items: [{ valorContratual: "125000.50" }],
     });

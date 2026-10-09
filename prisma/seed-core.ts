@@ -71,14 +71,6 @@ export const permissoes = [
     descricao: "Reativar contratos e ajustar o código no fluxo.",
   },
   {
-    codigo: "licitacoes.configuracoes_vigencia.visualizar",
-    descricao: "Visualizar configuração global de vigência.",
-  },
-  {
-    codigo: "licitacoes.configuracoes_vigencia.editar",
-    descricao: "Editar configuração global de vigência.",
-  },
-  {
     codigo: "auditoria.visualizar_licitacoes",
     descricao: "Visualizar e exportar auditoria de Licitações.",
   },
@@ -178,7 +170,6 @@ export const perfis = [
       "licitacoes.clientes.visualizar",
       "licitacoes.contratos.visualizar",
       "licitacoes.contratos.visualizar_valores",
-      "licitacoes.configuracoes_vigencia.visualizar",
     ],
   },
   {
@@ -211,8 +202,6 @@ export const perfis = [
       "licitacoes.contratos.editar_valor",
       "licitacoes.contratos.inativar",
       "licitacoes.contratos.reativar",
-      "licitacoes.configuracoes_vigencia.visualizar",
-      "licitacoes.configuracoes_vigencia.editar",
       "auditoria.visualizar_licitacoes",
     ],
   },

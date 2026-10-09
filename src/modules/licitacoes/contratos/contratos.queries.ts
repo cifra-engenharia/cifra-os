@@ -6,22 +6,23 @@ import type { ContratoListInput } from "./contratos.schemas";
 
 export type ContratoListItem = {
   id: string;
-  codigo: string;
-  nomeFantasia: string;
-  contrato: string;
-  cliente: { id: string; nome: string };
-  estado: { id: string; uf: string; nome: string };
-  gestor: { id: string; nome: string };
+  codigo: string | null;
+  nomeFantasia: string | null;
+  contrato: string | null;
+  cliente: { id: string; nome: string } | null;
+  estado: { id: string; uf: string; nome: string } | null;
+  gestor: { id: string; nome: string } | null;
   situacao: "ATIVO" | "SUSPENSO" | "ENCERRADO" | "RESCINDIDO";
-  dtInicioCont: string;
-  dtEncVigCont: string;
+  dtInicioCont: string | null;
+  dtInicioVigCont: string | null;
+  dtEncVigCont: string | null;
   ativo: boolean;
   versao?: number;
   valorContratual: string | null;
   vigencia: {
     diasRestantesVigencia: number;
     statusVigencia: "NAO_INICIADO" | "REGULAR" | "A_VENCER" | "VENCIDO";
-    semaforo: "VERDE" | "AMARELO" | "LARANJA" | "VERMELHO" | null;
+    semaforo: "VERDE" | "AMARELO" | "VERMELHO" | null;
   } | null;
 };
 
@@ -39,12 +40,7 @@ export type ContratosQueryData = {
   totalPages: number;
   filters: ContratoListInput;
   references: ContratoFilterReferences;
-  vigenciaConfiguration: {
-    status: "VAZIA" | "INVALIDA" | "VALIDA";
-    problemas: string[];
-  };
   canViewValues: boolean;
-  canViewVigencia: boolean;
   canCreate: boolean;
   canInactivate?: boolean;
   canReactivate?: boolean;
@@ -52,8 +48,6 @@ export type ContratosQueryData = {
 
 export type ContratoCreationData = {
   references: ContratoFilterReferences;
-  vigenciaConfiguration: ContratosQueryData["vigenciaConfiguration"];
-  canConfigureVigencia: boolean;
 };
 
 export const contratoQueryKeys = {
@@ -67,9 +61,10 @@ export const contratoQueryKeys = {
 
 export type ContratoDetailData = {
   contrato: ContratoListItem & {
-    diretor: { id: string; nome: string };
-    dtEncExec: string;
-    renovavel: boolean | null;
+    prazoExecDias: number | null;
+    prazoVigCont: number | null;
+    diretor: { id: string; nome: string } | null;
+    dtEncExec: string | null;
     reajusteDisp: boolean | null;
     adtRecomendado: boolean | null;
     saldoEstimado: string | null;
@@ -77,11 +72,9 @@ export type ContratoDetailData = {
     tpGarantia: string | null;
     valorGarantia: string | null;
     vigGarantia: string | null;
-    nvAlerta: number | null;
     obs: string | null;
     versao: number;
   };
-  vigenciaConfiguration: ContratosQueryData["vigenciaConfiguration"];
   canViewValues: boolean;
   capabilities: { editar: boolean; inativar: boolean; reativar: boolean };
 };

@@ -87,7 +87,8 @@ usuário a refinar os filtros. A rota não registra auditoria por ser uma
 operação de leitura.
 
 `nomeFantasia` é retornado como rótulo operacional principal, enquanto
-`contrato` permanece disponível como identificação formal.
+`contrato` permanece disponível como objeto. Sem nome fantasia, usar código ou
+“Contrato sem identificação — <ID>”.
 
 O repositório somente seleciona `valorContratual` quando a consulta também está
 autorizada por `licitacoes.contratos.visualizar_valores`. Sem essa permissão, a
@@ -98,13 +99,6 @@ A resposta inclui `diasRestantesVigencia`, `statusVigencia` e `semaforo`
 calculados no backend pelo classificador único do domínio. A interface apenas
 apresenta esses resultados e nunca refaz o cálculo. Os filtros por status de
 vigência e semáforo também são aplicados no backend antes da paginação.
-
-A consulta retorna ainda o estado da configuração global (`VAZIA`, `INVALIDA`
-ou `VALIDA`) e seus problemas descritivos. Sem configuração válida, a
-classificação é devolvida como `null`, os filtros derivados são normalizados
-para `TODOS` e a interface informa explicitamente por que esses recursos estão
-indisponíveis. Os filtros operacionais e a listagem dos Contratos continuam
-funcionando normalmente.
 
 ## Detalhe de Contrato
 
@@ -134,15 +128,7 @@ licitacoes.contratos.criar
 licitacoes.contratos.editar_valor
 ```
 
-Antes de persistir o primeiro Contrato, o backend deve confirmar a existência de
-uma configuração global de vigência válida. A criação deve ser rejeitada quando
-essa configuração não existir.
-
-Na interface, a ausência da configuração deve:
-
-- direcionar usuários com `licitacoes.configuracoes_vigencia.editar` para o
-  fluxo de configuração;
-- apresentar bloqueio informativo aos demais usuários.
+O cadastro não depende de configuração de vigência.
 
 A interface consulta o contexto por:
 
@@ -153,17 +139,15 @@ GET /api/licitacoes/contratos/criacao
 Essa consulta exige a mesma combinação de permissões da criação e retorna
 somente Estados, Clientes ativos, Gestores com vínculo ativo e cargo atual na
 categoria `GERENCIA`, Diretores com vínculo ativo e cargo atual na categoria
-`DIRETORIA`, o estado da configuração global e a capacidade de editar as
-faixas.
+`DIRETORIA`.
 
 A escrita utiliza a Server Action `createContratoAction`:
 
 ```text
 autorizar criar + editar_valor
 → validar payload e ordem das datas
-→ exigir configuração global válida
-→ adquirir lock pelo código normalizado
-→ validar Cliente e responsáveis ativos
+→ adquirir lock pelo código quando preenchido
+→ validar Cliente e responsáveis quando preenchidos
 → criar Contrato
 → registrar auditoria na mesma transação
 → retornar o identificador para navegar ao detalhe
@@ -172,11 +156,20 @@ autorizar criar + editar_valor
 O backend valida novamente todas as condições independentemente dos controles
 apresentados pelo formulário.
 
+Campos de preenchimento ausentes/vazios são persistidos como `null`; situação
+usa `ATIVO` por padrão. Datas e relações são opcionais nos DTOs. `dtInicioVigCont`
+separa o início da vigência da execução (`dtInicioCont`). `renovavel` não integra
+payloads ou novas auditorias. Detalhe/edição retornam `prazoExecDias` e
+`prazoVigCont`, calculados no backend somente com o respectivo par de datas.
+Sem início ou fim da vigência, `vigencia` é `null`; esses contratos continuam
+na listagem/CSV sem filtros derivados. CSV inclui Objeto e as duas datas de
+início, sem Renovável, e representa campos ausentes como “Não informado”.
+
 ## Atualização
 
-- código não é aceito na edição comum;
+- código opcional pode ser preenchido, alterado ou apagado na edição comum;
 - versão obrigatória;
-- responsável não elegível deve ser substituído. Gestor exige vínculo ativo e
+- responsável não elegível deve ser substituído ou removido. Gestor exige vínculo ativo e
   cargo atual `GERENCIA`; Diretor exige vínculo ativo e cargo atual
   `DIRETORIA`. A referência histórica continua disponível somente para manter
   a identificação do responsável já associado ao Contrato.
@@ -225,85 +218,17 @@ respectivamente, `licitacoes.contratos.inativar` e
 `licitacoes.contratos.reativar`. Ambas recebem `id` e `versao`, confirmam o
 estado atual no backend, usam lock transacional, rejeitam a transição repetida
 e gravam a auditoria de antes/depois na mesma transação. Na reativação, o código
-opcional é validado novamente contra os Contratos ativos.
+opcional é validado novamente contra os Contratos ativos, com lock pelo código
+efetivo. Código omitido na reativação preserva o atual; vazio limpa. Criação,
+edição e reativação aceitam múltiplos contratos sem código.
 
-## Configuração global de vigência
+## Vigência fixa
 
-Não existe seed obrigatório de faixas iniciais.
-
-A consulta privada `GET /api/licitacoes/configuracoes-vigencia` exige
-`licitacoes.configuracoes_vigencia.visualizar`. A resposta contém somente os
-campos operacionais das faixas:
-
-```text
-id
-ordem
-diasMin
-diasMax
-statusVigencia
-semaforo
-ativo
-versao
-```
-
-Faixas ativas são retornadas antes das inativas. Dentro de cada grupo, a ordem
-persistida é respeitada, com o identificador usado apenas como desempate
-determinístico. A versão é retornada para sustentar o controle de concorrência
-das mutações; timestamps não são expostos.
-
-A resposta também informa `canEdit` e o estado calculado da configuração:
-
-```text
-VAZIA     nenhuma faixa ativa
-INVALIDA  intervalo inválido, ordem repetida, lacuna, sobreposição ou cobertura incompleta
-VALIDA    cobertura contínua de 0 até uma última faixa sem limite máximo
-```
-
-Quando inválida, a resposta inclui os problemas operacionais do conjunto. O
-service expõe a mesma validação por `requireValidConfiguration()`, que deve ser
-usada pelo fluxo de criação de Contratos antes da persistência.
-
-As mensagens devem identificar a causa e orientar a correção. Exemplos:
-
-```text
-A primeira faixa precisa começar em 0 dias.
-Faltou cobrir o intervalo de 16 a 19 dias.
-As faixas de 10–20 e 15–30 dias estão sobrepostas.
-A última faixa precisa ficar sem limite máximo.
-```
-
-Quando nenhuma faixa ativa existir, a interface indica que a configuração é
-necessária e que a criação de Contratos permanece indisponível.
-
-`licitacoes.configuracoes_vigencia.editar` autoriza:
-
-```text
-criar faixa
-editar faixa
-inativar faixa
-reordenar faixa
-```
-
-As operações permanecem sujeitas às validações de intervalo, ordem,
-concorrência e auditoria transacional. Todas usam a mesma permissão de edição,
-independentemente dos controles apresentados no frontend.
-
-As mutações são executadas por Server Actions e seguem o fluxo:
-
-```text
-autorizar licitacoes.configuracoes_vigencia.editar
-→ validar payload Zod
-→ adquirir lock transacional global da configuração
-→ validar o conjunto ativo
-→ persistir com controle otimista por versao
-→ registrar auditoria na mesma transação
-→ invalidar a consulta do drawer
-```
-
-A criação adiciona a faixa ao final da ordem ativa. A edição altera limites,
-status e semáforo. A inativação preserva a faixa como histórico. A reordenação
-recebe o conjunto ativo completo com suas versões, rejeitando listas ausentes,
-duplicadas ou desatualizadas. Não existe reativação nesse fluxo.
+O endpoint de configuração e suas Server Actions foram removidos. As respostas
+de contratos não incluem `vigenciaConfiguration`, `canViewVigencia`,
+`canConfigureVigencia` nem `nvAlerta`. O CSV também não inclui nível de alerta.
+Listagem, detalhes e exportação usam o mesmo classificador fixo; filtros derivados
+continuam aplicados antes da paginação. Não há opção de semáforo laranja.
 
 ## Auditoria e valores financeiros
 
@@ -368,7 +293,9 @@ O contrato derivado da classificação segue:
 ```text
 data atual anterior ao início → NAO_INICIADO, semaforo null
 data atual posterior ao fim   → VENCIDO, semaforo null
-durante a vigência            → status e semáforo da faixa ativa aplicável
+0 a 60 dias restantes        → A_VENCER, VERMELHO
+61 a 90 dias restantes       → A_VENCER, AMARELO
+acima de 90 dias restantes   → REGULAR, VERDE
 ```
 
 Os limites de cada faixa são inclusivos. A classificação não é persistida no

@@ -1,10 +1,3 @@
-import {
-  validateVigenciaConfiguration,
-  type VigenciaConfigurationStatus,
-} from "./vigencia.configuration";
-import { VigenciaError } from "./vigencia.errors";
-import type { FaixaVigenciaRecord } from "./vigencia.repository";
-
 const MILLISECONDS_PER_DAY = 86_400_000;
 const VIGENCIA_TIME_ZONE = "America/Sao_Paulo";
 const saoPauloDateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -16,25 +9,24 @@ const saoPauloDateFormatter = new Intl.DateTimeFormat("en-US", {
 
 export type ContratoVigenciaClassification = {
   diasRestantesVigencia: number;
-  statusVigencia: FaixaVigenciaRecord["statusVigencia"];
-  semaforo: FaixaVigenciaRecord["semaforo"] | null;
+  statusVigencia: "NAO_INICIADO" | "REGULAR" | "A_VENCER" | "VENCIDO";
+  semaforo: "VERDE" | "AMARELO" | "VERMELHO" | null;
 };
 
 export type ContratoVigenciaInput = {
-  dtInicioCont: Date;
-  dtEncVigCont: Date;
+  dtInicioVigCont: Date | null;
+  dtEncVigCont: Date | null;
   referencia: Date;
-  faixas: FaixaVigenciaRecord[];
 };
 
 export function classifyContratoVigencia({
-  dtInicioCont,
+  dtInicioVigCont,
   dtEncVigCont,
   referencia,
-  faixas,
-}: ContratoVigenciaInput): ContratoVigenciaClassification {
+}: ContratoVigenciaInput): ContratoVigenciaClassification | null {
+  if (!dtInicioVigCont || !dtEncVigCont) return null;
   const referenceDay = saoPauloCivilDay(referencia);
-  const startDay = databaseDateDay(dtInicioCont);
+  const startDay = databaseDateDay(dtInicioVigCont);
   const endDay = databaseDateDay(dtEncVigCont);
   const diasRestantesVigencia = endDay - referenceDay;
 
@@ -54,29 +46,16 @@ export function classifyContratoVigencia({
     };
   }
 
-  ensureClassifiableConfiguration(validateVigenciaConfiguration(faixas).status);
-  const faixa = faixas.find(
-    (item) =>
-      item.ativo &&
-      item.diasMin <= diasRestantesVigencia &&
-      (item.diasMax === null || diasRestantesVigencia <= item.diasMax),
-  );
-  if (!faixa) throw new VigenciaError("VIGENCIA_CONFIGURACAO_INVALIDA");
-
   return {
     diasRestantesVigencia,
-    statusVigencia: faixa.statusVigencia,
-    semaforo: faixa.semaforo,
+    statusVigencia: diasRestantesVigencia > 90 ? "REGULAR" : "A_VENCER",
+    semaforo:
+      diasRestantesVigencia > 90
+        ? "VERDE"
+        : diasRestantesVigencia > 60
+          ? "AMARELO"
+          : "VERMELHO",
   };
-}
-
-function ensureClassifiableConfiguration(status: VigenciaConfigurationStatus) {
-  if (status === "VAZIA") {
-    throw new VigenciaError("VIGENCIA_CONFIGURACAO_VAZIA");
-  }
-  if (status === "INVALIDA") {
-    throw new VigenciaError("VIGENCIA_CONFIGURACAO_INVALIDA");
-  }
 }
 
 function databaseDateDay(value: Date): number {

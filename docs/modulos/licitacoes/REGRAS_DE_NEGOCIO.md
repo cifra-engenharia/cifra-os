@@ -19,37 +19,13 @@ regularidade fiscal. Persistem somente o documento e o nome escolhido.
 
 ## Contratos
 
-### Obrigatórios
+### Preenchimento parcial
 
-```text
-codigo
-estado_id
-contrato
-nome_fantasia
-gestor_id
-diretor_id
-cliente_id
-dt_inicio_cont
-dt_enc_exec
-dt_enc_vig_cont
-situacao
-valor_contratual
-```
-
-### Opcionais persistidos
-
-```text
-renovavel
-reajuste_disp
-adt_recomendado
-saldo_estimado
-perc_executado
-tp_garantia
-valor_garantia
-vig_garantia
-nv_alerta
-obs
-```
+Todos os campos de preenchimento são opcionais. Ausências e strings vazias
+(inclusive espaços) são normalizadas para `null`, sem zeros ou dados fictícios.
+`situacao` mantém o padrão `ATIVO`; IDs técnicos, ativação, versão e timestamps
+continuam obrigatórios. Formatos, limites e elegibilidade são validados quando
+há valor. O campo `renovavel` foi removido; auditorias históricas são preservadas.
 
 ### Derivados
 
@@ -63,6 +39,10 @@ gestor_inativo
 diretor_inativo
 ```
 
+Cada prazo é calculado somente com suas duas datas presentes; caso contrário,
+retorna `null`. Execução usa `dt_inicio_cont` e `dt_enc_exec`; vigência usa
+`dt_inicio_vig_cont` e `dt_enc_vig_cont`. Ambos incluem os dois extremos.
+
 `prazo_exec_dias` representa a quantidade de dias corridos incluindo tanto a
 data de início quanto a data de encerramento da execução.
 
@@ -71,8 +51,9 @@ data de início quanto a data de encerramento da execução.
 - lowercase;
 - sem espaços;
 - único entre ativos;
-- imutável em contrato ativo;
-- alterável durante reativação de inativo;
+- opcional, podendo ser preenchido, alterado ou apagado na edição e reativação;
+- múltiplos contratos sem código são permitidos;
+- códigos preenchidos usam lock transacional e índice único parcial entre ativos;
 - justificativa opcional;
 - auditoria obrigatória.
 
@@ -80,20 +61,24 @@ data de início quanto a data de encerramento da execução.
 
 ```text
 dt_inicio_cont <= dt_enc_exec <= dt_enc_vig_cont
+dt_inicio_vig_cont <= dt_enc_vig_cont
 ```
+
+Cada comparação se aplica apenas quando ambas as datas estão preenchidas.
+Não existe restrição entre os dois inícios.
 
 ### Responsáveis inativos
 
 Consulta é permitida.
 
-Qualquer edição exige substituição antes de salvar.
+Na edição, a associação deve ser substituída por responsável elegível ou limpa.
 
 ### Elegibilidade de responsáveis
 
 - Gestor deve possuir vínculo ativo e cargo atual na categoria `GERENCIA`.
 - Diretor deve possuir vínculo ativo e cargo atual na categoria `DIRETORIA`.
 - Na edição, responsáveis históricos permanecem identificáveis, mas devem ser
-  substituídos antes de salvar quando não forem mais elegíveis.
+  substituídos ou removidos antes de salvar quando não forem mais elegíveis.
 
 ### Situação
 
@@ -107,9 +92,13 @@ RESCINDIDO
 ### Vigência
 
 ```text
-data_atual < início → NAO_INICIADO
+data_atual < dt_inicio_vig_cont → NAO_INICIADO
 data_atual > fim → VENCIDO
 ```
+
+Sem início ou fim da vigência, a classificação é `null`: apresentar
+“Vigência não informada”, sem semáforo. Esses contratos permanecem em consultas
+e exportações sem filtros derivados; não correspondem a status ou semáforo.
 
 A data atual corresponde ao dia civil de `America/Sao_Paulo`. As datas são
 comparadas como datas de calendário, sem depender do fuso horário do servidor.
@@ -127,37 +116,17 @@ resultado derivado utiliza `semaforo = null` nesses casos. Ambos possuem
 apresentação neutra; `VENCIDO` deve ser apresentado em cinza e não reutiliza o
 vermelho das faixas que exigem atenção antes do vencimento.
 
-Durante a vigência, usar as faixas globais ativas. Os limites são inclusivos:
+Durante a vigência, a classificação é fixa e calculada no backend:
 
-```text
-dias_min <= dias_restantes_vigencia <= dias_max
-```
+| Dias restantes | Status | Semáforo |
+| --- | --- | --- |
+| 0 a 60 | A_VENCER | VERMELHO |
+| 61 a 90 | A_VENCER | AMARELO |
+| Acima de 90 | REGULAR | VERDE |
 
-Quando `dias_max` for nulo, a faixa não possui limite superior.
-
-Uma configuração global válida deve cobrir continuamente todos os dias inteiros
-a partir de zero:
-
-- a primeira faixa começa em `0`;
-- não existem lacunas ou sobreposições;
-- cada faixa seguinte começa no dia posterior ao limite máximo anterior;
-- a última faixa não possui limite máximo.
-
-Erros de configuração devem identificar o intervalo problemático e orientar a
-correção. Não utilizar apenas mensagem genérica de configuração inválida.
-
-Não existe seed obrigatório de faixas iniciais. As faixas são configuradas por
-Licitações.
-
-Antes da criação do primeiro Contrato deve existir uma configuração global de
-vigência válida. Sem essa configuração, a criação deve ser rejeitada pelo
-backend.
-
-Na interface:
-
-- usuário com `licitacoes.configuracoes_vigencia.editar` deve ser direcionado
-  para configurar as faixas;
-- usuário sem essa permissão deve receber bloqueio informativo.
+Os limites representam dias corridos, não meses de calendário. Não existe
+configuração prévia, personalização, nível de alerta ou bloqueio de cadastro
+por ausência de faixas. A regra vale também para contratos já existentes.
 
 ### Campos financeiros protegidos
 
@@ -176,15 +145,12 @@ valorGarantia
   `licitacoes.contratos.editar` e `licitacoes.contratos.editar_valor`;
 - a proteção e a remoção de valores não autorizados devem ocorrer no backend.
 
-### Nível de alerta
-
-Inteiro opcional de 1 a 5.
-
 ### Nome fantasia
 
-- obrigatório;
+- opcional;
 - representa o nome operacional e amigável do contrato;
 - não possui restrição de unicidade;
 - é utilizado como rótulo padrão quando outros módulos exibem ou selecionam um contrato;
-- o campo `contrato` permanece como identificação formal do contrato;
-- interfaces operacionais devem priorizar `nome_fantasia` para exibição.
+- o campo `contrato` é apresentado como “Objeto”;
+- interfaces priorizam nome fantasia, depois código e, sem ambos,
+  “Contrato sem identificação — <ID>”, inclusive no RH e filtros de auditoria.
