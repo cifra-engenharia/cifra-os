@@ -20,7 +20,7 @@ export function ContratoStatusActions({
   canReactivate,
 }: {
   id: string;
-  codigo: string;
+  codigo: string | null;
   ativo: boolean;
   versao: number;
   canInactivate: boolean;
@@ -43,7 +43,7 @@ function ContratoStatusAction({
   versao,
 }: {
   id: string;
-  codigo: string;
+  codigo: string | null;
   ativo: boolean;
   versao: number;
 }) {
@@ -86,7 +86,7 @@ function ContratoStatusAction({
             <h2 className="text-xl font-semibold">{verb} contrato?</h2>
             <p className="mt-3 text-sm text-secondary">
               Confirme a {ativo ? "inativação" : "reativação"} de{" "}
-              <strong>{codigo}</strong>.
+              <strong>{codigo ?? `Contrato sem identificação — ${id}`}</strong>.
             </p>
             <form action={formAction} className="mt-6">
               <input type="hidden" name="id" value={id} />
@@ -96,7 +96,7 @@ function ContratoStatusAction({
                   Código
                   <input
                     name="codigo"
-                    defaultValue={codigo}
+                    defaultValue={codigo ?? ""}
                     className="h-10 rounded-lg border border-border-strong px-3 font-normal"
                   />
                 </label>

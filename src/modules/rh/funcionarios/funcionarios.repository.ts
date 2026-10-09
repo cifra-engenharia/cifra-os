@@ -68,9 +68,9 @@ export type FuncionarioReferenceData = {
   cargos: Array<{ id: string; nome: string }>;
   contratos: Array<{
     id: string;
-    codigo: string;
-    contrato: string;
-    nomeFantasia: string;
+    codigo: string | null;
+    contrato: string | null;
+    nomeFantasia: string | null;
   }>;
 };
 

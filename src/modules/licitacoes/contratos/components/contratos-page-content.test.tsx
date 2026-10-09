@@ -24,13 +24,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: navigation.push }),
 }));
 
-vi.mock("@/modules/licitacoes/vigencia/vigencia.actions", () => ({
-  createFaixaVigenciaAction: vi.fn(),
-  updateFaixaVigenciaAction: vi.fn(),
-  inactivateFaixaVigenciaAction: vi.fn(),
-  reorderFaixasVigenciaAction: vi.fn(),
-}));
-
 const item = {
   id: "contrato-id",
   codigo: "ct-001",
@@ -41,6 +34,7 @@ const item = {
   gestor: { id: "gestor-id", nome: "Maria Gestora" },
   situacao: "ATIVO" as const,
   dtInicioCont: "2026-01-01T00:00:00.000Z",
+  dtInicioVigCont: "2026-01-01T00:00:00.000Z",
   dtEncVigCont: "2026-12-31T00:00:00.000Z",
   ativo: true,
   versao: 1,
@@ -75,8 +69,6 @@ const baseProps = {
     gestores: [{ id: "gestor-id", nome: "Maria Gestora" }],
     diretores: [{ id: "diretor-id", nome: "João Diretor" }],
   },
-  vigenciaConfiguration: { status: "VALIDA" as const, problemas: [] },
-  canViewVigencia: false,
   canCreate: false,
 };
 
@@ -99,6 +91,17 @@ afterEach(cleanup);
 beforeEach(() => vi.clearAllMocks());
 
 describe("ContratosPageContent", () => {
+  it("não oferece configuração e mantém filtros de vigência disponíveis", async () => {
+    render(<ContratosPageContent {...baseProps} canViewValues={false} />);
+    expect(
+      screen.queryByRole("button", { name: /Configura/ }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Mais filtros/ }));
+    expect(screen.getByLabelText("Filtrar por semáforo")).toBeEnabled();
+    expect(
+      screen.getByLabelText("Filtrar por status de vigência"),
+    ).toBeEnabled();
+  });
   it("prioriza nome fantasia, preserva identificação formal e navega para detalhes", () => {
     render(<ContratosPageContent {...baseProps} canViewValues={false} />);
 
@@ -116,27 +119,6 @@ describe("ContratosPageContent", () => {
       screen.getByPlaceholderText(
         "Buscar por código, nome fantasia ou contrato...",
       ),
-    ).toBeInTheDocument();
-  });
-
-  it("oferece a configuração de vigência somente quando autorizada", () => {
-    const { rerender } = render(
-      <ContratosPageContent {...baseProps} canViewValues={false} />,
-    );
-
-    expect(
-      screen.queryByRole("button", { name: "Configuração de vigência" }),
-    ).toBeNull();
-
-    rerender(
-      <ContratosPageContent
-        {...baseProps}
-        canViewValues={false}
-        canViewVigencia
-      />,
-    );
-    expect(
-      screen.getByRole("button", { name: "Configuração de vigência" }),
     ).toBeInTheDocument();
   });
 
@@ -274,6 +256,39 @@ describe("ContratosPageContent", () => {
     expect(screen.queryByText("Status do registro")).not.toBeInTheDocument();
   });
 
+  it("exibe incompleto e reativa sem preencher código fictício", async () => {
+    const browserUser = userEvent.setup();
+    render(
+      <ContratosPageContent
+        {...baseProps}
+        canViewValues={false}
+        canReactivate
+        items={[
+          {
+            ...item,
+            nomeFantasia: null,
+            codigo: null,
+            contrato: null,
+            cliente: null,
+            estado: null,
+            gestor: null,
+            dtInicioVigCont: null,
+            vigencia: null,
+            ativo: false,
+          },
+        ]}
+      />,
+    );
+    expect(
+      screen.getAllByText("Contrato sem identificação — contrato-id"),
+    ).toHaveLength(2);
+    expect(screen.getAllByText("Vigência não informada")).toHaveLength(2);
+    await browserUser.click(
+      screen.getAllByRole("button", { name: "Reativar" })[0],
+    );
+    expect(screen.getByLabelText("Código")).toHaveValue("");
+  });
+
   it("mantém a ação de inativar compacta e destacada em vermelho", () => {
     render(
       <ContratosPageContent
@@ -321,41 +336,6 @@ describe("ContratosPageContent", () => {
     expect(
       screen.queryByText("01/01/2026 → 31/12/2026"),
     ).not.toBeInTheDocument();
-  });
-
-  it("explica quando a configuração impede classificação e filtros derivados", async () => {
-    const browserUser = userEvent.setup();
-    render(
-      <ContratosPageContent
-        {...baseProps}
-        items={[{ ...item, vigencia: null }]}
-        vigenciaConfiguration={{
-          status: "INVALIDA",
-          problemas: ["A última faixa precisa ficar sem limite máximo."],
-        }}
-        canViewValues={false}
-      />,
-    );
-
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Classificação de vigência indisponível",
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "A última faixa precisa ficar sem limite máximo.",
-    );
-    expect(screen.getAllByText("Classificação indisponível")).not.toHaveLength(
-      0,
-    );
-
-    await browserUser.click(
-      screen.getByRole("button", { name: "Mais filtros" }),
-    );
-    expect(
-      screen.getByRole("combobox", { name: "Filtrar por status de vigência" }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole("combobox", { name: "Filtrar por semáforo" }),
-    ).toBeDisabled();
   });
 
   it("diferencia ausência de cadastro de resultado vazio dos filtros", () => {

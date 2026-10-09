@@ -1,101 +1,50 @@
 import { describe, expect, it } from "vitest";
-
-import { VigenciaError } from "./vigencia.errors";
-import type { FaixaVigenciaRecord } from "./vigencia.repository";
 import { classifyContratoVigencia } from "./vigencia.classifier";
-
-const faixa = (
-  overrides: Partial<FaixaVigenciaRecord> = {},
-): FaixaVigenciaRecord => ({
-  id: crypto.randomUUID(),
-  ordem: 1,
-  diasMin: 0,
-  diasMax: 15,
-  statusVigencia: "A_VENCER",
-  semaforo: "VERMELHO",
-  ativo: true,
-  versao: 1,
-  ...overrides,
-});
-
-const faixas = [
-  faixa(),
-  faixa({
-    ordem: 2,
-    diasMin: 16,
-    diasMax: 30,
-    semaforo: "LARANJA",
-  }),
-  faixa({
-    ordem: 3,
-    diasMin: 31,
-    diasMax: null,
-    statusVigencia: "REGULAR",
-    semaforo: "VERDE",
-  }),
-];
-
 const date = (value: string) => new Date(`${value}T00:00:00.000Z`);
-
-describe("classifyContratoVigencia", () => {
-  it("usa o dia civil de São Paulo antes de classificar o início", () => {
-    const result = classifyContratoVigencia({
-      dtInicioCont: date("2026-08-26"),
-      dtEncVigCont: date("2026-09-30"),
-      referencia: new Date("2026-08-26T02:30:00.000Z"),
-      faixas,
-    });
-
-    expect(result).toEqual({
-      diasRestantesVigencia: 36,
-      statusVigencia: "NAO_INICIADO",
-      semaforo: null,
-    });
-  });
-
-  it("retorna zero e aplica a primeira faixa no dia do encerramento", () => {
+describe("vigência fixa", () => {
+  it.each([
+    [0, "VERMELHO"],
+    [60, "VERMELHO"],
+    [61, "AMARELO"],
+    [90, "AMARELO"],
+    [91, "VERDE"],
+  ] as const)(
+    "classifica %i dias como %s sem configuração",
+    (dias, semaforo) => {
+      expect(
+        classifyContratoVigencia({
+          dtInicioVigCont: date("2026-01-01"),
+          dtEncVigCont: new Date(
+            date("2026-08-25").getTime() + dias * 86400000,
+          ),
+          referencia: new Date("2026-08-25T15:00:00Z"),
+        }),
+      ).toEqual({
+        diasRestantesVigencia: dias,
+        statusVigencia: dias > 90 ? "REGULAR" : "A_VENCER",
+        semaforo,
+      });
+    },
+  );
+  it.each([
+    [null, null],
+    [date("2026-01-01"), null],
+    [null, date("2026-12-31")],
+  ])("não classifica datas incompletas", (inicio, fim) => {
     expect(
       classifyContratoVigencia({
-        dtInicioCont: date("2026-01-01"),
-        dtEncVigCont: date("2026-08-25"),
-        referencia: new Date("2026-08-25T15:00:00.000Z"),
-        faixas,
+        dtInicioVigCont: inicio,
+        dtEncVigCont: fim,
+        referencia: new Date(),
       }),
-    ).toEqual({
-      diasRestantesVigencia: 0,
-      statusVigencia: "A_VENCER",
-      semaforo: "VERMELHO",
-    });
+    ).toBeNull();
   });
-
-  it("mantém os limites inclusivos entre faixas", () => {
-    const input = {
-      dtInicioCont: date("2026-01-01"),
-      referencia: new Date("2026-08-25T15:00:00.000Z"),
-      faixas,
-    };
-
+  it("preserva vencido sem semáforo", () => {
     expect(
       classifyContratoVigencia({
-        ...input,
-        dtEncVigCont: date("2026-09-09"),
-      }),
-    ).toMatchObject({ diasRestantesVigencia: 15, semaforo: "VERMELHO" });
-    expect(
-      classifyContratoVigencia({
-        ...input,
-        dtEncVigCont: date("2026-09-10"),
-      }),
-    ).toMatchObject({ diasRestantesVigencia: 16, semaforo: "LARANJA" });
-  });
-
-  it("retorna dias negativos e estado neutro depois do vencimento", () => {
-    expect(
-      classifyContratoVigencia({
-        dtInicioCont: date("2026-01-01"),
+        dtInicioVigCont: date("2026-01-01"),
         dtEncVigCont: date("2026-08-22"),
-        referencia: new Date("2026-08-25T15:00:00.000Z"),
-        faixas: [],
+        referencia: new Date("2026-08-25T15:00:00Z"),
       }),
     ).toEqual({
       diasRestantesVigencia: -3,
@@ -103,34 +52,30 @@ describe("classifyContratoVigencia", () => {
       semaforo: null,
     });
   });
-
-  it("rejeita configuração vazia ou incompleta durante a vigência", () => {
+  it("muda de não iniciado para vigente na meia-noite de São Paulo", () => {
     const input = {
-      dtInicioCont: date("2026-01-01"),
+      dtInicioVigCont: date("2026-08-26"),
       dtEncVigCont: date("2026-09-30"),
-      referencia: new Date("2026-08-25T15:00:00.000Z"),
     };
-
-    expect(() => classifyContratoVigencia({ ...input, faixas: [] })).toThrow(
-      new VigenciaError("VIGENCIA_CONFIGURACAO_VAZIA"),
-    );
-    expect(() =>
+    expect(
       classifyContratoVigencia({
         ...input,
-        faixas: [faixa({ diasMax: 15 })],
+        referencia: new Date("2026-08-26T02:59:59Z"),
       }),
-    ).toThrow(new VigenciaError("VIGENCIA_CONFIGURACAO_INVALIDA"));
-  });
-
-  it("não depende da ordem visual das faixas", () => {
-    const input = {
-      dtInicioCont: date("2026-01-01"),
-      dtEncVigCont: date("2026-09-20"),
-      referencia: new Date("2026-08-25T15:00:00.000Z"),
-    };
-
+    ).toEqual({
+      diasRestantesVigencia: 36,
+      statusVigencia: "NAO_INICIADO",
+      semaforo: null,
+    });
     expect(
-      classifyContratoVigencia({ ...input, faixas: [...faixas].reverse() }),
-    ).toEqual(classifyContratoVigencia({ ...input, faixas }));
+      classifyContratoVigencia({
+        ...input,
+        referencia: new Date("2026-08-26T03:00:00Z"),
+      }),
+    ).toEqual({
+      diasRestantesVigencia: 35,
+      statusVigencia: "A_VENCER",
+      semaforo: "VERMELHO",
+    });
   });
 });

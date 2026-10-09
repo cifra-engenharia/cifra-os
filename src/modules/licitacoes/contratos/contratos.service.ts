@@ -1,3 +1,4 @@
+import { contratoTermDays } from "./contratos.presentation";
 import type {
   ContratoDetailRecord,
   ContratoExportRecord,
@@ -20,17 +21,6 @@ import {
   classifyContratoVigencia,
   type ContratoVigenciaClassification,
 } from "../vigencia/vigencia.classifier";
-import type { VigenciaConfigurationValidation } from "../vigencia/vigencia.configuration";
-import type { FaixaVigenciaRecord } from "../vigencia/vigencia.repository";
-
-type VigenciaConfigurationReader = {
-  getConfiguration(): Promise<{
-    faixas: FaixaVigenciaRecord[];
-    configuracao: VigenciaConfigurationValidation;
-  }>;
-  requireValidConfiguration(): Promise<FaixaVigenciaRecord[]>;
-};
-
 type WriteContext = { usuarioId: string; requestId: string };
 
 type ClassifiedContratoListRecord = ContratoListRecord & {
@@ -46,7 +36,6 @@ export const CONTRATO_EXPORT_LIMIT = 10_000;
 export class ContratoService {
   constructor(
     private readonly repository: ContratoRepository,
-    private readonly vigencia: VigenciaConfigurationReader,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -61,22 +50,10 @@ export class ContratoService {
       totalPages: number;
       filters: ContratoListInput;
       references: ContratoReferences;
-      vigenciaConfiguration: VigenciaConfigurationValidation;
     }
   > {
-    const requestedFilters = contratoListSchema.parse(input);
-    const [{ faixas, configuracao }, references] = await Promise.all([
-      this.vigencia.getConfiguration(),
-      this.repository.references(),
-    ]);
-    const filters =
-      configuracao.status === "VALIDA"
-        ? requestedFilters
-        : {
-            ...requestedFilters,
-            statusVigencia: "TODOS" as const,
-            semaforo: "TODOS" as const,
-          };
+    const filters = contratoListSchema.parse(input);
+    const references = await this.repository.references();
     const hasDerivedFilters =
       filters.statusVigencia !== "TODOS" || filters.semaforo !== "TODOS";
 
@@ -87,7 +64,7 @@ export class ContratoService {
         pageSize: null,
         includeFinancial: options.includeFinancial,
       });
-      const classified = classifyItems(baseResult.items, faixas, this.now());
+      const classified = classifyItems(baseResult.items, this.now());
       const filtered = classified.filter(
         ({ vigencia }) =>
           vigencia !== null &&
@@ -110,7 +87,6 @@ export class ContratoService {
         totalPages,
         filters: { ...filters, pagina },
         references,
-        vigenciaConfiguration: configuracao,
       };
     }
 
@@ -144,11 +120,7 @@ export class ContratoService {
       totalPages,
       filters: { ...filters, pagina },
       references,
-      items:
-        configuracao.status === "VALIDA"
-          ? classifyItems(result.items, faixas, this.now())
-          : result.items.map((item) => ({ ...item, vigencia: null })),
-      vigenciaConfiguration: configuracao,
+      items: classifyItems(result.items, this.now()),
     };
   }
 
@@ -157,39 +129,39 @@ export class ContratoService {
     options: { includeFinancial: boolean },
   ): Promise<
     | (ContratoDetailRecord & {
+        prazoExecDias: number | null;
+        prazoVigCont: number | null;
         vigencia: ContratoVigenciaClassification | null;
-        vigenciaConfiguration: VigenciaConfigurationValidation;
       })
     | null
   > {
     const contratoId = z.uuid().parse(id);
-    const [contrato, { faixas, configuracao }] = await Promise.all([
-      this.repository.findById(contratoId, options.includeFinancial),
-      this.vigencia.getConfiguration(),
-    ]);
+    const contrato = await this.repository.findById(
+      contratoId,
+      options.includeFinancial,
+    );
     if (!contrato) return null;
 
     return {
       ...contrato,
-      vigencia:
-        configuracao.status === "VALIDA"
-          ? classifyContratoVigencia({
-              dtInicioCont: contrato.dtInicioCont,
-              dtEncVigCont: contrato.dtEncVigCont,
-              referencia: this.now(),
-              faixas,
-            })
-          : null,
-      vigenciaConfiguration: configuracao,
+      prazoExecDias: contratoTermDays(
+        contrato.dtInicioCont,
+        contrato.dtEncExec,
+      ),
+      prazoVigCont: contratoTermDays(
+        contrato.dtInicioVigCont,
+        contrato.dtEncVigCont,
+      ),
+      vigencia: classifyContratoVigencia({
+        dtInicioVigCont: contrato.dtInicioVigCont,
+        dtEncVigCont: contrato.dtEncVigCont,
+        referencia: this.now(),
+      }),
     };
   }
 
   async creationContext() {
-    const [references, { configuracao }] = await Promise.all([
-      this.repository.creationReferences(),
-      this.vigencia.getConfiguration(),
-    ]);
-    return { references, vigenciaConfiguration: configuracao };
+    return { references: await this.repository.creationReferences() };
   }
 
   async editContext(id: string, options: { includeFinancial: boolean }) {
@@ -216,29 +188,17 @@ export class ContratoService {
   }
 
   async export(input: unknown): Promise<ContratoExportItem[]> {
-    const requestedFilters = contratoListSchema.parse(input);
-    const { faixas, configuracao } = await this.vigencia.getConfiguration();
-    const filters =
-      configuracao.status === "VALIDA"
-        ? requestedFilters
-        : {
-            ...requestedFilters,
-            statusVigencia: "TODOS" as const,
-            semaforo: "TODOS" as const,
-          };
+    const filters = contratoListSchema.parse(input);
     const items = await this.repository.export(filters);
-    const classified =
-      configuracao.status === "VALIDA"
-        ? items.map((item) => ({
-            ...item,
-            vigencia: classifyContratoVigencia({
-              dtInicioCont: item.dtInicioCont,
-              dtEncVigCont: item.dtEncVigCont,
-              referencia: this.now(),
-              faixas,
-            }),
-          }))
-        : items.map((item) => ({ ...item, vigencia: null }));
+    const referencia = this.now();
+    const classified = items.map((item) => ({
+      ...item,
+      vigencia: classifyContratoVigencia({
+        dtInicioVigCont: item.dtInicioVigCont,
+        dtEncVigCont: item.dtEncVigCont,
+        referencia,
+      }),
+    }));
     const filtered = classified.filter(
       ({ vigencia }) =>
         vigencia !== null &&
@@ -261,11 +221,12 @@ export class ContratoService {
 
   async create(input: unknown, context: WriteContext) {
     const data = createContratoSchema.parse(input);
-    await this.vigencia.requireValidConfiguration();
 
     return this.repository.withTransaction(async (transaction) => {
-      await transaction.acquireLocks([`contrato:codigo:${data.codigo}`]);
-      if (await transaction.findActiveByCode(data.codigo)) {
+      await transaction.acquireLocks(
+        data.codigo ? [`contrato:codigo:${data.codigo}`] : [],
+      );
+      if (data.codigo && (await transaction.findActiveByCode(data.codigo))) {
         throw new ContratoError("CONTRATO_CODIGO_DUPLICADO");
       }
       await transaction.validateAssignments(data);
@@ -289,6 +250,12 @@ export class ContratoService {
       const previous = await transaction.findForUpdate(data.id);
       if (!previous) throw new ContratoError("CONTRATO_NAO_ENCONTRADO");
       if (!previous.ativo) throw new ContratoError("CONTRATO_INATIVO");
+      if (data.codigo) {
+        await transaction.acquireLocks([`contrato:codigo:${data.codigo}`]);
+        const duplicate = await transaction.findActiveByCode(data.codigo);
+        if (duplicate && duplicate.id !== data.id)
+          throw new ContratoError("CONTRATO_CODIGO_DUPLICADO");
+      }
       await transaction.validateAssignments(data);
       const next = await transaction.update(data);
       const beforeAudit = contratoAuditData(previous);
@@ -327,18 +294,20 @@ export class ContratoService {
   ) {
     const data = changeContratoStatusSchema.parse(input);
     return this.repository.withTransaction(async (transaction) => {
-      await transaction.acquireLocks([
-        `contrato:${data.id}`,
-        ...(ativo && data.codigo ? [`contrato:codigo:${data.codigo}`] : []),
-      ]);
+      await transaction.acquireLocks([`contrato:${data.id}`]);
       const previous = await transaction.findForUpdate(data.id);
       if (!previous) throw new ContratoError("CONTRATO_NAO_ENCONTRADO");
       if (previous.ativo === ativo)
         throw new ContratoError("CONTRATO_TRANSICAO_INVALIDA");
-      const codigo = ativo ? (data.codigo ?? previous.codigo) : undefined;
-      const activeByCode = ativo
-        ? await transaction.findActiveByCode(codigo!)
-        : null;
+      const codigo = ativo
+        ? data.codigo === undefined
+          ? previous.codigo
+          : data.codigo
+        : undefined;
+      if (ativo && codigo)
+        await transaction.acquireLocks([`contrato:codigo:${codigo}`]);
+      const activeByCode =
+        ativo && codigo ? await transaction.findActiveByCode(codigo) : null;
       if (activeByCode && activeByCode.id !== previous.id)
         throw new ContratoError("CONTRATO_CODIGO_DUPLICADO");
       const next = await transaction.changeStatus({
@@ -361,7 +330,9 @@ export class ContratoService {
         next: nextAudit,
         changedFields: [
           "ativo",
-          ...(codigo && codigo !== previous.codigo ? ["codigo"] : []),
+          ...(codigo !== undefined && codigo !== previous.codigo
+            ? ["codigo"]
+            : []),
         ],
         action,
       });
@@ -372,8 +343,9 @@ export class ContratoService {
 
 function includeHistoricalReference(
   references: Array<{ id: string; nome: string }>,
-  responsible: { id: string; nome: string },
+  responsible: { id: string; nome: string } | null,
 ) {
+  if (!responsible) return references;
   return references.some(({ id }) => id === responsible.id)
     ? references
     : [...references, responsible].sort((left, right) =>
@@ -383,42 +355,39 @@ function includeHistoricalReference(
 
 function classifyItems(
   items: ContratoListRecord[],
-  faixas: FaixaVigenciaRecord[],
   referencia: Date,
 ): ClassifiedContratoListRecord[] {
   return items.map((item) => ({
     ...item,
     vigencia: classifyContratoVigencia({
-      dtInicioCont: item.dtInicioCont,
+      dtInicioVigCont: item.dtInicioVigCont,
       dtEncVigCont: item.dtEncVigCont,
       referencia,
-      faixas,
     }),
   }));
 }
 
 function contratoAuditData(contrato: {
-  codigo: string;
-  estadoId: string;
-  contrato: string;
-  nomeFantasia: string;
-  gestorId: string;
-  diretorId: string;
-  clienteId: string;
-  dtInicioCont: Date;
-  dtEncExec: Date;
-  dtEncVigCont: Date;
+  codigo: string | null;
+  estadoId: string | null;
+  contrato: string | null;
+  nomeFantasia: string | null;
+  gestorId: string | null;
+  diretorId: string | null;
+  clienteId: string | null;
+  dtInicioCont: Date | null;
+  dtInicioVigCont: Date | null;
+  dtEncExec: Date | null;
+  dtEncVigCont: Date | null;
   situacao: string;
-  renovavel: boolean | null;
   reajusteDisp: boolean | null;
   adtRecomendado: boolean | null;
-  valorContratual: { toString(): string };
+  valorContratual: { toString(): string } | null;
   saldoEstimado: { toString(): string } | null;
   percExecutado: { toString(): string } | null;
   tpGarantia: string | null;
   valorGarantia: { toString(): string } | null;
   vigGarantia: Date | null;
-  nvAlerta: number | null;
   obs: string | null;
   ativo: boolean;
   versao: number;
@@ -431,20 +400,19 @@ function contratoAuditData(contrato: {
     gestorId: contrato.gestorId,
     diretorId: contrato.diretorId,
     clienteId: contrato.clienteId,
-    dtInicioCont: contrato.dtInicioCont.toISOString(),
-    dtEncExec: contrato.dtEncExec.toISOString(),
-    dtEncVigCont: contrato.dtEncVigCont.toISOString(),
+    dtInicioCont: contrato.dtInicioCont?.toISOString() ?? null,
+    dtInicioVigCont: contrato.dtInicioVigCont?.toISOString() ?? null,
+    dtEncExec: contrato.dtEncExec?.toISOString() ?? null,
+    dtEncVigCont: contrato.dtEncVigCont?.toISOString() ?? null,
     situacao: contrato.situacao,
-    renovavel: contrato.renovavel,
     reajusteDisp: contrato.reajusteDisp,
     adtRecomendado: contrato.adtRecomendado,
-    valorContratual: contrato.valorContratual.toString(),
+    valorContratual: contrato.valorContratual?.toString() ?? null,
     saldoEstimado: contrato.saldoEstimado?.toString() ?? null,
     percExecutado: contrato.percExecutado?.toString() ?? null,
     tpGarantia: contrato.tpGarantia,
     valorGarantia: contrato.valorGarantia?.toString() ?? null,
     vigGarantia: contrato.vigGarantia?.toISOString() ?? null,
-    nvAlerta: contrato.nvAlerta,
     obs: contrato.obs,
     ativo: contrato.ativo,
     versao: contrato.versao,

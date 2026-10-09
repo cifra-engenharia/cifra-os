@@ -4,7 +4,7 @@ Responsabilidades:
 
 - clientes;
 - contratos;
-- configuração global de vigência;
+- classificação fixa de vigência dos contratos;
 - auditoria de Licitações.
 
 Somente perfis operacionais de Licitações e Admin acessam clientes, contratos e vigência.

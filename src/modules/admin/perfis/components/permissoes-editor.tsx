@@ -30,7 +30,6 @@ const names: Record<string, string> = {
   cargos: "Cargos",
   secrets: "Secrets",
   dashboard: "Dashboard",
-  configuracoes_vigencia: "Configurações de vigência",
 };
 const label = (key: string) =>
   names[key] ?? key.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());

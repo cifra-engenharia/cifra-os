@@ -15,20 +15,6 @@ enum SituacaoContrato {
   RESCINDIDO
 }
 
-enum StatusVigencia {
-  NAO_INICIADO
-  REGULAR
-  A_VENCER
-  VENCIDO
-}
-
-enum SemaforoVigencia {
-  VERDE
-  AMARELO
-  LARANJA
-  VERMELHO
-}
-
 enum CategoriaCargo {
   GERENCIA
   DIRETORIA
@@ -270,37 +256,36 @@ model MovimentacaoFuncionario {
 
 model Contrato {
   id              String           @id @default(uuid()) @db.Uuid
-  codigo          String           @db.VarChar(100)
-  estadoId        String           @map("estado_id") @db.Uuid
-  contrato        String           @db.VarChar(200)
-  nomeFantasia    String           @map("nome_fantasia") @db.VarChar(200)
-  gestorId        String           @map("gestor_id") @db.Uuid
-  diretorId       String           @map("diretor_id") @db.Uuid
-  clienteId       String           @map("cliente_id") @db.Uuid
-  dtInicioCont    DateTime         @map("dt_inicio_cont") @db.Date
-  dtEncExec       DateTime         @map("dt_enc_exec") @db.Date
-  dtEncVigCont    DateTime         @map("dt_enc_vig_cont") @db.Date
+  codigo          String?          @db.VarChar(100)
+  estadoId        String?          @map("estado_id") @db.Uuid
+  contrato        String?          @db.VarChar(200)
+  nomeFantasia    String?          @map("nome_fantasia") @db.VarChar(200)
+  gestorId        String?          @map("gestor_id") @db.Uuid
+  diretorId       String?          @map("diretor_id") @db.Uuid
+  clienteId       String?          @map("cliente_id") @db.Uuid
+  dtInicioCont    DateTime?        @map("dt_inicio_cont") @db.Date
+  dtInicioVigCont DateTime?        @map("dt_inicio_vig_cont") @db.Date
+  dtEncExec       DateTime?        @map("dt_enc_exec") @db.Date
+  dtEncVigCont    DateTime?        @map("dt_enc_vig_cont") @db.Date
   situacao        SituacaoContrato @default(ATIVO)
-  renovavel       Boolean?
   reajusteDisp    Boolean?         @map("reajuste_disp")
   adtRecomendado  Boolean?         @map("adt_recomendado")
-  valorContratual Decimal          @map("valor_contratual") @db.Decimal(18, 2)
+  valorContratual Decimal?         @map("valor_contratual") @db.Decimal(18, 2)
   saldoEstimado   Decimal?         @map("saldo_estimado") @db.Decimal(18, 2)
   percExecutado   Decimal?         @map("perc_executado") @db.Decimal(5, 2)
   tpGarantia      String?          @map("tp_garantia") @db.VarChar(100)
   valorGarantia   Decimal?         @map("valor_garantia") @db.Decimal(18, 2)
   vigGarantia     DateTime?        @map("vig_garantia") @db.Date
-  nvAlerta        Int?             @map("nv_alerta") @db.SmallInt
   obs             String?          @db.Text
   ativo           Boolean          @default(true)
   versao          Int              @default(1)
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  estado                    Estado                    @relation(fields: [estadoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  cliente                   Cliente                   @relation(fields: [clienteId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  gestor                    Funcionario               @relation("ContratoGestor", fields: [gestorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  diretor                   Funcionario               @relation("ContratoDiretor", fields: [diretorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  estado          Estado?          @relation(fields: [estadoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  cliente         Cliente?         @relation(fields: [clienteId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  gestor          Funcionario?     @relation("ContratoGestor", fields: [gestorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  diretor         Funcionario?     @relation("ContratoDiretor", fields: [diretorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   movimentacoesFuncionarios MovimentacaoFuncionario[]
 
   @@index([estadoId])
@@ -310,22 +295,6 @@ model Contrato {
   @@index([ativo, situacao])
   @@index([dtEncVigCont])
   @@map("contratos")
-}
-
-model FaixaVigencia {
-  id             String           @id @default(uuid()) @db.Uuid
-  ordem          Int
-  diasMin        Int              @map("dias_min")
-  diasMax        Int?             @map("dias_max")
-  statusVigencia StatusVigencia   @map("status_vigencia")
-  semaforo       SemaforoVigencia
-  ativo          Boolean          @default(true)
-  versao         Int              @default(1)
-  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  @@index([ativo, ordem])
-  @@map("faixas_vigencia")
 }
 
 model Usuario {

@@ -11,19 +11,19 @@ const validInput = {
   gestorId: "33333333-3333-4333-8333-333333333333",
   diretorId: "44444444-4444-4444-8444-444444444444",
   dtInicioCont: "2026-01-01",
+  dtInicioVigCont: "2026-01-01",
   dtEncExec: "2026-11-30",
   dtEncVigCont: "2026-12-31",
   situacao: "ATIVO",
   valorContratual: "125000.50",
   saldoEstimado: "100000.00",
   percExecutado: "20.00",
-  renovavel: "true",
+
   reajusteDisp: "false",
   adtRecomendado: "",
   tpGarantia: "Seguro garantia",
   valorGarantia: "5000.00",
   vigGarantia: "2026-12-31",
-  nvAlerta: "2",
   obs: "Observação",
 };
 
@@ -32,40 +32,32 @@ function runtime() {
     acquireLocks: vi.fn(),
     findActiveByCode: vi.fn().mockResolvedValue(null),
     validateAssignments: vi.fn().mockResolvedValue(undefined),
-    create: vi
-      .fn()
-      .mockImplementation(async (data) => ({
-        ...data,
-        id: "contrato-1",
-        ativo: true,
-        versao: 1,
-      })),
+    create: vi.fn().mockImplementation(async (data) => ({
+      ...data,
+      id: "contrato-1",
+      ativo: true,
+      versao: 1,
+    })),
     createAudit: vi.fn(),
   };
   const repository = {
     withTransaction: vi.fn(async (operation) => operation(transaction)),
   } as unknown as ContratoRepository;
-  const vigencia = {
-    getConfiguration: vi.fn(),
-    requireValidConfiguration: vi.fn().mockResolvedValue([]),
-  };
   return {
     transaction,
     repository,
-    vigencia,
-    service: new ContratoService(repository, vigencia),
+    service: new ContratoService(repository),
   };
 }
 
 describe("criação de Contrato", () => {
-  it("valida configuração e grava Contrato e auditoria na mesma transação", async () => {
+  it("cria sem configuração e grava Contrato e auditoria na mesma transação", async () => {
     const r = runtime();
     const created = await r.service.create(validInput, {
       usuarioId: "usuario-1",
       requestId: "request-1",
     });
 
-    expect(r.vigencia.requireValidConfiguration).toHaveBeenCalledOnce();
     expect(r.transaction.acquireLocks).toHaveBeenCalledWith([
       "contrato:codigo:ct-001",
     ]);
@@ -97,17 +89,6 @@ describe("criação de Contrato", () => {
         { usuarioId: "u", requestId: "r" },
       ),
     ).rejects.toThrow();
-    expect(r.repository.withTransaction).not.toHaveBeenCalled();
-  });
-
-  it("rejeita configuração global ausente antes de abrir a transação", async () => {
-    const r = runtime();
-    r.vigencia.requireValidConfiguration.mockRejectedValue(
-      new Error("Configuração inválida"),
-    );
-    await expect(
-      r.service.create(validInput, { usuarioId: "u", requestId: "r" }),
-    ).rejects.toThrow("Configuração inválida");
     expect(r.repository.withTransaction).not.toHaveBeenCalled();
   });
 

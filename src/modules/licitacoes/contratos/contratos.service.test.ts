@@ -4,28 +4,6 @@ import type { ContratoRepository } from "./contratos.repository";
 import { ContratoService } from "./contratos.service";
 
 const referenceDate = new Date("2026-08-25T15:00:00.000Z");
-const validFaixas = [
-  {
-    id: "faixa-vermelha",
-    ordem: 1,
-    diasMin: 0,
-    diasMax: 15,
-    statusVigencia: "A_VENCER" as const,
-    semaforo: "VERMELHO" as const,
-    ativo: true,
-    versao: 1,
-  },
-  {
-    id: "faixa-verde",
-    ordem: 2,
-    diasMin: 16,
-    diasMax: null,
-    statusVigencia: "REGULAR" as const,
-    semaforo: "VERDE" as const,
-    ativo: true,
-    versao: 1,
-  },
-];
 
 function contratoRecord(
   id: string,
@@ -42,6 +20,7 @@ function contratoRecord(
     gestor: { id: "gestor-id", nome: "Gestora" },
     situacao: "ATIVO" as const,
     dtInicioCont: new Date(`${dtInicioCont}T00:00:00.000Z`),
+    dtInicioVigCont: new Date(`${dtInicioCont}T00:00:00.000Z`),
     dtEncVigCont: new Date(`${dtEncVigCont}T00:00:00.000Z`),
     ativo: true,
     valorContratual: null,
@@ -57,15 +36,10 @@ function createRuntime() {
     creationReferences: vi.fn(),
     withTransaction: vi.fn(),
   };
-  const vigencia = {
-    getConfiguration: vi.fn(),
-    requireValidConfiguration: vi.fn(),
-  };
 
   return {
     repository,
-    vigencia,
-    service: new ContratoService(repository, vigencia, () => referenceDate),
+    service: new ContratoService(repository, () => referenceDate),
   };
 }
 
@@ -84,10 +58,6 @@ describe("ContratoService", () => {
       clientes: [],
       gestores: [],
       diretores: [],
-    });
-    runtime.vigencia.getConfiguration.mockResolvedValue({
-      faixas: validFaixas,
-      configuracao: { status: "VALIDA", problemas: [] },
     });
   });
 
@@ -153,10 +123,7 @@ describe("ContratoService", () => {
       statusVigencia: "REGULAR",
       semaforo: "VERDE",
     });
-    expect(result.vigenciaConfiguration).toEqual({
-      status: "VALIDA",
-      problemas: [],
-    });
+    expect(result).not.toHaveProperty("vigenciaConfiguration");
   });
 
   it("aplica filtros derivados antes de paginar os resultados", async () => {
@@ -182,41 +149,11 @@ describe("ContratoService", () => {
     expect(result).toMatchObject({ total: 11, pagina: 2, totalPages: 2 });
   });
 
-  it("explicita configuração inválida e não aplica filtros derivados incompletos", async () => {
-    runtime.vigencia.getConfiguration.mockResolvedValue({
-      faixas: validFaixas.slice(0, 1),
-      configuracao: {
-        status: "INVALIDA",
-        problemas: ["A última faixa precisa ficar sem limite máximo."],
-      },
-    });
-    vi.mocked(runtime.repository.list).mockResolvedValue({
-      items: [contratoRecord("contrato", "2026-01-01", "2026-12-31")],
-      total: 1,
-    });
-
-    const result = await runtime.service.list(
-      { statusVigencia: "A_VENCER", semaforo: "VERMELHO" },
-      { includeFinancial: false },
-    );
-
-    expect(result.filters).toMatchObject({
-      statusVigencia: "TODOS",
-      semaforo: "TODOS",
-    });
-    expect(result.items[0]?.vigencia).toBeNull();
-    expect(result.vigenciaConfiguration).toEqual({
-      status: "INVALIDA",
-      problemas: ["A última faixa precisa ficar sem limite máximo."],
-    });
-  });
-
   it("entrega o detalhe com a mesma classificação de vigência da listagem", async () => {
     vi.mocked(runtime.repository.findById).mockResolvedValue({
       ...contratoRecord("detalhe", "2026-01-01", "2026-12-31"),
       diretor: { id: "diretor-id", nome: "Diretora" },
       dtEncExec: new Date("2026-11-30T00:00:00.000Z"),
-      renovavel: true,
       reajusteDisp: false,
       adtRecomendado: null,
       saldoEstimado: null,
@@ -224,7 +161,6 @@ describe("ContratoService", () => {
       tpGarantia: null,
       valorGarantia: null,
       vigGarantia: null,
-      nvAlerta: null,
       obs: null,
       versao: 1,
     });
@@ -252,7 +188,6 @@ describe("ContratoService", () => {
       ...contratoRecord(`contrato-${index}`, "2026-01-01", "2026-12-31"),
       diretor: { id: "diretor-id", nome: "Diretora" },
       dtEncExec: new Date("2026-11-30T00:00:00.000Z"),
-      renovavel: null,
       reajusteDisp: null,
       adtRecomendado: null,
       saldoEstimado: null,
@@ -260,7 +195,6 @@ describe("ContratoService", () => {
       tpGarantia: null,
       valorGarantia: null,
       vigGarantia: null,
-      nvAlerta: null,
       obs: null,
       versao: 1,
     }));
@@ -282,6 +216,125 @@ describe("ContratoService", () => {
     );
   });
 
+  it("classifica pelo início da vigência mesmo que a execução já tenha começado", async () => {
+    const record = {
+      ...contratoRecord("separado", "2026-01-01", "2026-12-31"),
+      dtInicioVigCont: new Date("2026-09-01"),
+    };
+    vi.mocked(runtime.repository.list).mockResolvedValue({
+      items: [record],
+      total: 1,
+    });
+    expect(
+      (await runtime.service.list({}, { includeFinancial: false })).items[0]
+        .vigencia,
+    ).toMatchObject({ statusVigencia: "NAO_INICIADO", semaforo: null });
+  });
+
+  it("mantém incompletos na listagem e exportação, mas não nos filtros derivados", async () => {
+    const record = {
+      ...contratoRecord("incompleto", "2026-01-01", "2026-12-31"),
+      dtInicioVigCont: null,
+      diretor: null,
+      dtEncExec: null,
+      reajusteDisp: null,
+      adtRecomendado: null,
+      saldoEstimado: null,
+      percExecutado: null,
+      tpGarantia: null,
+      valorGarantia: null,
+      vigGarantia: null,
+      obs: null,
+      versao: 1,
+    };
+    vi.mocked(runtime.repository.list).mockResolvedValue({
+      items: [record],
+      total: 1,
+    });
+    vi.mocked(runtime.repository.export).mockResolvedValue([record]);
+    expect(
+      (await runtime.service.list({}, { includeFinancial: true })).items,
+    ).toMatchObject([{ vigencia: null }]);
+    expect(await runtime.service.export({})).toMatchObject([
+      { vigencia: null },
+    ]);
+    expect(await runtime.service.export({ statusVigencia: "REGULAR" })).toEqual(
+      [],
+    );
+    expect(
+      (
+        await runtime.service.list(
+          { semaforo: "VERDE" },
+          { includeFinancial: true },
+        )
+      ).items,
+    ).toEqual([]);
+    vi.mocked(runtime.repository.findById).mockResolvedValue(record);
+    expect(
+      await runtime.service.detail("b867b75a-1a47-4ee4-a319-c182ae20bfa4", {
+        includeFinancial: true,
+      }),
+    ).toMatchObject({ prazoExecDias: null, prazoVigCont: null });
+  });
+
+  it.each([
+    [60, "VERMELHO"],
+    [61, "AMARELO"],
+    [90, "AMARELO"],
+    [91, "VERDE"],
+  ] as const)(
+    "mantém classificação e filtros consistentes na listagem, detalhe e exportação aos %i dias",
+    async (dias, semaforo) => {
+      const record = {
+        ...contratoRecord(
+          "b867b75a-1a47-4ee4-a319-c182ae20bfa4",
+          "2026-01-01",
+          "2026-12-31",
+        ),
+        dtEncVigCont: new Date(Date.UTC(2026, 7, 25 + dias)),
+        diretor: null,
+        dtEncExec: null,
+        reajusteDisp: null,
+        adtRecomendado: null,
+        saldoEstimado: null,
+        percExecutado: null,
+        tpGarantia: null,
+        valorGarantia: null,
+        vigGarantia: null,
+        obs: null,
+        versao: 1,
+      };
+      vi.mocked(runtime.repository.list).mockResolvedValue({
+        items: [record],
+        total: 1,
+      });
+      vi.mocked(runtime.repository.findById).mockResolvedValue(record);
+      vi.mocked(runtime.repository.export).mockResolvedValue([record]);
+      const list = await runtime.service.list(
+        { semaforo },
+        { includeFinancial: false },
+      );
+      const detail = await runtime.service.detail(record.id, {
+        includeFinancial: false,
+      });
+      const exported = await runtime.service.export({ semaforo });
+      expect(list.items).toHaveLength(1);
+      expect(exported).toHaveLength(1);
+      expect(list.items[0].vigencia).toEqual({
+        diasRestantesVigencia: dias,
+        semaforo,
+        statusVigencia: dias > 90 ? "REGULAR" : "A_VENCER",
+      });
+      expect(detail?.vigencia).toEqual(list.items[0].vigencia);
+      expect(exported[0].vigencia).toEqual(list.items[0].vigencia);
+      expect(
+        await runtime.service.export({
+          semaforo: semaforo === "VERDE" ? "VERMELHO" : "VERDE",
+        }),
+      ).toEqual([]);
+    },
+  );
+
   it("rejeita identificador inválido antes de consultar o banco", async () => {
     await expect(
       runtime.service.detail("invalido", { includeFinancial: false }),
@@ -294,7 +347,6 @@ describe("ContratoService", () => {
       ...contratoRecord("detalhe", "2026-01-01", "2026-12-31"),
       diretor: { id: "diretor-historico", nome: "Diretora Histórica" },
       dtEncExec: new Date("2026-11-30T00:00:00.000Z"),
-      renovavel: null,
       reajusteDisp: null,
       adtRecomendado: null,
       saldoEstimado: null,
@@ -302,7 +354,6 @@ describe("ContratoService", () => {
       tpGarantia: null,
       valorGarantia: null,
       vigGarantia: null,
-      nvAlerta: null,
       obs: null,
       versao: 1,
     });

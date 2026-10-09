@@ -1,4 +1,5 @@
 "use client";
+import { contratoLabel } from "../../contratos/contratos.presentation";
 
 import { useState } from "react";
 import {
@@ -275,8 +276,8 @@ function AuditFilters({
           options={data.references.contratos.map(
             ({ id, codigo, nomeFantasia }) => ({
               value: id,
-              label: `${nomeFantasia} (${codigo})`,
-              keywords: [codigo, nomeFantasia],
+              label: contratoLabel({ id, nomeFantasia, codigo }),
+              keywords: [codigo ?? "", nomeFantasia ?? ""],
             }),
           )}
         />

@@ -17,8 +17,6 @@ licitacoes.contratos.editar_valor
 licitacoes.contratos.inativar
 licitacoes.contratos.reativar
 
-licitacoes.configuracoes_vigencia.visualizar
-licitacoes.configuracoes_vigencia.editar
 
 auditoria.visualizar_licitacoes
 ```

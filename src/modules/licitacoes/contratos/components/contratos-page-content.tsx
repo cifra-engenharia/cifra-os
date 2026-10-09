@@ -1,9 +1,9 @@
 "use client";
+import { contratoLabel } from "../contratos.presentation";
 
 import { useState } from "react";
 
 import {
-  IconAlertTriangle,
   IconBriefcase,
   IconChevronDown,
   IconEye,
@@ -28,7 +28,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PageContainer } from "@/core/layout/page-container";
-import { VigenciaDrawer } from "@/modules/licitacoes/vigencia/components/vigencia-drawer";
 import { ContratoStatusActions } from "./contrato-status-actions";
 import { ContratosExportButton } from "./contratos-export-button";
 
@@ -48,9 +47,7 @@ export function ContratosPageContent({
   totalPages,
   filters,
   references,
-  vigenciaConfiguration,
   canViewValues,
-  canViewVigencia,
   canCreate,
   canInactivate = false,
   canReactivate = false,
@@ -65,7 +62,6 @@ export function ContratosPageContent({
     ),
   );
   const hasFilters = hasActiveFilters(filters);
-  const vigenciaAvailable = vigenciaConfiguration.status === "VALIDA";
 
   const submitFilters = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -108,7 +104,6 @@ export function ContratosPageContent({
         </div>
         <div className="flex flex-wrap gap-2">
           {canViewValues ? <ContratosExportButton filters={filters} /> : null}
-          {canViewVigencia ? <VigenciaDrawer /> : null}
           {canCreate ? (
             <Link
               href="/licitacoes/contratos/novo"
@@ -119,13 +114,6 @@ export function ContratosPageContent({
           ) : null}
         </div>
       </header>
-
-      {!vigenciaAvailable ? (
-        <VigenciaConfigurationAlert
-          status={vigenciaConfiguration.status}
-          problemas={vigenciaConfiguration.problemas}
-        />
-      ) : null}
 
       <form
         onSubmit={submitFilters}
@@ -259,7 +247,6 @@ export function ContratosPageContent({
               name="statusVigencia"
               label="Filtrar por status de vigência"
               defaultValue={filters.statusVigencia}
-              disabled={!vigenciaAvailable}
               options={[
                 { value: "TODOS", label: "Todos os status de vigência" },
                 { value: "NAO_INICIADO", label: "Não iniciado" },
@@ -272,12 +259,10 @@ export function ContratosPageContent({
               name="semaforo"
               label="Filtrar por semáforo"
               defaultValue={filters.semaforo}
-              disabled={!vigenciaAvailable}
               options={[
                 { value: "TODOS", label: "Todos os semáforos" },
                 { value: "VERDE", label: "Verde" },
                 { value: "AMARELO", label: "Amarelo" },
-                { value: "LARANJA", label: "Laranja" },
                 { value: "VERMELHO", label: "Vermelho" },
               ]}
             />
@@ -307,7 +292,7 @@ export function ContratosPageContent({
                     {[
                       "Código",
                       "Nome fantasia",
-                      "Contrato",
+                      "Objeto",
                       "Cliente",
                       "Estado",
                       "Gestor",
@@ -378,26 +363,30 @@ function ContratoRow({
   return (
     <tr className="align-top hover:bg-surface-muted/70">
       <td className="whitespace-nowrap px-4 py-4 font-mono text-xs text-secondary">
-        {contrato.codigo}
+        {contrato.codigo ?? "Não informado"}
       </td>
       <td className="min-w-56 px-4 py-4">
         <Link
           href={`/licitacoes/contratos/${contrato.id}`}
-          aria-label={`Visualizar ${contrato.nomeFantasia}`}
+          aria-label={`Visualizar ${contratoLabel(contrato)}`}
           className="font-semibold text-foreground hover:text-accent-foreground"
         >
-          {contrato.nomeFantasia}
+          {contratoLabel(contrato)}
         </Link>
       </td>
-      <td className="min-w-52 px-4 py-4 text-secondary">{contrato.contrato}</td>
+      <td className="min-w-52 px-4 py-4 text-secondary">
+        {contrato.contrato ?? "Não informado"}
+      </td>
       <td className="min-w-44 px-4 py-4 text-secondary">
-        {contrato.cliente.nome}
+        {contrato.cliente?.nome ?? "Não informado"}
       </td>
       <td className="whitespace-nowrap px-4 py-4 text-secondary">
-        <span title={contrato.estado.nome}>{contrato.estado.uf}</span>
+        <span title={contrato.estado?.nome}>
+          {contrato.estado?.uf ?? "Não informado"}
+        </span>
       </td>
       <td className="min-w-44 px-4 py-4 text-secondary">
-        {contrato.gestor.nome}
+        {contrato.gestor?.nome ?? "Não informado"}
       </td>
       <td className="px-4 py-4">
         <SituationBadge situacao={contrato.situacao} />
@@ -447,23 +436,34 @@ function ContratoMobileCard({
         <div>
           <Link
             href={`/licitacoes/contratos/${contrato.id}`}
-            aria-label={`Visualizar ${contrato.nomeFantasia}`}
+            aria-label={`Visualizar ${contratoLabel(contrato)}`}
             className="font-semibold text-foreground hover:text-accent-foreground"
           >
-            {contrato.nomeFantasia}
+            {contratoLabel(contrato)}
           </Link>
-          <p className="mt-1 text-sm text-muted">{contrato.contrato}</p>
-          <p className="mt-1 font-mono text-xs text-muted">{contrato.codigo}</p>
+          <p className="mt-1 text-sm text-muted">
+            {contrato.contrato ?? "Não informado"}
+          </p>
+          <p className="mt-1 font-mono text-xs text-muted">
+            {contrato.codigo ?? "Não informado"}
+          </p>
         </div>
         <SituationBadge situacao={contrato.situacao} />
       </div>
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
-        <Info label="Cliente" value={contrato.cliente.nome} />
+        <Info
+          label="Cliente"
+          value={contrato.cliente?.nome ?? "Não informado"}
+        />
         <Info
           label="Estado"
-          value={`${contrato.estado.uf} — ${contrato.estado.nome}`}
+          value={
+            contrato.estado
+              ? `${contrato.estado.uf} — ${contrato.estado.nome}`
+              : "Não informado"
+          }
         />
-        <Info label="Gestor" value={contrato.gestor.nome} />
+        <Info label="Gestor" value={contrato.gestor?.nome ?? "Não informado"} />
         <div>
           <dt className="text-xs font-medium uppercase tracking-wide text-muted">
             Vigência
@@ -507,7 +507,7 @@ function ViewLink({ contrato }: { contrato: ContratoListItem }) {
   return (
     <Link
       href={`/licitacoes/contratos/${contrato.id}`}
-      aria-label={`Visualizar ${contrato.nomeFantasia}`}
+      aria-label={`Visualizar ${contratoLabel(contrato)}`}
       className="inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-xs font-semibold text-secondary hover:bg-surface-strong"
     >
       <IconEye aria-hidden="true" size={16} />
@@ -535,10 +535,12 @@ function ContractValue({
     );
   }
 
-  return <>{value === null ? "—" : formatCurrency(value)}</>;
+  return <>{value === null ? "Não informado" : formatCurrency(value)}</>;
 }
 
 function Vigencia({ contrato }: { contrato: ContratoListItem }) {
+  if (!contrato.dtInicioVigCont || !contrato.dtEncVigCont)
+    return <span className="text-sm text-muted">Vigência não informada</span>;
   if (!contrato.vigencia) {
     return (
       <div className="min-w-52">
@@ -590,44 +592,8 @@ const VIGENCIA_STATUS = {
 const SEMAFORO = {
   VERDE: { label: "Verde", dot: "bg-success" },
   AMARELO: { label: "Amarelo", dot: "bg-accent" },
-  LARANJA: { label: "Laranja", dot: "bg-warning" },
   VERMELHO: { label: "Vermelho", dot: "bg-danger" },
 } as const;
-
-function VigenciaConfigurationAlert({
-  status,
-  problemas,
-}: ContratosQueryData["vigenciaConfiguration"]) {
-  return (
-    <section
-      role="alert"
-      className="flex items-start gap-3 rounded-2xl border border-accent-border bg-accent-soft px-4 py-3 text-accent-foreground"
-    >
-      <IconAlertTriangle
-        aria-hidden="true"
-        className="mt-0.5 shrink-0"
-        size={20}
-      />
-      <div>
-        <h2 className="text-sm font-semibold">
-          Classificação de vigência indisponível
-        </h2>
-        <p className="mt-1 text-sm text-accent-foreground">
-          {status === "VAZIA"
-            ? "Ainda não existem faixas ativas. Status, semáforo e filtros de vigência ficam indisponíveis até a configuração ser criada."
-            : "As faixas atuais precisam ser corrigidas antes que status, semáforo e filtros de vigência possam ser usados."}
-        </p>
-        {problemas.length > 0 ? (
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-accent-foreground">
-            {problemas.map((problema) => (
-              <li key={problema}>{problema}</li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-    </section>
-  );
-}
 
 function SituationBadge({ situacao }: Pick<ContratoListItem, "situacao">) {
   const styles = {

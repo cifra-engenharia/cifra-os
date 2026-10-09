@@ -14,6 +14,7 @@ const validCreateInput = {
   gestorId: "33333333-3333-4333-8333-333333333333",
   diretorId: "44444444-4444-4444-8444-444444444444",
   dtInicioCont: "2026-01-01",
+  dtInicioVigCont: "2026-01-01",
   dtEncExec: "2026-11-30",
   dtEncVigCont: "2026-12-31",
   situacao: "ATIVO",
@@ -23,6 +24,53 @@ const validCreateInput = {
 };
 
 describe("schemas financeiros de Contratos", () => {
+  it("aceita cadastro vazio com situação padrão e campos nulos", () => {
+    const result = createContratoSchema.parse({});
+    expect(result.situacao).toBe("ATIVO");
+    for (const [field, value] of Object.entries(result)) {
+      if (field !== "situacao") expect(value, field).toBeNull();
+    }
+    expect(result).not.toHaveProperty("renovavel");
+  });
+
+  it("normaliza espaços e permite limpar código, relações e valores na edição", () => {
+    const result = updateContratoSchema.parse({
+      id: "55555555-5555-4555-8555-555555555555",
+      versao: 1,
+      codigo: "  ",
+      nomeFantasia: "  ",
+      clienteId: "",
+      valorContratual: "",
+    });
+    expect(result).toMatchObject({
+      codigo: null,
+      nomeFantasia: null,
+      clienteId: null,
+      valorContratual: null,
+    });
+    expect(result).not.toHaveProperty("saldoEstimado");
+  });
+
+  it("valida pares preenchidos e não impõe relação entre os inícios", () => {
+    expect(
+      createContratoSchema.safeParse({
+        dtInicioVigCont: "2026-06-01",
+        dtEncVigCont: "2026-05-01",
+      }).success,
+    ).toBe(false);
+    expect(
+      createContratoSchema.safeParse({
+        dtInicioCont: "2026-06-01",
+        dtInicioVigCont: "2026-01-01",
+      }).success,
+    ).toBe(true);
+    expect(
+      createContratoSchema.safeParse({ dtInicioCont: "2026-02-30" }).success,
+    ).toBe(false);
+    expect(
+      createContratoSchema.safeParse({ situacao: "INVALIDA" }).success,
+    ).toBe(false);
+  });
   it("recebe decimal normalizado e preserva campos opcionais vazios", () => {
     const result = createContratoSchema.parse(validCreateInput);
 

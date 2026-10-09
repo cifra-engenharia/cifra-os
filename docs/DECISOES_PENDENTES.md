@@ -7,7 +7,6 @@
   está aprovada na [ADR-023](adrs/ADR-023-entrega-email-smtp.md);
 - atribuição da implementação do evento de RH que dispara o alerta;
 - fluxo interno para criação e administração futura de contas;
-- significado dos níveis de alerta;
 - retenção futura ou anonimização dos registros do rate limit.
 
 A política inicial de notificações foi aprovada em 28/09/2026 na DAN-55:

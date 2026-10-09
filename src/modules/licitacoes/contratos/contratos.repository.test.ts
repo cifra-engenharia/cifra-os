@@ -142,7 +142,6 @@ describe("PrismaContratoRepository", () => {
       saldoEstimado: true,
       percExecutado: true,
       valorGarantia: true,
-      nvAlerta: true,
       obs: true,
     });
   });

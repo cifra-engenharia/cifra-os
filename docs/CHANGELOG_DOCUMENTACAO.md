@@ -385,3 +385,10 @@
 - constraint de sobreposição implementada com `int4range`;
 - validação estática concluída com sucesso;
 - nenhuma conexão externa ou migration foi executada.
+
+## 09/10/2026 — Vigência fixa dos contratos
+
+Configuração global e nível de alerta substituídos por limites fixos de 60/90
+dias. Removidos controles, API, tabela e permissões exclusivos; preservadas as
+auditorias históricas. Regras anteriores dos backlogs e modelos históricos
+estão superadas por esta decisão e pela migration `0019_vigencia_fixa`.

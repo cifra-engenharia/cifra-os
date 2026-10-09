@@ -30,7 +30,6 @@ const expectedTables = [
   "itens_importacao_funcionarios",
   "clientes",
   "contratos",
-  "faixas_vigencia",
   "cadastros_pendentes",
   "tentativas_cadastro_publico",
 ] as const;

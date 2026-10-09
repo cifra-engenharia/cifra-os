@@ -1,3 +1,4 @@
+import { contratoLabel } from "@/modules/licitacoes/contratos/contratos.presentation";
 import type {
   FuncionarioPresentation,
   FuncionarioReferencePresentation,
@@ -47,8 +48,8 @@ export function presentFuncionario(
         contrato: movement.contrato
           ? {
               id: movement.contrato.id,
-              codigo: movement.contrato.codigo,
-              nome: movement.contrato.nomeFantasia,
+              codigo: movement.contrato.codigo ?? "Não informado",
+              nome: contratoLabel(movement.contrato),
             }
           : null,
       })),
@@ -63,8 +64,8 @@ export function presentFuncionarioReferences(
     cargos: references.cargos,
     contratos: references.contratos.map((contract) => ({
       id: contract.id,
-      codigo: contract.codigo,
-      nome: contract.nomeFantasia,
+      codigo: contract.codigo ?? "Não informado",
+      nome: contratoLabel(contract),
     })),
   };
 }

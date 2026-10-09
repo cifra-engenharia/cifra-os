@@ -3,12 +3,10 @@ import { AuthorizationError } from "@/modules/auth/authorization/authorization.e
 
 const mocks = vi.hoisted(() => ({
   requireAllPermissions: vi.fn(),
-  hasPermission: vi.fn(),
   creationContext: vi.fn(),
 }));
 vi.mock("@/modules/auth/authorization/authorization.server", () => ({
   requireAllPermissions: mocks.requireAllPermissions,
-  hasPermission: mocks.hasPermission,
 }));
 vi.mock("@/modules/licitacoes/contratos/runtime", () => ({
   createContratoRuntime: () => ({
@@ -20,24 +18,20 @@ import { GET } from "./route";
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireAllPermissions.mockResolvedValue({ usuarioId: "usuario" });
-  mocks.hasPermission.mockResolvedValue(false);
   mocks.creationContext.mockResolvedValue({
     references: { estados: [], clientes: [], gestores: [], diretores: [] },
-    vigenciaConfiguration: { status: "VALIDA", problemas: [] },
   });
 });
 
 describe("GET /api/licitacoes/contratos/criacao", () => {
-  it("exige autorização composta e informa capacidade de configurar vigência", async () => {
-    mocks.hasPermission.mockResolvedValue(true);
+  it("exige autorização composta e retorna somente referências de cadastro", async () => {
     const response = await GET();
     expect(mocks.requireAllPermissions).toHaveBeenCalledWith([
       "licitacoes.contratos.criar",
       "licitacoes.contratos.editar_valor",
     ]);
-    await expect(response.json()).resolves.toMatchObject({
-      canConfigureVigencia: true,
-      vigenciaConfiguration: { status: "VALIDA" },
+    await expect(response.json()).resolves.toEqual({
+      references: { estados: [], clientes: [], gestores: [], diretores: [] },
     });
   });
 

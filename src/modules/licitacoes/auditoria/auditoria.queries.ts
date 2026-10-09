@@ -36,7 +36,11 @@ export type AuditoriaQueryData = {
     usuarios: Array<{ id: string; nome: string; email: string }>;
     entidades: string[];
     acoes: string[];
-    contratos: Array<{ id: string; codigo: string; nomeFantasia: string }>;
+    contratos: Array<{
+      id: string;
+      codigo: string | null;
+      nomeFantasia: string | null;
+    }>;
   };
   canViewFinancial: boolean;
 };

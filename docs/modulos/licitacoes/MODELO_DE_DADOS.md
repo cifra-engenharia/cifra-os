@@ -26,10 +26,10 @@ gestor_id
 diretor_id
 cliente_id
 dt_inicio_cont
+dt_inicio_vig_cont
 dt_enc_exec
 dt_enc_vig_cont
 situacao
-renovavel
 reajuste_disp
 adt_recomendado
 valor_contratual
@@ -38,7 +38,6 @@ perc_executado
 tp_garantia
 valor_garantia
 vig_garantia
-nv_alerta
 obs
 ativo
 versao
@@ -46,28 +45,23 @@ created_at
 updated_at
 ```
 
-`nome_fantasia` é obrigatório, não único e serve como rótulo operacional padrão. `contrato` preserva a identificação formal/oficial.
+A migration `0018_contratos_incompletos` torna anuláveis código, nome fantasia,
+objeto (`contrato`), relações de Estado/Cliente/Gestor/Diretor, datas e valor
+contratual. Adiciona `dt_inicio_vig_cont` opcional e copia `dt_inicio_cont` nos
+registros existentes. Remove somente `renovavel`, sem modificar auditorias
+históricas. Situação conserva `ATIVO` por padrão; controles técnicos não mudam.
 
-## Faixa de vigência
+Checks de formato, valores e cronologia existentes aceitam `null`. Um novo check
+valida início ≤ fim da vigência; não compara os dois inícios. O índice único
+parcial de código entre ativos admite múltiplos nulos. As FKs continuam restritivas.
 
-```text
-id
-ordem
-dias_min
-dias_max
-status_vigencia
-semaforo
-ativo
-versao
-created_at
-updated_at
-```
+A alteração exige código e schema compatíveis no deploy. Validar em dev/test;
+aplicar em public somente após aprovação e checklist de migrations.
 
-O `semaforo` persistido em uma faixa continua obrigatório e utiliza os valores
-do enum existente. No resultado derivado de um Contrato, porém, o semáforo é
-opcional: `NAO_INICIADO` e `VENCIDO` retornam `semaforo = null` e recebem
-apresentação neutra na interface.
+## Vigência calculada
 
-As faixas ativas formam uma cobertura contínua de `0` até uma última faixa sem
-limite máximo. Essa completude é uma regra do conjunto e não exige novos campos
-ou persistência da classificação no Contrato.
+A migration `0019_vigencia_fixa` remove `contratos.nv_alerta`, sua constraint,
+`faixas_vigencia` e seus enums exclusivos. A classificação passa a utilizar
+as regras fixas de 60/90 dias descritas em [Regras de negócio](REGRAS_DE_NEGOCIO.md).
+Nenhuma classificação é persistida. Auditorias históricas são preservadas.
+As duas permissões exclusivas da configuração e seus vínculos são removidos.

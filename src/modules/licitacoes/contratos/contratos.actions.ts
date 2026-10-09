@@ -4,7 +4,6 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireAllPermissions } from "@/modules/auth/authorization/authorization.server";
 import { requirePermission } from "@/modules/auth/authorization/authorization.server";
-import { VigenciaError } from "../vigencia/vigencia.errors";
 import type { ContratoActionState } from "./contratos.action-state";
 import { ContratoError } from "./contratos.errors";
 import { CONTRATO_PERMISSIONS } from "./contratos.permissions";
@@ -35,11 +34,7 @@ export async function executeContratoCreate(
       contratoId: contrato.id,
     };
   } catch (error) {
-    if (
-      error instanceof ContratoError ||
-      error instanceof VigenciaError ||
-      error instanceof z.ZodError
-    ) {
+    if (error instanceof ContratoError || error instanceof z.ZodError) {
       return {
         status: "ERRO",
         mensagem:

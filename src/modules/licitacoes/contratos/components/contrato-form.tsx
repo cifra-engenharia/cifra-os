@@ -31,7 +31,7 @@ export type ContratoFormValues = {
   dtInicioCont?: string;
   dtEncExec?: string;
   dtEncVigCont?: string;
-  renovavel?: string;
+  dtInicioVigCont?: string;
   valorContratual?: string;
   saldoEstimado?: string;
   percExecutado?: string;
@@ -40,7 +40,6 @@ export type ContratoFormValues = {
   valorGarantia?: string;
   vigGarantia?: string;
   adtRecomendado?: string;
-  nvAlerta?: string;
   obs?: string;
 };
 
@@ -69,8 +68,6 @@ export function ContratoForm({
   canViewValues = true,
   canEditValues = true,
 }: ContratoFormProps) {
-  const isCreate = mode === "create";
-
   return (
     <PageContainer
       data-slot="contrato-form"
@@ -85,9 +82,6 @@ export function ContratoForm({
       <header>
         <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
         <p className="mt-1 text-sm text-muted">{description}</p>
-        <p className="mt-3 text-sm text-secondary">
-          Campos marcados com * são obrigatórios.
-        </p>
       </header>
       <form action={action} className="min-w-0 space-y-5">
         {hiddenFields}
@@ -96,29 +90,24 @@ export function ContratoForm({
           gridClassName="sm:grid-cols-2 lg:grid-cols-3"
         >
           <TextField
-            name={isCreate ? "codigo" : undefined}
+            name="codigo"
             label="Código"
             defaultValue={initialValues.codigo}
-            required={isCreate}
-            disabled={!isCreate}
           />
           <TextField
             name="nomeFantasia"
             label="Nome fantasia"
             defaultValue={initialValues.nomeFantasia}
-            required
           />
           <TextField
             name="contrato"
-            label="Contrato formal"
+            label="Objeto"
             defaultValue={initialValues.contrato}
-            required
             className="sm:col-span-2 lg:col-span-1"
           />
           <SelectField
             name="clienteId"
             label="Cliente"
-            required
             defaultValue={initialValues.clienteId}
             options={references.clientes.map(({ id, nome }) => ({
               value: id,
@@ -128,7 +117,6 @@ export function ContratoForm({
           <ComboboxField
             name="estadoId"
             label="Estado"
-            required
             defaultValue={initialValues.estadoId}
             options={references.estados.map(({ id, uf, nome }) => ({
               value: id,
@@ -139,7 +127,6 @@ export function ContratoForm({
           <SelectField
             name="situacao"
             label="Situação"
-            required
             defaultValue={initialValues.situacao ?? "ATIVO"}
             options={situacaoOptions}
           />
@@ -149,7 +136,6 @@ export function ContratoForm({
           <SelectField
             name="gestorId"
             label="Gestor"
-            required
             defaultValue={initialValues.gestorId}
             options={references.gestores.map(({ id, nome }) => ({
               value: id,
@@ -159,7 +145,6 @@ export function ContratoForm({
           <SelectField
             name="diretorId"
             label="Diretor"
-            required
             defaultValue={initialValues.diretorId}
             options={references.diretores.map(({ id, nome }) => ({
               value: id,
@@ -171,26 +156,23 @@ export function ContratoForm({
         <FormSection title="Prazos e vigência">
           <DatePicker
             name="dtInicioCont"
-            label="Data de início"
+            label="Data Início da Execução"
             defaultValue={initialValues.dtInicioCont}
-            required
           />
           <DatePicker
             name="dtEncExec"
             label="Encerramento da execução"
             defaultValue={initialValues.dtEncExec}
-            required
+          />
+          <DatePicker
+            name="dtInicioVigCont"
+            label="Data Início da Vigência"
+            defaultValue={initialValues.dtInicioVigCont}
           />
           <DatePicker
             name="dtEncVigCont"
             label="Encerramento da vigência"
             defaultValue={initialValues.dtEncVigCont}
-            required
-          />
-          <BooleanField
-            name="renovavel"
-            label="Renovável"
-            defaultValue={initialValues.renovavel}
           />
         </FormSection>
 
@@ -201,7 +183,6 @@ export function ContratoForm({
                 name="valorContratual"
                 label="Valor contratual"
                 defaultValue={initialValues.valorContratual}
-                required={isCreate || canEditValues}
                 disabled={!canEditValues}
               />
               <CurrencyInput
@@ -252,19 +233,13 @@ export function ContratoForm({
         </FormSection>
 
         <FormSection title="Outras informações">
-          <BooleanField
-            name="adtRecomendado"
-            label="Aditivo recomendado"
-            defaultValue={initialValues.adtRecomendado}
-          />
-          <NumberField
-            name="nvAlerta"
-            label="Nível de alerta"
-            defaultValue={initialValues.nvAlerta}
-            min="1"
-            max="5"
-            step="1"
-          />
+          <div className="min-w-0 sm:col-span-2">
+            <BooleanField
+              name="adtRecomendado"
+              label="Aditivo recomendado"
+              defaultValue={initialValues.adtRecomendado}
+            />
+          </div>
           <label className="grid min-w-0 gap-2 text-sm font-semibold text-secondary sm:col-span-2">
             <span>Observações</span>
             <textarea
@@ -430,6 +405,9 @@ function SelectField({
           <SelectValue placeholder="Selecione" />
         </SelectTrigger>
         <SelectContent>
+          {name !== "situacao" ? (
+            <SelectItem value="__EMPTY__">Não informado</SelectItem>
+          ) : null}
           {options.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
@@ -459,7 +437,7 @@ function ComboboxField({
       <FieldLabel label={label} required={required} />
       <Combobox
         name={name}
-        options={options}
+        options={[{ value: "", label: "Não informado" }, ...options]}
         defaultValue={defaultValue}
         placeholder="Selecione"
         searchPlaceholder="Buscar por UF ou nome..."

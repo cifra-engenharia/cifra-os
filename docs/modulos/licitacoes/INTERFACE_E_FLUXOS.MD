@@ -64,7 +64,6 @@ Cadastro
 Edição
 Inativação
 Reativação
-Configuração de vigência
 ```
 
 ---
@@ -78,7 +77,6 @@ A tela deve apresentar:
 - título `Contratos`;
 - ação `Exportar CSV`, somente para quem também possui
   `licitacoes.contratos.visualizar_valores`;
-- ação para configuração de vigência, quando autorizada;
 - ação `Novo contrato`, quando autorizada.
 
 Exemplo conceitual:
@@ -86,15 +84,13 @@ Exemplo conceitual:
 ```text
 Contratos
 
-[Configurar vigência] [Novo contrato]
+[Novo contrato]
 ```
 
 `Exportar CSV` baixa todos os Contratos compatíveis com os filtros atuais, sem
 se limitar à página visível. Durante a geração, a ação fica desabilitada. Se o
 conjunto ultrapassar 10.000 registros, a interface deve orientar o usuário a
 refinar os filtros.
-
-Não criar uma página separada apenas para configuração de vigência se o fluxo puder ser executado de forma adequada no drawer definido neste documento.
 
 ---
 
@@ -164,7 +160,7 @@ Ordem das colunas:
 ```text
 Código
 Nome fantasia
-Contrato
+Objeto
 Cliente
 Estado
 Gestor
@@ -213,11 +209,6 @@ A representação visual do semáforo deve utilizar a classificação retornada 
 `NAO_INICIADO` e `VENCIDO` não recebem semáforo. Os dois estados devem utilizar
 apresentação neutra; `VENCIDO` deve ser apresentado em cinza, preservando as
 cores do semáforo para Contratos em andamento que ainda podem exigir atenção.
-
-Quando a configuração global estiver vazia ou inválida, a listagem continua
-disponível, mas deve mostrar um aviso descritivo, apresentar a classificação
-como indisponível e desabilitar os filtros de status de vigência e semáforo. Os
-problemas de cobertura retornados pelo backend devem ser exibidos no aviso.
 
 ### 5.5 Valor contratual
 
@@ -310,7 +301,7 @@ O cabeçalho deve destacar:
 
 ```text
 Nome fantasia
-Contrato formal
+Objeto
 ```
 
 Exemplo conceitual:
@@ -353,25 +344,19 @@ Não utilizar wizard por etapas como padrão.
 
 O formulário deve ser uma única página organizada em seções.
 
-Criação e edição reutilizam o mesmo formulário-base. Os campos obrigatórios
-recebem o marcador `*`, acompanhado de uma legenda que explica seu significado,
-e os campos de data utilizam o DatePicker padronizado da aplicação.
+Criação e edição reutilizam o mesmo formulário-base. Todos os preenchimentos
+são opcionais, sem asteriscos nem legenda de obrigatoriedade. Situação inicia
+em Ativo. Seleções opcionais permitem escolher “Não informado” para limpar.
+Datas usam DatePicker compartilhado; execução ocupa a primeira linha (início e
+encerramento) e vigência a segunda, em duas colunas. No celular, os pares são
+empilhados na mesma ordem.
 
 O formulário não cria uma área própria de rolagem vertical: a rolagem permanece
 na área de conteúdo do layout autenticado. Em viewports reduzidos, campos,
 seções e ações devem se ajustar à largura disponível sem gerar rolagem
 horizontal.
 
-Antes da criação do primeiro Contrato deve existir uma configuração global de
-vigência válida. Não existe seed obrigatório de faixas iniciais.
-
-Quando a configuração ainda não existir:
-
-- usuário com `licitacoes.configuracoes_vigencia.editar` deve ser direcionado
-  para o drawer de configuração;
-- usuário sem essa permissão deve receber bloqueio informativo;
-- o backend deve rejeitar a criação independentemente do comportamento da
-  interface.
+O cadastro funciona sem configuração prévia de vigência.
 
 ### 9.1 Identificação
 
@@ -380,7 +365,7 @@ Campos:
 ```text
 Código
 Nome fantasia
-Contrato
+Objeto
 Cliente
 Estado
 Situação
@@ -400,8 +385,9 @@ Diretor
 Campos persistidos:
 
 ```text
-Data de início
+Data Início da Execução
 Data de encerramento da execução
+Data Início da Vigência
 Data de encerramento da vigência contratual
 ```
 
@@ -471,13 +457,9 @@ Vigência da garantia
 Campos:
 
 ```text
-Renovável
 Aditivo recomendado
-Nível de alerta
 Observações
 ```
-
-O nível de alerta deve respeitar a regra vigente do domínio.
 
 ### 9.7 Ações
 
@@ -508,9 +490,8 @@ permissão variam entre os dois fluxos.
 
 ### 10.1 Código
 
-O código não é editável durante a edição comum de um contrato ativo.
-
-Sua alteração somente pode ocorrer no fluxo de reativação quando autorizado pelas regras de negócio.
+O código pode ser preenchido, alterado ou apagado na edição e reativação,
+respeitando formato e unicidade entre ativos quando informado.
 
 ### 10.2 Valores financeiros
 
@@ -557,7 +538,8 @@ João da Silva
 Inativo
 ```
 
-Na edição, qualquer responsável inativo deve ser substituído antes que a alteração possa ser salva.
+Na edição, qualquer responsável inelegível deve ser substituído ou removido
+antes que a alteração possa ser salva.
 
 Exemplo de mensagem:
 
@@ -629,70 +611,12 @@ O código pode permanecer igual ou ser alterado durante esse fluxo, respeitando 
 
 ---
 
-## 14. Configuração global de vigência
+## 14. Vigência fixa
 
-As faixas de vigência pertencem ao domínio de Licitações e são globais.
-
-A interface de configuração deve ser acessada a partir da tela de Contratos.
-
-### 14.1 Componente
-
-Utilizar drawer lateral.
-
-Não navegar para uma página independente apenas para essa operação.
-
-### 14.2 Conteúdo
-
-Apresentar as faixas existentes de forma ordenada.
-
-Para cada faixa, apresentar os campos suportados pelo domínio:
-
-```text
-ordem
-dias_min
-dias_max
-status_vigencia
-semaforo
-ativo
-```
-
-A versão é utilizada para controle de concorrência e não precisa ser apresentada como informação operacional ao usuário.
-
-Próximo aos campos de limite, apresentar um ícone de informação. O tooltip,
-acionável por hover e foco de teclado, deve explicar:
-
-```text
-As faixas precisam cobrir todos os dias sem lacunas. Exemplo: 0–15, 16–30,
-31–60 e 61 ou mais. A primeira começa em 0 e a última fica sem limite máximo.
-```
-
-A explicação não deve ocupar espaço permanente no drawer. O tooltip é uma ajuda
-preventiva e não substitui a mensagem de validação. Quando uma criação ou edição
-deixar a cobertura incompleta, o feedback deve identificar o intervalo afetado
-e explicar como corrigi-lo.
-
-### 14.3 Impacto
-
-Apresentar uma mensagem informativa:
-
-```text
-Alterações nestas faixas afetam a classificação de vigência dos contratos.
-```
-
-### 14.4 Autorização de escrita
-
-`licitacoes.configuracoes_vigencia.editar` autoriza:
-
-- criar faixa;
-- editar faixa;
-- inativar faixa;
-- reordenar faixa.
-
-Usuário com somente `licitacoes.configuracoes_vigencia.visualizar` acessa o
-drawer em modo somente leitura.
-
-Não existe seed obrigatório de faixas iniciais. As faixas são configuradas por
-Licitações antes da criação do primeiro Contrato.
+Sem botão, drawer ou controles de configuração. A interface exibe as bolinhas
+verde, amarela e vermelha recebidas do backend junto ao texto do status.
+Os limites fixos e estados neutros estão em [Regras de negócio](REGRAS_DE_NEGOCIO.md).
+Filtros de vigência e semáforo não dependem de configuração prévia.
 
 ---
 
@@ -1035,7 +959,7 @@ A implementação da interface de Licitações deve garantir que:
 - Contratos tenha listagem com filtros definidos neste documento;
 - código anteceda nome fantasia na tabela;
 - nome fantasia seja o rótulo operacional do contrato;
-- contrato formal continue disponível;
+- objeto continue disponível;
 - valores sejam protegidos conforme permissão;
 - detalhes de Contrato utilizem página própria;
 - cadastro e edição utilizem página própria com formulário em seções;
@@ -1043,11 +967,9 @@ A implementação da interface de Licitações deve garantir que:
 - ativos, inativos e todos possam ser filtrados;
 - reativação de Contrato utilize fluxo específico;
 - responsável inativo não impeça consulta;
-- responsável inativo impeça salvamento de edição até substituição;
+- responsável inelegível impeça salvamento até substituição ou remoção;
 - vigência utilize valores calculados pelo domínio;
-- configuração de vigência utilize drawer;
-- `licitacoes.configuracoes_vigencia.editar` controle criação, edição, inativação e reordenação das faixas;
-- criação do primeiro Contrato seja bloqueada sem configuração global de vigência válida;
+- criação de Contrato funcione sem configuração prévia de vigência;
 - criação de Contrato exija conjuntamente as permissões de criar e editar valores;
 - alteração de campos financeiros protegidos exija conjuntamente as permissões de editar Contrato e editar valores;
 - Auditoria respeite os dados realmente persistidos;
@@ -1055,3 +977,11 @@ A implementação da interface de Licitações deve garantir que:
 - loading, empty state e erro sejam tratados;
 - frontend não seja utilizado como única camada de autorização;
 - testes sejam implementados conforme o padrão TDD do projeto.
+
+### Contratos incompletos — DAN-75
+
+Detalhes, listagem e CSV apresentam campos ausentes como “Não informado”.
+A identificação usa nome fantasia, código ou “Contrato sem identificação — <ID>”.
+Sem início ou fim da vigência, apresentar “Vigência não informada”, sem semáforo.
+Prazos de execução e vigência são apresentados somente com o respectivo par de
+datas preenchido. As referências no RH e na auditoria usam a mesma identificação.
