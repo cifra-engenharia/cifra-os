@@ -1,0 +1,28 @@
+# ADR-026 — Desenvolvimento local e promoção após aprovação
+
+Status: aprovado pelo usuário em 09/10/2026.
+
+## Contexto
+
+As integrações usavam `test` no Supabase remoto. A validação manual da ADM028
+utilizou um Supabase Docker separado com schema `public`, por meio de um runner
+temporário. A DAN-74 evidenciou que esse preparo não era o fluxo normal do projeto.
+
+## Decisão
+
+Usar Supabase Docker com Auth local para desenvolvimento. Separar o schema `dev`
+da aplicação no navegador do schema `test` das integrações. Manter `public` como
+destino do ambiente compartilhado e da aplicação publicada. Validar hosts locais
+e schemas no runtime e nos comandos locais, mantendo autorização real.
+
+Após aprovação humana da issue, a finalização inclui as migrations revisadas no
+destino public e sua verificação. Nenhuma migration é aplicada automaticamente
+no startup/build. Operações destrutivas e mudanças fora da issue não são cobertas
+por essa autorização. Não promover dados nem credenciais de fixtures.
+
+## Consequências
+
+Dev exige configuração local explícita. Integrações não acessam mais o Supabase
+remoto. Auth e fixtures locais precisam ser preparados; seeds de domínio não criam
+Admin. Os procedimentos estão centralizados em [Ambientes](../AMBIENTES.md).
+Complementa a ADR-020, preservando `test` como schema exclusivo das integrações.

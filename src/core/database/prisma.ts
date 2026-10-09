@@ -1,18 +1,18 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../generated/prisma/client";
+import { applicationDatabase } from "./environment";
 
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error("DATABASE_URL não foi definida.");
-}
+const { connectionString, schema } = applicationDatabase(process.env);
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
 function createPrismaClient(): PrismaClient {
-  const adapter = new PrismaPg({ connectionString }, { schema: "public" });
+  const adapter = new PrismaPg(
+    { connectionString, options: `-c search_path=${schema}` },
+    { schema },
+  );
   return new PrismaClient({ adapter });
 }
 

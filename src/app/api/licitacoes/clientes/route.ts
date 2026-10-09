@@ -20,6 +20,7 @@ export async function GET(request: Request) {
       items: result.items.map((cliente) => ({
         id: cliente.id,
         nome: cliente.nome,
+        cnpj: cliente.cnpj,
         ativo: cliente.ativo,
         versao: cliente.versao,
       })),

@@ -766,6 +766,22 @@ O modal deve respeitar as regras de:
 
 Não transformar tentativa de cadastrar novamente um Cliente inativo em novo registro quando o domínio exigir reativação.
 
+CNPJ aparece antes de Nome, com máscara `XX.XXX.XXX/XXXX-XX`, aceitando números
+e letras e validando os dígitos verificadores. Ao completar um documento válido,
+o formulário aguarda 500 ms sem alterações e consulta a CNPJá pelo backend.
+A edição com CNPJ salvo também consulta ao abrir. O card abaixo do campo exibe
+razão social e situação cadastral na Receita, com badge verde claro e bolinha
+verde para ATIVA (sem diferenciar maiúsculas/minúsculas) e vermelho para qualquer
+outro status. O aviso sobre regularidade fiscal não é exibido no card;
+carregamento, erro e ação
+`Tentar novamente` ficam próximos do campo, com anúncio acessível.
+
+O nome recebe a razão social somente se vazio ou ainda igual ao último valor
+preenchido automaticamente. Nomes salvos e alterações manuais são preservados;
+`Usar razão social` permite substituição explícita. Alterar ou apagar CNPJ limpa
+o card, ignora respostas antigas e limpa o nome somente quando ainda automático.
+Falhas de consulta e situação diferente de ATIVA não bloqueiam o salvamento.
+
 ---
 
 ## 18. Ações de Clientes

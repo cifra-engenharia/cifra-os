@@ -25,3 +25,4 @@
 - [Entrega de e-mail por SMTP](ADR-023-entrega-email-smtp.md)
 - [Auditoria administrativa](ADR-024-auditoria-administrativa.md)
 - [Envelope criptográfico de secrets](ADR-025-envelope-secrets.md)
+- [Ambientes locais e promoção após aprovação](ADR-026-ambientes-locais.md)

@@ -3,11 +3,19 @@
 ## Clientes
 
 - nome obrigatório;
+- CNPJ numérico ou alfanumérico obrigatório na criação, com formato e dígitos verificadores válidos;
+- na edição, CNPJ pode ser incluído, substituído ou apagado; omissão do campo preserva o documento;
+- CNPJ normalizado sem pontuação e em maiúsculas, único entre clientes ativos e inativos;
 - unicidade normalizada entre ativos e inativos;
 - registro inativo deve ser reativado;
 - exclusão lógica;
 - somente ativos em novas associações;
 - concorrência por versão.
+
+A consulta CNPJá é informativa. Ausência de resultado, indisponibilidade ou
+situação cadastral diferente de ATIVA não impedem salvar nome e CNPJ localmente
+válidos. A situação na Receita não controla a ativação do Cliente nem comprova
+regularidade fiscal. Persistem somente o documento e o nome escolhido.
 
 ## Contratos
 

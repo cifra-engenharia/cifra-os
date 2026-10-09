@@ -55,7 +55,10 @@ export class ClienteService {
     const nomeNormalizado = normalizeClienteNameKey(data.nome);
 
     return this.repository.withTransaction(async (transaction) => {
-      await transaction.acquireLocks([`cliente:nome:${nomeNormalizado}`]);
+      await transaction.acquireLocks([
+        `cliente:nome:${nomeNormalizado}`,
+        `cliente:cnpj:${data.cnpj}`,
+      ]);
       const existing = await transaction.findByNormalizedName(nomeNormalizado);
       if (existing) {
         throw new ClienteError(
@@ -65,7 +68,10 @@ export class ClienteService {
         );
       }
 
+      if (await transaction.findByCnpj(data.cnpj))
+        throw new ClienteError("CLIENTE_CNPJ_DUPLICADO");
       const cliente = await transaction.create({
+        cnpj: data.cnpj,
         nome: data.nome,
         nomeNormalizado,
       });
@@ -76,7 +82,7 @@ export class ClienteService {
         requestId: context.requestId,
         version: cliente.versao,
         next: clienteAuditData(cliente),
-        changedFields: ["nome", "ativo"],
+        changedFields: ["nome", "cnpj", "ativo"],
       });
       return cliente;
     });
@@ -90,6 +96,7 @@ export class ClienteService {
       await transaction.acquireLocks([
         `cliente:id:${data.id}`,
         `cliente:nome:${nomeNormalizado}`,
+        ...(data.cnpj ? [`cliente:cnpj:${data.cnpj}`] : []),
       ]);
       const current = await transaction.findById(data.id);
       if (!current) throw new ClienteError("CLIENTE_NAO_ENCONTRADO");
@@ -97,9 +104,21 @@ export class ClienteService {
       if (await transaction.findByNormalizedName(nomeNormalizado, current.id)) {
         throw new ClienteError("CLIENTE_NOME_DUPLICADO");
       }
-      if (current.nome === data.nome) return current;
+      const cnpj = data.cnpj === undefined ? current.cnpj : data.cnpj;
+      if (
+        cnpj &&
+        cnpj !== current.cnpj &&
+        (await transaction.findByCnpj(cnpj, current.id))
+      )
+        throw new ClienteError("CLIENTE_CNPJ_DUPLICADO");
+      const changedFields = [
+        ...(current.nome !== data.nome ? ["nome"] : []),
+        ...(current.cnpj !== cnpj ? ["cnpj"] : []),
+      ];
+      if (changedFields.length === 0) return current;
 
       const updated = await transaction.update({
+        cnpj,
         id: data.id,
         nome: data.nome,
         nomeNormalizado,
@@ -114,7 +133,7 @@ export class ClienteService {
         version: updated.versao,
         previous: clienteAuditData(current),
         next: clienteAuditData(updated),
-        changedFields: ["nome"],
+        changedFields,
       });
       return updated;
     });
@@ -172,11 +191,13 @@ export class ClienteService {
 }
 
 function clienteAuditData(cliente: {
+  cnpj: string | null;
   nome: string;
   ativo: boolean;
   versao: number;
 }) {
   return {
+    cnpj: cliente.cnpj,
     nome: cliente.nome,
     ativo: cliente.ativo,
     versao: cliente.versao,

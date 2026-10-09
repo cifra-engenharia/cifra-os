@@ -2,10 +2,10 @@
 
 ## Banco
 
-O mesmo projeto Supabase de desenvolvimento terá dois schemas:
+O Supabase local no Docker utiliza dois schemas separados:
 
 ```text
-public
+dev
 test
 ```
 
@@ -19,7 +19,9 @@ TEST_DATABASE_URL
 TEST_DIRECT_URL
 ```
 
-As URLs de teste devem usar o schema `test`.
+As URLs de teste devem usar o schema `test` e host local. O schema `dev` é
+reservado à validação manual. O `public` compartilhado recebe migrations somente
+após aprovação da issue. Configuração e comandos: [Ambientes](AMBIENTES.md).
 
 ## Regras
 

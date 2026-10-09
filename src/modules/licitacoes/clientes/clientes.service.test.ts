@@ -15,6 +15,7 @@ function cliente(overrides: Partial<Cliente> = {}): Cliente {
     id: crypto.randomUUID(),
     nome: "Companhia de Saneamento",
     nomeNormalizado: "companhia de saneamento",
+    cnpj: null,
     ativo: true,
     versao: 1,
     createdAt: now,
@@ -28,6 +29,7 @@ function createMocks() {
     acquireLocks: vi.fn().mockResolvedValue(undefined),
     findById: vi.fn(),
     findByNormalizedName: vi.fn(),
+    findByCnpj: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     createAudit: vi.fn().mockResolvedValue(undefined),
@@ -79,22 +81,24 @@ describe("ClienteService", () => {
 
     await expect(
       runtime.service.create(
-        { nome: "  Companhia   de Saneamento  " },
+        { nome: "  Companhia   de Saneamento  ", cnpj: "11222333000181" },
         { usuarioId: crypto.randomUUID(), requestId: crypto.randomUUID() },
       ),
     ).resolves.toEqual(created);
 
     expect(runtime.transaction.acquireLocks).toHaveBeenCalledWith([
       "cliente:nome:companhia de saneamento",
+      "cliente:cnpj:11222333000181",
     ]);
     expect(runtime.transaction.create).toHaveBeenCalledWith({
       nome: "Companhia de Saneamento",
       nomeNormalizado: "companhia de saneamento",
+      cnpj: "11222333000181",
     });
     expect(runtime.transaction.createAudit).toHaveBeenCalledWith(
       expect.objectContaining({
         action: "CRIACAO",
-        changedFields: ["nome", "ativo"],
+        changedFields: ["nome", "cnpj", "ativo"],
       }),
     );
   });
@@ -106,7 +110,7 @@ describe("ClienteService", () => {
 
     await expect(
       runtime.service.create(
-        { nome: "companhia de saneamento" },
+        { nome: "companhia de saneamento", cnpj: "11222333000181" },
         { usuarioId: crypto.randomUUID(), requestId: crypto.randomUUID() },
       ),
     ).rejects.toEqual(new ClienteError("CLIENTE_INATIVO_EXISTENTE"));
@@ -140,6 +144,7 @@ describe("ClienteService", () => {
       nome: "Companhia Estadual",
       nomeNormalizado: "companhia estadual",
       versao: 1,
+      cnpj: null,
     });
   });
 
@@ -205,5 +210,66 @@ describe("ClienteService", () => {
       ),
     ).rejects.toEqual(new ClienteError("CLIENTE_INATIVO"));
     expect(runtime.transaction.update).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])(
+    "rejeita CNPJ já usado com ativo=%s",
+    async (ativo) => {
+      vi.mocked(runtime.transaction.findByCnpj).mockResolvedValue(
+        cliente({ ativo, cnpj: "11222333000181" }),
+      );
+      await expect(
+        runtime.service.create(
+          { nome: "Outro", cnpj: "11222333000181" },
+          { usuarioId: crypto.randomUUID(), requestId: crypto.randomUUID() },
+        ),
+      ).rejects.toMatchObject({ code: "CLIENTE_CNPJ_DUPLICADO" });
+      expect(runtime.transaction.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["", "12ABC34501DE35"])(
+    "altera somente CNPJ para %s com versão e auditoria",
+    async (input) => {
+      const current = cliente({ cnpj: "11222333000181" });
+      const cnpj = input || null;
+      vi.mocked(runtime.transaction.findById).mockResolvedValue(current);
+      vi.mocked(runtime.transaction.update).mockResolvedValue({
+        ...current,
+        cnpj,
+        versao: 2,
+      });
+      await runtime.service.update(
+        { id: current.id, nome: current.nome, versao: 1, cnpj: input },
+        { usuarioId: crypto.randomUUID(), requestId: crypto.randomUUID() },
+      );
+      expect(runtime.transaction.update).toHaveBeenCalledWith(
+        expect.objectContaining({ cnpj, versao: 1 }),
+      );
+      expect(runtime.transaction.createAudit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          changedFields: ["cnpj"],
+          previous: expect.objectContaining({ cnpj: current.cnpj }),
+          next: expect.objectContaining({ cnpj, versao: 2 }),
+        }),
+      );
+    },
+  );
+
+  it("preserva CNPJ omitido ao editar nome", async () => {
+    const current = cliente({ cnpj: "11222333000181" });
+    vi.mocked(runtime.transaction.findById).mockResolvedValue(current);
+    vi.mocked(runtime.transaction.update).mockResolvedValue({
+      ...current,
+      nome: "Outro",
+      versao: 2,
+    });
+    await runtime.service.update(
+      { id: current.id, nome: "Outro", versao: 1 },
+      { usuarioId: crypto.randomUUID(), requestId: crypto.randomUUID() },
+    );
+    expect(runtime.transaction.update).toHaveBeenCalledWith(
+      expect.objectContaining({ cnpj: current.cnpj }),
+    );
   });
 });

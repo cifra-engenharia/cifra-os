@@ -1,6 +1,7 @@
 export type ClienteErrorCode =
   | "CLIENTE_NAO_ENCONTRADO"
   | "CLIENTE_NOME_DUPLICADO"
+  | "CLIENTE_CNPJ_DUPLICADO"
   | "CLIENTE_INATIVO_EXISTENTE"
   | "CLIENTE_INATIVO"
   | "CLIENTE_CONFLITO_VERSAO";
@@ -8,6 +9,8 @@ export type ClienteErrorCode =
 const messages: Record<ClienteErrorCode, string> = {
   CLIENTE_NAO_ENCONTRADO: "Cliente não encontrado.",
   CLIENTE_NOME_DUPLICADO: "Já existe um cliente com esse nome.",
+  CLIENTE_CNPJ_DUPLICADO:
+    "Já existe um cliente com esse CNPJ, inclusive entre os inativos.",
   CLIENTE_INATIVO_EXISTENTE:
     "Já existe um cliente inativo com esse nome. Reative o cadastro existente.",
   CLIENTE_INATIVO: "Reative o cliente antes de alterá-lo.",

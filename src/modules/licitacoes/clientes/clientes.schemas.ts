@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidCnpj, normalizeCnpj } from "./cnpj";
 
 export const CLIENTE_PAGE_SIZE = 10;
 
@@ -17,9 +18,23 @@ export const clienteListSchema = z.object({
 
 export const createClienteSchema = z.object({
   nome: clienteNameSchema,
+  cnpj: z
+    .string({ error: "Informe o CNPJ." })
+    .min(1, "Informe o CNPJ.")
+    .refine(isValidCnpj, "Informe um CNPJ válido.")
+    .transform(normalizeCnpj),
 });
 
 export const updateClienteSchema = createClienteSchema.extend({
+  cnpj: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === "" || isValidCnpj(value),
+      "Informe um CNPJ válido.",
+    )
+    .transform((value) => (value === "" ? null : normalizeCnpj(value)))
+    .optional(),
   id: z.uuid(),
   versao: z.coerce.number().int().min(1),
 });

@@ -67,6 +67,15 @@ Fronteiras:
 
 ## Regras transversais
 
+- desenvolvimento e validação manual: Supabase Docker local, schema `dev`;
+- integração automatizada: mesmo Docker, schema `test`, dados próprios;
+- antes da aprovação humana, não aplicar migrations no `public` compartilhado;
+- após aprovação, a finalização inclui aplicar as migrations revisadas no destino
+  `public`, conferir resultado e registrar evidências antes de Finished;
+- aprovação não cobre migrations de outras issues nem operações destrutivas;
+- seguir `docs/AMBIENTES.md` e o checklist de migrations; nunca copiar dados ou
+  credenciais de teste para o ambiente compartilhado.
+
 - autenticação e autorização são obrigatórias no backend;
 - RLS não substitui autorização da aplicação;
 - regras de negócio ficam em services;

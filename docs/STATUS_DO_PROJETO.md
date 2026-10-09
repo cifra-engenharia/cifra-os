@@ -31,8 +31,8 @@ confirmação no Supabase Auth continuam pendentes, conforme
 
 - Notificações internas (ADM-028 / DAN-54): central própria, criticidade,
   leitura, arquivamento e contador no sino, com isolamento por destinatário e
-  auditoria transacional. Migration `0016` validada somente em `test`;
-  aplicação em `public` pendente de autorização. Eventos, e-mail e retry ficam
+  auditoria transacional. Migration `0016` validada em `test` e aplicada em
+  `public` em 09/10/2026, com autorização e backup. Eventos, e-mail e retry ficam
   nas issues responsáveis. Fluxo em [Notificações internas](modulos/admin/NOTIFICACOES.md).
 
 - Gerenciamento de perfis (ADM-010 / DAN-34), com unicidade normalizada,
@@ -173,6 +173,10 @@ Implementado:
   `/api/licitacoes/clientes`;
 - busca por nome, filtro por status e paginação determinística;
 - criação e edição exclusivamente em modal, com validação Zod;
+- CNPJ numérico/alfanumérico com máscara, validação e unicidade, consulta CNPJá
+  autorizada e nome automático editável protegido contra sobrescritas (DAN-74);
+- migration `0017_cliente_cnpj` validada em `test` e aplicada em `public` em
+  09/10/2026, após aprovação, com backup e conferência de preservação dos clientes;
 - inativação e reativação com confirmação, sem exclusão física;
 - concorrência otimista por `versao`;
 - unicidade normalizada entre registros ativos e inativos;

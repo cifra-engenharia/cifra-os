@@ -1,7 +1,9 @@
 import { config } from "dotenv";
-import { defineConfig, env } from "prisma/config";
+import { defineConfig } from "prisma/config";
+import { localDatabaseUrl } from "./src/core/database/environment";
 
-config({ path: ".env.test.local" });
+const result = config({ path: ".env.test.local", override: true });
+if (result.error) throw new Error("Configure .env.test.local primeiro.");
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -9,6 +11,6 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: env("TEST_DIRECT_URL"),
+    url: localDatabaseUrl(process.env.TEST_DIRECT_URL, "test"),
   },
 });
