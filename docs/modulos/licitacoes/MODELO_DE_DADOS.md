@@ -1,5 +1,17 @@
 # Modelo de dados — Licitações
 
+## Cliente
+
+`cnpj` é `VARCHAR(14)`, nullable e único, armazenado sem máscara e em maiúsculas.
+A migration aditiva `0017_cliente_cnpj` mantém clientes existentes com `null`;
+múltiplos registros sem documento são permitidos. A unicidade inclui inativos.
+Razão social e situação retornadas pela consulta externa não são persistidas.
+CNPJ integra os snapshots de auditoria e suas alterações incrementam `versao`
+na mesma transação da escrita. A unicidade normalizada do nome permanece.
+
+A migration foi validada exclusivamente em `test`; sua aplicação em `public`
+depende da preparação e autorização previstas em `docs/DECISOES_PENDENTES.md`.
+
 ## Contrato
 
 Principais colunas:

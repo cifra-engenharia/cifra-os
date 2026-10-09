@@ -13,6 +13,22 @@ const trackedClienteIds = new Set<string>();
 const trackedUserIds = new Set<string>();
 const service = new ClienteService(new PrismaClienteRepository(prismaTest));
 
+function newCnpj() {
+  let value = randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
+  for (let round = 0; round < 2; round++) {
+    const sum = [...value]
+      .reverse()
+      .reduce(
+        (total, char, index) =>
+          total + (char.charCodeAt(0) - 48) * ((index % 8) + 2),
+        0,
+      );
+    const remainder = sum % 11;
+    value += remainder < 2 ? "0" : String(11 - remainder);
+  }
+  return value;
+}
+
 async function createActor() {
   const existingAdmin = await prismaTest.usuario.findFirst({
     where: {
@@ -125,7 +141,7 @@ describe("módulo Licitações — Clientes no schema test", () => {
       requestId: randomUUID(),
     };
     const created = await service.create(
-      { nome: `  ${testPrefix}   Companhia de Água  ` },
+      { nome: `  ${testPrefix}   Companhia de Água  `, cnpj: newCnpj() },
       context,
     );
     trackedClienteIds.add(created.id);
@@ -136,7 +152,7 @@ describe("módulo Licitações — Clientes no schema test", () => {
 
     await expect(
       service.create(
-        { nome: `${testPrefix} companhia de água` },
+        { nome: `${testPrefix} companhia de água`, cnpj: newCnpj() },
         { ...context, requestId: randomUUID() },
       ),
     ).rejects.toEqual(new ClienteError("CLIENTE_NOME_DUPLICADO"));
@@ -156,7 +172,7 @@ describe("módulo Licitações — Clientes no schema test", () => {
     expect(inactive.ativo).toBe(false);
     await expect(
       service.create(
-        { nome: inactive.nome },
+        { nome: inactive.nome, cnpj: newCnpj() },
         { ...context, requestId: randomUUID() },
       ),
     ).rejects.toEqual(new ClienteError("CLIENTE_INATIVO_EXISTENTE"));
@@ -208,12 +224,142 @@ describe("módulo Licitações — Clientes no schema test", () => {
 
     await expect(
       service.create(
-        { nome: name },
+        { nome: name, cnpj: newCnpj() },
         { usuarioId: randomUUID(), requestId: randomUUID() },
       ),
     ).rejects.toBeDefined();
     await expect(
       prismaTest.cliente.count({ where: { nome: name } }),
     ).resolves.toBe(0);
+  });
+
+  it("mantém legado nullable, inclui, preserva e remove CNPJ com auditoria e versão", async () => {
+    const actor = await createActor();
+    const legacy = await createDirectCliente();
+    const otherLegacy = await createDirectCliente();
+    expect(legacy.cnpj).toBeNull();
+    expect(otherLegacy.cnpj).toBeNull();
+    const cnpj = newCnpj();
+    const context = () => ({ usuarioId: actor.id, requestId: randomUUID() });
+    const added = await service.update(
+      { id: legacy.id, nome: legacy.nome, versao: 1, cnpj: cnpj.toLowerCase() },
+      context(),
+    );
+    expect(added).toMatchObject({ cnpj, versao: 2 });
+    await expect(
+      service.update(
+        { id: legacy.id, nome: legacy.nome, versao: 1, cnpj: "" },
+        context(),
+      ),
+    ).rejects.toMatchObject({ code: "CLIENTE_CONFLITO_VERSAO" });
+    const renamed = await service.update(
+      { id: legacy.id, nome: `${legacy.nome}-novo`, versao: 2 },
+      context(),
+    );
+    expect(renamed).toMatchObject({ cnpj, versao: 3 });
+    const removed = await service.update(
+      { id: legacy.id, nome: renamed.nome, versao: 3, cnpj: "" },
+      context(),
+    );
+    expect(removed).toMatchObject({ cnpj: null, versao: 4 });
+    const audits = await prismaTest.auditoria.findMany({
+      where: { entidadeId: legacy.id },
+      orderBy: { versaoEntidade: "asc" },
+    });
+    expect(audits).toHaveLength(3);
+    expect(audits[0]).toMatchObject({
+      camposAlterados: ["cnpj"],
+      dadosAnteriores: { cnpj: null },
+      dadosNovos: { cnpj },
+      versaoEntidade: 2,
+    });
+    expect(audits[2]).toMatchObject({
+      camposAlterados: ["cnpj"],
+      dadosAnteriores: { cnpj },
+      dadosNovos: { cnpj: null },
+      versaoEntidade: 4,
+    });
+  });
+
+  it("serializa criações concorrentes com CNPJ igual e nomes diferentes", async () => {
+    const actor = await createActor();
+    const cnpj = newCnpj();
+    const results = await Promise.allSettled(
+      [1, 2].map((index) =>
+        service.create(
+          { nome: `${testPrefix}-concorrente-${index}`, cnpj },
+          { usuarioId: actor.id, requestId: randomUUID() },
+        ),
+      ),
+    );
+    const successes = results.filter((result) => result.status === "fulfilled");
+    for (const result of successes) trackedClienteIds.add(result.value.id);
+    expect(successes).toHaveLength(1);
+    expect(
+      results.find((result) => result.status === "rejected"),
+    ).toMatchObject({ reason: { code: "CLIENTE_CNPJ_DUPLICADO" } });
+    expect(
+      await prismaTest.auditoria.count({
+        where: { entidadeId: successes[0]!.value.id },
+      }),
+    ).toBe(1);
+  });
+
+  it("unicidade do banco protege escrita direta concorrente e reserva CNPJ inativo", async () => {
+    const cnpj = newCnpj();
+    const rows = await Promise.allSettled(
+      [1, 2].map((index) =>
+        prismaTest.cliente.create({
+          data: {
+            nome: `${testPrefix}-direto-${index}`,
+            nomeNormalizado: `${testPrefix}-direto-${index}`,
+            cnpj,
+            ativo: false,
+          },
+        }),
+      ),
+    );
+    for (const row of rows)
+      if (row.status === "fulfilled") trackedClienteIds.add(row.value.id);
+    expect(rows.filter((row) => row.status === "fulfilled")).toHaveLength(1);
+    expect(rows.find((row) => row.status === "rejected")).toMatchObject({
+      reason: { code: "P2002" },
+    });
+    await expect(
+      new PrismaClienteRepository(prismaTest).withTransaction((transaction) =>
+        transaction.create({
+          nome: `${testPrefix}-fallback`,
+          nomeNormalizado: `${testPrefix}-fallback`,
+          cnpj,
+        }),
+      ),
+    ).rejects.toMatchObject({ code: "CLIENTE_CNPJ_DUPLICADO" });
+    const actor = await createActor();
+    await expect(
+      service.create(
+        { nome: `${testPrefix}-outro`, cnpj },
+        { usuarioId: actor.id, requestId: randomUUID() },
+      ),
+    ).rejects.toMatchObject({ code: "CLIENTE_CNPJ_DUPLICADO" });
+    const legacy = await createDirectCliente();
+    await expect(
+      service.update(
+        { id: legacy.id, nome: legacy.nome, versao: 1, cnpj },
+        { usuarioId: actor.id, requestId: randomUUID() },
+      ),
+    ).rejects.toMatchObject({ code: "CLIENTE_CNPJ_DUPLICADO" });
+  });
+
+  it("desfaz alteração de CNPJ se auditoria falhar", async () => {
+    const legacy = await createDirectCliente();
+    await expect(
+      service.update(
+        { id: legacy.id, nome: legacy.nome, versao: 1, cnpj: newCnpj() },
+        { usuarioId: randomUUID(), requestId: randomUUID() },
+      ),
+    ).rejects.toBeDefined();
+    expect(
+      await prismaTest.cliente.findUnique({ where: { id: legacy.id } }),
+    ).toMatchObject({ cnpj: null, versao: 1 });
   });
 });

@@ -1,6 +1,6 @@
 import { config } from "dotenv";
 
-const result = config({ path: ".env.test.local" });
+const result = config({ path: ".env.test.local", override: true });
 
 if (result.error) {
   throw new Error("Não foi possível carregar .env.test.local.");

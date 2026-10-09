@@ -45,6 +45,7 @@ describe("ClientesPageContent", () => {
           {
             id: crypto.randomUUID(),
             nome: "Companhia de Saneamento",
+            cnpj: null,
             ativo: true,
             versao: 1,
           },
@@ -102,6 +103,7 @@ describe("ClientesPageContent", () => {
     const item = {
       id: crypto.randomUUID(),
       nome: "Companhia de Saneamento",
+      cnpj: null,
       ativo: true,
       versao: 1,
     };
@@ -137,6 +139,7 @@ describe("ClientesPageContent", () => {
           {
             id: crypto.randomUUID(),
             nome: "Cliente ativo",
+            cnpj: null,
             ativo: true,
             versao: 1,
           },
@@ -197,6 +200,7 @@ describe("ClientesPageContent", () => {
           {
             id: crypto.randomUUID(),
             nome: "Cliente restrito",
+            cnpj: null,
             ativo: true,
             versao: 1,
           },

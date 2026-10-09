@@ -172,6 +172,7 @@ model Estado {
 
 model Cliente {
   id              String     @id @default(uuid()) @db.Uuid
+  cnpj            String?    @unique @db.VarChar(14)
   nome            String     @db.VarChar(200)
   nomeNormalizado String     @unique @map("nome_normalizado") @db.VarChar(200)
   ativo           Boolean    @default(true)

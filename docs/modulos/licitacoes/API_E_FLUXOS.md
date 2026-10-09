@@ -15,9 +15,28 @@ licitacoes.clientes.inativar
 licitacoes.clientes.reativar
 ```
 
-Criação e edição ocorrem em modal. As escritas validam o nome, preservam a
-unicidade normalizada, usam `versao` para concorrência e registram auditoria na
-mesma transação.
+Criação e edição ocorrem em modal. As escritas validam nome e CNPJ, preservam a
+unicidade normalizada do nome e a unicidade do documento, usam `versao` para
+concorrência e registram auditoria na mesma transação. CNPJ é obrigatório na
+criação; na edição, campo omitido preserva o valor e string vazia remove.
+O DTO da listagem inclui `cnpj: string | null` para preencher a edição,
+sem alterar busca, filtros ou colunas da listagem.
+
+`GET /api/licitacoes/clientes/cnpj?cnpj=...` exige sessão válida e permissão
+`licitacoes.clientes.criar` **ou** `licitacoes.clientes.editar` antes da consulta.
+O service valida o documento e consulta exclusivamente
+`https://open.cnpja.com/office/{cnpj}`, sem seguir redirects, com timeout
+de 8 segundos e validação do CNPJ retornado, razão social e situação cadastral.
+Devolve apenas `cnpj`, `razaoSocial` e `situacaoCadastral`, sem cache compartilhado.
+Respostas inválidas e falhas usam mensagens próprias: documento inválido (400),
+não encontrado (404), consulta indisponível (503), além de 401/403 na autorização.
+Nenhum payload completo do provedor é exposto ou persistido.
+
+A API pública do CNPJá dispensa chave e permite 5 consultas por minuto por IP
+(documentação: https://cnpja.com/api/open). HTTP 429 é tratado como
+indisponibilidade, sem impedir salvar dados localmente válidos. O adapter valida
+`taxId`, `company.name` e `status.text` e devolve apenas o contrato interno
+`cnpj`, `razaoSocial` e `situacaoCadastral`. Dados consultados podem ter defasagem.
 
 Quando já existir um Cliente inativo com o mesmo nome normalizado, uma nova
 criação deve ser rejeitada e o cadastro existente deve ser reativado.

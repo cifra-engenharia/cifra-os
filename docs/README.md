@@ -40,6 +40,7 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 - [Padrão de módulos](PADRAO_DE_MODULOS.md)
 - [Testes e TDD](TESTES_E_TDD.md)
 - [Testes de integração](TESTES_DE_INTEGRACAO.md)
+- [Ambientes e aplicação após aprovação](AMBIENTES.md)
 - [Supabase e RLS](SUPABASE_E_RLS.md)
 - [Auditoria](AUDITORIA.md)
 - [Dashboard e layout autenticado](DASHBOARD_E_LAYOUT_AUTENTICADO.md)

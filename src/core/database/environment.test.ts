@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import {
+  applicationDatabase,
+  localDatabaseUrl,
+  approvedIssue,
+} from "./environment";
+
+describe("isolamento de ambientes", () => {
+  it("permite dev somente com banco e Auth locais", () => {
+    expect(
+      applicationDatabase({
+        NODE_ENV: "development",
+        DATABASE_SCHEMA: "dev",
+        DATABASE_URL: "postgresql://user:password@127.0.0.1:55322/postgres",
+        NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321",
+      }).schema,
+    ).toBe("dev");
+  });
+  it("impede dev de cair silenciosamente em public", () => {
+    expect(() =>
+      applicationDatabase({
+        NODE_ENV: "development",
+        DATABASE_URL: "postgresql://user:password@localhost/db",
+      }),
+    ).toThrow();
+  });
+  it("rejeita banco ou Auth remotos em dev sem expor credenciais", () => {
+    expect(() =>
+      localDatabaseUrl("postgresql://user:secret@remote.example/db", "dev"),
+    ).toThrow("local");
+    expect(() =>
+      applicationDatabase({
+        NODE_ENV: "development",
+        DATABASE_SCHEMA: "dev",
+        DATABASE_URL: "postgresql://user:password@localhost/db",
+        NEXT_PUBLIC_SUPABASE_URL: "https://remote.example",
+      }),
+    ).toThrow("local");
+  });
+  it("rejeita schema divergente e identificadores arbitrários", () => {
+    expect(() =>
+      localDatabaseUrl("postgresql://localhost/db?schema=public", "test"),
+    ).toThrow();
+    expect(() =>
+      applicationDatabase({
+        DATABASE_SCHEMA: "dev; DROP",
+        DATABASE_URL: "postgresql://localhost/db",
+      }),
+    ).toThrow();
+  });
+  it("preserva public em produção e impede dev em produção", () => {
+    expect(
+      applicationDatabase({
+        NODE_ENV: "production",
+        DATABASE_URL: "postgresql://user:password@remote.example/db",
+      }).schema,
+    ).toBe("public");
+    expect(() =>
+      applicationDatabase({
+        NODE_ENV: "production",
+        DATABASE_SCHEMA: "dev",
+        DATABASE_URL: "postgresql://localhost/db",
+      }),
+    ).toThrow();
+  });
+  it("exige indicação explícita da issue aprovada para publicar migration", () => {
+    expect(() => approvedIssue([])).toThrow();
+    expect(() => approvedIssue(["--approved-issue=anything"])).toThrow();
+    expect(approvedIssue(["--approved-issue=DAN-74"])).toBe("DAN-74");
+  });
+});

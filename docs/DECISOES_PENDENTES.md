@@ -16,9 +16,14 @@ destinatários, obrigatoriedade e tratamento de falha estão registrados em
 [Administração](modulos/admin/README.md#notificações--decisão-aprovada-em-28092026),
 ainda sem implementação.
 
-## Precisam ser resolvidas antes de novas migrations no public
+## Conferir antes de novas migrations no public
 
-- shadow database separado;
+O fluxo aprovado em 09/10/2026 valida primeiro no Docker (dev/test) e aplica as
+migrations revisadas em public após aprovação humana da issue. Consulte
+[Ambientes](AMBIENTES.md). As condições abaixo continuam sendo verificadas para
+cada aplicação; a aprovação do fluxo não comprova backup ou comunicação.
+
+- shadow database separado quando o workflow de geração exigir (não utilizado por `migrate deploy`);
 - confirmação do schema de destino;
 - revisão do SQL em banco descartável;
 - política de comunicação entre desenvolvedores;

@@ -163,7 +163,7 @@ describe("consulta da Auditoria de Licitações", () => {
     const cliente = await new ClienteService(
       new PrismaClienteRepository(prismaTest),
     ).create(
-      { nome: `Cliente auditoria ${randomUUID()}` },
+      { nome: `Cliente auditoria ${randomUUID()}`, cnpj: "12ABC34501DE35" },
       { usuarioId: usuario.id, requestId: randomUUID() },
     );
     tracked.clientes.add(cliente.id);

@@ -2,10 +2,13 @@
 
 ## Antes
 
+- [ ] seguir `../AMBIENTES.md`: validar em dev/test locais antes de public;
+- [ ] para public, confirmar aprovação humana da issue e de todas as migrations pendentes;
+
 - [ ] confirmar que a URL aponta para desenvolvimento;
 - [ ] confirmar o schema `public`;
 - [ ] criar backup;
-- [ ] configurar shadow database separado;
+- [ ] configurar shadow database separado quando exigido pelo comando de geração (`migrate deploy` não o utiliza);
 - [ ] revisar `.env`;
 - [ ] instalar dependências;
 - [ ] executar `prisma validate`;
@@ -23,7 +26,7 @@
 - [ ] testar CPF;
 - [ ] testar redefinição ativa;
 - [ ] testar faixas de vigência;
-- [ ] remover o ambiente descartável.
+- [ ] limpar somente fixtures da suíte; preservar dados da validação manual em dev.
 
 ## Desenvolvimento compartilhado
 

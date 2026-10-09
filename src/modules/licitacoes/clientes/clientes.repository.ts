@@ -5,6 +5,7 @@ import {
 } from "@/generated/prisma/client";
 
 import type { ClienteListInput } from "./clientes.schemas";
+import { ClienteError } from "./clientes.errors";
 
 export type ClienteRecord = Cliente;
 
@@ -14,6 +15,7 @@ export type ClienteListResult = {
 };
 
 export interface ClienteTransaction {
+  findByCnpj(cnpj: string, excludeId?: string): Promise<ClienteRecord | null>;
   acquireLocks(keys: string[]): Promise<void>;
   findById(id: string): Promise<ClienteRecord | null>;
   findByNormalizedName(
@@ -21,10 +23,12 @@ export interface ClienteTransaction {
     excludeId?: string,
   ): Promise<ClienteRecord | null>;
   create(input: {
+    cnpj: string;
     nome: string;
     nomeNormalizado: string;
   }): Promise<ClienteRecord>;
   update(input: {
+    cnpj?: string | null;
     id: string;
     versao: number;
     nome?: string;
@@ -58,6 +62,12 @@ type ClientePrismaClient = Pick<PrismaClient, "cliente" | "$transaction">;
 class PrismaClienteTransaction implements ClienteTransaction {
   constructor(private readonly transaction: Prisma.TransactionClient) {}
 
+  findByCnpj(cnpj: string, excludeId?: string): Promise<ClienteRecord | null> {
+    return this.transaction.cliente.findFirst({
+      where: { cnpj, ...(excludeId ? { id: { not: excludeId } } : {}) },
+    });
+  }
+
   async acquireLocks(keys: string[]): Promise<void> {
     for (const key of [...new Set(keys)].sort()) {
       await this.transaction.$queryRaw`
@@ -83,6 +93,7 @@ class PrismaClienteTransaction implements ClienteTransaction {
   }
 
   create(input: {
+    cnpj: string;
     nome: string;
     nomeNormalizado: string;
   }): Promise<ClienteRecord> {
@@ -90,6 +101,7 @@ class PrismaClienteTransaction implements ClienteTransaction {
   }
 
   async update(input: {
+    cnpj?: string | null;
     id: string;
     versao: number;
     nome?: string;
@@ -99,6 +111,7 @@ class PrismaClienteTransaction implements ClienteTransaction {
     const updated = await this.transaction.cliente.updateMany({
       where: { id: input.id, versao: input.versao },
       data: {
+        cnpj: input.cnpj,
         nome: input.nome,
         nomeNormalizado: input.nomeNormalizado,
         ativo: input.ativo,
@@ -173,9 +186,25 @@ export class PrismaClienteRepository implements ClienteRepository {
   async withTransaction<T>(
     operation: (transaction: ClienteTransaction) => Promise<T>,
   ): Promise<T> {
-    return this.prisma.$transaction(
-      (transaction) => operation(new PrismaClienteTransaction(transaction)),
-      { maxWait: 5_000, timeout: 15_000 },
-    );
+    try {
+      return await this.prisma.$transaction(
+        (transaction) => operation(new PrismaClienteTransaction(transaction)),
+        { maxWait: 5_000, timeout: 15_000 },
+      );
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        // Prisma's PostgreSQL adapter reports the fields inside the cause.
+        const adapterError = error.meta?.driverAdapterError as
+          { cause?: { constraint?: { fields?: unknown } } } | undefined;
+        const target =
+          error.meta?.target ?? adapterError?.cause?.constraint?.fields;
+        if (Array.isArray(target) && target.includes("cnpj"))
+          throw new ClienteError("CLIENTE_CNPJ_DUPLICADO");
+      }
+      throw error;
+    }
   }
 }

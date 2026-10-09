@@ -29,6 +29,7 @@ describe("GET /api/licitacoes/clientes", () => {
         {
           id: "cliente-id",
           nome: "Companhia de Saneamento",
+          cnpj: "11222333000181",
           ativo: true,
           versao: 1,
         },
@@ -53,7 +54,11 @@ describe("GET /api/licitacoes/clientes", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     await expect(response.json()).resolves.toEqual(
-      expect.objectContaining({ total: 1, pagina: 2 }),
+      expect.objectContaining({
+        total: 1,
+        pagina: 2,
+        items: [expect.objectContaining({ cnpj: "11222333000181" })],
+      }),
     );
   });
 
