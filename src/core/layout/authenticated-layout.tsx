@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import {
-  IconBell,
   IconChevronRight,
   IconFileDescription,
   IconLayoutDashboard,
@@ -36,6 +35,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Drawer } from "@/components/godui/drawer";
 import { QueryProvider } from "@/core/query/query-provider";
+import { NotificacaoBell } from "@/modules/admin/notificacoes/components/notificacao-bell";
 import { useTheme } from "@/core/theme/theme-provider";
 import { logoutAction as defaultLogoutAction } from "@/modules/auth/login/actions/login.actions";
 import { ADMIN_NAVIGATION_PERMISSIONS } from "@/modules/admin/navigation/admin-navigation.permissions";
@@ -821,14 +821,7 @@ function ApplicationBar({
             />
           </label>
 
-          <button
-            type="button"
-            disabled
-            aria-label="Notificações, em breve"
-            className="grid size-9 shrink-0 cursor-not-allowed place-items-center rounded-lg border border-border bg-surface-muted text-muted"
-          >
-            <IconBell aria-hidden="true" size={19} stroke={1.8} />
-          </button>
+          <NotificacaoBell />
         </div>
       </div>
     </header>

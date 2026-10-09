@@ -152,3 +152,26 @@ de expiração. O status `INATIVO` bloqueia o acesso mesmo com snapshot e token
 externo existentes. Após reativação, um snapshot ainda válido pode voltar a
 ser utilizado. A garantia aprovada cobre o ERP; não inclui revogação global
 de tokens ou sessões no Supabase.
+
+## 6. Alteração administrativa de e-mail
+
+A ADM-007 exige `admin.usuarios.editar` e protege somente contas regulares.
+A troca direta usa a API administrativa do Supabase Auth com `email_confirm`,
+sem links de confirmação e sem alterar senha ou `app_metadata`.
+
+Durante uma operação pendente ou uma inconsistência, `bloqueioTecnicoEmail`
+nega login e requisições existentes no backend, inclusive o acesso restrito
+para troca de senha. O status cadastral permanece preservado. Ao concluir,
+a transação local atualiza e-mail e versão, remove todas as sessões da conta,
+libera o bloqueio técnico e grava o resultado e a auditoria juntos.
+
+Claims com o endereço anterior são rejeitadas. Mesmo com o novo endereço em um
+token renovado, o `session_id` anterior não possui mais snapshot local e não
+pode voltar a acessar por requisição comum. Novo login por senha cria nova
+sessão e continua sujeito às demais regras de acesso. A inicialização da sessão
+confere endereço e bloqueio sob lock do usuário, para impedir que um login
+concorrente recrie um acesso validado antes da troca.
+
+Essa garantia cobre a aplicação; não promete invalidação global de tokens
+do Supabase. Persistência, compensação, retomada idempotente e pendência crítica
+estão descritas no [contrato administrativo](../modulos/admin/README.md#alteração-administrativa-de-e-mail--decisão-aprovada-em-28092026).

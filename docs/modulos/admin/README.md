@@ -124,7 +124,7 @@ específica correspondente.
 
 ## Alteração administrativa de e-mail — decisão aprovada em 28/09/2026
 
-Contrato da DAN-35, ainda a implementar:
+Contrato implementado na DAN-35 / ADM-007 em 06/10/2026:
 
 - Admin ou usuário com `admin.usuarios.editar` pode alterar o e-mail de conta
   regular; a conta Admin fica fora deste fluxo.
@@ -147,7 +147,57 @@ Auditar e-mail anterior, novo, executor e resultado sem expor credenciais.
 A reconciliação posterior pertence à DAN-47; este contrato não autoriza
 alterar e-mail do Admin nem depende do card cadastral DAN-32, cancelado.
 
+A ação **Alterar e-mail** da listagem exige `admin.usuarios.editar`. O endpoint
+`GET /api/administracao/usuarios/[id]/email` apresenta endereço e versão atuais;
+`PATCH` exige confirmação explícita, os dois endereços, versão e UUID da operação.
+Executor e correlação vêm do servidor. A mesma chave só aceita o mesmo usuário,
+executor e conteúdo. A interface preserva a chave em uma repetição; ao reabrir,
+o executor original também pode recuperar uma operação interrompida.
+
+`alteracoes_email_usuarios` guarda identidade Auth, executor, endereços, versão,
+correlação, contadores e resultado. Um lock transacional por usuário serializa
+a execução; índices únicos parciais reservam o usuário e o endereço enquanto
+há operação aberta. Cada etapa persiste separadamente para sobreviver a uma
+interrupção. O lock de execução dura até dez minutos; chamadas ao Auth têm
+timeout de cinco segundos e cada etapa possui até três tentativas com espera
+progressiva. Repetições preservam os contadores, sem reiniciar o limite.
+
+O estado começa em `PREPARADA`. A retomada consulta o endereço real no Auth:
+se já foi alterado, continua a escrita local sem repetir a troca. Sucesso grava
+e-mail, versão, `CONCLUIDA`, auditoria e encerramento das sessões na mesma
+transação. Falha local passa a `COMPENSANDO` antes de restaurar o endereço no
+Auth; a restauração é conferida e resulta em `COMPENSADA`. Falha confirmada no
+Auth mantém o endereço local e registra `FALHA_AUTH`. Resultado externo
+desconhecido ou inconsistência persistente mantém o acesso fechado.
+Se a consulta ao Auth falhar na retomada após uma tentativa de escrita, o fluxo
+persiste `COMPENSANDO` e tenta restaurar o endereço anterior. O bloqueio só é
+liberado depois de confirmar a restauração no Auth.
+
+`bloqueioTecnicoEmail` protege o acesso durante a operação e permanece ativo
+em `INCONSISTENTE`, sem mudar o status cadastral. Nesse resultado, operação,
+bloqueio, auditoria de alta criticidade e pendência `CRITICA` são gravados juntos.
+O UUID da operação identifica o evento da pendência, impedindo duplicação. A
+resolução da pendência na central não remove o bloqueio técnico; isso pertence
+à reconciliação da DAN-47. Se o banco ficar indisponível, o estado intermediário
+e o bloqueio já persistidos permanecem para retomada com a mesma chave.
+
+A migration aditiva `0014_alteracao_email_usuario` foi validada em `test` e
+aplicada em `public` em 06/10/2026, após autorização explícita. O Prisma confirmou
+as 14 migrations em dia. A verificação conferiu coluna com default `false`,
+constraints, índices e RLS sem policies na tabela nova, preservando os dados
+existentes de `usuarios`. Foi criado backup local restrito da tabela afetada e
+do histórico de migrations antes da aplicação.
+Os testes locais usam Auth simulado; troca e novo login no Supabase real ainda
+precisam de conta controlada em ambiente de teste.
+
 ## Notificações — decisão aprovada em 28/09/2026
+
+A ADM-028 / DAN-54 entrega a central interna por destinatário, leitura,
+arquivamento e contador de novos avisos no sino. O Admin também consulta somente
+os próprios avisos. O contrato interno de criação e a auditoria transacional
+estão descritos em [Notificações internas](NOTIFICACOES.md). A migration aditiva
+`0016_notificacoes_internas` foi validada somente em `test`; aplicação em `public`
+continua no procedimento operacional separado.
 
 Contrato da DAN-55, ainda a implementar:
 
@@ -183,3 +233,8 @@ autoriza cada alteração pela permissão declarada na própria definição.
 Valores sobrescritos possuem controle de versão e são gravados na mesma
 transação da auditoria. Tipos, limites, fluxo de consumo e persistência estão
 descritos em [Configurações administrativas tipadas](CONFIGURACOES.md).
+
+Secrets usam armazenamento separado, envelope criptográfico AES-256-GCM,
+chave mestra externa e autorização explícita por consumidor interno no servidor.
+Criação e auditoria protegida são transacionais, sem rota para revelar valores.
+Consulte [Serviço criptográfico de secrets](SECRETS.md).

@@ -23,6 +23,11 @@ const snapshots = {
     tipoUsuario: tipoUsuario.optional(),
     tipo_usuario: tipoUsuario.optional(),
     trocaSenhaObrigatoria: z.boolean().optional(),
+    operacaoEmailId: uuid.optional(),
+    resultadoAlteracaoEmail: z
+      .enum(["CONCLUIDA", "FALHA_AUTH", "COMPENSADA", "INCONSISTENTE"])
+      .optional(),
+    bloqueioTecnicoEmail: z.boolean().optional(),
   }),
   PERFIL: z.object({
     nome: z.string().max(100).optional(),
@@ -51,6 +56,10 @@ const snapshots = {
   SECRET: z.object({}),
   NOTIFICACAO: z.object({
     usuarioId: uuid.optional(),
+    status: z.enum(["NOVA", "LIDA", "ARQUIVADA"]).optional(),
+    criticidade: z.enum(["NORMAL", "ALTA"]).optional(),
+    lidaEm: z.iso.datetime().nullable().optional(),
+    arquivadaEm: z.iso.datetime().nullable().optional(),
     enviada: z.boolean().optional(),
     tentativas: z.number().int().nonnegative().optional(),
   }),

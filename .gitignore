@@ -43,3 +43,5 @@ next-env.d.ts
 /src/generated/prisma/
 
 /docs/plan
+/docs/plan/validacao-manual-ADM028/
+/docs/modulos/admin/PENDENCIAS.md

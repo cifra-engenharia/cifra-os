@@ -11,7 +11,29 @@ correspondente.
 
 Pendências operacionais serão migradas futuramente para o Trello.
 
+## Ambiente publicado
+
+Em 06/10/2026, a branch `main` foi publicada na Vercel em
+https://cifra-os.vercel.app. O projeto `cifra-os` usa Node.js 22.x, preset Next.js
+e o comando de build `npm run prisma:generate && npm run build`. As variáveis de
+produção usam o Supabase configurado localmente; `APP_URL` aponta para o domínio
+publicado. As 13 migrations do schema `public` estavam atualizadas antes do deploy.
+
+Após a publicação, `/login` e `/cadastro` responderam com HTTP 200; `/` e
+`/administracao` redirecionaram para `/login` sem sessão; e
+`/api/administracao/usuarios` respondeu com HTTP 401 sem autenticação.
+
+A configuração e a validação reais de Site URL, Redirect URLs, SMTP e template de
+confirmação no Supabase Auth continuam pendentes, conforme
+[Cadastro e login](autenticacao/CADASTRO_E_LOGIN.md#7-orquestração-com-supabase-auth).
+
 ## Implementado
+
+- Notificações internas (ADM-028 / DAN-54): central própria, criticidade,
+  leitura, arquivamento e contador no sino, com isolamento por destinatário e
+  auditoria transacional. Migration `0016` validada somente em `test`;
+  aplicação em `public` pendente de autorização. Eventos, e-mail e retry ficam
+  nas issues responsáveis. Fluxo em [Notificações internas](modulos/admin/NOTIFICACOES.md).
 
 - Gerenciamento de perfis (ADM-010 / DAN-34), com unicidade normalizada,
   versões, confirmação do impacto e recálculo transacional do acesso dos usuários.

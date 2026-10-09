@@ -60,6 +60,15 @@ enum StatusUsuario {
   INATIVO
 }
 
+enum StatusAlteracaoEmail {
+  PREPARADA
+  COMPENSANDO
+  CONCLUIDA
+  FALHA_AUTH
+  COMPENSADA
+  INCONSISTENTE
+}
+
 enum TipoRedefinicaoSenha {
   USUARIO_COMUM
   ADMIN
@@ -99,6 +108,17 @@ enum StatusCadastroPendente {
 }
 
 enum CriticidadeAuditoria {
+  NORMAL
+  ALTA
+}
+
+enum StatusNotificacao {
+  NOVA
+  LIDA
+  ARQUIVADA
+}
+
+enum CriticidadeNotificacao {
   NORMAL
   ALTA
 }
@@ -315,6 +335,7 @@ model Usuario {
   tipoUsuario           TipoUsuario   @default(REGULAR) @map("tipo_usuario")
   status                StatusUsuario @default(AGUARDANDO_ACESSO)
   trocaSenhaObrigatoria Boolean       @default(false) @map("troca_senha_obrigatoria")
+  bloqueioTecnicoEmail  Boolean       @default(false) @map("bloqueio_tecnico_email")
   versao                Int           @default(1)
   createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -322,16 +343,42 @@ model Usuario {
   funcionario             Funcionario?            @relation(fields: [funcionarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   perfis                  UsuarioPerfil[]
   auditorias              Auditoria[]
+  notificacoes            Notificacao[]
   redefinicoesRecebidas   RedefinicaoSenha[]      @relation("RedefinicaoUsuarioAlvo")
   redefinicoesCriadas     RedefinicaoSenha[]      @relation("RedefinicaoCriadaPor")
   importacoesFuncionarios ImportacaoFuncionario[]
   sessoesAplicacao        SessaoAplicacao[]
   pendenciasResponsavel   PendenciaAdministrativa[]
   historicoPendencias     HistoricoPendenciaAdministrativa[]
+  alteracoesEmail           AlteracaoEmailUsuario[]            @relation("EmailUsuarioAlvo")
+  alteracoesEmailExecutadas AlteracaoEmailUsuario[]            @relation("EmailExecutor")
 
   @@index([status])
   @@index([tipoUsuario, status])
   @@map("usuarios")
+}
+
+model AlteracaoEmailUsuario {
+  id                    String               @id @db.Uuid
+  usuarioId             String               @map("usuario_id") @db.Uuid
+  authUserId            String               @map("auth_user_id") @db.Uuid
+  executorId            String               @map("executor_id") @db.Uuid
+  requestId             String               @map("request_id") @db.Uuid
+  emailAnterior         String               @map("email_anterior") @db.VarChar(320)
+  emailNovo             String               @map("email_novo") @db.VarChar(320)
+  versao                Int
+  status                StatusAlteracaoEmail @default(PREPARADA)
+  tentativasAuth        Int                  @default(0) @map("tentativas_auth")
+  tentativasBanco       Int                  @default(0) @map("tentativas_banco")
+  tentativasCompensacao Int                  @default(0) @map("tentativas_compensacao")
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  usuario               Usuario              @relation("EmailUsuarioAlvo", fields: [usuarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  executor              Usuario              @relation("EmailExecutor", fields: [executorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([usuarioId, createdAt])
+  @@index([status])
+  @@map("alteracoes_email_usuarios")
 }
 
 model Perfil {
@@ -383,6 +430,39 @@ model PerfilPermissao {
   @@id([perfilId, permissaoId])
   @@index([permissaoId])
   @@map("perfis_permissoes")
+}
+
+model Notificacao {
+  id             String                 @id @default(uuid()) @db.Uuid
+  destinatarioId String                 @map("destinatario_id") @db.Uuid
+  titulo         String                 @db.VarChar(200)
+  conteudo       String                 @db.VarChar(2000)
+  criticidade    CriticidadeNotificacao  @default(NORMAL)
+  status         StatusNotificacao      @default(NOVA)
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  lidaEm         DateTime?              @map("lida_em") @db.Timestamptz(6)
+  arquivadaEm    DateTime?              @map("arquivada_em") @db.Timestamptz(6)
+  destinatario   Usuario                @relation(fields: [destinatarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([destinatarioId, createdAt, id])
+  @@index([destinatarioId, status, createdAt, id])
+  @@map("notificacoes")
+}
+
+model Secret {
+  id            String   @id @default(uuid()) @db.Uuid
+  chave         String   @unique @db.VarChar(150)
+  formatVersion Int      @map("format_version")
+  keyVersion    String   @map("key_version") @db.VarChar(64)
+  ciphertext    Bytes    @db.ByteA
+  nonce         Bytes    @db.ByteA
+  authTag       Bytes    @map("auth_tag") @db.ByteA
+  wrappedDek    Bytes    @map("wrapped_dek") @db.ByteA
+  dekNonce      Bytes    @map("dek_nonce") @db.ByteA
+  dekAuthTag    Bytes    @map("dek_auth_tag") @db.ByteA
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("secrets")
 }
 
 model Configuracao {

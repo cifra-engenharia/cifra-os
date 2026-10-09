@@ -30,6 +30,7 @@ export class EnforceSessionPolicyService {
     claims: SessionClaims;
     usuarioId: string;
     iniciarSessao: boolean;
+    email?: string;
   }): Promise<void> {
     const sessionId = this.sessionId(input.claims.session_id);
     const issuedAt = this.issuedAt(input.claims.iat);
@@ -47,7 +48,9 @@ export class EnforceSessionPolicyService {
         ...policy,
       };
       try {
-        session = await this.repository.create(newSession);
+        session = input.email
+          ? await this.repository.create(newSession, input.email)
+          : await this.repository.create(newSession);
       } catch {
         session = await this.repository.find(sessionId);
         if (!session) throw new SessionPolicyError();

@@ -62,7 +62,9 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 - [Seed inicial](modulos/admin/SEED_PERFIS_V1.md)
 - [Autorização por camada](modulos/admin/AUTORIZACAO_POR_CAMADA.md)
 - [Configurações administrativas tipadas](modulos/admin/CONFIGURACOES.md)
+- [Serviço criptográfico de secrets](modulos/admin/SECRETS.md)
 - [Central de pendências](modulos/admin/CENTRAL_PENDENCIAS.md)
+- [Notificações internas](modulos/admin/NOTIFICACOES.md)
 - [Usuário sem perfil](modulos/admin/FLUXO_USUARIO_SEM_PERFIL.md)
 - [Funcionário inativo](modulos/admin/ALERTA_FUNCIONARIO_INATIVO.md)
 

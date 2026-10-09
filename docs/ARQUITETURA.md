@@ -104,6 +104,15 @@ O Dashboard já participa do mesmo provider e preserva o cache durante a
 navegação, mas não cria requisição artificial enquanto não possuir métricas
 reais. Dados remotos futuros do Dashboard devem seguir o mesmo padrão.
 
+## Secrets internos
+
+O módulo Admin armazena secrets em tabela própria com envelope AES-256-GCM,
+DEK aleatória por criação e chave mestra externa versionada. Somente serviços
+do servidor com acesso explícito por chave e consumidor podem gravar ou
+descriptografar. Criação e auditoria protegida compartilham a transação Prisma.
+Contrato e recuperação: [Secrets](modulos/admin/SECRETS.md).
+Decisão: [ADR-025](adrs/ADR-025-envelope-secrets.md).
+
 ## Correlação administrativa
 
 A escrita de auditoria administrativa passa por
