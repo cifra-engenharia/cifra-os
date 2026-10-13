@@ -176,7 +176,7 @@ Sem decisão aprovada, não:
 - executar operação destrutiva;
 - transformar decisão pendente em requisito;
 - recriar mecanismo temporário encerrado;
-- alterar outro módulo por conveniência.
+- alterar outro módulo por conveniência
 
 ## Linear como fonte operacional de trabalho
 
