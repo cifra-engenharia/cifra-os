@@ -37,10 +37,9 @@ export async function executeContratoCreate(
     if (error instanceof ContratoError || error instanceof z.ZodError) {
       return {
         status: "ERRO",
-        mensagem:
-          error instanceof z.ZodError
-            ? (error.issues[0]?.message ?? "Revise os dados informados.")
-            : error.message,
+        ...(error instanceof z.ZodError
+          ? validationError(error)
+          : { mensagem: error.message }),
       };
     }
     return { status: "ERRO", mensagem: "Não foi possível criar o contrato." };
@@ -52,7 +51,7 @@ export async function createContratoAction(
   formData: FormData,
 ): Promise<ContratoActionState> {
   const { createContratoRuntime } = await import("./runtime");
-  return executeContratoCreate(Object.fromEntries(formData), {
+  return executeContratoCreate(contratoFormDataInput(formData), {
     authorize: requireAllPermissions,
     execute: (input, context) =>
       createContratoRuntime().contratos.create(input, context),
@@ -64,8 +63,31 @@ const FINANCIAL_FIELDS = [
   "valorContratual",
   "saldoEstimado",
   "percExecutado",
-  "valorGarantia",
 ] as const;
+
+function contratoFormDataInput(formData: FormData): Record<string, unknown> {
+  const input: Record<string, unknown> = Object.fromEntries(formData);
+  if (formData.has("garantias")) {
+    try {
+      input.garantias = JSON.parse(String(formData.get("garantias")));
+    } catch {
+      input.garantias = "INVALIDO";
+    }
+  }
+  return input;
+}
+
+function validationError(error: z.ZodError) {
+  const issue = error.issues[0];
+  const garantia =
+    issue?.path[0] === "garantias" && typeof issue.path[1] === "number";
+  return {
+    mensagem: garantia
+      ? `Garantia ${Number(issue.path[1]) + 1}: ${issue.message}`
+      : (issue?.message ?? "Revise os dados informados."),
+    ...(garantia ? { garantiaIndex: Number(issue.path[1]) } : {}),
+  };
+}
 
 export async function executeContratoUpdate(
   input: Record<string, unknown>,
@@ -73,7 +95,11 @@ export async function executeContratoUpdate(
     authorize(permissions: readonly string[]): Promise<{ usuarioId: string }>;
     execute(
       input: unknown,
-      context: { usuarioId: string; requestId: string },
+      context: {
+        usuarioId: string;
+        requestId: string;
+        authorizeFinancial: () => Promise<void>;
+      },
     ): Promise<{ id: string }>;
     requestIdFactory(): string;
   },
@@ -86,6 +112,14 @@ export async function executeContratoUpdate(
     const contrato = await dependencies.execute(input, {
       usuarioId: user.usuarioId,
       requestId: dependencies.requestIdFactory(),
+      authorizeFinancial: async () => {
+        const authorized = await dependencies.authorize([
+          CONTRATO_PERMISSIONS.editar,
+          CONTRATO_PERMISSIONS.editarValor,
+        ]);
+        if (authorized.usuarioId !== user.usuarioId)
+          throw new Error("Autorização inválida.");
+      },
     });
     return {
       status: "SUCESSO",
@@ -96,10 +130,9 @@ export async function executeContratoUpdate(
     if (error instanceof ContratoError || error instanceof z.ZodError)
       return {
         status: "ERRO",
-        mensagem:
-          error instanceof z.ZodError
-            ? (error.issues[0]?.message ?? "Revise os dados informados.")
-            : error.message,
+        ...(error instanceof z.ZodError
+          ? validationError(error)
+          : { mensagem: error.message }),
       };
     return {
       status: "ERRO",
@@ -113,7 +146,7 @@ export async function updateContratoAction(
   formData: FormData,
 ): Promise<ContratoActionState> {
   const { createContratoRuntime } = await import("./runtime");
-  return executeContratoUpdate(Object.fromEntries(formData), {
+  return executeContratoUpdate(contratoFormDataInput(formData), {
     authorize: requireAllPermissions,
     execute: (input, context) =>
       createContratoRuntime().contratos.update(input, context),

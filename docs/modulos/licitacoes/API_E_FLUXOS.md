@@ -107,11 +107,11 @@ GET /api/licitacoes/contratos/{id}
 ```
 
 Exige `licitacoes.contratos.visualizar`. A projeção inclui identificação,
-responsáveis, prazos, garantia, demais campos persistidos e a mesma
+responsáveis, prazos, garantias, demais campos persistidos e a mesma
 classificação derivada de vigência utilizada pela listagem.
 
 Os quatro campos financeiros protegidos (`valorContratual`, `saldoEstimado`,
-`percExecutado` e `valorGarantia`) somente são selecionados pelo repository e
+`percExecutado` e `garantias[].valorGarantia`) somente são selecionados pelo repository e
 serializados no DTO quando o usuário possui
 `licitacoes.contratos.visualizar_valores`. Sem essa permissão, todos são
 devolvidos como `null` antes de qualquer dado chegar ao cliente.
@@ -187,7 +187,7 @@ Campos financeiros protegidos:
 valorContratual
 saldoEstimado
 percExecutado
-valorGarantia
+garantias[].valorGarantia
 ```
 
 Valores reais desses campos somente podem ser retornados com
@@ -300,3 +300,25 @@ acima de 90 dias restantes   → REGULAR, VERDE
 
 Os limites de cada faixa são inclusivos. A classificação não é persistida no
 Contrato e deve ser produzida no backend por uma única regra de domínio.
+
+## Coleção de garantias
+
+Criação recebe `garantias: [{ tpGarantia, valorGarantia, vigGarantia }]`.
+Edição recebe `garantias: [{ id?, tpGarantia, valorGarantia?, vigGarantia }]`.
+Os IDs dos itens existentes devem pertencer ao contrato e não podem repetir.
+Omitir a coleção preserva todos os itens; enviar `[]` remove todos. Valores
+omitidos são preservados. Garantias salvas omitidas são removidas somente com
+`editar_valor`; essa autorização é conferida dentro da transação, sob lock.
+IDs novos são gerados pelo backend e posições acompanham a ordem dos itens.
+
+As Server Actions recebem a coleção como JSON no campo `garantias` do FormData
+e validam novamente seu conteúdo. Respostas de detalhe/edição incluem
+`garantias` ordenadas, com ID, posição e os três campos; datas são ISO e valores
+strings decimais ou null. Campos singulares antigos não são aceitos.
+A auditoria registra a coleção antes/depois e faz redaction recursiva dos valores.
+
+CSV mantém uma linha por contrato e as três colunas de garantia. Com um item,
+preserva o formato anterior; com vários, cada célula contém itens numerados
+separados por quebras de linha, incluindo “Não informado” para ausências.
+A numeração é correspondente nas três colunas e o escaping de aspas, separador
+e quebras de linha é aplicado à célula inteira.

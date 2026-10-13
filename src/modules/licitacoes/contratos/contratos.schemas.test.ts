@@ -20,7 +20,7 @@ const validCreateInput = {
   situacao: "ATIVO",
   valorContratual: "1234.56",
   saldoEstimado: "",
-  valorGarantia: "",
+  garantias: [{ valorGarantia: "" }],
 };
 
 describe("schemas financeiros de Contratos", () => {
@@ -28,7 +28,8 @@ describe("schemas financeiros de Contratos", () => {
     const result = createContratoSchema.parse({});
     expect(result.situacao).toBe("ATIVO");
     for (const [field, value] of Object.entries(result)) {
-      if (field !== "situacao") expect(value, field).toBeNull();
+      if (field === "garantias") expect(value).toEqual([]);
+      else if (field !== "situacao") expect(value, field).toBeNull();
     }
     expect(result).not.toHaveProperty("renovavel");
   });
@@ -76,7 +77,7 @@ describe("schemas financeiros de Contratos", () => {
 
     expect(result.valorContratual).toBe("1234.56");
     expect(result.saldoEstimado).toBeNull();
-    expect(result.valorGarantia).toBeNull();
+    expect(result.garantias).toEqual([]);
   });
 
   it.each(["R$ 1.234,56", "invalido", "-10.00", "12345678901234567.89"])(

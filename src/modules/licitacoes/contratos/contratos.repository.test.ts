@@ -100,7 +100,7 @@ describe("PrismaContratoRepository", () => {
     expect(select).not.toHaveProperty("valorContratual");
     expect(select).not.toHaveProperty("saldoEstimado");
     expect(select).not.toHaveProperty("percExecutado");
-    expect(select).not.toHaveProperty("valorGarantia");
+    expect(select.garantias.select).not.toHaveProperty("valorGarantia");
   });
 
   it("seleciona os quatro campos financeiros no detalhe somente com autorização", async () => {
@@ -111,7 +111,10 @@ describe("PrismaContratoRepository", () => {
       valorContratual: true,
       saldoEstimado: true,
       percExecutado: true,
-      valorGarantia: true,
+      garantias: {
+        select: expect.objectContaining({ valorGarantia: true }),
+        orderBy: { posicao: "asc" },
+      },
     });
   });
 
@@ -141,7 +144,10 @@ describe("PrismaContratoRepository", () => {
       valorContratual: true,
       saldoEstimado: true,
       percExecutado: true,
-      valorGarantia: true,
+      garantias: {
+        select: expect.objectContaining({ valorGarantia: true }),
+        orderBy: { posicao: "asc" },
+      },
       obs: true,
     });
   });

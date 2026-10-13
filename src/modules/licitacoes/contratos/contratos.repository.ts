@@ -1,5 +1,6 @@
 import {
   type Contrato,
+  type ContratoGarantia,
   Prisma,
   type PrismaClient,
   type SituacaoContrato,
@@ -48,9 +49,12 @@ export type ContratoDetailRecord = ContratoListRecord & {
   adtRecomendado: boolean | null;
   saldoEstimado: Prisma.Decimal | null;
   percExecutado: Prisma.Decimal | null;
-  tpGarantia: string | null;
-  valorGarantia: Prisma.Decimal | null;
-  vigGarantia: Date | null;
+  garantias: Array<
+    Pick<
+      ContratoGarantia,
+      "id" | "posicao" | "tpGarantia" | "valorGarantia" | "vigGarantia"
+    >
+  >;
   obs: string | null;
   versao: number;
 };
@@ -58,6 +62,20 @@ export type ContratoDetailRecord = ContratoListRecord & {
 export type ContratoExportRecord = ContratoDetailRecord;
 
 export type ContratoCreationReferences = ContratoReferences;
+export type ContratoWriteRecord = Contrato & { garantias: ContratoGarantia[] };
+const garantiasInclude = {
+  garantias: { orderBy: { posicao: "asc" as const } },
+};
+const garantiaBaseSelect = {
+  id: true,
+  posicao: true,
+  tpGarantia: true,
+  vigGarantia: true,
+} as const;
+const garantiaFinancialSelect = {
+  ...garantiaBaseSelect,
+  valorGarantia: true,
+} as const;
 
 export interface ContratoTransaction {
   acquireLocks(keys: string[]): Promise<void>;
@@ -68,15 +86,15 @@ export interface ContratoTransaction {
       "clienteId" | "estadoId" | "gestorId" | "diretorId"
     >,
   ): Promise<void>;
-  create(input: CreateContratoInput): Promise<Contrato>;
-  findForUpdate(id: string): Promise<Contrato | null>;
-  update(input: UpdateContratoInput): Promise<Contrato>;
+  create(input: CreateContratoInput): Promise<ContratoWriteRecord>;
+  findForUpdate(id: string): Promise<ContratoWriteRecord | null>;
+  update(input: UpdateContratoInput): Promise<ContratoWriteRecord>;
   changeStatus(input: {
     id: string;
     versao: number;
     ativo: boolean;
     codigo?: string | null;
-  }): Promise<Contrato>;
+  }): Promise<ContratoWriteRecord>;
   createAudit(input: {
     contratoId: string;
     usuarioId: string;
@@ -202,27 +220,76 @@ class PrismaContratoTransaction implements ContratoTransaction {
       throw new ContratoError("CONTRATO_DIRETOR_INVALIDO");
   }
 
-  create(input: CreateContratoInput): Promise<Contrato> {
-    return this.transaction.contrato.create({ data: input });
+  create(input: CreateContratoInput): Promise<ContratoWriteRecord> {
+    const { garantias, ...data } = input;
+    return this.transaction.contrato.create({
+      data: {
+        ...data,
+        garantias: {
+          create: garantias.map((item, posicao) => ({ ...item, posicao })),
+        },
+      },
+      include: garantiasInclude,
+    });
   }
   findForUpdate(id: string) {
-    return this.transaction.contrato.findUnique({ where: { id } });
+    return this.transaction.contrato.findUnique({
+      where: { id },
+      include: garantiasInclude,
+    });
   }
-  async update(input: UpdateContratoInput): Promise<Contrato> {
-    const { id, versao, ...data } = input;
+  async update(input: UpdateContratoInput): Promise<ContratoWriteRecord> {
+    const { id, versao, garantias, ...data } = input;
     const result = await this.transaction.contrato.updateMany({
       where: { id, versao, ativo: true },
       data: { ...data, versao: { increment: 1 } },
     });
     if (result.count !== 1) throw new ContratoError("CONTRATO_CONFLITO");
-    return this.transaction.contrato.findUniqueOrThrow({ where: { id } });
+    if (garantias !== undefined) {
+      const previous = await this.transaction.contratoGarantia.findMany({
+        where: { contratoId: id },
+        orderBy: { posicao: "asc" },
+      });
+      const ids = garantias.flatMap((item) => (item.id ? [item.id] : []));
+      await this.transaction.contratoGarantia.deleteMany({
+        where: { contratoId: id, id: { notIn: ids } },
+      });
+      // Libera posições sem colidir com a chave única durante a compactação.
+      const offset = Math.max(
+        (previous.at(-1)?.posicao ?? -1) + 1,
+        garantias.length,
+      );
+      await this.transaction.contratoGarantia.updateMany({
+        where: { contratoId: id },
+        data: { posicao: { increment: offset } },
+      });
+      for (const [posicao, item] of garantias.entries()) {
+        const { id: garantiaId, ...fields } = item;
+        if (garantiaId) {
+          const updated = await this.transaction.contratoGarantia.updateMany({
+            where: { id: garantiaId, contratoId: id },
+            data: { ...fields, posicao },
+          });
+          if (updated.count !== 1)
+            throw new ContratoError("CONTRATO_GARANTIA_INVALIDA");
+        } else {
+          await this.transaction.contratoGarantia.create({
+            data: { ...fields, contratoId: id, posicao },
+          });
+        }
+      }
+    }
+    return this.transaction.contrato.findUniqueOrThrow({
+      where: { id },
+      include: garantiasInclude,
+    });
   }
   async changeStatus(input: {
     id: string;
     versao: number;
     ativo: boolean;
     codigo?: string | null;
-  }): Promise<Contrato> {
+  }): Promise<ContratoWriteRecord> {
     const result = await this.transaction.contrato.updateMany({
       where: { id: input.id, versao: input.versao, ativo: !input.ativo },
       data: {
@@ -234,6 +301,7 @@ class PrismaContratoTransaction implements ContratoTransaction {
     if (result.count !== 1) throw new ContratoError("CONTRATO_CONFLITO");
     return this.transaction.contrato.findUniqueOrThrow({
       where: { id: input.id },
+      include: garantiasInclude,
     });
   }
 
@@ -308,8 +376,7 @@ const contratoDetailBaseSelect = {
   dtEncExec: true,
   reajusteDisp: true,
   adtRecomendado: true,
-  tpGarantia: true,
-  vigGarantia: true,
+  garantias: { select: garantiaBaseSelect, orderBy: { posicao: "asc" } },
   obs: true,
   versao: true,
 } satisfies Prisma.ContratoSelect;
@@ -319,7 +386,7 @@ const contratoExportSelect = {
   valorContratual: true,
   saldoEstimado: true,
   percExecutado: true,
-  valorGarantia: true,
+  garantias: { select: garantiaFinancialSelect, orderBy: { posicao: "asc" } },
 } satisfies Prisma.ContratoSelect;
 
 function contratoListWhere(
@@ -425,7 +492,10 @@ export class PrismaContratoRepository implements ContratoRepository {
           valorContratual: true,
           saldoEstimado: true,
           percExecutado: true,
-          valorGarantia: true,
+          garantias: {
+            select: garantiaFinancialSelect,
+            orderBy: { posicao: "asc" },
+          },
         },
       });
     }
@@ -440,7 +510,10 @@ export class PrismaContratoRepository implements ContratoRepository {
           valorContratual: null,
           saldoEstimado: null,
           percExecutado: null,
-          valorGarantia: null,
+          garantias: record.garantias.map((item) => ({
+            ...item,
+            valorGarantia: null,
+          })),
         }
       : null;
   }

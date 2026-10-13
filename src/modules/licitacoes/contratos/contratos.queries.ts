@@ -69,9 +69,13 @@ export type ContratoDetailData = {
     adtRecomendado: boolean | null;
     saldoEstimado: string | null;
     percExecutado: string | null;
-    tpGarantia: string | null;
-    valorGarantia: string | null;
-    vigGarantia: string | null;
+    garantias: Array<{
+      id: string;
+      posicao: number;
+      tpGarantia: string | null;
+      valorGarantia: string | null;
+      vigGarantia: string | null;
+    }>;
     obs: string | null;
     versao: number;
   };

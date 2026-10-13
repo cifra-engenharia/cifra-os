@@ -329,7 +329,7 @@ Organizar os dados em seções equivalentes às utilizadas no formulário:
 - Responsáveis;
 - Prazos e vigência;
 - Informações financeiras;
-- Garantia;
+- Garantias;
 - Outras informações.
 
 Essa correspondência deve tornar visualização e edição previsíveis para o usuário.
@@ -440,7 +440,7 @@ licitacoes.contratos.criar
 licitacoes.contratos.editar_valor
 ```
 
-### 9.5 Garantia
+### 9.5 Garantias
 
 Campos:
 
@@ -450,7 +450,24 @@ Valor da garantia
 Vigência da garantia
 ```
 
-`Valor da garantia` segue a mesma proteção financeira definida na seção 9.4.
+Cada garantia aparece em grupo numerado, com os três campos opcionais. Um grupo
+vazio é exibido inicialmente. “Adicionar garantia” inclui outro grupo;
+“Remover garantia” deixa a remoção pendente e “Desfazer” restaura seus dados e
+sua posição antes de salvar. Alterações persistem somente ao salvar o contrato.
+Grupos novos vazios são ignorados; limpar um item salvo não o exclui.
+
+Após salvar uma edição, as consultas de contratos são invalidadas e a resposta
+anterior de edição é descartada. Reabrir “Editar” pela navegação interna carrega
+a coleção e a versão atuais, sem exigir recarregamento completo da página.
+
+O formulário preserva entradas em falha, contextualiza erros por garantia e
+mantém foco ao adicionar, remover, desfazer e apresentar erros. Grupos usam
+colunas responsivas e controles existentes CurrencyInput e DatePicker. Tipo
+acima de 100 caracteres apresenta mensagem em português com o número do grupo.
+
+`Valor da garantia` segue a proteção financeira da seção 9.4. Sem `editar_valor`,
+remoção de itens salvos fica desabilitada; inclusão sem valor, tipo e vigência
+continuam disponíveis. Detalhe mostra todas as garantias em ordem de cadastro.
 
 ### 9.6 Outras informações
 
@@ -818,7 +835,7 @@ Campos protegidos:
 valorContratual
 saldoEstimado
 percExecutado
-valorGarantia
+garantias[].valorGarantia
 ```
 
 Criar Contrato exige `licitacoes.contratos.criar` e

@@ -21,9 +21,13 @@ const validInput = {
 
   reajusteDisp: "false",
   adtRecomendado: "",
-  tpGarantia: "Seguro garantia",
-  valorGarantia: "5000.00",
-  vigGarantia: "2026-12-31",
+  garantias: [
+    {
+      tpGarantia: "Seguro garantia",
+      valorGarantia: "5000.00",
+      vigGarantia: "2026-12-31",
+    },
+  ],
   obs: "Observação",
 };
 

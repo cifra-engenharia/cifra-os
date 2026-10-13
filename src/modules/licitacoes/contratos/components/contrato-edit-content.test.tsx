@@ -1,5 +1,18 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  render as renderReact,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useEffect, useState, type ReactElement } from "react";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
 import {
   afterAll,
   afterEach,
@@ -11,12 +24,23 @@ import {
 } from "vitest";
 
 vi.mock("../contratos.actions", () => ({ updateContratoAction: vi.fn() }));
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => router,
 }));
 
-import type { ContratoEditData } from "../contratos.queries";
+import { updateContratoAction } from "../contratos.actions";
+import { contratoQueryKeys, type ContratoEditData } from "../contratos.queries";
 import { ContratoEditContent } from "./contrato-edit-content";
+
+function render(element: ReactElement) {
+  const client = new QueryClient();
+  return renderReact(element, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+}
 
 beforeAll(() => {
   vi.stubGlobal(
@@ -57,9 +81,15 @@ const data: ContratoEditData = {
 
     reajusteDisp: false,
     adtRecomendado: true,
-    tpGarantia: "Seguro garantia",
-    valorGarantia: "10000.00",
-    vigGarantia: "2027-01-31T00:00:00.000Z",
+    garantias: [
+      {
+        id: "22222222-2222-4222-8222-222222222222",
+        posicao: 0,
+        tpGarantia: "Seguro garantia",
+        valorGarantia: "10000.00",
+        vigGarantia: "2027-01-31T00:00:00.000Z",
+      },
+    ],
     obs: "Contrato prioritário.",
     vigencia: {
       diasRestantesVigencia: 120,
@@ -79,6 +109,140 @@ const data: ContratoEditData = {
 };
 
 describe("ContratoEditContent", () => {
+  it.each(["limpar", "remover"])(
+    "reabre a edição com dados e versão atuais após %s uma garantia e permite salvar novamente",
+    async (operation) => {
+      const user = userEvent.setup();
+      const client = new QueryClient({
+        defaultOptions: { queries: { staleTime: 5 * 60 * 1000, retry: false } },
+      });
+      let stored: ContratoEditData = {
+        ...data,
+        contrato: {
+          ...data.contrato,
+          garantias: [
+            data.contrato.garantias[0],
+            {
+              ...data.contrato.garantias[0],
+              id: "33333333-3333-4333-8333-333333333333",
+              posicao: 1,
+              tpGarantia: "Intermediária",
+              valorGarantia: null,
+              vigGarantia: null,
+            },
+            {
+              ...data.contrato.garantias[0],
+              id: "44444444-4444-4444-8444-444444444444",
+              posicao: 2,
+              tpGarantia: "Última",
+              valorGarantia: "0",
+              vigGarantia: null,
+            },
+          ],
+        },
+      };
+      client.setQueryData(contratoQueryKeys.edit(data.contrato.id), stored);
+      client.setQueryData(contratoQueryKeys.detail(data.contrato.id), stored);
+      vi.mocked(updateContratoAction).mockImplementation(
+        async (_state, form) => {
+          if (Number(form.get("versao")) !== stored.contrato.versao)
+            return { status: "ERRO", mensagem: "Versão desatualizada." };
+          const submitted = JSON.parse(String(form.get("garantias"))) as Array<{
+            id: string;
+            tpGarantia: string;
+            valorGarantia: string;
+            vigGarantia: string;
+          }>;
+          stored = {
+            ...stored,
+            contrato: {
+              ...stored.contrato,
+              versao: stored.contrato.versao + 1,
+              garantias: submitted.map((item, posicao) => ({
+                ...item,
+                posicao,
+                tpGarantia: item.tpGarantia || null,
+                valorGarantia: item.valorGarantia || null,
+                vigGarantia: item.vigGarantia || null,
+              })),
+            },
+          };
+          return {
+            status: "SUCESSO",
+            mensagem: "Salvo.",
+            contratoId: stored.contrato.id,
+          };
+        },
+      );
+      function Editor() {
+        const query = useQuery({
+          queryKey: contratoQueryKeys.edit(data.contrato.id),
+          queryFn: async () => stored,
+        });
+        return query.data ? (
+          <ContratoEditContent {...query.data} />
+        ) : (
+          <p>Carregando edição</p>
+        );
+      }
+      function Navigation() {
+        const [editing, setEditing] = useState(true);
+        useEffect(() => {
+          router.push.mockImplementation(() => setEditing(false));
+          return () => {
+            router.push.mockReset();
+          };
+        }, []);
+        return editing ? (
+          <Editor />
+        ) : (
+          <button onClick={() => setEditing(true)}>Editar novamente</button>
+        );
+      }
+      renderReact(
+        <QueryClientProvider client={client}>
+          <Navigation />
+        </QueryClientProvider>,
+      );
+      if (operation === "limpar")
+        await user.clear(
+          within(
+            screen.getByRole("group", { name: "Garantia 2" }),
+          ).getByLabelText("Tipo de garantia"),
+        );
+      else
+        await user.click(
+          screen.getByRole("button", { name: "Remover garantia 2" }),
+        );
+      await user.click(
+        screen.getByRole("button", { name: "Salvar alterações" }),
+      );
+      await user.click(
+        await screen.findByRole("button", { name: "Editar novamente" }),
+      );
+      await screen.findByRole("button", { name: "Salvar alterações" });
+      expect(
+        screen
+          .getAllByLabelText("Tipo de garantia")
+          .map((input) => (input as HTMLInputElement).value),
+      ).toEqual(
+        operation === "limpar"
+          ? ["Seguro garantia", "", "Última"]
+          : ["Seguro garantia", "Última"],
+      );
+      expect(
+        client.getQueryState(contratoQueryKeys.detail(data.contrato.id))
+          ?.isInvalidated,
+      ).toBe(true);
+      expect(document.querySelector('input[name="versao"]')).toHaveValue("4");
+      await user.click(
+        screen.getByRole("button", { name: "Salvar alterações" }),
+      );
+      await waitFor(() => expect(stored.contrato.versao).toBe(5));
+      client.clear();
+    },
+  );
+
   it("reutiliza o formulário-base, preenche os dados e permite editar o código", () => {
     const { container } = render(<ContratoEditContent {...data} />);
 
@@ -130,7 +294,7 @@ describe("ContratoEditContent", () => {
     );
     expect(screen.getByDisplayValue("2027-01-31")).toHaveAttribute(
       "name",
-      "vigGarantia",
+      "garantia-22222222-2222-4222-8222-222222222222-vigencia",
     );
     expect(screen.getByLabelText("Observações")).toHaveValue(
       "Contrato prioritário.",

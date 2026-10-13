@@ -211,7 +211,11 @@ describe("criação de Contratos", () => {
     const service = new ContratoService(
       new PrismaContratoRepository(prismaTest),
     );
-    const context = { usuarioId: usuario.id, requestId: randomUUID() };
+    const context = {
+      usuarioId: usuario.id,
+      requestId: randomUUID(),
+      authorizeFinancial: async () => {},
+    };
     const first = await service.create({}, context);
     const second = await service.create({}, context);
     tracked.contratos.add(first.id);
@@ -288,7 +292,11 @@ describe("criação de Contratos", () => {
     const service = new ContratoService(
       new PrismaContratoRepository(prismaTest),
     );
-    const context = { usuarioId: usuario.id, requestId: randomUUID() };
+    const context = {
+      usuarioId: usuario.id,
+      requestId: randomUUID(),
+      authorizeFinancial: async () => {},
+    };
     const records = await Promise.all([
       service.create({}, context),
       service.create({}, context),

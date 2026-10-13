@@ -1,13 +1,14 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { toast } from "@/components/ui/toast";
 
 import { INITIAL_CONTRATO_ACTION_STATE } from "../contratos.action-state";
 import { updateContratoAction } from "../contratos.actions";
-import type { ContratoEditData } from "../contratos.queries";
+import { contratoQueryKeys, type ContratoEditData } from "../contratos.queries";
 import { ContratoForm, type ContratoFormValues } from "./contrato-form";
 
 export function ContratoEditContent({
@@ -17,7 +18,8 @@ export function ContratoEditContent({
   canEditValues,
 }: ContratoEditData) {
   const router = useRouter();
-  const [state, action] = useActionState(
+  const queryClient = useQueryClient();
+  const [state, action, isPending] = useActionState(
     updateContratoAction,
     INITIAL_CONTRATO_ACTION_STATE,
   );
@@ -26,10 +28,15 @@ export function ContratoEditContent({
     if (state.status === "ERRO") toast.error(state.mensagem);
     if (state.status === "SUCESSO") {
       toast.success(state.mensagem);
+      queryClient.removeQueries({
+        queryKey: contratoQueryKeys.edit(state.contratoId),
+        exact: true,
+      });
+      void queryClient.invalidateQueries({ queryKey: contratoQueryKeys.all });
       router.push(`/licitacoes/contratos/${state.contratoId}`);
       router.refresh();
     }
-  }, [router, state]);
+  }, [queryClient, router, state]);
 
   const initialValues: ContratoFormValues = {
     codigo: contrato.codigo ?? "",
@@ -48,9 +55,12 @@ export function ContratoEditContent({
     saldoEstimado: contrato.saldoEstimado ?? "",
     percExecutado: contrato.percExecutado ?? "",
     reajusteDisp: booleanValue(contrato.reajusteDisp),
-    tpGarantia: contrato.tpGarantia ?? "",
-    valorGarantia: contrato.valorGarantia ?? "",
-    vigGarantia: contrato.vigGarantia ? dateOnly(contrato.vigGarantia) : "",
+    garantias: contrato.garantias.map((item) => ({
+      id: item.id,
+      tpGarantia: item.tpGarantia ?? "",
+      valorGarantia: item.valorGarantia ?? "",
+      vigGarantia: dateOnly(item.vigGarantia),
+    })),
     adtRecomendado: booleanValue(contrato.adtRecomendado),
     obs: contrato.obs ?? "",
   };
@@ -63,6 +73,8 @@ export function ContratoEditContent({
       backHref={`/licitacoes/contratos/${contrato.id}`}
       references={references}
       action={action}
+      actionState={state}
+      isPending={isPending}
       initialValues={initialValues}
       canViewValues={canViewValues}
       canEditValues={canEditValues}

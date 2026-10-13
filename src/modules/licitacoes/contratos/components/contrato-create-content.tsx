@@ -17,7 +17,7 @@ import { ContratoForm } from "./contrato-form";
 export function ContratoCreateContent({ references }: ContratoCreationData) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [state, action] = useActionState(
+  const [state, action, isPending] = useActionState(
     createContratoAction,
     INITIAL_CONTRATO_ACTION_STATE,
   );
@@ -39,6 +39,8 @@ export function ContratoCreateContent({ references }: ContratoCreationData) {
       backHref="/licitacoes/contratos"
       references={references}
       action={action}
+      actionState={state}
+      isPending={isPending}
     />
   );
 }

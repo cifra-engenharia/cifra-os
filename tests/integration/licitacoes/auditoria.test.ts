@@ -184,7 +184,11 @@ describe("consulta da Auditoria de Licitações", () => {
         situacao: "ATIVO",
         valorContratual: "130000.00",
       },
-      { usuarioId: usuario.id, requestId: randomUUID() },
+      {
+        usuarioId: usuario.id,
+        requestId: randomUUID(),
+        authorizeFinancial: async () => {},
+      },
     );
     const inativo = await contratoService.inactivate(
       { id: contrato.id, versao: atualizado.versao },

@@ -32,9 +32,15 @@ const data: ContratoDetailData = {
     valorContratual: null,
     saldoEstimado: null,
     percExecutado: null,
-    tpGarantia: null,
-    valorGarantia: null,
-    vigGarantia: null,
+    garantias: [
+      {
+        id: "garantia",
+        posicao: 0,
+        tpGarantia: null,
+        valorGarantia: null,
+        vigGarantia: null,
+      },
+    ],
     obs: null,
     ativo: true,
     versao: 1,
@@ -90,7 +96,7 @@ describe("ContratoDetailContent", () => {
       "Responsáveis",
       "Prazos e vigência",
       "Informações financeiras",
-      "Garantia",
+      "Garantias",
       "Outras informações",
     ])
       expect(
