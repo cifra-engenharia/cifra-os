@@ -61,14 +61,28 @@ export function serializeContratosCsv(items: ContratoExportItem[]): string {
       item.percExecutado === null
         ? "Não informado"
         : `${formatNumber(item.percExecutado)}%`,
-      item.tpGarantia ?? "Não informado",
-      formatNumber(item.valorGarantia),
-      formatDate(item.vigGarantia),
+      garantiaCell(item, (garantia) => garantia.tpGarantia ?? "Não informado"),
+      garantiaCell(item, (garantia) => formatNumber(garantia.valorGarantia)),
+      garantiaCell(item, (garantia) => formatDate(garantia.vigGarantia)),
       item.obs ?? "Não informado",
     ]),
   ]
     .map((row) => row.map(escapeCsvValue).join(";"))
     .join("\r\n");
+}
+
+function garantiaCell(
+  item: ContratoExportItem,
+  format: (garantia: ContratoExportItem["garantias"][number]) => string,
+) {
+  if (!item.garantias.length) return "Não informado";
+  return item.garantias
+    .map((garantia, index) =>
+      item.garantias.length === 1
+        ? format(garantia)
+        : `${index + 1}. ${format(garantia)}`,
+    )
+    .join("\n");
 }
 
 export function csvFilename(now = new Date()): string {

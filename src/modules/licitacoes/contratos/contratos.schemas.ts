@@ -77,6 +77,60 @@ const codigoSchema = z.preprocess(
     .nullable(),
 );
 
+const garantiaFields = {
+  tpGarantia: z.preprocess(
+    emptyToNull,
+    z
+      .string()
+      .trim()
+      .max(100, "O tipo de garantia deve ter no máximo 100 caracteres.")
+      .nullable(),
+  ),
+  valorGarantia: nullableDecimal,
+  vigGarantia: nullableDate,
+};
+const createGarantiasSchema = z
+  .array(z.object(garantiaFields).strict())
+  .transform((items) =>
+    items.filter(
+      (item) =>
+        item.tpGarantia !== null ||
+        item.valorGarantia !== null ||
+        item.vigGarantia !== null,
+    ),
+  );
+const updateGarantiasSchema = z
+  .array(
+    z
+      .object({
+        ...garantiaFields,
+        id: z.uuid().optional(),
+        valorGarantia: nullableDecimal.optional(),
+      })
+      .strict(),
+  )
+  .superRefine((items, ctx) => {
+    const ids = new Set<string>();
+    items.forEach((item, index) => {
+      if (item.id && ids.has(item.id))
+        ctx.addIssue({
+          code: "custom",
+          path: [index, "id"],
+          message: "ID de garantia duplicado.",
+        });
+      if (item.id) ids.add(item.id);
+    });
+  })
+  .transform((items) =>
+    items.filter(
+      (item) =>
+        item.id ||
+        item.tpGarantia !== null ||
+        (item.valorGarantia !== null && item.valorGarantia !== undefined) ||
+        item.vigGarantia !== null,
+    ),
+  );
+
 const contratoFields = {
   codigo: codigoSchema,
   nomeFantasia: nullableText(200),
@@ -98,9 +152,7 @@ const contratoFields = {
   percExecutado: nullablePercent,
   reajusteDisp: nullableBoolean,
   adtRecomendado: nullableBoolean,
-  tpGarantia: nullableText(100),
-  valorGarantia: nullableDecimal,
-  vigGarantia: nullableDate,
+  garantias: createGarantiasSchema.default([]),
   obs: nullableText(10_000),
 };
 
@@ -141,6 +193,7 @@ function validateDates(
 
 export const createContratoSchema = z
   .object(contratoFields)
+  .strict()
   .superRefine(validateDates);
 export type CreateContratoInput = z.infer<typeof createContratoSchema>;
 export const updateContratoSchema = z
@@ -151,7 +204,7 @@ export const updateContratoSchema = z
     valorContratual: nullableDecimal.optional(),
     saldoEstimado: nullableDecimal.optional(),
     percExecutado: nullablePercent.optional(),
-    valorGarantia: nullableDecimal.optional(),
+    garantias: updateGarantiasSchema.optional(),
   })
   .strict()
   .superRefine(validateDates);

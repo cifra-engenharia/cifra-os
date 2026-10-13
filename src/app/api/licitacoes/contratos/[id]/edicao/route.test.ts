@@ -43,9 +43,7 @@ beforeEach(() => {
       valorContratual: null,
       saldoEstimado: null,
       percExecutado: null,
-      tpGarantia: null,
-      valorGarantia: null,
-      vigGarantia: null,
+      garantias: [],
       obs: null,
       ativo: true,
       versao: 1,
@@ -54,6 +52,50 @@ beforeEach(() => {
   });
 });
 describe("GET /api/licitacoes/contratos/[id]/edicao", () => {
+  it("serializa todas as garantias e protege cada valor sem visualizar_valores", async () => {
+    const base = await mocks.editContext();
+    mocks.editContext.mockResolvedValue({
+      ...base,
+      detail: {
+        ...base.detail,
+        garantias: [
+          {
+            id: "primeira",
+            posicao: 0,
+            tpGarantia: "Seguro",
+            valorGarantia: "150",
+            vigGarantia: new Date("2026-12-31"),
+          },
+          {
+            id: "segunda",
+            posicao: 1,
+            tpGarantia: "Caução",
+            valorGarantia: "300",
+            vigGarantia: null,
+          },
+        ],
+      },
+    });
+    const response = await GET(new Request("http://localhost"), { params });
+    const body = await response.json();
+    expect(body.contrato.garantias).toEqual([
+      {
+        id: "primeira",
+        posicao: 0,
+        tpGarantia: "Seguro",
+        valorGarantia: null,
+        vigGarantia: "2026-12-31T00:00:00.000Z",
+      },
+      {
+        id: "segunda",
+        posicao: 1,
+        tpGarantia: "Caução",
+        valorGarantia: null,
+        vigGarantia: null,
+      },
+    ]);
+    expect(body.contrato).not.toHaveProperty("valorGarantia");
+  });
   it("exige editar e não libera campos financeiros por inferência", async () => {
     const response = await GET(new Request("http://localhost"), { params });
     expect(mocks.requirePermissionContext).toHaveBeenCalledWith(

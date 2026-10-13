@@ -33,11 +33,16 @@ export async function GET(
         dtInicioVigCont: detail.dtInicioVigCont?.toISOString() ?? null,
         dtEncExec: detail.dtEncExec?.toISOString() ?? null,
         dtEncVigCont: detail.dtEncVigCont?.toISOString() ?? null,
-        vigGarantia: detail.vigGarantia?.toISOString() ?? null,
+        garantias: detail.garantias.map((item) => ({
+          ...item,
+          valorGarantia: can(CONTRATO_PERMISSIONS.visualizarValores)
+            ? decimal(item.valorGarantia)
+            : null,
+          vigGarantia: item.vigGarantia?.toISOString() ?? null,
+        })),
         valorContratual: decimal(detail.valorContratual),
         saldoEstimado: decimal(detail.saldoEstimado),
         percExecutado: decimal(detail.percExecutado),
-        valorGarantia: decimal(detail.valorGarantia),
       },
       canViewValues: can(CONTRATO_PERMISSIONS.visualizarValores),
       canEditValues: can(CONTRATO_PERMISSIONS.editarValor),

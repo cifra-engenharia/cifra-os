@@ -202,7 +202,7 @@ Implementado:
 - tabela desktop com rolagem horizontal e cartões responsivos em viewports
   menores;
 - página própria de detalhes de cada Contrato, organizada em identificação,
-  responsáveis, prazos e vigência, informações financeiras, garantia e outras
+  responsáveis, prazos e vigência, informações financeiras, garantias e outras
   informações;
 - projeção financeira do detalhe protegida no repository e novamente redigida
   no DTO da API para os quatro campos sensíveis;
@@ -222,7 +222,7 @@ Implementado:
 - concorrência otimista por `versao`, validação de vínculos ativos e auditoria
   de antes/depois na mesma transação da atualização;
 - página própria de criação com campos formais, operacionais, financeiros,
-  responsáveis, prazos, garantia e outras informações;
+  responsáveis, prazos, garantias e outras informações;
 - criação protegida conjuntamente por `licitacoes.contratos.criar` e
   `licitacoes.contratos.editar_valor`;
 - criação e edição independentes de configuração de vigência;
@@ -245,6 +245,16 @@ Implementado:
   visualização de valores;
 - testes unitários de service e repository, testes de rota e interface e teste
   de integração no schema `test`.
+
+## Licitações — Garantias do Contrato (DAN-76)
+
+Implementado e validado localmente: coleção exclusiva em `ContratoGarantia`,
+com campos opcionais, identidade e ordem preservadas, inclusão/remoção e desfazer
+antes de salvar. Valores e remoções de itens salvos têm autorização financeira
+no backend; contrato, garantias e auditoria compartilham a transação e a versão.
+Detalhe e CSV representam todos os itens. Migration `0020_contratos_garantias`
+aplicada em dev/test locais após confirmação de zero contratos; public e
+revisão visual no navegador aguardam aprovação/revisão humana.
 
 ## Licitações — Auditoria
 

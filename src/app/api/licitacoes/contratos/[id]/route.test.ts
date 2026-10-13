@@ -34,9 +34,15 @@ const detail = {
   valorContratual: "1000.00",
   saldoEstimado: "400.00",
   percExecutado: "60.00",
-  tpGarantia: "Seguro",
-  valorGarantia: "100.00",
-  vigGarantia: null,
+  garantias: [
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      posicao: 0,
+      tpGarantia: "Seguro",
+      valorGarantia: "100.00",
+      vigGarantia: null,
+    },
+  ],
   obs: null,
   ativo: true,
   versao: 1,
@@ -73,7 +79,7 @@ describe("GET /api/licitacoes/contratos/[id]", () => {
         valorContratual: null,
         saldoEstimado: null,
         percExecutado: null,
-        valorGarantia: null,
+        garantias: [expect.objectContaining({ valorGarantia: null })],
       },
       capabilities: { editar: true, inativar: false, reativar: false },
     });
@@ -95,7 +101,7 @@ describe("GET /api/licitacoes/contratos/[id]", () => {
         valorContratual: "1000.00",
         saldoEstimado: "400.00",
         percExecutado: "60.00",
-        valorGarantia: "100.00",
+        garantias: [expect.objectContaining({ valorGarantia: "100.00" })],
       },
       capabilities: { editar: false, inativar: true, reativar: false },
     });

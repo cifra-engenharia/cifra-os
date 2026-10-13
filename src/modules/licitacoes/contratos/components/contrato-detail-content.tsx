@@ -166,26 +166,38 @@ export function ContratoDetailContent({
             value={booleanLabel(contrato.reajusteDisp)}
           />
         </Section>
-        <Section title="Garantia">
-          <Field
-            label="Tipo de garantia"
-            value={contrato.tpGarantia ?? "Não informado"}
-          />
-          <FinancialField
-            label="Valor da garantia"
-            value={contrato.valorGarantia}
-            allowed={canViewValues}
-            currency
-          />
-          <Field
-            label="Vigência da garantia"
-            value={
-              contrato.vigGarantia
-                ? formatDate(contrato.vigGarantia)
-                : "Não informado"
-            }
-          />
-        </Section>
+        <section className="min-w-0 rounded-2xl border border-border bg-surface p-5">
+          <h2 className="text-base font-semibold text-foreground">Garantias</h2>
+          {contrato.garantias.length ? (
+            contrato.garantias.map((item, index) => (
+              <div key={item.id} className="mt-4 min-w-0">
+                <h3 className="text-sm font-semibold text-secondary">
+                  Garantia {index + 1}
+                </h3>
+                <dl className="mt-3 grid min-w-0 gap-4 sm:grid-cols-2">
+                  <Field
+                    label="Tipo de garantia"
+                    value={item.tpGarantia ?? "Não informado"}
+                  />
+                  <FinancialField
+                    label="Valor da garantia"
+                    value={item.valorGarantia}
+                    allowed={canViewValues}
+                    currency
+                  />
+                  <Field
+                    label="Vigência da garantia"
+                    value={formatDate(item.vigGarantia)}
+                  />
+                </dl>
+              </div>
+            ))
+          ) : (
+            <p className="mt-4 text-sm text-muted">
+              Nenhuma garantia cadastrada.
+            </p>
+          )}
+        </section>
         <Section title="Outras informações">
           <Field
             label="Aditivo recomendado"

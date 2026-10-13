@@ -134,7 +134,7 @@ por ausência de faixas. A regra vale também para contratos já existentes.
 valorContratual
 saldoEstimado
 percExecutado
-valorGarantia
+garantias[].valorGarantia
 ```
 
 - valores reais somente podem ser retornados com
@@ -154,3 +154,17 @@ valorGarantia
 - o campo `contrato` é apresentado como “Objeto”;
 - interfaces priorizam nome fantasia, depois código e, sem ambos,
   “Contrato sem identificação — <ID>”, inclusive no RH e filtros de auditoria.
+
+### Garantias
+
+Contrato aceita zero, uma ou várias garantias, em ordem de cadastro e com ID
+estável. Tipo, valor e vigência são opcionais; preenchimento parcial e valor
+zero são válidos. Novos itens inteiramente vazios são ignorados. Limpar campos
+de um item salvo mantém a garantia; exclusão é explícita ao salvar.
+
+Na edição, coleção omitida preserva garantias; lista vazia remove todas. IDs
+duplicados, inválidos ou de outro contrato são rejeitados. Valores omitidos
+são preservados. Apenas `editar` permite alterar tipo/vigência e adicionar
+garantias sem valor. Informar/alterar valor ou remover qualquer garantia salva
+exige `editar_valor`, inclusive remoção por omissão do ID. Contrato, garantias,
+versão e auditoria são gravados na mesma transação, sob o lock do contrato.

@@ -49,7 +49,7 @@ Campos protegidos:
 valorContratual
 saldoEstimado
 percExecutado
-valorGarantia
+garantias[].valorGarantia
 ```
 
 Operações:
@@ -76,3 +76,12 @@ Essa permissão não concede acesso a valores financeiros. Valores financeiros e
 eventos de auditoria exigem também
 `licitacoes.contratos.visualizar_valores` e devem sofrer redaction no backend
 quando essa permissão adicional não estiver presente.
+
+Garantias usam a matriz financeira do contrato. Apenas `editar` permite mudar
+tipo/vigência e incluir itens sem valor. Remover qualquer garantia salva exige
+`editar_valor`, mesmo sem valor preenchido ou quando o ID é omitido no payload.
+O service verifica essa condição após ler os registros sob lock, antes de
+gravar. Valores omitidos são preservados; valores presentes em itens salvos
+(inclusive limpeza) e valores preenchidos em novos itens exigem autorização
+financeira. Detalhe, edição e auditoria restringem cada `valorGarantia` sem
+`visualizar_valores`; a permissão de edição não concede leitura financeira.

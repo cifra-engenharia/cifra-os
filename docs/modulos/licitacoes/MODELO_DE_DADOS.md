@@ -35,9 +35,6 @@ adt_recomendado
 valor_contratual
 saldo_estimado
 perc_executado
-tp_garantia
-valor_garantia
-vig_garantia
 obs
 ativo
 versao
@@ -65,3 +62,18 @@ A migration `0019_vigencia_fixa` remove `contratos.nv_alerta`, sua constraint,
 as regras fixas de 60/90 dias descritas em [Regras de negócio](REGRAS_DE_NEGOCIO.md).
 Nenhuma classificação é persistida. Auditorias históricas são preservadas.
 As duas permissões exclusivas da configuração e seus vínculos são removidos.
+
+## Garantias do Contrato
+
+`ContratoGarantia` (`contratos_garantias`) armazena exclusivamente as garantias:
+ID UUID, `contrato_id` obrigatório, `posicao` inteira não negativa,
+`tp_garantia` VARCHAR(100) opcional, `valor_garantia` DECIMAL(18,2) opcional
+e não negativo, `vig_garantia` DATE opcional. A posição é única por contrato;
+o vínculo usa FK restritiva. RLS está habilitada sem policies amplas.
+
+A migration transacional `0020_contratos_garantias` bloqueia `contratos`,
+interrompe se houver qualquer registro, cria a tabela e remove as três colunas
+singulares. Não copia dados nem utiliza CASCADE na remoção de colunas.
+Confirmar zero contratos antes de aplicar; divergências exigem revisão, sem
+excluir registros. Código e migration precisam de deploy coordenado. Validada
+em dev/test locais; public aguarda aprovação e checklist de migrations.

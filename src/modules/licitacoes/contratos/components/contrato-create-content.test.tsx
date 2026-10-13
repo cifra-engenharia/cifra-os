@@ -190,7 +190,7 @@ describe("ContratoCreateContent", () => {
 
       "Informações financeiras",
 
-      "Garantia",
+      "Garantias",
 
       "Outras informações",
     ])
@@ -359,7 +359,9 @@ describe("ContratoCreateContent", () => {
     ).toHaveValue("78.90");
 
     expect(
-      container.querySelector<HTMLInputElement>('input[name="valorGarantia"]'),
+      container.querySelector<HTMLInputElement>(
+        'input[name="garantia-nova-0-valor"]',
+      ),
     ).toHaveValue("");
   });
 });

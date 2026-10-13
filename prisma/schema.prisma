@@ -273,9 +273,7 @@ model Contrato {
   valorContratual Decimal?         @map("valor_contratual") @db.Decimal(18, 2)
   saldoEstimado   Decimal?         @map("saldo_estimado") @db.Decimal(18, 2)
   percExecutado   Decimal?         @map("perc_executado") @db.Decimal(5, 2)
-  tpGarantia      String?          @map("tp_garantia") @db.VarChar(100)
-  valorGarantia   Decimal?         @map("valor_garantia") @db.Decimal(18, 2)
-  vigGarantia     DateTime?        @map("vig_garantia") @db.Date
+  garantias       ContratoGarantia[]
   obs             String?          @db.Text
   ativo           Boolean          @default(true)
   versao          Int              @default(1)
@@ -295,6 +293,19 @@ model Contrato {
   @@index([ativo, situacao])
   @@index([dtEncVigCont])
   @@map("contratos")
+}
+
+model ContratoGarantia {
+  id            String    @id @default(uuid()) @db.Uuid
+  contratoId    String    @map("contrato_id") @db.Uuid
+  posicao       Int
+  tpGarantia    String?   @map("tp_garantia") @db.VarChar(100)
+  valorGarantia Decimal?  @map("valor_garantia") @db.Decimal(18, 2)
+  vigGarantia   DateTime? @map("vig_garantia") @db.Date
+  contrato      Contrato @relation(fields: [contratoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([contratoId, posicao])
+  @@map("contratos_garantias")
 }
 
 model Usuario {

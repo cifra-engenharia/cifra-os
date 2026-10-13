@@ -1,5 +1,7 @@
 export type ContratoErrorCode =
   | "CONTRATO_CODIGO_DUPLICADO"
+  | "CONTRATO_GARANTIA_INVALIDA"
+  | "CONTRATO_GARANTIA_PERMISSAO"
   | "CONTRATO_CLIENTE_INVALIDO"
   | "CONTRATO_ESTADO_INVALIDO"
   | "CONTRATO_GESTOR_INVALIDO"
@@ -11,6 +13,10 @@ export type ContratoErrorCode =
   | "CONTRATO_EXPORTACAO_LIMITE_EXCEDIDO";
 
 const messages: Record<ContratoErrorCode, string> = {
+  CONTRATO_GARANTIA_INVALIDA:
+    "Uma garantia informada não pertence a este contrato.",
+  CONTRATO_GARANTIA_PERMISSAO:
+    "É necessária permissão para editar valores ao informar valores ou remover garantias salvas.",
   CONTRATO_CODIGO_DUPLICADO: "Já existe um Contrato ativo com esse código.",
   CONTRATO_CLIENTE_INVALIDO: "Selecione um cliente ativo.",
   CONTRATO_ESTADO_INVALIDO: "Selecione um Estado válido.",

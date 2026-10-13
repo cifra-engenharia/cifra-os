@@ -21,7 +21,11 @@ import {
   classifyContratoVigencia,
   type ContratoVigenciaClassification,
 } from "../vigencia/vigencia.classifier";
-type WriteContext = { usuarioId: string; requestId: string };
+type WriteContext = {
+  usuarioId: string;
+  requestId: string;
+  authorizeFinancial?: () => Promise<void>;
+};
 
 type ClassifiedContratoListRecord = ContratoListRecord & {
   vigencia: ContratoVigenciaClassification | null;
@@ -250,6 +254,28 @@ export class ContratoService {
       const previous = await transaction.findForUpdate(data.id);
       if (!previous) throw new ContratoError("CONTRATO_NAO_ENCONTRADO");
       if (!previous.ativo) throw new ContratoError("CONTRATO_INATIVO");
+      const previousIds = new Set(previous.garantias.map((item) => item.id));
+      if (data.garantias?.some((item) => item.id && !previousIds.has(item.id)))
+        throw new ContratoError("CONTRATO_GARANTIA_INVALIDA");
+      const removed =
+        data.garantias !== undefined &&
+        previous.garantias.some(
+          (item) => !data.garantias!.some((next) => next.id === item.id),
+        );
+      const financial =
+        [data.valorContratual, data.saldoEstimado, data.percExecutado].some(
+          (value) => value !== undefined,
+        ) ||
+        data.garantias?.some((item) =>
+          item.id
+            ? item.valorGarantia !== undefined
+            : item.valorGarantia != null,
+        );
+      if (removed || financial) {
+        if (!context.authorizeFinancial)
+          throw new ContratoError("CONTRATO_GARANTIA_PERMISSAO");
+        await context.authorizeFinancial();
+      }
       if (data.codigo) {
         await transaction.acquireLocks([`contrato:codigo:${data.codigo}`]);
         const duplicate = await transaction.findActiveByCode(data.codigo);
@@ -385,9 +411,13 @@ function contratoAuditData(contrato: {
   valorContratual: { toString(): string } | null;
   saldoEstimado: { toString(): string } | null;
   percExecutado: { toString(): string } | null;
-  tpGarantia: string | null;
-  valorGarantia: { toString(): string } | null;
-  vigGarantia: Date | null;
+  garantias: Array<{
+    id: string;
+    posicao: number;
+    tpGarantia: string | null;
+    valorGarantia: { toString(): string } | null;
+    vigGarantia: Date | null;
+  }>;
   obs: string | null;
   ativo: boolean;
   versao: number;
@@ -410,9 +440,13 @@ function contratoAuditData(contrato: {
     valorContratual: contrato.valorContratual?.toString() ?? null,
     saldoEstimado: contrato.saldoEstimado?.toString() ?? null,
     percExecutado: contrato.percExecutado?.toString() ?? null,
-    tpGarantia: contrato.tpGarantia,
-    valorGarantia: contrato.valorGarantia?.toString() ?? null,
-    vigGarantia: contrato.vigGarantia?.toISOString() ?? null,
+    garantias: contrato.garantias.map((item) => ({
+      id: item.id,
+      posicao: item.posicao,
+      tpGarantia: item.tpGarantia,
+      valorGarantia: item.valorGarantia?.toString() ?? null,
+      vigGarantia: item.vigGarantia?.toISOString() ?? null,
+    })),
     obs: contrato.obs,
     ativo: contrato.ativo,
     versao: contrato.versao,
