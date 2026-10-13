@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { IconArrowLeft } from "@tabler/icons-react";
+import { IconArrowLeft, IconPlus, IconTrash } from "@tabler/icons-react";
 import Link from "next/link";
 
 import { Combobox } from "@/components/ui/combobox";
@@ -344,7 +344,7 @@ export function ContratoForm({
                     <button
                       type="button"
                       disabled={Boolean(item.id) && !canEditValues}
-                      className="mt-3 min-h-11 text-sm font-semibold text-secondary disabled:opacity-50"
+                      className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-danger-soft px-4 text-sm font-semibold text-danger-foreground outline-none transition-colors enabled:hover:bg-danger/15 focus-visible:ring-4 focus-visible:ring-focus/25 disabled:cursor-not-allowed disabled:opacity-50"
                       aria-label={`Remover garantia ${index + 1}`}
                       onClick={() => {
                         setGarantias((previous) =>
@@ -358,6 +358,7 @@ export function ContratoForm({
                       }}
                     >
                       Remover garantia
+                      <IconTrash aria-hidden="true" size={18} />
                     </button>
                   </fieldset>
                   {item.removed ? (
@@ -390,7 +391,7 @@ export function ContratoForm({
             <button
               ref={addRef}
               type="button"
-              className="min-h-11 justify-self-start text-sm font-semibold text-secondary"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-2 justify-self-end rounded-xl bg-accent px-4 text-sm font-semibold text-accent-contrast outline-none transition-colors enabled:hover:bg-accent-hover focus-visible:ring-4 focus-visible:ring-focus/25 disabled:cursor-not-allowed disabled:opacity-50"
               onClick={() => {
                 const key = `nova-${Math.max(nextKey.current++, garantias.length)}`;
                 focusKey.current = key;
@@ -401,6 +402,7 @@ export function ContratoForm({
               }}
             >
               Adicionar garantia
+              <IconPlus aria-hidden="true" size={18} />
             </button>
           </FormSection>
 
