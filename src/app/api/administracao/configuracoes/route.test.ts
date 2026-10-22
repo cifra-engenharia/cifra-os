@@ -21,6 +21,22 @@ import { GET } from "./route";
 beforeEach(() => vi.clearAllMocks());
 
 describe("GET /api/administracao/configuracoes", () => {
+  it.each(["REGULAR", "ADMIN"])(
+    "reflete edição exclusiva do Admin para %s",
+    async (tipoUsuario) => {
+      mocks.requirePermissionContext.mockResolvedValue({
+        user: { tipoUsuario },
+        permissions: new Set(["admin.configuracoes.seguranca"]),
+      });
+      mocks.list.mockResolvedValue([
+        { somenteAdmin: true, permissao: "admin.configuracoes.seguranca" },
+      ]);
+      const response = await GET();
+      expect(await response.json()).toMatchObject({
+        items: [{ editavel: tipoUsuario === "ADMIN" }],
+      });
+    },
+  );
   it("protege a leitura e calcula edição pela permissão da definição", async () => {
     mocks.requirePermissionContext.mockResolvedValue({
       user: { tipoUsuario: "REGULAR" },

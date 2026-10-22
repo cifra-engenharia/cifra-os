@@ -1,3 +1,27 @@
+import { z } from "zod";
+
+export const NOTIFICACOES_RH_EMAILS =
+  "admin.notificacoes.rh.destinatarios_email";
+
+export function normalizarEmailsNotificacao(value: string): string {
+  const emails = value
+    .split(/\r?\n|;/)
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  if (
+    emails.some(
+      (email) =>
+        !z.email().safeParse(email).success ||
+        email.split("@")[1] !== "cifraengenharia.com.br",
+    )
+  ) {
+    throw new ConfiguracaoCatalogoError(
+      "Informe somente e-mails válidos de cifraengenharia.com.br.",
+    );
+  }
+  return [...new Set(emails)].join("\n");
+}
+
 export const CONFIGURACAO_TIPOS = [
   "BOOLEAN",
   "INTEGER",
@@ -23,6 +47,7 @@ type ConfiguracaoBase = {
   modulo: string;
   permissao: string;
   aplicacao: ConfiguracaoAplicacao;
+  somenteAdmin?: boolean;
   alteracaoCritica?: {
     confirmacao: "SIMPLES";
     criticidadeAuditoria: "ALTA";
@@ -53,7 +78,11 @@ export type ConfiguracaoDefinition =
   | (ConfiguracaoBase & {
       tipo: "STRING";
       valorPadrao: string;
-      validacao?: { tamanhoMinimo?: number; tamanhoMaximo?: number };
+      validacao?: {
+        tamanhoMinimo?: number;
+        tamanhoMaximo?: number;
+        formato?: "EMAILS_CORPORATIVOS";
+      };
     })
   | (ConfiguracaoBase & {
       tipo: "ENUM";
@@ -334,7 +363,22 @@ const segurancaDefinitions = [
 ] as const satisfies readonly ConfiguracaoDefinition[];
 
 export const CONFIGURACOES_CATALOGO = createConfiguracaoCatalogo(
-  segurancaDefinitions,
+  [
+    ...segurancaDefinitions,
+    {
+      chave: NOTIFICACOES_RH_EMAILS,
+      nome: "E-mails para alertas de vínculo encerrado",
+      descricao:
+        "Endereços de cifraengenharia.com.br, separados por linha ou ponto e vírgula. Não exigem conta no ERP. Somente o Admin pode alterar.",
+      tipo: "STRING",
+      valorPadrao: "",
+      validacao: { tamanhoMaximo: 10000, formato: "EMAILS_CORPORATIVOS" },
+      modulo: "ADMIN",
+      permissao: "admin.configuracoes.seguranca",
+      somenteAdmin: true,
+      aplicacao: "PROXIMA_OPERACAO",
+    },
+  ],
   [
     {
       chaves: [
@@ -430,7 +474,9 @@ function parseDefinitionValue(
     ) {
       invalidValue(definition.chave);
     }
-    return value;
+    return definition.validacao?.formato === "EMAILS_CORPORATIVOS"
+      ? normalizarEmailsNotificacao(value)
+      : value;
   }
 
   if (definition.tipo === "ENUM") {

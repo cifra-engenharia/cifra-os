@@ -325,6 +325,9 @@ model Usuario {
   perfis                  UsuarioPerfil[]
   auditorias              Auditoria[]
   notificacoes            Notificacao[]
+  eventosNotificacaoAlvo  EventoNotificacao[] @relation("EventoAlvo")
+  eventosNotificacaoAtor  EventoNotificacao[] @relation("EventoAtor")
+  destinatariosEventos    DestinatarioEventoNotificacao[]
   redefinicoesRecebidas   RedefinicaoSenha[]      @relation("RedefinicaoUsuarioAlvo")
   redefinicoesCriadas     RedefinicaoSenha[]      @relation("RedefinicaoCriadaPor")
   importacoesFuncionarios ImportacaoFuncionario[]
@@ -424,10 +427,50 @@ model Notificacao {
   lidaEm         DateTime?              @map("lida_em") @db.Timestamptz(6)
   arquivadaEm    DateTime?              @map("arquivada_em") @db.Timestamptz(6)
   destinatario   Usuario                @relation(fields: [destinatarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  destinatarioEvento DestinatarioEventoNotificacao?
 
   @@index([destinatarioId, createdAt, id])
   @@index([destinatarioId, status, createdAt, id])
   @@map("notificacoes")
+}
+
+model EventoNotificacao {
+  id                    String   @id @db.Uuid
+  tipo                  String   @db.VarChar(100)
+  alvoId                String   @map("alvo_id") @db.Uuid
+  ocorridoEm            DateTime @map("ocorrido_em") @db.Timestamptz(6)
+  actorId               String?  @map("actor_id") @db.Uuid
+  requestId             String   @map("request_id") @db.Uuid
+  politicaVersao        Int      @map("politica_versao")
+  obrigatorio           Boolean
+  pendenciaEmFalha       Boolean  @map("pendencia_em_falha")
+  situacaoConfiguracao  String   @map("situacao_configuracao") @db.VarChar(50)
+  titulo                String   @db.VarChar(200)
+  conteudo              String   @db.VarChar(2000)
+  pendenciaId           String?  @map("pendencia_id") @db.Uuid
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  alvo                  Usuario  @relation("EventoAlvo", fields: [alvoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  actor                 Usuario? @relation("EventoAtor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  pendencia             PendenciaAdministrativa? @relation(fields: [pendenciaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  destinatarios         DestinatarioEventoNotificacao[]
+
+  @@index([tipo, createdAt])
+  @@map("eventos_notificacao")
+}
+
+model DestinatarioEventoNotificacao {
+  id             String @id @default(uuid()) @db.Uuid
+  eventoId       String @map("evento_id") @db.Uuid
+  canal          String @db.VarChar(10)
+  usuarioId      String? @map("usuario_id") @db.Uuid
+  email          String? @db.VarChar(320)
+  notificacaoId  String? @unique @map("notificacao_id") @db.Uuid
+  evento         EventoNotificacao @relation(fields: [eventoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  usuario        Usuario? @relation(fields: [usuarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  notificacao    Notificacao? @relation(fields: [notificacaoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([eventoId])
+  @@map("destinatarios_evento_notificacao")
 }
 
 model Secret {
@@ -458,6 +501,7 @@ model Configuracao {
 }
 
 model PendenciaAdministrativa {
+  eventosNotificacao EventoNotificacao[]
   id                    String                          @id @default(uuid()) @db.Uuid
   modulo                String                          @db.VarChar(100)
   tipo                  String                          @db.VarChar(100)

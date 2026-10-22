@@ -13,7 +13,8 @@ A política inicial de notificações foi aprovada em 28/09/2026 na DAN-55:
 recuperação do Admin e vínculo encerrado com usuário ativo. Canais,
 destinatários, obrigatoriedade e tratamento de falha estão registrados em
 [Administração](modulos/admin/README.md#notificações--decisão-aprovada-em-28092026),
-ainda sem implementação.
+implementada como política e contrato interno na DAN-55; os produtores de
+negócio e a entrega de e-mail continuam nas issues responsáveis.
 
 ## Conferir antes de novas migrations no public
 

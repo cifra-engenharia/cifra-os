@@ -9,6 +9,7 @@ import {
   IconKey,
   IconLayoutDashboard,
   IconShieldLock,
+  IconBell,
 } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -41,9 +42,22 @@ export type ConfiguracaoPageItem = ConfiguracaoDefinition & {
 export type ConfiguracoesPageData = { items: ConfiguracaoPageItem[] };
 
 type CategoryId =
-  "overview" | "temporary-password" | "session" | "password-policy" | "general";
+  | "overview"
+  | "temporary-password"
+  | "session"
+  | "password-policy"
+  | "notifications"
+  | "general";
 
 const CATEGORY_META = {
+  notifications: {
+    title: "Notificações",
+    description: "Eventos e destinatários",
+    eyebrow: "CONFIGURAÇÕES",
+    detail:
+      "Consulte os avisos obrigatórios e configure os destinatários dos alertas de RH.",
+    icon: IconBell,
+  },
   overview: {
     title: "Visão geral",
     description: "Resumo e status da segurança",
@@ -88,7 +102,13 @@ export function ConfiguracoesPageContent({ items }: ConfiguracoesPageData) {
   const categoryIds = useMemo(
     () =>
       (
-        ["temporary-password", "session", "password-policy", "general"] as const
+        [
+          "temporary-password",
+          "session",
+          "password-policy",
+          "notifications",
+          "general",
+        ] as const
       ).filter((category) => groupedItems[category].length > 0),
     [groupedItems],
   );
@@ -109,7 +129,7 @@ export function ConfiguracoesPageContent({ items }: ConfiguracoesPageData) {
             Configurações
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Gerencie as configurações de segurança do sistema.
+            Gerencie as configurações do sistema.
           </p>
         </div>
         <button
@@ -375,6 +395,43 @@ function CategoryPanel({
         <ApplicationCallout items={items} />
       </div>
 
+      {category === "notifications" ? (
+        <div className="mt-6 overflow-x-auto">
+          <table
+            aria-label="Eventos obrigatórios"
+            className="w-full text-left text-sm"
+          >
+            <thead>
+              <tr>
+                <th className="p-3">Evento obrigatório</th>
+                <th className="p-3">Canais e destinatários</th>
+                <th className="p-3">Avaliação</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-t border-border">
+                <td className="p-3">
+                  Recuperação do acesso do Admin realizada
+                </td>
+                <td className="p-3">
+                  ERP e e-mail do próprio Admin, sem credenciais.
+                </td>
+                <td className="p-3">
+                  Pendência após falha definitiva de envio.
+                </td>
+              </tr>
+              <tr className="border-t border-border">
+                <td className="p-3">Vínculo encerrado com usuário ativo</td>
+                <td className="p-3">Admin no ERP e lista de e-mails abaixo.</td>
+                <td className="p-3">
+                  Pendência para avaliar o acesso, sem inativação automática;
+                  também após falha definitiva de envio.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      ) : null}
       <form onSubmit={submitChanges} className="mt-7">
         <div className="space-y-4">
           {items.map((item) => (
@@ -539,6 +596,23 @@ function ConfigurationInput({
   const inputClassName =
     "h-12 w-full rounded-xl border border-border-strong bg-surface px-3 text-sm text-foreground outline-none focus:border-focus focus:ring-4 focus:ring-focus/25 disabled:opacity-60";
 
+  if (
+    item.tipo === "STRING" &&
+    item.validacao?.formato === "EMAILS_CORPORATIVOS"
+  ) {
+    return (
+      <textarea
+        aria-label={item.nome}
+        className={`${inputClassName} min-h-32 py-3`}
+        rows={4}
+        maxLength={item.validacao.tamanhoMaximo}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+      />
+    );
+  }
+
   if (item.tipo === "INTEGER") {
     const minimum = item.validacao?.minimo;
     const maximum = item.validacao?.maximo;
@@ -621,19 +695,15 @@ function ConfigurationInput({
 
   if (item.tipo === "BOOLEAN") {
     return (
-      <label className="block max-w-xl">
-        <span className="sr-only">{item.nome}</span>
-        <select
-          aria-label={item.nome}
-          className={inputClassName}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          disabled={disabled}
-        >
-          <option value="true">Ativado</option>
-          <option value="false">Desativado</option>
-        </select>
-      </label>
+      <Select value={value} onValueChange={onChange} disabled={disabled}>
+        <SelectTrigger aria-label={item.nome}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="true">Ativado</SelectItem>
+          <SelectItem value="false">Desativado</SelectItem>
+        </SelectContent>
+      </Select>
     );
   }
 
@@ -696,6 +766,11 @@ function CategoryNote({
   category: Exclude<CategoryId, "overview">;
 }) {
   const copy = {
+    notifications: {
+      title: "Os canais obrigatórios permanecem ativos",
+      description:
+        "A lista vale apenas para novas ocorrências. Se estiver vazia, o Admin continua recebendo o aviso no ERP e a pendência para avaliar o acesso; a ocorrência registra a falta dos e-mails.",
+    },
     session: {
       title: "Sessões existentes mantêm a política original",
       description:
@@ -744,6 +819,7 @@ function groupItems(items: ConfiguracaoPageItem[]) {
     "temporary-password": [],
     session: [],
     "password-policy": [],
+    notifications: [],
     general: [],
   };
   for (const item of items) groups[categoryFor(item.chave)].push(item);
@@ -751,6 +827,7 @@ function groupItems(items: ConfiguracaoPageItem[]) {
 }
 
 function categoryFor(key: string): Exclude<CategoryId, "overview"> {
+  if (key.startsWith("admin.notificacoes.")) return "notifications";
   if (key.includes(".senha_temporaria.")) return "temporary-password";
   if (key.includes(".sessao.")) return "session";
   if (key.includes(".senha.")) return "password-policy";
@@ -762,6 +839,7 @@ function initialCategory(groups: ReturnType<typeof groupItems>): CategoryId {
   if (groups["temporary-password"].length > 0) return "temporary-password";
   if (groups["password-policy"].length > 0) return "password-policy";
   if (groups.general.length > 0) return "general";
+  if (groups.notifications.length > 0) return "notifications";
   return "overview";
 }
 

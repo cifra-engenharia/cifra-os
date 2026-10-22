@@ -8,6 +8,10 @@ vi.mock("../configuracoes.actions", () => ({
 }));
 
 import { updateConfiguracaoAction } from "../configuracoes.actions";
+import {
+  CONFIGURACOES_CATALOGO,
+  NOTIFICACOES_RH_EMAILS,
+} from "../configuracoes.catalog";
 
 import {
   ConfiguracoesPageContent,
@@ -28,6 +32,37 @@ function renderPage(data: ConfiguracoesPageData) {
 }
 
 describe("ConfiguracoesPageContent", () => {
+  it.each([true, false])(
+    "mostra matriz obrigatória e lista multilinha com edição %s",
+    (editavel) => {
+      renderPage({
+        items: [
+          {
+            ...CONFIGURACOES_CATALOGO.require(NOTIFICACOES_RH_EMAILS),
+            valorAtual: "",
+            sobrescrita: false,
+            versao: null,
+            editavel,
+          },
+        ],
+      });
+      expect(
+        screen.getByRole("table", { name: "Eventos obrigatórios" }),
+      ).toBeVisible();
+      expect(
+        screen.getByText("Recuperação do acesso do Admin realizada"),
+      ).toBeVisible();
+      expect(
+        screen.getByText("Vínculo encerrado com usuário ativo"),
+      ).toBeVisible();
+      const field = screen.getByRole("textbox", {
+        name: "E-mails para alertas de vínculo encerrado",
+      });
+      expect(field.tagName).toBe("TEXTAREA");
+      if (!editavel) expect(field).toBeDisabled();
+      expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    },
+  );
   it("explica quando nenhum módulo publicou configurações", () => {
     renderPage({ items: [] });
 
@@ -279,10 +314,16 @@ describe("ConfiguracoesPageContent", () => {
         }),
       ],
     });
-    const input = screen.getByRole("spinbutton", { name: "Timeout por inatividade" });
+    const input = screen.getByRole("spinbutton", {
+      name: "Timeout por inatividade",
+    });
     await user.clear(input);
     await user.type(input, "300");
-    await user.click(screen.getByRole("checkbox", { name: /confirmo esta alteração crítica/i }));
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: /confirmo esta alteração crítica/i,
+      }),
+    );
     await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
     expect(await screen.findByRole("status")).toHaveTextContent(correlationId);
   });

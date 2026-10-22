@@ -14,7 +14,8 @@ export async function GET() {
     return correlation.json({
       items: items.map((item) => ({
         ...item,
-        editavel: admin || permissions.has(item.permissao),
+        editavel:
+          admin || (!item.somenteAdmin && permissions.has(item.permissao)),
       })),
     });
   } catch (error) {

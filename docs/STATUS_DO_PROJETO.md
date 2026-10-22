@@ -29,6 +29,14 @@ confirmação no Supabase Auth continuam pendentes, conforme
 
 ## Implementado
 
+- Política de eventos (ADM-029 / DAN-55): matriz obrigatória de recuperação do
+  Admin e vínculo encerrado com usuário ativo, lista corporativa exclusiva do
+  Admin, destinatários congelados, deduplicação e auditoria transacional. Migration
+  aditiva `0021_eventos_notificacao` validada em Docker local (`dev`/`test`),
+  sem aplicação em `public`. Envio/retry,
+  tratamento de falhas e produtores de RH/recuperação continuam fora da entrega.
+  Contrato em [Notificações](modulos/admin/NOTIFICACOES.md#catálogo-de-eventos--adm-029--dan-55).
+
 - Notificações internas (ADM-028 / DAN-54): central própria, criticidade,
   leitura, arquivamento e contador no sino, com isolamento por destinatário e
   auditoria transacional. Migration `0016` validada em `test` e aplicada em

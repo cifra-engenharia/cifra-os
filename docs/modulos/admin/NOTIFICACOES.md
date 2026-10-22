@@ -22,8 +22,9 @@ Não existe endpoint de emissão nem formulário para criar avisos. O contrato
 pode receber `PrismaNotificacaoTransaction` construído com a transação existente
 do produtor, mantendo operação de origem, aviso e auditoria consistentes. Sem
 essa opção, o repository abre a transação da criação e auditoria. Configuração
-de eventos, deduplicação por ocorrência, e-mail, novos canais e retry serão
-entregues nas issues responsáveis; não há produtores de negócio nesta entrega.
+de eventos e deduplicação por ocorrência estão descritas abaixo (DAN-55).
+Entrega de e-mail e retry pertencem à DAN-57; falhas de envio, à DAN-56.
+Os produtores de negócio continuam fora dessas bases internas.
 
 ## Consulta e operações do destinatário
 
@@ -85,3 +86,89 @@ contrato interno, verificar isolamento, leitura, arquivamento, contador,
 paginação, teclado e tela pequena. Essa conferência visual/autenticada permanece
 pendente; os testes automatizados cobrem service, APIs, interface, persistência,
 concorrência, rollback e RLS no schema `test`.
+
+## Catálogo de eventos — ADM-029 / DAN-55
+
+O catálogo `eventos.catalog.ts` publica somente dois eventos. Ambos são
+obrigatórios, usam criticidade `ALTA`, política versão 1 e exigem pendência após
+falha definitiva de envio. Não existe controle para desativar evento ou canal.
+
+| Tipo | ERP | E-mail | Avaliação administrativa |
+| --- | --- | --- | --- |
+| `ADMIN_RECUPERADO` | Próprio Admin recuperado | E-mail capturado desse Admin | Pendência após falha definitiva. |
+| `VINCULO_ENCERRADO_USUARIO_ATIVO` | Admin ativo elegível | Lista corporativa configurada | Pendência de acesso mesmo se o envio funcionar; também após falha definitiva. |
+
+A recuperação não recebe senha, token, credencial ou texto livre. As mensagens
+vêm de modelos fixos. O alerta de RH preserva o status da conta e agrupa pendências
+por módulo `RH`, tipo, origem `EVENTO_NOTIFICACAO` e UUID do usuário afetado.
+Ocorrências distintas criam avisos distintos e incrementam a pendência aberta.
+
+### Contrato interno para os futuros produtores
+
+`createEventoNotificacaoRuntime().registrar(input, context, transaction?)` é
+exclusivo do servidor. O produtor **autoriza a operação de origem** e fornece:
+
+```ts
+{
+  eventoId: string; // UUID estável da ocorrência; preservar na repetição
+  tipo: "ADMIN_RECUPERADO" | "VINCULO_ENCERRADO_USUARIO_ATIVO";
+  alvoId: string; // UUID do Admin recuperado ou do usuário com vínculo encerrado
+  ocorridoEm: Date;
+}
+// contexto confiável: { actorId: UUID | null, requestId: UUID }
+```
+
+Inputs e contexto rejeitam propriedades desconhecidas. Não há endpoint público
+de emissão, destinatário fornecido pelo navegador, payload de RH ou credencial.
+Para recuperação, o alvo deve ser o Admin ativo elegível. No alerta de RH, o alvo
+deve ser regular ativo; o produtor confirma o encerramento do vínculo. Admin
+elegível é `ADMIN`/`ATIVO`, sem bloqueio técnico de e-mail. Troca obrigatória de
+senha não impede a emissão interna, inclusive após a recuperação com senha
+temporária; a consulta do aviso continua sujeita ao acesso operacional vigente.
+Ausência de Admin elegível gera erro controlado e nenhuma escrita.
+
+O serviço usa `PrismaEventoNotificacaoRepository` e pode receber
+`PrismaEventoNotificacaoTransaction` construído com a transação do produtor e
+os serviços existentes de avisos e pendências. Assim, a operação de origem pode
+participar da mesma transação. Sem esse argumento, abre sua própria transação.
+As integrações produtoras de recuperação e RH **não estão implementadas** aqui;
+a atribuição da integração de RH permanece uma decisão pendente.
+
+### Congelamento e repetição
+
+`eventos_notificacao` guarda tipo, alvo, data, executor/correlação, política,
+mensagens fixas, situação da configuração e vínculo com a pendência.
+`destinatarios_evento_notificacao` guarda canal, identidade ERP quando aplicável,
+endereço capturado e vínculo com o aviso interno. A lista de e-mails de RH não
+exige que cada endereço tenha usuário no ERP.
+
+Um advisory lock por UUID e a chave primária serializam a ocorrência. Repetição
+do mesmo tipo/alvo retorna o registro anterior sem resolver Admin, e-mail ou
+configuração novamente, inclusive depois de mudanças ou encerramento da
+pendência. A mesma chave para outro tipo/alvo gera `EVENTO_CONFLITANTE`.
+Ocorrência, destinatários, avisos, pendência, histórico e auditoria ficam na mesma
+transação. Falha em qualquer gravação propaga erro e desfaz tudo.
+
+Lista ausente/vazia registra `SEM_DESTINATARIOS_EMAIL`: cria ERP e avaliação de
+acesso normalmente, sem e-mail substituto. Configuração posterior vale somente
+para ocorrências novas. Valores persistidos inválidos geram erro controlado.
+
+`consultarParaEntrega(eventoId)` retorna exclusivamente o registro congelado,
+ou `null` se inexistente. A DAN-57 deve consumir esses destinatários, respeitar
+`pendenciaEmFalha = true` e encaminhar falhas definitivas ao fluxo da DAN-56.
+Esta issue não cria entrega, estados SMTP, tentativas ou reenvio. A avaliação de
+preferências opcionais existe como função pura testada com evento sintético;
+nenhum terceiro evento, tabela ou tela de preferências foi publicado.
+
+A migration aditiva `0021_eventos_notificacao` tem FKs restritivas, constraints de
+política/canal, unicidade dos destinatários e RLS sem policies nas duas tabelas.
+Foi aplicada e validada nos schemas `dev` e `test` de um Docker local exclusivo
+da DAN-55, sem dados reais. Não altera dados existentes. Aplicação em `public` exige aprovação específica e
+o checklist operacional; nenhuma aplicação em `public` integra esta entrega.
+
+Conferência manual: em `dev`, abrir Configurações → Notificações, conferir a
+matriz fixa e salvar endereços corporativos separados por linha ou ponto e
+vírgula. Conferir normalização, versão, lista vazia e rejeição de e-mail externo.
+Um regular com consulta vê o campo desabilitado; a chamada direta à ação também
+é recusada. Ocorrências fictícias pelo contrato interno devem preservar os
+destinatários após mudança da lista e manter conta regular ativa com pendência.

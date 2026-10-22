@@ -199,7 +199,7 @@ estão descritos em [Notificações internas](NOTIFICACOES.md). A migration adit
 `0016_notificacoes_internas` foi validada somente em `test`; aplicação em `public`
 continua no procedimento operacional separado.
 
-Contrato da DAN-55, ainda a implementar:
+Política implementada pela DAN-55, com produtores e entrega externa pendentes:
 
 | Evento | Destinatários e canais | Regra |
 | --- | --- | --- |
@@ -222,6 +222,14 @@ no banco e resultados incertos para conferência, sem retry automático.
 Detalhes e validações de produção estão na
 [ADR-023](../../adrs/ADR-023-entrega-email-smtp.md).
 A implementação dos fluxos e a atribuição do evento de RH continuam pendentes.
+
+A DAN-55 implementa a política como contrato interno, com UUID idempotente,
+destinatários congelados e avisos/pendência/auditoria na mesma transação. A
+categoria Notificações configura somente a lista corporativa de RH, com edição
+exclusiva do Admin. Canais obrigatórios permanecem ativos e lista ausente não
+impede ERP e avaliação do acesso. Consulte o
+[catálogo e contrato interno](NOTIFICACOES.md#catálogo-de-eventos--adm-029--dan-55).
+Produtores e entrega externa continuam pendentes nas issues responsáveis.
 
 ## Configurações
 

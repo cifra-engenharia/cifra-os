@@ -1,5 +1,14 @@
 # Changelog
 
+## 21/10/2026 — Política dos eventos de notificação
+
+- DAN-55: catálogo dos dois eventos obrigatórios, contrato interno com UUID
+  estável, snapshot de política/destinatários e integração futura de entrega;
+- lista corporativa de RH editável somente pelo Admin, com normalização,
+  validação, versão e auditoria; ausência da lista preserva ERP e avaliação;
+- migration aditiva `0021_eventos_notificacao` e RLS sem policies;
+  nenhuma aplicação em `public` nesta entrega.
+
 ## 07/10/2026 — Notificações internas
 
 - ADM-028 / DAN-54: contrato interno de criação, central por destinatário,

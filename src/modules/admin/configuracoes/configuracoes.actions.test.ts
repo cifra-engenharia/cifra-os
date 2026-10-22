@@ -6,6 +6,11 @@ vi.mock("@/modules/auth/authorization/authorization.server", () => ({
 
 import { executeConfiguracaoUpdate } from "./configuracoes.actions";
 import { ConfiguracaoError } from "./configuracoes.errors";
+import {
+  CONFIGURACOES_CATALOGO,
+  NOTIFICACOES_RH_EMAILS,
+} from "./configuracoes.catalog";
+import { ConfiguracaoService } from "./configuracoes.service";
 
 const input = {
   chave: "admin.teste.limite",
@@ -14,6 +19,36 @@ const input = {
 };
 
 describe("action de configurações", () => {
+  it("não contorna restrição do Admin pela ação genérica com permissão de segurança", async () => {
+    const withTransaction = vi.fn();
+    const authorizeAdmin = vi.fn().mockRejectedValue(new Error("negado"));
+    const service = new ConfiguracaoService(
+      CONFIGURACOES_CATALOGO,
+      { findManyByKeys: vi.fn(), withTransaction },
+      authorizeAdmin,
+    );
+    const result = await executeConfiguracaoUpdate(
+      {
+        chave: NOTIFICACOES_RH_EMAILS,
+        valor: JSON.stringify("rh@cifraengenharia.com.br"),
+        versao: "",
+      },
+      {
+        findPermission: (chave) =>
+          CONFIGURACOES_CATALOGO.require(chave).permissao,
+        authorize: vi
+          .fn()
+          .mockResolvedValue({ usuarioId: "regular-com-permissao" }),
+        update: async (data, context) => {
+          await service.update(data, context);
+        },
+        requestIdFactory: () => "request-test",
+      },
+    );
+    expect(result.status).toBe("ERRO");
+    expect(authorizeAdmin).toHaveBeenCalledOnce();
+    expect(withTransaction).not.toHaveBeenCalled();
+  });
   it.each([
     [new ConfiguracaoError("CONFIGURACAO_CONFLITO_VERSAO"), "WARN"],
     [new Error("provider-secret"), "ERROR"],
@@ -145,10 +180,17 @@ describe("action de configurações", () => {
         update: vi.fn(),
         requestIdFactory,
       });
-      expect(result).toMatchObject({ status: "ERRO", correlationId: "request-early" });
+      expect(result).toMatchObject({
+        status: "ERRO",
+        correlationId: "request-early",
+      });
       expect(requestIdFactory).toHaveBeenCalledOnce();
-      expect(log.mock.calls.map(([entry]) => entry).join(" ")).toContain("request-early");
-      expect(log.mock.calls.map(([entry]) => entry).join(" ")).not.toContain("segredo interno");
+      expect(log.mock.calls.map(([entry]) => entry).join(" ")).toContain(
+        "request-early",
+      );
+      expect(log.mock.calls.map(([entry]) => entry).join(" ")).not.toContain(
+        "segredo interno",
+      );
     } finally {
       log.mockRestore();
     }

@@ -103,6 +103,26 @@ Todas as alterações dessas definições exigem confirmação explícita no bac
 e geram auditoria de criticidade `ALTA`. A auditoria contém somente a chave e os
 valores da configuração; senha, token e conteúdo de sessão não são registrados.
 
+## Notificações — DAN-55
+
+A categoria **Notificações** apresenta a matriz obrigatória e a configuração
+`admin.notificacoes.rh.destinatarios_email`, tipo `STRING`, padrão vazio e limite
+de 10.000 caracteres. Aceita endereços por linha ou ponto e vírgula, normaliza
+caixa/espaços e remove duplicados, persistindo um endereço por linha. O domínio
+deve ser exatamente `cifraengenharia.com.br`; não exige conta no ERP.
+
+A definição declara `somenteAdmin: true`. O service exige `requireAdmin` com o
+mesmo executor da escrita, inclusive pela ação genérica, além das permissões já
+exigidas por ela. A consulta continua em `admin.configuracoes.visualizar`; a API
+calcula `editavel` considerando a restrição e a interface usa campo multilinha.
+As demais definições preservam suas permissões. A escrita reutiliza versão,
+advisory lock e auditoria transacional do framework.
+
+A alteração vale na próxima ocorrência e nunca muda destinatários congelados.
+Lista vazia não impede o aviso ERP nem a pendência de avaliação; a ocorrência
+registra a ausência de e-mails. Os canais obrigatórios não são configuráveis
+como desativados. Veja o [catálogo de eventos](NOTIFICACOES.md#catálogo-de-eventos--adm-029--dan-55).
+
 ## Banco de dados
 
 As migrations `0007_configuracoes_tipadas` e `0008_configuracoes_rls` criam a

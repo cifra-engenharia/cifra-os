@@ -17,7 +17,11 @@ const base = {
 
 describe("catálogo tipado de configurações", () => {
   it("publica a política de segurança aprovada com limites e aplicação", () => {
-    expect(CONFIGURACOES_CATALOGO.list()).toHaveLength(6);
+    expect(
+      CONFIGURACOES_CATALOGO.list().filter((item) =>
+        item.chave.startsWith("admin.seguranca."),
+      ),
+    ).toHaveLength(6);
     expect(
       CONFIGURACOES_CATALOGO.require(
         SEGURANCA_CONFIGURACAO_CHAVES.sessaoTimeoutInatividadeMinutos,

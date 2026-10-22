@@ -24,6 +24,7 @@ export class ConfiguracaoService {
       readonly ConfiguracaoDefinition[]
     >,
     private readonly repository: ConfiguracaoRepository,
+    private readonly authorizeAdmin?: () => Promise<{ usuarioId: string }>,
   ) {}
 
   async list(): Promise<ConfiguracaoResult[]> {
@@ -46,6 +47,14 @@ export class ConfiguracaoService {
   async update(input: unknown, context: WriteContext) {
     const data = this.parseUpdate(input);
     const definition = this.requireDefinition(data.chave);
+    if (definition.somenteAdmin) {
+      if (
+        !this.authorizeAdmin ||
+        (await this.authorizeAdmin()).usuarioId !== context.usuarioId
+      ) {
+        throw new ConfiguracaoError("CONFIGURACAO_ACESSO_NEGADO");
+      }
+    }
     if (definition.alteracaoCritica && !data.confirmada) {
       throw new ConfiguracaoError("CONFIGURACAO_CONFIRMACAO_OBRIGATORIA");
     }
