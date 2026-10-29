@@ -32,6 +32,55 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 describe("endpoint técnico de notificações", () => {
+  it.each([
+    ["runtime", "ENOENT"],
+    ["processamento", "P2028"],
+  ])(
+    "registra etapa %s e código seguro sem alterar resposta pública",
+    async (stage, code) => {
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      try {
+        const failure = Object.assign(
+          new Error("senha=bruto conteudo-privado"),
+          { code, path: "caminho-privado" },
+        );
+        if (stage === "runtime") mocks.runtime.mockRejectedValueOnce(failure);
+        else mocks.processar.mockRejectedValueOnce(failure);
+        const response = await POST(request(`Bearer ${secret}`));
+        const body = await response.json();
+        expect(response.status).toBe(503);
+        expect(
+          info.mock.calls.map(([line]) => JSON.parse(line as string)).at(-1),
+        ).toMatchObject({
+          correlationId: body.correlationId,
+          context: { stage, error: { type: "Error", code } },
+        });
+        expect(body).not.toHaveProperty("context");
+        expect(JSON.stringify([body, info.mock.calls])).not.toMatch(
+          /senha=bruto|conteudo-privado|caminho-privado/,
+        );
+      } finally {
+        info.mockRestore();
+      }
+    },
+  );
+
+  it("identifica falha de configuração sem iniciar o runtime", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      vi.stubEnv("NOTIFICACOES_SMTP_HOST", "");
+      expect((await POST(request(`Bearer ${secret}`))).status).toBe(503);
+      expect(
+        info.mock.calls.map(([line]) => JSON.parse(line as string)).at(-1),
+      ).toMatchObject({
+        context: { stage: "configuracao", error: { type: "Error" } },
+      });
+      expect(mocks.runtime).not.toHaveBeenCalled();
+    } finally {
+      info.mockRestore();
+    }
+  });
+
   it("limita leitura de corpo sem dados a um segundo e cancela stream", async () => {
     vi.useFakeTimers();
     const cancel = vi.fn();

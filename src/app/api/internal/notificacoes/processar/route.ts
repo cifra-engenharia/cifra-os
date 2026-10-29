@@ -34,11 +34,16 @@ export async function POST(request: Request) {
   const correlationId = randomUUID();
   const logger = createAdminLogger("notificacoes.processar", correlationId);
   logger.log("INFO", "started");
-  const response = (status: number, counters = contadoresVazios()) => {
+  const response = (
+    status: number,
+    counters = contadoresVazios(),
+    context?: unknown,
+  ) => {
     logger.log(
       status < 400 ? "INFO" : status < 500 ? "WARN" : "ERROR",
       status < 400 ? "completed" : "failed",
       status,
+      context,
     );
     return Response.json(
       { ...counters, correlationId },
@@ -60,12 +65,15 @@ export async function POST(request: Request) {
   // No producer payload, selectors or recipient overrides cross this boundary.
   if (new URL(request.url).search || !(await corpoVazio(request)))
     return response(400);
+  let stage = "configuracao";
   try {
     const config = configuracaoEntrega();
     if (!config.habilitado) return response(200);
+    stage = "runtime";
     const service = await createEntregaRuntime(config);
+    stage = "processamento";
     return response(200, await service.processar());
-  } catch {
-    return response(503);
+  } catch (error) {
+    return response(503, undefined, { stage, error });
   }
 }

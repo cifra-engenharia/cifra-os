@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createAdminLogger } from "./logging";
+import { createAdminLogger, getAdminDiagnosticCode } from "./logging";
 
 const correlationId = "4bf98048-e645-4ca7-8678-612819d98a93";
 const prohibited = {
@@ -25,6 +25,56 @@ describe("logging técnico administrativo", () => {
   const logger = () => createAdminLogger("usuarios.create", correlationId);
   const entries = () =>
     output.mock.calls.map(([line]) => JSON.parse(line as string));
+
+  it("limita diagnóstico de entrega a etapa e código conhecidos sem mensagem ou metadados", () => {
+    const error = Object.assign(new Error("password-value"), {
+      code: "ENOENT",
+      path: "/secret-value/logo.png",
+      ...prohibited,
+    });
+    createAdminLogger("notificacoes.processar", correlationId).log(
+      "ERROR",
+      "failed",
+      503,
+      { stage: "runtime", error },
+    );
+    expect(entries()[0].context).toEqual({
+      stage: "runtime",
+      error: { type: "Error", code: "ENOENT" },
+    });
+    expect(JSON.stringify(entries())).not.toMatch(
+      /password-value|secret-value|logo.png|token-value/,
+    );
+    output.mockClear();
+    logger().log("ERROR", "failed", 503, { stage: "runtime", error });
+    expect(entries()[0].context).toEqual({ error: { type: "Error" } });
+  });
+
+  it("descarta etapas/códigos arbitrários e não executa getters do diagnóstico", () => {
+    const getter = vi.fn(() => "ENOENT");
+    const error = Object.defineProperty(new Error("password-value"), "code", {
+      get: getter,
+    });
+    createAdminLogger("notificacoes.processar", correlationId).log(
+      "ERROR",
+      "failed",
+      503,
+      { stage: "secret-value", error, code: "token-value" },
+    );
+    expect(entries()[0].context).toEqual({ error: { type: "Error" } });
+    expect(getAdminDiagnosticCode(error)).toBeUndefined();
+    expect(getter).not.toHaveBeenCalled();
+  });
+
+  it("extrai somente código próprio permitido, sem preservar erro bruto ou causas", () => {
+    expect(
+      getAdminDiagnosticCode({ code: "P2028", message: "secret-value" }),
+    ).toBe("P2028");
+    expect(getAdminDiagnosticCode({ code: "secret-value" })).toBeUndefined();
+    expect(
+      getAdminDiagnosticCode(Object.create({ code: "P2028" })),
+    ).toBeUndefined();
+  });
 
   it.each(["notificacoes.list", "notificacoes.count", "notificacoes.update"])(
     "registra %s sem dados do aviso",

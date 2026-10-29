@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { getAdminDiagnosticCode } from "../logging";
 import type { EntregaRepository } from "./entregas.repository";
 
 export type ResultadoSMTP = "ACEITA" | "TEMPORARIA" | "DEFINITIVA" | "INCERTA";
@@ -75,9 +76,14 @@ export class EntregaNotificacaoService {
         if (state === "FALHA" && outcome === "INCERTA") counters.incertas++;
       }
       return counters;
-    } catch {
+    } catch (error) {
       // Never retry here: SMTP may have accepted while the database failed.
-      throw new Error("Processamento de notificações indisponível.");
+      throw Object.assign(
+        new Error("Processamento de notificações indisponível."),
+        {
+          code: getAdminDiagnosticCode(error),
+        },
+      );
     } finally {
       if (acquired) {
         try {

@@ -38,6 +38,23 @@ function fixture() {
 }
 
 describe("processamento de entregas", () => {
+  it("preserva apenas código permitido da falha de banco no erro controlado", async () => {
+    const { service, repository, transport } = fixture();
+    repository.adquirir.mockRejectedValue(
+      Object.assign(new Error("senha=bruto"), {
+        code: "P2028",
+        meta: { password: "segredo" },
+      }),
+    );
+    const failure = await service.processar().catch((error) => error);
+    expect(failure).toMatchObject({
+      message: "Processamento de notificações indisponível.",
+      code: "P2028",
+    });
+    expect(failure).not.toHaveProperty("cause");
+    expect(JSON.stringify(failure)).not.toMatch(/bruto|segredo|password/);
+    expect(transport.enviar).not.toHaveBeenCalled();
+  });
   it("registra início antes do SMTP e envia somente a mensagem congelada", async () => {
     const { service, repository, transport, entrega } = fixture();
     const result = await service.processar();

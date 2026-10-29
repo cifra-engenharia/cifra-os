@@ -1,5 +1,13 @@
 # Changelog
 
+## 29/10/2026 — Diagnóstico da validação Vercel
+
+- ativação contínua em Production autorizada pelo usuário; deploy Ready;
+- teste manual retornou 503 antes de qualquer tentativa SMTP persistida;
+- diagnóstico interno por etapa e códigos permitidos, sem erros brutos ou
+  mudança no contrato HTTP; ajuste local aguardando publicação autorizada;
+- entrega de e-mail pela Vercel e cron continuam pendentes.
+
 ## 29/10/2026 — Entregas SMTP persistidas
 
 - decisão final do usuário mantém o SMTP já configurado, após avaliação de

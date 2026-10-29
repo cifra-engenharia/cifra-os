@@ -305,6 +305,12 @@ ou corpo, 503 para configuração ausente/inválida ou falha operacional, 200 pa
 execução ou processamento desligado com segredo válido. Logs usam a projeção
 sanitizada da DAN-59. Métodos diferentes de POST não iniciam processamento.
 
+Falhas internas registram somente a etapa controlada (`configuracao`, `runtime`
+ou `processamento`) e, quando disponível, um código técnico de lista fechada.
+Mensagens brutas, caminhos, metadados do provedor e credenciais são descartados.
+Esse diagnóstico permanece nos logs internos; o HTTP preserva apenas contadores
+e correlação. Detalhes da projeção estão em [Auditoria](../../AUDITORIA.md).
+
 Cada chamada processa sequencialmente até cinco entregas, contando recuperações,
 com orçamento de admissão de 20 segundos. Não inicia envio sem tempo para os dez
 segundos do SMTP e margem para persistência. O banco limita espera por lock e
@@ -332,8 +338,8 @@ A conferência posterior confirmou zero migrations pendentes, checksum da
 `0022`, três tabelas com RLS sem policies, 13 constraints válidas, oito índices,
 os dois enums e a reserva global inicializada. Não houve backfill, fixtures ou
 envio de e-mail nessa operação. A dispensa de backup vale somente para essa
-execução autorizada; não altera a regra geral. O código ainda aguarda publicação
-e validação operacional na Vercel.
+execução autorizada; não altera a regra geral. O código foi publicado na Vercel;
+a validação operacional de e-mail continua pendente.
 
 O ensaio manual de 29/10/2026 usou um Admin fictício no Docker/schema `dev`, uma
 ocorrência sintética de `ADMIN_RECUPERADO` e destinatário igual à própria conta
@@ -350,11 +356,16 @@ um histórico e uma auditoria. Não houve envio adicional nem credenciais nos lo
 Os registros sintéticos foram preservados para conferência. Nenhuma conta ou
 sessão foi criada no Supabase Auth; o evento não recuperou acesso real.
 
-Ainda falta validar a partir da Vercel e observar o cron externo. O usuário
-autorizou em 29/10/2026 a futura validação manual na produção existente,
-informando que o sistema ainda não tem usuários. Não foi verificada a ausência
-de usuários por acesso ao ambiente. O teste usará dados sintéticos e envio
-controlado; testes automatizados permanecem restritos ao Docker local.
+Ainda falta concluir a validação a partir da Vercel e observar o cron externo.
+Em 29/10/2026, após autorização específica, as variáveis foram cadastradas em
+Production e o usuário decidiu manter `NOTIFICACOES_EMAIL_ATIVO=true` após o
+teste. O deploy do commit `6a3b604` ficou Ready. Uma fixture explicitamente
+marcada `[Teste]`, destinada à própria conta SMTP, foi persistida sem alterar
+usuários, acesso ou credenciais. Duas chamadas manuais retornaram 503; a
+conferência posterior manteve a entrega PENDENTE, com zero tentativas e sem
+histórico de envio. A causa ainda não foi identificada; diagnóstico adicional
+foi preparado localmente e aguarda publicação autorizada. Testes automatizados
+permanecem restritos ao Docker local.
 Publicação e migrations seguem suas autorizações próprias. O SMTP do Supabase
 Auth é independente e não foi alterado. Para interromper o processamento,
 desligue `NOTIFICACOES_EMAIL_ATIVO`; preserve registros e resultados incertos.

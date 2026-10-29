@@ -112,6 +112,15 @@ sobrescrevem a correlação ou o nível. Objetos cíclicos são interrompidos; l
 têm até 25 elementos e a profundidade máxima é 5. Getters customizados e
 `toJSON` não são executados; objetos impossíveis de inspecionar são descartados.
 
+Somente em `notificacoes.processar`, o contexto também admite a etapa controlada
+`configuracao`, `runtime` ou `processamento`. Erros podem registrar um código
+exato da lista fechada em `logging.ts`, para distinguir arquivo/módulo ausente,
+conexão/certificado e falhas Prisma conhecidas. Códigos desconhecidos, mensagens,
+metadados e caminhos continuam descartados; os demais consumidores não recebem
+essa exceção. O service de entrega preserva somente o código permitido ao
+substituir uma falha por erro controlado, sem reter a causa original. O detalhe
+fica no log interno, com a mesma correlação, nunca na resposta HTTP.
+
 Stack traces ficam desligados por padrão. Somente no servidor em ambiente
 `NODE_ENV=development`, com `ADMIN_LOG_STACK_TRACES=true` definido pelo operador
 técnico autorizado, a projeção inclui até 20 posições numéricas (`line` e

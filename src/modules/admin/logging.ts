@@ -32,6 +32,22 @@ const OPERATIONS = new Set([
 const LEVELS = new Set<AdminLogLevel>(["INFO", "WARN", "ERROR", "CRITICAL"]);
 const OUTCOMES = new Set<AdminLogOutcome>(["started", "completed", "failed"]);
 const CONTAINERS = ["context", "details", "items", "error", "cause"] as const;
+const DELIVERY_STAGES = new Set(["configuracao", "runtime", "processamento"]);
+const DIAGNOSTIC_CODES = new Set([
+  "ENOENT",
+  "MODULE_NOT_FOUND",
+  "ERR_MODULE_NOT_FOUND",
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "ETIMEDOUT",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "CERT_HAS_EXPIRED",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "P1000",
+  "P1001",
+  "P1010",
+  "P2028",
+]);
 const nativeStackGetter = Object.getOwnPropertyDescriptor(
   new Error(),
   "stack",
@@ -43,6 +59,19 @@ function ownValue(value: object, key: string): unknown {
   return descriptor && "value" in descriptor ? descriptor.value : undefined;
 }
 
+/** Preserve a known technical code only; never carry the original provider error. */
+export function getAdminDiagnosticCode(error: unknown): string | undefined {
+  try {
+    if (!error || typeof error !== "object") return undefined;
+    const code = ownValue(error, "code");
+    return typeof code === "string" && DIAGNOSTIC_CODES.has(code)
+      ? code
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function ownErrorStack(error: Error): unknown {
   const descriptor = Object.getOwnPropertyDescriptor(error, "stack");
   if (descriptor && "value" in descriptor) return descriptor.value;
@@ -52,7 +81,11 @@ function ownErrorStack(error: Error): unknown {
     : undefined;
 }
 
-function sanitizeContext(input: unknown, includeStack: boolean): unknown {
+function sanitizeContext(
+  input: unknown,
+  includeStack: boolean,
+  deliveryDiagnostics: boolean,
+): unknown {
   const seen = new WeakSet<object>();
   const visit = (value: unknown, depth: number): unknown => {
     if (!value || typeof value !== "object" || depth > 5 || seen.has(value))
@@ -74,6 +107,10 @@ function sanitizeContext(input: unknown, includeStack: boolean): unknown {
           : value instanceof TypeError
             ? "TypeError"
             : "Error";
+      if (deliveryDiagnostics) {
+        const code = getAdminDiagnosticCode(value);
+        if (code !== undefined) result.code = code;
+      }
       if (includeStack) {
         const stack = ownErrorStack(value);
         if (typeof stack === "string") {
@@ -90,6 +127,11 @@ function sanitizeContext(input: unknown, includeStack: boolean): unknown {
             });
         }
       }
+    }
+    if (deliveryDiagnostics) {
+      const stage = ownValue(value, "stage");
+      if (typeof stage === "string" && DELIVERY_STAGES.has(stage))
+        result.stage = stage;
     }
     for (const key of ["cpf", "email"] as const) {
       if (ownValue(value, key) !== undefined) {
@@ -133,6 +175,7 @@ export function createAdminLogger(operation: string, correlationId: string) {
         context,
         process.env.NODE_ENV === "development" &&
           process.env.ADMIN_LOG_STACK_TRACES === "true",
+        operation === "notificacoes.processar",
       );
       console.info(
         JSON.stringify({
