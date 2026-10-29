@@ -67,6 +67,14 @@ nem criadas credenciais. A conta regular anterior não foi provisionada em dev.
 
 ## Durante a issue
 
+Na DAN-57, o usuário autorizou em 29/10/2026 a futura validação **manual** de
+notificações na produção existente da Vercel, informando que o sistema ainda não
+tem usuários. Essa declaração não foi verificada no ambiente. O ensaio usará
+dados sintéticos e envio controlado para destinatário autorizado; não é preciso
+provisionar outro ambiente para essa validação. Isso não altera a proibição de
+testes automatizados contra produção nem autoriza operações destrutivas.
+Publicação, Git e aplicação de migrations seguem as aprovações próprias do fluxo.
+
 1. Implemente e revise a migration versionada na branch da issue.
 2. Aplique em `dev` e `test` locais; valide UI, regras, auditoria e integrações.
 3. Publique a entrega em Ready for Review, indicando migrations e resultados.

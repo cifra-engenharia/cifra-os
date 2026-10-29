@@ -216,8 +216,9 @@ e decide, conforme [fluxo de alerta](ALERTA_FUNCIONARIO_INATIVO.md).
 
 A DAN-54 entrega a base interna, a DAN-55 define a política, a DAN-57 entrega
 e repete envios e a DAN-56 trata falhas e reenvio manual. A recuperação do Admin
-(DAN-38) depende também da DAN-57. A entrega foi aprovada com Nodemailer,
-SMTP HostGator/cPanel e cron-job.org a cada 5 minutos, mantendo pendências
+(DAN-38) depende também da DAN-57. A entrega usa Nodemailer e o servidor SMTP
+já configurado e validado pelo usuário, conforme decisão final de 29/10/2026.
+O cron-job.org chama o processador a cada 5 minutos, mantendo pendências
 no banco e resultados incertos para conferência, sem retry automático.
 Detalhes e validações de produção estão na
 [ADR-023](../../adrs/ADR-023-entrega-email-smtp.md).

@@ -1,8 +1,11 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 import { updateSupabaseSession } from "@/core/supabase/proxy";
 
 export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/api/internal/notificacoes/processar") {
+    return NextResponse.next();
+  }
   return updateSupabaseSession(request);
 }
 

@@ -127,6 +127,7 @@ export class EventoNotificacaoService {
         recipients,
       );
       await tx.audit(saved, context.data);
+      await tx.criarEntregas(saved);
       return saved;
     };
     return transaction

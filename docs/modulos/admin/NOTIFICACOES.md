@@ -23,7 +23,8 @@ pode receber `PrismaNotificacaoTransaction` construído com a transação existe
 do produtor, mantendo operação de origem, aviso e auditoria consistentes. Sem
 essa opção, o repository abre a transação da criação e auditoria. Configuração
 de eventos e deduplicação por ocorrência estão descritas abaixo (DAN-55).
-Entrega de e-mail e retry pertencem à DAN-57; falhas de envio, à DAN-56.
+Entrega de e-mail e retry estão descritos abaixo (DAN-57); tratamento manual de
+falhas de envio pertence à DAN-56.
 Os produtores de negócio continuam fora dessas bases internas.
 
 ## Consulta e operações do destinatário
@@ -156,7 +157,8 @@ para ocorrências novas. Valores persistidos inválidos geram erro controlado.
 `consultarParaEntrega(eventoId)` retorna exclusivamente o registro congelado,
 ou `null` se inexistente. A DAN-57 deve consumir esses destinatários, respeitar
 `pendenciaEmFalha = true` e encaminhar falhas definitivas ao fluxo da DAN-56.
-Esta issue não cria entrega, estados SMTP, tentativas ou reenvio. A avaliação de
+O contrato original da DAN-55 não cria estados SMTP ou reenvio. A DAN-57 acrescenta
+a criação transacional de entregas, conforme a seção abaixo. A avaliação de
 preferências opcionais existe como função pura testada com evento sintético;
 nenhum terceiro evento, tabela ou tela de preferências foi publicado.
 
@@ -172,3 +174,194 @@ vírgula. Conferir normalização, versão, lista vazia e rejeição de e-mail e
 Um regular com consulta vê o campo desabilitado; a chamada direta à ação também
 é recusada. Ocorrências fictícias pelo contrato interno devem preservar os
 destinatários após mudança da lista e manter conta regular ativa com pendência.
+
+## Entrega de e-mail — ADM-030 / DAN-57
+
+### Registro transacional e acionamento
+
+Eventos novos criam uma `EntregaNotificacao` por destinatário `EMAIL` na mesma
+transação de evento, avisos, pendências e auditoria. A unicidade de
+`destinatario_id` impede entregas locais duplicadas. A política de retry é
+congelada nessa criação, mesmo com o processamento desligado. Não há backfill:
+eventos anteriores à implantação dessa criação, inclusive suas repetições,
+continuam sem entregas. Eventos sem destinatários de e-mail não criam entregas.
+
+`processarEvento(eventoId)`, de `entregas.runtime.ts`, oferece a tentativa imediata
+somente no servidor. O produtor deve chamá-lo **após o commit**, inclusive quando
+fornece sua própria transação a `registrar`. Falha de processamento não desfaz o
+evento confirmado; a entrega persistida será recuperada pelo agendador. Não
+iniciar tarefas sem aguardar o retorno nem depender de timers após a resposta.
+As integrações produtoras de recuperação/RH continuam nas respectivas issues.
+
+### Estados, concorrência e resultados incertos
+
+Uma reserva global persistida serializa cron e chamadas imediatas. Cada entrega
+recebe outra identificação exclusiva de execução. Ambas as reservas vencem em
+60 segundos, calculados pelo relógio do banco; transações curtas verificam
+titularidade e validade antes de registrar início ou resultado. Nenhuma transação
+fica aberta enquanto o SMTP responde. Resultados atrasados não sobrescrevem uma
+execução recuperada.
+
+| Estado | Significado |
+| --- | --- |
+| `PENDENTE` | Aguardando primeira tentativa ou prazo do retry seguro. |
+| `PROCESSANDO` | Reserva válida; tentativa pode ainda não ter começado. |
+| `ENVIADA` | SMTP aceitou a mensagem; não comprova recebimento na caixa. |
+| `FALHA` | Rejeição definitiva, tentativas esgotadas ou aceitação incerta. |
+| `CANCELADA` | Estado reservado; sem ação de cancelamento nesta issue. |
+
+O histórico da tentativa é confirmado **antes** de chamar o SMTP. Após expirar:
+
+- reserva sem tentativa iniciada volta a `PENDENTE`, sem incrementar tentativas;
+- tentativa iniciada passa a `FALHA`/`INTERROMPIDA`, exigindo conferência;
+- timeout/desconexão sem rejeição explícita passa a `FALHA`/`INCERTA`;
+- aceitação seguida de erro ao persistir deixa a tentativa em processamento até
+  a recuperação classificá-la como `INTERROMPIDA`, sem reenvio automático.
+
+Somente resposta SMTP negativa temporária (4xx) permite retry. Rejeição 5xx é
+`DEFINITIVA`; limite atingido é `ESGOTADA`. O banco guarda apenas esses códigos,
+estados, contadores e datas, nunca resposta textual, erro bruto ou credencial.
+`ENVIADA` usa `ACEITA`. Message-ID estável auxilia rastreio, sem deduplicação
+garantida pelo SMTP. Resultado, histórico, auditoria e pendência são gravados
+juntos; falha em qualquer parte desfaz a conclusão inteira.
+
+Falha definitiva, esgotada ou incerta cria pendência `ALTA` em `ADMIN`, tipo
+`FALHA_ENTREGA_NOTIFICACAO`, origem `ENTREGA_NOTIFICACAO`, alvo e evento estáveis
+iguais ao UUID da entrega. Não duplica a ocorrência. A DAN-56 acrescentará a
+conferência e o reenvio manual; não existe endpoint de reenvio nesta entrega.
+
+### Configuração e agendamento
+
+As variáveis privadas estão em `.env.example`. Processamento desligado é o padrão
+(`NOTIFICACOES_EMAIL_ATIVO=false`). Configuração habilitada incompleta ou inválida
+falha fechada, sem envio. Não registrar credenciais na configuração administrativa
+comum, URL do cron, logs ou comentários do Linear.
+
+#### Servidor SMTP aprovado
+
+A decisão final do usuário em 29/10/2026 mantém o servidor SMTP já configurado e
+validado com envio e recebimento. Ela substitui as escolhas anteriores de
+HostGator e Google/Gmail. Nenhum hostname privado, endereço ou credencial real
+deve ser versionado para representar essa escolha.
+
+`NOTIFICACOES_SMTP_HOST` é obrigatório, sem fallback para outro provedor. A
+conexão continua na porta 465/TLS. `NOTIFICACOES_SMTP_USER` recebe a conta
+autenticada e `NOTIFICACOES_SMTP_PASS`, a credencial privada aprovada pelo
+provedor. Usar credencial exclusiva do aplicativo quando disponível. Conferir
+cotas e remetentes permitidos antes de ativar o processamento contínuo.
+
+`NOTIFICACOES_SMTP_FROM` é opcional: omitido, usa `SMTP_USER`. Quando explícito,
+deve ser a conta ou remetente previamente autorizado pelo provedor. O sistema
+valida o formato; a autorização externa desse remetente deve ser conferida pelo
+responsável. Manter dados privados nas variáveis do ambiente, sem enviá-los por
+chat ou Linear. Rotação/revogação da credencial exige atualizar essas variáveis
+e repetir a conferência de conexão e envio.
+
+#### Retry e processamento
+
+`NOTIFICACOES_MAX_TENTATIVAS` aceita de 1 a 3 (padrão 3).
+`NOTIFICACOES_RETRY_MINUTOS` aceita exatamente N-1 intervalos inteiros,
+estritamente crescentes, entre 5 e 60 minutos (padrão `5,15`). Uma tentativa usa
+intervalos vazios. Alterações valem somente para novas entregas; registros já
+criados preservam a política. Números devem ser conferidos com os limites da conta
+antes de habilitar produção.
+
+O transporte Nodemailer usa porta 465, TLS com validação de certificado, sem pool,
+debug ou logs SMTP. Cada mensagem contém um único destinatário, título e texto
+congelados. O limite total de dez segundos destrói o socket
+TLS, inclusive enquanto conecta. Não basta apenas abandonar uma Promise.
+
+#### Template institucional
+
+O modelo escolhido pelo usuário usa cabeçalho grafite, logo da CIFRA, botão
+amarelo e texto alinhado à esquerda. A mensagem é multipart: texto simples
+original e HTML com tabelas/estilos inline. O HTML escapa título e conteúdo,
+preserva quebras de linha e destaca o texto após a primeira frase em um quadro
+de orientação. Essa apresentação não altera o texto congelado no banco.
+
+O botão “Acessar o CIFRA OS” usa `APP_URL`, validada antes de reservar entregas:
+somente HTTP/HTTPS e sem credenciais na URL. O logo existente em
+`public/images/logo-cifra-transparent.png` é lido na composição do transporte
+e incorporado como PNG inline por CID; a mensagem não busca imagens externas.
+Não há anexos fornecidos pelo evento, rastreamento de abertura ou scripts.
+O rodapé contém apenas “Envio automático do CIFRA OS.”. Supabase Auth continua
+com configuração e templates próprios. Em 29/10/2026, uma prévia autorizada foi
+aceita pelo SMTP e o usuário confirmou recebimento e aparência corretos na sua
+caixa de entrada. O texto de teste informou que nenhuma alteração de acesso foi
+realizada. Essa confirmação não representa teste em todos os clientes de e-mail.
+
+#### Rota de processamento
+
+`POST /api/internal/notificacoes/processar` usa runtime Node.js, `maxDuration=25`,
+e recebe somente `Authorization: Bearer <segredo privado>`. O segredo deve ter
+32 a 256 caracteres aleatórios em alfabeto URL-safe (`A-Z`, `a-z`, `0-9`, `_`, `-`).
+A comparação usa hashes de tamanho fixo e `timingSafeEqual`. Somente o pathname
+exato dessa rota dispensa renovação de sessão no proxy; demais rotas continuam
+no fluxo vigente. Não depende de sessão Supabase nem aceita corpo/query string.
+
+A rota retorna somente contadores e correlação gerada no servidor, sempre com
+`Cache-Control: private, no-store`: 401 para segredo inválido, 400 para parâmetros
+ou corpo, 503 para configuração ausente/inválida ou falha operacional, 200 para
+execução ou processamento desligado com segredo válido. Logs usam a projeção
+sanitizada da DAN-59. Métodos diferentes de POST não iniciam processamento.
+
+Cada chamada processa sequencialmente até cinco entregas, contando recuperações,
+com orçamento de admissão de 20 segundos. Não inicia envio sem tempo para os dez
+segundos do SMTP e margem para persistência. O banco limita espera por lock e
+duração das transações. Configure o cron-job.org a cada cinco minutos, via POST,
+sem corpo, com o cabeçalho privado e sem parâmetros na URL. Não foi configurado
+nenhum agendamento externo nesta implementação.
+
+### Banco e validação operacional
+
+A migration aditiva `0022_entregas_notificacao` cria entregas, tentativas e reserva
+global, com FKs restritivas, índices, constraints e RLS sem policies. Aplicação
+e integrações locais usam Supabase PostgreSQL Docker exclusivo da DAN-57, porta
+`55457`, schemas `dev`/`test`, com dados sintéticos.
+
+Em 29/10/2026, após autorização específica e dispensa explícita de backup pelo
+usuário, a `0022` foi aplicada no `public` do Supabase de produção configurado.
+Antes da execução, o histórico confirmou `0001`–`0021` aplicadas e somente a
+`0022` pendente. O script protegido `prisma/deploy-public.ts`, sem alterações,
+foi executado com `--approved-issue=DAN-57` em diretório temporário de execução,
+com o mesmo schema/migrations e pooler de sessão do mesmo projeto. TLS,
+certificado e hostname foram validados com a CA oficial do Supabase. O arquivo
+`.env.local` original foi preservado e a configuração temporária foi removida.
+
+A conferência posterior confirmou zero migrations pendentes, checksum da
+`0022`, três tabelas com RLS sem policies, 13 constraints válidas, oito índices,
+os dois enums e a reserva global inicializada. Não houve backfill, fixtures ou
+envio de e-mail nessa operação. A dispensa de backup vale somente para essa
+execução autorizada; não altera a regra geral. O código ainda aguarda publicação
+e validação operacional na Vercel.
+
+O ensaio manual de 29/10/2026 usou um Admin fictício no Docker/schema `dev`, uma
+ocorrência sintética de `ADMIN_RECUPERADO` e destinatário igual à própria conta
+SMTP autorizada. O registro foi confirmado como `PENDENTE` em um processo Node;
+outro processo executou o handler real da rota, que recusou chamada sem segredo
+com 401 e confirmou a chamada autorizada com 200. A entrega ficou
+`ENVIADA`/`ACEITA`, com uma tentativa, um histórico e uma auditoria de envio.
+Repetir o evento e o processamento, inclusive em um terceiro processo, manteve
+esses contadores e não enviou nova mensagem. O usuário confirmou o recebimento.
+Com o Next em desenvolvimento na porta local `31058`, chamadas HTTP reais
+também recusaram ausência de Bearer com 401 e responderam 200 com segredo válido;
+duas chamadas autorizadas processaram zero entregas, preservando uma tentativa,
+um histórico e uma auditoria. Não houve envio adicional nem credenciais nos logs.
+Os registros sintéticos foram preservados para conferência. Nenhuma conta ou
+sessão foi criada no Supabase Auth; o evento não recuperou acesso real.
+
+Ainda falta validar a partir da Vercel e observar o cron externo. O usuário
+autorizou em 29/10/2026 a futura validação manual na produção existente,
+informando que o sistema ainda não tem usuários. Não foi verificada a ausência
+de usuários por acesso ao ambiente. O teste usará dados sintéticos e envio
+controlado; testes automatizados permanecem restritos ao Docker local.
+Publicação e migrations seguem suas autorizações próprias. O SMTP do Supabase
+Auth é independente e não foi alterado. Para interromper o processamento,
+desligue `NOTIFICACOES_EMAIL_ATIVO`; preserve registros e resultados incertos.
+
+Conferência manual após autorização externa: criar ocorrência sintética via
+produtor no servidor, confirmar destinatário congelado e uma entrega, chamar a
+rota com segredo válido e observar `ENVIADA`/`ACEITA`; em seguida confirmar
+recebimento na caixa. Repetir chamada não deve enviar de novo. Uma rejeição
+controlada deve respeitar o prazo ou criar pendência; timeout deve exigir
+conferência. Nunca usar eventos de recuperação reais como fixture de teste.

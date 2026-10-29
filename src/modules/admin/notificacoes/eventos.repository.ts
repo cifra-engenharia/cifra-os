@@ -17,6 +17,7 @@ import {
 import { PendenciaService } from "../pendencias/pendencias.service";
 import type { EventoContext, EventoNotificacaoInput } from "./eventos.service";
 import { EventoNotificacaoError } from "./eventos.service";
+import { politicaRetry } from "./entregas.config";
 
 const include = { destinatarios: { orderBy: { id: "asc" as const } } };
 export type EventoNotificacaoRecord = Prisma.EventoNotificacaoGetPayload<{
@@ -59,6 +60,7 @@ export interface EventoNotificacaoTransaction {
     recipients: DestinatarioEventoInput[],
   ): Promise<EventoNotificacaoRecord>;
   audit(record: EventoNotificacaoRecord, context: EventoContext): Promise<void>;
+  criarEntregas(record: EventoNotificacaoRecord): Promise<void>;
 }
 export interface EventoNotificacaoRepository {
   withTransaction<T>(
@@ -143,6 +145,19 @@ export class PrismaEventoNotificacaoTransaction implements EventoNotificacaoTran
     return this.tx.eventoNotificacao.create({
       data: { ...input, destinatarios: { create: recipients } },
       include,
+    });
+  }
+  async criarEntregas(record: EventoNotificacaoRecord) {
+    const recipients = record.destinatarios.filter(
+      (item) => item.canal === "EMAIL",
+    );
+    if (!recipients.length) return;
+    const policy = politicaRetry();
+    await this.tx.entregaNotificacao.createMany({
+      data: recipients.map((item) => ({
+        destinatarioId: item.id,
+        ...policy,
+      })),
     });
   }
   audit(record: EventoNotificacaoRecord, context: EventoContext) {

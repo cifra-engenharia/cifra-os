@@ -1,0 +1,149 @@
+import { randomUUID } from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+import { EntregaNotificacaoService } from "./entregas.service";
+import type { EntregaRepository } from "./entregas.repository";
+
+function fixture() {
+  let elapsed = 0;
+  const entrega = {
+    id: randomUUID(),
+    execucaoId: randomUUID(),
+    email: "congelado@example.test",
+    titulo: "Título congelado",
+    conteudo: "Conteúdo congelado",
+  };
+  const repository = {
+    adquirir: vi.fn().mockResolvedValue(true),
+    liberar: vi.fn(),
+    recuperar: vi.fn().mockResolvedValue(0),
+    reservar: vi.fn().mockResolvedValueOnce(entrega).mockResolvedValue(null),
+    iniciar: vi.fn().mockResolvedValue(true),
+    concluir: vi.fn().mockResolvedValue("ENVIADA"),
+  };
+  const transport = { enviar: vi.fn().mockResolvedValue("ACEITA") };
+  const service = new EntregaNotificacaoService(
+    repository as EntregaRepository,
+    transport,
+    () => elapsed,
+  );
+  return {
+    repository,
+    transport,
+    service,
+    entrega,
+    advance: (ms: number) => {
+      elapsed += ms;
+    },
+  };
+}
+
+describe("processamento de entregas", () => {
+  it("registra início antes do SMTP e envia somente a mensagem congelada", async () => {
+    const { service, repository, transport, entrega } = fixture();
+    const result = await service.processar();
+    expect(transport.enviar).toHaveBeenCalledWith(entrega);
+    expect(repository.iniciar.mock.invocationCallOrder[0]).toBeLessThan(
+      transport.enviar.mock.invocationCallOrder[0],
+    );
+    expect(repository.concluir).toHaveBeenCalledWith(
+      entrega.id,
+      entrega.execucaoId,
+      expect.any(String),
+      "ACEITA",
+    );
+    expect(result).toMatchObject({ enviadas: 1, processadas: 1 });
+    expect(repository.liberar).toHaveBeenCalledOnce();
+  });
+  it.each(["TEMPORARIA", "DEFINITIVA", "INCERTA"] as const)(
+    "persiste resultado estruturado %s",
+    async (outcome) => {
+      const { service, repository, transport } = fixture();
+      transport.enviar.mockResolvedValue(outcome);
+      repository.concluir.mockResolvedValue(
+        outcome === "TEMPORARIA" ? "PENDENTE" : "FALHA",
+      );
+      await service.processar();
+      expect(repository.concluir.mock.calls[0][3]).toBe(outcome);
+    },
+  );
+  it("não envia quando outra execução detém a reserva global", async () => {
+    const { service, repository, transport } = fixture();
+    repository.adquirir.mockResolvedValue(false);
+    expect(await service.processar()).toMatchObject({
+      ocupadas: 1,
+      processadas: 0,
+    });
+    expect(transport.enviar).not.toHaveBeenCalled();
+    expect(repository.liberar).not.toHaveBeenCalled();
+  });
+  it("não chama SMTP se o início não foi confirmado no banco", async () => {
+    const { service, repository, transport } = fixture();
+    repository.iniciar.mockResolvedValue(false);
+    await service.processar();
+    expect(transport.enviar).not.toHaveBeenCalled();
+  });
+  it("falha de banco após aceitação preserva reserva para recuperação incerta", async () => {
+    const { service, repository, transport } = fixture();
+    repository.concluir.mockRejectedValue(new Error("erro bruto com senha"));
+    await expect(service.processar()).rejects.toThrow(
+      "Processamento de notificações indisponível.",
+    );
+    expect(transport.enviar).toHaveBeenCalledOnce();
+    expect(repository.concluir).toHaveBeenCalledOnce();
+    expect(repository.liberar).toHaveBeenCalledOnce();
+  });
+  it("respeita orçamento de 20s e reserva margem para as transações finais", async () => {
+    const { service, transport, repository, advance, entrega } = fixture();
+    repository.reservar.mockReset().mockResolvedValue(entrega);
+    transport.enviar.mockImplementation(async () => {
+      advance(10_000);
+      return "ACEITA";
+    });
+    expect(await service.processar()).toMatchObject({ processadas: 1 });
+    expect(transport.enviar).toHaveBeenCalledOnce();
+  });
+  it("não inicia SMTP se o registro da tentativa consumiu a margem de persistência", async () => {
+    const { service, repository, transport, advance } = fixture();
+    repository.iniciar.mockImplementation(async () => {
+      advance(6_500);
+      return true;
+    });
+    await service.processar();
+    expect(transport.enviar).not.toHaveBeenCalled();
+  });
+  it("inclui aquisição do banco e liberação no orçamento global", async () => {
+    const { service, repository, transport, advance } = fixture();
+    repository.adquirir.mockImplementation(async () => {
+      advance(2_000);
+      return true;
+    });
+    repository.recuperar.mockImplementation(async () => {
+      advance(2_000);
+      return 0;
+    });
+    repository.liberar.mockImplementation(async () => {
+      advance(2_000);
+    });
+    await service.processar();
+    expect(repository.reservar).not.toHaveBeenCalled();
+    expect(transport.enviar).not.toHaveBeenCalled();
+    expect(repository.liberar).toHaveBeenCalledOnce();
+  });
+  it("limita o lote a cinco entregas, incluindo recuperações", async () => {
+    const { service, repository, transport, entrega } = fixture();
+    repository.reservar.mockReset().mockResolvedValue(entrega);
+    repository.recuperar.mockResolvedValue(2);
+    expect(await service.processar()).toMatchObject({
+      recuperadas: 2,
+      processadas: 3,
+    });
+    expect(transport.enviar).toHaveBeenCalledTimes(3);
+  });
+  it("processarEvento seleciona somente a ocorrência informada", async () => {
+    const { service, repository } = fixture();
+    const id = randomUUID();
+    await service.processarEvento(id);
+    expect(repository.reservar).toHaveBeenCalledWith(expect.any(String), id);
+    await expect(service.processarEvento("inválido")).rejects.toThrow();
+  });
+});

@@ -1,5 +1,22 @@
 # Changelog
 
+## 29/10/2026 — Entregas SMTP persistidas
+
+- decisão final do usuário mantém o SMTP já configurado, após avaliação de
+  HostGator/Google; host explícito obrigatório, sem fallback para outro provedor;
+- DAN-57: criação transacional sem backfill, reservas, retry e resultados incertos;
+- template institucional escolhido pelo usuário: HTML escapado, alternativa em
+  texto, logo por CID e acesso por `APP_URL` validada; sem imagens externas;
+  prévia autorizada recebida, com aparência confirmada pelo usuário;
+- rota técnica Bearer, configuração privada e limites operacionais documentados;
+- ADR-023 atualizada; migration `0022` validada no Docker local e aplicada no
+  `public` de produção com autorização e dispensa explícita de backup pelo
+  usuário; histórico, RLS, constraints, índices e reserva inicial conferidos;
+- envio direto e fluxo completo no Docker local validados, com recebimento
+  confirmado, persistência entre processos e ausência de reenvio na repetição;
+- validação Vercel e cron externo continuam pendentes; usuário autorizou o futuro
+  teste manual na produção existente, sem exigir outro ambiente.
+
 ## 21/10/2026 — Política dos eventos de notificação
 
 - DAN-55: catálogo dos dois eventos obrigatórios, contrato interno com UUID

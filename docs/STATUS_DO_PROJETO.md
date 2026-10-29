@@ -29,6 +29,22 @@ confirmação no Supabase Auth continuam pendentes, conforme
 
 ## Implementado
 
+- Entrega SMTP (ADM-030 / DAN-57): outbox transacional por destinatário congelado,
+  retry seguro, reservas persistidas, recuperação incerta, histórico e pendência
+  sanitizados. Rota técnica Bearer em Node.js; Nodemailer com TLS na porta 465.
+  Template institucional HTML, alternativa em texto e logo incorporado por CID;
+  prévia real recebida e aparência confirmada pelo usuário em 29/10/2026.
+  Migration `0022` validada em Docker local (`dev`/`test`) e aplicada no `public`
+  de produção em 29/10/2026, com autorização e dispensa explícita de backup pelo
+  usuário. Histórico e estruturas conferidos; nenhuma migration pendente.
+  O servidor SMTP já configurado foi mantido por decisão do usuário; envio direto
+  e fluxo com banco local foram validados, com recebimento confirmado e sem
+  duplicação na repetição/reinício. Ativação, cron externo e validação desse SMTP
+  a partir da Vercel permanecem
+  pendentes; a futura validação manual na produção existente foi autorizada.
+  Processamento desligado por padrão. Contrato em
+  [Notificações](modulos/admin/NOTIFICACOES.md#entrega-de-e-mail--adm-030--dan-57).
+
 - Política de eventos (ADM-029 / DAN-55): matriz obrigatória de recuperação do
   Admin e vínculo encerrado com usuário ativo, lista corporativa exclusiva do
   Admin, destinatários congelados, deduplicação e auditoria transacional. Migration

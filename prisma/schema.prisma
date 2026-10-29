@@ -459,6 +459,7 @@ model EventoNotificacao {
 }
 
 model DestinatarioEventoNotificacao {
+  entrega        EntregaNotificacao?
   id             String @id @default(uuid()) @db.Uuid
   eventoId       String @map("evento_id") @db.Uuid
   canal          String @db.VarChar(10)
@@ -501,6 +502,7 @@ model Configuracao {
 }
 
 model PendenciaAdministrativa {
+  entregasNotificacao EntregaNotificacao[]
   eventosNotificacao EventoNotificacao[]
   id                    String                          @id @default(uuid()) @db.Uuid
   modulo                String                          @db.VarChar(100)
@@ -708,4 +710,64 @@ model ItemImportacaoFuncionario {
   @@unique([importacaoId, numeroLinha])
   @@index([resultado])
   @@map("itens_importacao_funcionarios")
+}
+
+enum StatusEntregaNotificacao {
+  PENDENTE
+  PROCESSANDO
+  ENVIADA
+  FALHA
+  CANCELADA
+}
+
+enum ResultadoEntregaNotificacao {
+  ACEITA
+  TEMPORARIA
+  DEFINITIVA
+  ESGOTADA
+  INCERTA
+  INTERROMPIDA
+}
+
+model EntregaNotificacao {
+  id                  String @id @default(uuid()) @db.Uuid
+  destinatarioId      String @unique @map("destinatario_id") @db.Uuid
+  status              StatusEntregaNotificacao @default(PENDENTE)
+  tentativas          Int @default(0)
+  maxTentativas       Int @map("max_tentativas")
+  intervalosMinutos   Int[] @map("intervalos_minutos")
+  proximaTentativaEm  DateTime @default(now()) @map("proxima_tentativa_em") @db.Timestamptz(6)
+  primeiraTentativaEm DateTime? @map("primeira_tentativa_em") @db.Timestamptz(6)
+  ultimaTentativaEm   DateTime? @map("ultima_tentativa_em") @db.Timestamptz(6)
+  execucaoId          String? @map("execucao_id") @db.Uuid
+  reservaAte          DateTime? @map("reserva_ate") @db.Timestamptz(6)
+  resultado           ResultadoEntregaNotificacao?
+  pendenciaId         String? @map("pendencia_id") @db.Uuid
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  destinatario        DestinatarioEventoNotificacao @relation(fields: [destinatarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  pendencia           PendenciaAdministrativa? @relation(fields: [pendenciaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  historico           TentativaEntregaNotificacao[]
+  @@index([status, proximaTentativaEm])
+  @@index([status, reservaAte])
+  @@map("entregas_notificacao")
+}
+
+model TentativaEntregaNotificacao {
+  id           String @id @default(uuid()) @db.Uuid
+  entregaId    String @map("entrega_id") @db.Uuid
+  numero       Int
+  execucaoId   String @unique @map("execucao_id") @db.Uuid
+  iniciadaEm   DateTime @default(now()) @map("iniciada_em") @db.Timestamptz(6)
+  finalizadaEm DateTime? @map("finalizada_em") @db.Timestamptz(6)
+  resultado    ResultadoEntregaNotificacao?
+  entrega      EntregaNotificacao @relation(fields: [entregaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@unique([entregaId, numero])
+  @@map("tentativas_entrega_notificacao")
+}
+
+model ReservaProcessamentoNotificacao {
+  id         Int @id
+  execucaoId String? @map("execucao_id") @db.Uuid
+  reservaAte DateTime? @map("reserva_ate") @db.Timestamptz(6)
+  @@map("reserva_processamento_notificacao")
 }

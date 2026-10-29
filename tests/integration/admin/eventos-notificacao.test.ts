@@ -89,6 +89,9 @@ async function cleanup() {
   await prismaTest.auditoria.deleteMany({
     where: { requestId: { in: requests } },
   });
+  await prismaTest.entregaNotificacao.deleteMany({
+    where: { destinatario: { eventoId: { in: events } } },
+  });
   await prismaTest.destinatarioEventoNotificacao.deleteMany({
     where: { eventoId: { in: events } },
   });
@@ -139,6 +142,11 @@ describe("eventos congelados no Docker / test", () => {
       canal: "ERP",
       usuarioId: admin,
     });
+    expect(
+      await prismaTest.entregaNotificacao.count({
+        where: { destinatario: { eventoId: rh.id } },
+      }),
+    ).toBe(0);
     expect(
       await prismaTest.usuario.findUnique({ where: { id: admin } }),
     ).toMatchObject({ trocaSenhaObrigatoria: true });

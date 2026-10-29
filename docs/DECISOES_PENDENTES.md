@@ -2,8 +2,10 @@
 
 ## Não bloqueiam o schema 0001 e 0002
 
-- configuração e validação de SMTP HostGator e cron-job.org na Vercel (DAN-57),
-  incluindo limites de retry conforme o plano contratado; a escolha técnica
+- validação do SMTP atualmente configurado e do cron-job.org na Vercel (DAN-57),
+  incluindo limites da conta e agendamento; o usuário autorizou a futura
+  validação manual na produção existente com dados sintéticos. A escolha técnica
+  revisada pelo usuário em 29/10/2026
   está aprovada na [ADR-023](adrs/ADR-023-entrega-email-smtp.md);
 - atribuição da implementação do evento de RH que dispara o alerta;
 - fluxo interno para criação e administração futura de contas;

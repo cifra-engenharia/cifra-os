@@ -22,6 +22,7 @@ function fixture() {
       destinatarios,
     })),
     audit: vi.fn(),
+    criarEntregas: vi.fn(),
   };
   const repository = {
     withTransaction: async <T>(
@@ -46,6 +47,15 @@ function fixture() {
 }
 
 describe("política de eventos", () => {
+  it("cria entregas na transação do evento novo e nunca em repetições antigas", async () => {
+    const { service, tx, input, context } = fixture();
+    const first = await service.registrar(input, context);
+    expect(tx.criarEntregas).toHaveBeenCalledWith(first);
+    tx.criarEntregas.mockClear();
+    tx.findById.mockResolvedValue(first);
+    await service.registrar(input, context);
+    expect(tx.criarEntregas).not.toHaveBeenCalled();
+  });
   it("congela matriz RH, indica pendência em falha e não aceita preferências do navegador", async () => {
     const { service, tx, input, context, admin } = fixture();
     const saved = await service.registrar(input, context);
