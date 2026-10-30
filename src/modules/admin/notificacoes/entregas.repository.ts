@@ -43,14 +43,17 @@ export class PrismaEntregaRepository implements EntregaRepository {
     );
   }
 
-  private transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) {
+  private transaction<T>(
+    fn: (tx: Prisma.TransactionClient) => Promise<T>,
+    maxWait = 500,
+  ) {
     return this.prisma.$transaction(
       async (tx) => {
         await tx.$executeRaw`SET LOCAL lock_timeout = '500ms'`;
         await tx.$executeRaw`SET LOCAL statement_timeout = '1000ms'`;
         return fn(tx);
       },
-      { maxWait: 500, timeout: 1500 },
+      { maxWait, timeout: 1500 },
     );
   }
 
@@ -71,13 +74,15 @@ export class PrismaEntregaRepository implements EntregaRepository {
   }
 
   adquirir(owner: string) {
+    // Only startup may establish a cold connection. The service's 20s budget
+    // includes this wait; delivery/finalization transactions keep 500ms.
     return this.transaction(async (tx) => {
       const changed = await tx.$executeRaw`
         UPDATE reserva_processamento_notificacao SET execucao_id = ${owner}::uuid,
           reserva_ate = clock_timestamp() + interval '60 seconds'
         WHERE id = 1 AND (reserva_ate IS NULL OR reserva_ate <= clock_timestamp())`;
       return changed === 1;
-    });
+    }, 2000);
   }
 
   async liberar(owner: string) {

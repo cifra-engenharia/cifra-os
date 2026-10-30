@@ -1,11 +1,20 @@
 # Changelog
 
+## 29/10/2026 — Espera da conexão inicial de notificações
+
+- diagnóstico publicado identificou `P2028` antes da primeira tentativa SMTP;
+- espera inicial de 500 ms reproduziu falha na abertura da transação;
+- reserva global passa a admitir dois segundos para a conexão inicial, dentro
+  do orçamento de 20 segundos; demais transações mantêm seus limites;
+- integração local cobre abertura lenta e preservação da espera de liberação;
+  reparo ainda aguarda publicação e validação manual na Vercel.
+
 ## 29/10/2026 — Diagnóstico da validação Vercel
 
 - ativação contínua em Production autorizada pelo usuário; deploy Ready;
 - teste manual retornou 503 antes de qualquer tentativa SMTP persistida;
 - diagnóstico interno por etapa e códigos permitidos, sem erros brutos ou
-  mudança no contrato HTTP; ajuste local aguardando publicação autorizada;
+  mudança no contrato HTTP; publicado no commit `93f0897` após autorização;
 - entrega de e-mail pela Vercel e cron continuam pendentes.
 
 ## 29/10/2026 — Entregas SMTP persistidas

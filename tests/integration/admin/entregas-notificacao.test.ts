@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool, type PoolClient } from "pg";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { prismaTest as db } from "@/core/database/prisma-test";
-import type { PrismaClient } from "@/generated/prisma/client";
+import { PrismaClient } from "@/generated/prisma/client";
+import { localDatabaseUrl } from "@/core/database/environment";
 import { PrismaEventoNotificacaoRepository } from "@/modules/admin/notificacoes/eventos.repository";
 import { EventoNotificacaoService } from "@/modules/admin/notificacoes/eventos.service";
 import { PrismaEntregaRepository } from "@/modules/admin/notificacoes/entregas.repository";
@@ -102,6 +105,53 @@ afterAll(async () => {
 });
 
 describe("entregas SMTP no Docker / test", () => {
+  it("adquire a reserva global com conexão inicial superior a 500ms", async () => {
+    const [target] = await db.$queryRaw<{ schema: string; role: string }[]>`
+      SELECT current_schema()::text AS schema, current_user::text AS role`;
+    expect(target).toEqual({ schema: "test", role: "postgres" });
+    const pool = new Pool({
+      connectionString: localDatabaseUrl(process.env.TEST_DATABASE_URL, "test"),
+      options: "-c search_path=test",
+      connectionTimeoutMillis: 5000,
+    });
+    const connect = pool.connect.bind(pool);
+    let firstConnection: Promise<PoolClient> | undefined;
+    const delayedConnect = () => {
+      firstConnection = new Promise<void>((resolve) =>
+        setTimeout(resolve, 650),
+      ).then(() => connect());
+      return firstConnection;
+    };
+    const spy = vi
+      .spyOn(pool, "connect")
+      .mockImplementationOnce(delayedConnect as typeof pool.connect);
+    const client = new PrismaClient({
+      adapter: new PrismaPg(pool, { schema: "test" }),
+    });
+    const repository = new PrismaEntregaRepository(client);
+    const owner = randomUUID();
+    try {
+      expect(await repository.adquirir(owner)).toBe(true);
+      expect(
+        await db.reservaProcessamentoNotificacao.findUnique({
+          where: { id: 1 },
+        }),
+      ).toMatchObject({ execucaoId: owner });
+      // The longer startup allowance must not spread to final transactions.
+      spy.mockImplementationOnce(delayedConnect as typeof pool.connect);
+      await expect(repository.liberar(owner)).rejects.toMatchObject({
+        code: "P2028",
+      });
+      await firstConnection?.catch(() => undefined);
+      await repository.liberar(owner);
+    } finally {
+      await firstConnection?.catch(() => undefined);
+      spy.mockRestore();
+      await client.$disconnect();
+      await pool.end();
+    }
+  });
+
   it("evento legado repetido não recebe entrega retroativa", async () => {
     const { input, delivery } = await fixture();
     // Synthetic representation of an event stored before the outbox deployment.

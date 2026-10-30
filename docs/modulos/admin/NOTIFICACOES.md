@@ -314,7 +314,11 @@ e correlação. Detalhes da projeção estão em [Auditoria](../../AUDITORIA.md)
 Cada chamada processa sequencialmente até cinco entregas, contando recuperações,
 com orçamento de admissão de 20 segundos. Não inicia envio sem tempo para os dez
 segundos do SMTP e margem para persistência. O banco limita espera por lock e
-duração das transações. Configure o cron-job.org a cada cinco minutos, via POST,
+duração das transações. A aquisição inicial da reserva global admite até dois
+segundos para abrir a conexão; as demais transações preservam espera de 500 ms
+e execução de 1,5 segundo. A espera inicial entra no orçamento de 20 segundos:
+se consumir a margem, a execução não inicia outra entrega. Configure o
+cron-job.org a cada cinco minutos, via POST,
 sem corpo, com o cabeçalho privado e sem parâmetros na URL. Não foi configurado
 nenhum agendamento externo nesta implementação.
 
@@ -363,9 +367,14 @@ teste. O deploy do commit `6a3b604` ficou Ready. Uma fixture explicitamente
 marcada `[Teste]`, destinada à própria conta SMTP, foi persistida sem alterar
 usuários, acesso ou credenciais. Duas chamadas manuais retornaram 503; a
 conferência posterior manteve a entrega PENDENTE, com zero tentativas e sem
-histórico de envio. A causa ainda não foi identificada; diagnóstico adicional
-foi preparado localmente e aguarda publicação autorizada. Testes automatizados
-permanecem restritos ao Docker local.
+histórico de envio. O diagnóstico foi publicado no commit `93f0897`; uma nova
+chamada retornou 503 com `stage=processamento` e código Prisma `P2028`, ainda
+sem tentativa SMTP. A função roda em São Paulo (`gru1`). Uma sondagem manual
+somente de leitura reproduziu o vencimento da espera inicial de 500 ms;
+com dois segundos, a transação abriu corretamente. A correção amplia somente
+essa primeira espera, com regressão reproduzida e validada no Docker local;
+publicação do reparo e recebimento pela Vercel ainda precisam de validação.
+Testes automatizados permanecem restritos ao Docker local.
 Publicação e migrations seguem suas autorizações próprias. O SMTP do Supabase
 Auth é independente e não foi alterado. Para interromper o processamento,
 desligue `NOTIFICACOES_EMAIL_ATIVO`; preserve registros e resultados incertos.
