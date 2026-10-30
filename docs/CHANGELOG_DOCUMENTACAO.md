@@ -1,5 +1,19 @@
 # Changelog
 
+## 30/10/2026 — Validação de e-mail e agendamento na Vercel
+
+- envio manual pela Vercel aceito, recebido e repetido sem novo envio;
+- cron-job.org ativado a cada cinco minutos com autorização específica;
+  limitação de certificados HTTPS do executor apresentada ao usuário;
+- função em `iad1` e janela inicial de dois segundos identificadas no diagnóstico;
+  a antiga identificação de região de entrada não comprovava o destino da função;
+- região padrão das funções alterada para `gru1`, com autorização e redeploy
+  do mesmo `ae814dc`; primeira chamada do cron entregou a pendência preservada;
+- recebimento confirmado pelo usuário; ciclo seguinte preservou uma tentativa,
+  um histórico e uma auditoria, sem novo envio;
+- NOTIFICACOES.md e ADR-023 atualizadas; processamento permanece ativo em
+  produção por decisão do usuário. Nenhuma alteração de código ou migration.
+
 ## 29/10/2026 — Espera da conexão inicial de notificações
 
 - diagnóstico publicado identificou `P2028` antes da primeira tentativa SMTP;

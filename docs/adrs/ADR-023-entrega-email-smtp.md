@@ -1,7 +1,7 @@
 # ADR-023 — Entrega de e-mail por SMTP
 
-Status: decisão revisada e aprovada em 29/10/2026; implementação local nessa data,
-com validação externa e ativação de produção pendentes.
+Status: decisão revisada e aprovada em 29/10/2026; operação em produção e
+validação externa em 30/10/2026, conforme o registro operacional referenciado.
 Issue: DAN-57.
 
 ## Contexto
@@ -62,15 +62,24 @@ conta devem ser conferidos antes da ativação. Contrato e operação estão em
 O envio SMTP direto e o fluxo completo com banco local foram validados com
 mensagens controladas e recebimento confirmado pelo usuário. O fluxo local
 preservou entrega, tentativa e auditoria entre processos, sem reenviar ao repetir
-o evento/processamento. O agendamento externo ainda não foi configurado.
+o evento/processamento. O agendamento externo foi configurado e ativado em
+30/10/2026 após autorização específica. O usuário autorizou o cadastro do
+segredo da rota no cron-job.org ciente da limitação de verificação de
+certificados HTTPS informada pela FAQ do serviço.
 O SMTP do Supabase Auth não foi alterado. DAN-53 não é dependência obrigatória
 deste contrato.
 
-Antes da ativação contínua, confirmar remetente e limites da conta, configurar
-o agendador e testar conexão/entrega a partir da Vercel. O usuário autorizou a
-futura validação manual na produção existente, informando que ainda não há
-usuários do sistema. Essa declaração não foi verificada no ambiente. O teste
-deve usar dados sintéticos e envio controlado; testes automatizados continuam
-restritos ao Docker local. Não é necessário criar outro ambiente para esse
-ensaio. Migrations, Git e publicação seguem suas autorizações próprias.
-O processamento permanece desligado por padrão até a validação operacional.
+O envio manual pela Vercel foi aceito e recebido pelo usuário. A observação do
+cron encontrou chamadas sem processamento na região padrão `iad1`; a região
+das funções do projeto foi alterada para `gru1` e o mesmo código republicado,
+com autorização específica. A primeira chamada agendada seguinte entregou a
+mensagem antes pendente, sem aquecimento manual. Datas, resultados, limites e
+conferência de duplicação ficam no registro de
+[validação operacional](../modulos/admin/NOTIFICACOES.md#banco-e-validação-operacional).
+
+O usuário autorizou a validação manual na produção existente, com dados
+sintéticos e envio controlado; testes automatizados continuam restritos ao
+Docker local. Não foi provisionado outro ambiente para o ensaio. Migrations,
+Git, configuração externa e publicação seguem suas autorizações próprias.
+O código mantém processamento desligado por padrão; a produção existente usa
+`NOTIFICACOES_EMAIL_ATIVO=true` por decisão explícita do usuário.

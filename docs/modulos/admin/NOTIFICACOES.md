@@ -317,10 +317,27 @@ segundos do SMTP e margem para persistência. O banco limita espera por lock e
 duração das transações. A aquisição inicial da reserva global admite até dois
 segundos para abrir a conexão; as demais transações preservam espera de 500 ms
 e execução de 1,5 segundo. A espera inicial entra no orçamento de 20 segundos:
-se consumir a margem, a execução não inicia outra entrega. Configure o
-cron-job.org a cada cinco minutos, via POST,
-sem corpo, com o cabeçalho privado e sem parâmetros na URL. Não foi configurado
-nenhum agendamento externo nesta implementação.
+se consumir a margem, a execução não inicia outra entrega. A admissão exige
+18 segundos restantes: preparação superior a dois segundos pode encerrar o lote
+com HTTP 200 e todos os contadores zerados. Esse retorno, isoladamente, não
+comprova recuperação de pendências; conferir a entrega e seu histórico no banco.
+
+Em 30/10/2026, com autorização específica, o cron-job.org foi configurado e
+ativado a cada cinco minutos: POST para
+`https://cifra-os.vercel.app/api/internal/notificacoes/processar`, corpo vazio,
+sem parâmetros, fuso `America/Sao_Paulo` e timeout de 30 segundos. O serviço
+recebe somente o segredo da rota no cabeçalho Authorization. O histórico guarda
+a resposta agregada; alertas extras de e-mail estão desativados. A
+[FAQ do executor](https://cron-job.org/en/faq/) informa ausência de verificação
+dos certificados HTTPS pelo serviço. Essa limitação foi apresentada antes da
+autorização de cadastro do segredo e ativação.
+
+A região padrão das funções do projeto na Vercel foi alterada de `iad1` para
+`gru1`, próxima ao pooler Supabase configurado em `sa-east-1`, e aplicada por
+redeploy do mesmo código. A configuração afeta todas as funções do projeto;
+o plano Hobby admite uma região. Conferir o destino da **Function Invocation**
+nos detalhes Request: a região de entrada da requisição não identifica onde a
+função executou. Mudanças de região exigem novo deployment e autorização própria.
 
 ### Banco e validação operacional
 
@@ -342,8 +359,8 @@ A conferência posterior confirmou zero migrations pendentes, checksum da
 `0022`, três tabelas com RLS sem policies, 13 constraints válidas, oito índices,
 os dois enums e a reserva global inicializada. Não houve backfill, fixtures ou
 envio de e-mail nessa operação. A dispensa de backup vale somente para essa
-execução autorizada; não altera a regra geral. O código foi publicado na Vercel;
-a validação operacional de e-mail continua pendente.
+execução autorizada; não altera a regra geral. As validações posteriores da
+Vercel e do agendador estão registradas abaixo.
 
 O ensaio manual de 29/10/2026 usou um Admin fictício no Docker/schema `dev`, uma
 ocorrência sintética de `ADMIN_RECUPERADO` e destinatário igual à própria conta
@@ -360,7 +377,6 @@ um histórico e uma auditoria. Não houve envio adicional nem credenciais nos lo
 Os registros sintéticos foram preservados para conferência. Nenhuma conta ou
 sessão foi criada no Supabase Auth; o evento não recuperou acesso real.
 
-Ainda falta concluir a validação a partir da Vercel e observar o cron externo.
 Em 29/10/2026, após autorização específica, as variáveis foram cadastradas em
 Production e o usuário decidiu manter `NOTIFICACOES_EMAIL_ATIVO=true` após o
 teste. O deploy do commit `6a3b604` ficou Ready. Uma fixture explicitamente
@@ -369,12 +385,38 @@ usuários, acesso ou credenciais. Duas chamadas manuais retornaram 503; a
 conferência posterior manteve a entrega PENDENTE, com zero tentativas e sem
 histórico de envio. O diagnóstico foi publicado no commit `93f0897`; uma nova
 chamada retornou 503 com `stage=processamento` e código Prisma `P2028`, ainda
-sem tentativa SMTP. A função roda em São Paulo (`gru1`). Uma sondagem manual
-somente de leitura reproduziu o vencimento da espera inicial de 500 ms;
-com dois segundos, a transação abriu corretamente. A correção amplia somente
-essa primeira espera, com regressão reproduzida e validada no Docker local;
-publicação do reparo e recebimento pela Vercel ainda precisam de validação.
-Testes automatizados permanecem restritos ao Docker local.
+sem tentativa SMTP. Uma sondagem manual somente de leitura reproduziu o
+vencimento da espera inicial de 500 ms; com dois segundos, a transação abriu
+corretamente. O reparo `ae814dc`, reproduzido e validado no Docker local,
+ampliou somente essa primeira espera. Publicado em Production, permitiu envio
+manual aceito pelo SMTP e recebimento confirmado pelo usuário em 30/10/2026;
+a repetição preservou uma tentativa, um histórico e uma auditoria.
+
+Na observação do cron, outra ocorrência fictícia ficou `PENDENTE`, elegível pelo
+relógio do banco e sem tentativa, mesmo após respostas HTTP 200 com contadores
+zerados. O painel confirmou função encaminhada para Washington (`iad1`);
+a identificação anterior de `gru1` não comprovava a região da função. A
+reprodução local confirmou que preparação de 2.000 ms admite envio, mas
+2.001 ms encerra antes de reservar ou iniciar a tentativa. Os tempos por etapa
+em produção não foram medidos; a contribuição da distância permaneceu hipótese.
+
+Após autorização, a região padrão foi salva como São Paulo e o mesmo `ae814dc`
+foi republicado no deployment `Btb87koN6TpCffe3z5Dy3mGXQi52`, Ready em
+30/10/2026. A primeira chamada agendada seguinte, às 10h50 de São Paulo, veio do
+cron-job.org e executou em `gru1`, com duração de função de 1,78 segundo.
+A mesma entrega pendente ficou `ENVIADA`/`ACEITA`, com uma tentativa, um
+histórico e uma auditoria; o usuário confirmou recebimento. Não houve POST
+manual de aquecimento, novo evento ou reset da entrega nessa mudança de região.
+O ciclo seguinte, às 10h55, também veio do cron e executou em `gru1`, com HTTP
+200 e duração de função de 1,21 segundo. A conferência posterior preservou uma
+tentativa, um histórico e uma auditoria, sem novo envio. Esses dois ciclos
+validam o ensaio controlado; não demonstram comportamento sob toda condição de
+latência ou carga, nem medem se a infraestrutura estava fria.
+
+Os eventos fictícios declaram que nenhuma recuperação de acesso, troca de senha
+ou alteração de permissões ocorreu; registros e auditorias são preservados.
+Production permanece com `NOTIFICACOES_EMAIL_ATIVO=true` por decisão explícita
+do usuário. Testes automatizados permanecem restritos ao Docker local.
 Publicação e migrations seguem suas autorizações próprias. O SMTP do Supabase
 Auth é independente e não foi alterado. Para interromper o processamento,
 desligue `NOTIFICACOES_EMAIL_ATIVO`; preserve registros e resultados incertos.
