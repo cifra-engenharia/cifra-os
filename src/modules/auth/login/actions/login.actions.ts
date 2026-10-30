@@ -27,6 +27,24 @@ export async function loginAction(input: unknown): Promise<LoginActionState> {
       const { authenticateWithTemporaryPassword } =
         await import("../../senha-temporaria/temporary-password.auth.gateway");
       const ip = extractCadastroPublicoRequestIp(await headers());
+      const { createAdminTransferRuntime } =
+        await import("@/modules/admin/substituicao-admin/runtime");
+      const candidate = createAdminTransferRuntime();
+      if (await candidate.hasCandidateEmail(email)) {
+        const identity = await candidate.consume({
+          email,
+          password: senha,
+          ip,
+        });
+        const { adminTransferFetch } =
+          await import("@/modules/admin/substituicao-admin/substituicao-admin.auth.gateway");
+        const claims = await authenticateWithTemporaryPassword(
+          identity,
+          adminTransferFetch,
+        );
+        await candidate.bindSession(identity, claims);
+        return claims;
+      }
       const identity = await createTemporaryPasswordRuntime().service.consume({
         email,
         password: senha,

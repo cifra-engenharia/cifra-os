@@ -5,6 +5,10 @@ import { extractAuthenticatedCadastroIdentity } from "../cadastro-publico/servic
 import { validateUuid } from "../cadastro-publico/services/validation";
 import type { SessionAccessRepository } from "./session-access.repository";
 import type { SessionAuthGateway, SessionClaims } from "./session-auth.gateway";
+import type {
+  CandidateAccess,
+  CandidateResolver,
+} from "@/modules/admin/substituicao-admin/substituicao-admin.contracts";
 
 type SessionPolicyEnforcer = {
   execute(input: {
@@ -16,6 +20,7 @@ type SessionPolicyEnforcer = {
 };
 
 export type SessionAccessResult =
+  | CandidateAccess
   | {
       status: "AUTORIZADO";
       usuarioId: string;
@@ -32,6 +37,7 @@ export class ResolveSessionAccessService {
     private readonly repository: SessionAccessRepository,
     private readonly authGateway: SessionAuthGateway,
     private readonly sessionPolicy?: SessionPolicyEnforcer,
+    private readonly candidate?: CandidateResolver,
   ) {}
 
   async execute(
@@ -69,6 +75,11 @@ export class ResolveSessionAccessService {
     const authUserId = validateUuid(claims.sub);
     const email = normalizeCorporateEmail(claims.email);
     const user = await this.repository.findByAuthUserId(authUserId);
+
+    if (!user && this.candidate) {
+      const access = await this.candidate.resolve(claims);
+      if (access) return access;
+    }
 
     if (!user || user.authUserId !== authUserId || user.email !== email) {
       throw new Error("Vínculo local inválido.");

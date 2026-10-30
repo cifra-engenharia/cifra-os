@@ -6,26 +6,34 @@ const mocks = vi.hoisted(() => ({
   verifyOtp: vi.fn(),
   getClaims: vi.fn(),
   signOut: vi.fn(),
+  adminFetcher: vi.fn(),
+  serverFetcher: vi.fn(),
 }));
 
 vi.mock("@/core/supabase/admin", () => ({
-  createSupabaseAdminClient: () => ({
-    auth: {
-      admin: {
-        generateLink: mocks.generateLink,
-        getUserById: mocks.getUserById,
+  createSupabaseAdminClient: (fetcher?: typeof fetch) => {
+    mocks.adminFetcher(fetcher);
+    return {
+      auth: {
+        admin: {
+          generateLink: mocks.generateLink,
+          getUserById: mocks.getUserById,
+        },
       },
-    },
-  }),
+    };
+  },
 }));
 vi.mock("@/core/supabase/server", () => ({
-  createSupabaseServerClient: async () => ({
-    auth: {
-      verifyOtp: mocks.verifyOtp,
-      getClaims: mocks.getClaims,
-      signOut: mocks.signOut,
-    },
-  }),
+  createSupabaseServerClient: async (fetcher?: typeof fetch) => {
+    mocks.serverFetcher(fetcher);
+    return {
+      auth: {
+        verifyOtp: mocks.verifyOtp,
+        getClaims: mocks.getClaims,
+        signOut: mocks.signOut,
+      },
+    };
+  },
 }));
 
 import { authenticateWithTemporaryPassword } from "./temporary-password.auth.gateway";
@@ -58,6 +66,15 @@ beforeEach(() => {
 });
 
 describe("authenticateWithTemporaryPassword", () => {
+  it("propaga o fetch limitado da candidatura a todos os clientes usados para criar a sessão", async () => {
+    const fetcher = vi.fn();
+    await authenticateWithTemporaryPassword(
+      { authUserId: "auth-user", email: "pessoa@cifraengenharia.com.br" },
+      fetcher,
+    );
+    expect(mocks.adminFetcher).toHaveBeenCalledWith(fetcher);
+    expect(mocks.serverFetcher).toHaveBeenCalledWith(fetcher);
+  });
   it("gera link sem envio e verifica o token imediatamente no servidor", async () => {
     await expect(
       authenticateWithTemporaryPassword({

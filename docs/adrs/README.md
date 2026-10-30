@@ -26,3 +26,4 @@
 - [Auditoria administrativa](ADR-024-auditoria-administrativa.md)
 - [Envelope criptográfico de secrets](ADR-025-envelope-secrets.md)
 - [Ambientes locais e promoção após aprovação](ADR-026-ambientes-locais.md)
+- [Consistência da substituição do Admin](ADR-027-consistencia-substituicao-admin.md)

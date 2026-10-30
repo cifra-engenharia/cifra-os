@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 
-import { prismaTest } from "@/core/database/prisma-test";
+import { createRollbackTestDatabase } from "../admin-transfer-fixture";
 import { StatusUsuario, TipoUsuario } from "@/generated/prisma/client";
 import { PrismaSessionAccessRepository } from "@/modules/auth/session/session-access.repository";
 import { ResolveSessionAccessService } from "@/modules/auth/session/session-access.service";
@@ -10,8 +10,19 @@ import type {
 } from "@/modules/auth/session/session-auth.gateway";
 import { PrismaSessionPolicyRepository } from "@/modules/auth/session/session-policy.repository";
 import { EnforceSessionPolicyService } from "@/modules/auth/session/session-policy.service";
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import {
+  beforeEach,
+  afterAll,
+  afterEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { createFuncionarioPessoaData } from "../funcionario-fixtures";
+const rollbackDatabase = createRollbackTestDatabase();
+const prismaTest = rollbackDatabase.database;
+beforeEach(() => rollbackDatabase.begin());
 
 const trackedUserIds = new Set<string>();
 const trackedEmployeeIds = new Set<string>();
@@ -123,7 +134,11 @@ async function cleanupOwnRecords() {
 }
 
 afterEach(async () => {
-  await cleanupOwnRecords();
+  try {
+    await cleanupOwnRecords();
+  } finally {
+    await rollbackDatabase.rollback();
+  }
 });
 
 afterAll(async () => {

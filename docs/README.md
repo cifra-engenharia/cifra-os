@@ -53,6 +53,7 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 - [Recuperação com senha temporária](autenticacao/RECUPERACAO_SENHA_TEMPORARIA.md)
 - [Bootstrap e sessão](autenticacao/BOOTSTRAP_E_SESSAO.md)
 - [Login por Server Action](autenticacao/FLUXO_LOGIN_SERVER_ACTION.md)
+- [Substituição do Admin](autenticacao/SUBSTITUICAO_ADMIN.md)
 
 ## Administrador
 

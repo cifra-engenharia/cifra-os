@@ -84,6 +84,12 @@ na sessão.
 
 ## 4. Login
 
+A DAN-41 acrescenta `CANDIDATURA_ADMIN`, com snapshot separado e destino
+exclusivo `/assumir-administracao`. Não representa usuário local nem concede
+permissões operacionais. A conclusão revoga snapshots do Admin anterior e da
+candidatura, exigindo novo login do sucessor. Detalhes em
+[Substituição do Admin](SUBSTITUICAO_ADMIN.md).
+
 Todo login passa por uma Server Action e não cria usuário local inexistente.
 
 ```text

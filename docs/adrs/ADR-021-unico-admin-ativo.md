@@ -15,7 +15,8 @@ criação do primeiro Admin.
 
 ## Substituição — aprovada em 29/09/2026 (DAN-41)
 
-Contrato ainda não implementado:
+Contrato implementado e validado com Auth local real na DAN-41, aguardando
+aprovação da entrega:
 
 - Somente o Admin atual inicia a substituição; recuperação de acesso permanece
   no fluxo DAN-38.
@@ -35,6 +36,10 @@ Contrato ainda não implementado:
 O Auth prepara a nova identidade e senha; a autorização administrativa continua
 no backend e banco local. Preparar a identidade no Auth não promove o candidato.
 Falhas parciais exigem estado persistido para retomada, compensação e pendência.
-A modelagem da candidatura/sessão restrita será definida no planejamento da
-DAN-41, sem liberar genericamente contas Admin inativas nem presumir novo enum.
-Auditoria e pendências dependem das DAN-42 e DAN-45.
+A candidatura e suas sessões possuem persistência própria, sem liberar contas
+Admin inativas. Índice único e trigger diferido impedem confirmar dois ou zero
+Admins depois da criação inicial. A consulta do trigger usa o schema da tabela
+afetada. A troca e sua auditoria compartilham uma transação.
+
+Fluxo e situação da validação: [Substituição do Admin](../autenticacao/SUBSTITUICAO_ADMIN.md).
+Consistência externa: [ADR-027](ADR-027-consistencia-substituicao-admin.md).

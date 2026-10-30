@@ -5,11 +5,12 @@ import { cookies } from "next/headers";
 
 import { getPublicEnv } from "@/core/config/env-public";
 
-export async function createSupabaseServerClient() {
+export async function createSupabaseServerClient(fetcher?: typeof fetch) {
   const cookieStore = await cookies();
   const { supabasePublishableKey, supabaseUrl } = getPublicEnv();
 
   return createServerClient(supabaseUrl, supabasePublishableKey, {
+    ...(fetcher ? { global: { fetch: fetcher } } : {}),
     cookies: {
       getAll() {
         return cookieStore.getAll();

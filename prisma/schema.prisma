@@ -309,6 +309,8 @@ model ContratoGarantia {
 }
 
 model Usuario {
+  substituicoesIniciadas SubstituicaoAdmin[] @relation("SubstituicaoOrigem")
+  substituicoesRecebidas SubstituicaoAdmin[] @relation("SubstituicaoSucessor")
   id                    String        @id @default(uuid()) @db.Uuid
   authUserId            String        @unique @map("auth_user_id") @db.Uuid
   funcionarioId         String?       @unique @map("funcionario_id") @db.Uuid
@@ -770,4 +772,68 @@ model ReservaProcessamentoNotificacao {
   execucaoId String? @map("execucao_id") @db.Uuid
   reservaAte DateTime? @map("reserva_ate") @db.Timestamptz(6)
   @@map("reserva_processamento_notificacao")
+}
+
+enum StatusSubstituicaoAdmin {
+  PREPARADA
+  PRONTA
+  CONFIRMANDO
+  CANCELANDO
+  EXPIRANDO
+  CONCLUIDA
+  CANCELADA
+  EXPIRADA
+}
+
+model SubstituicaoAdmin {
+  id                   String                   @id @db.Uuid
+  adminOrigemId        String                   @map("admin_origem_id") @db.Uuid
+  email                String                   @db.VarChar(320)
+  authUserId           String                   @unique @map("auth_user_id") @db.Uuid
+  status               StatusSubstituicaoAdmin  @default(PREPARADA)
+  expiraEm             DateTime                 @map("expira_em") @db.Timestamptz(6)
+  createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  versao               Int                      @default(1)
+  geracao              Int                      @default(0)
+  senhaHmac            String?                  @map("senha_hmac") @db.Char(64)
+  credencialExpiraEm   DateTime?                @map("credencial_expira_em") @db.Timestamptz(6)
+  credencialUsadaEm    DateTime?                @map("credencial_usada_em") @db.Timestamptz(6)
+  tentativasFalhas     Int                      @default(0) @map("tentativas_falhas")
+  tentativasCriacao    Int                      @default(0) @map("tentativas_criacao")
+  tentativasSenha      Int                      @default(0) @map("tentativas_senha")
+  tentativasExclusao   Int                      @default(0) @map("tentativas_exclusao")
+  identidadeConfirmada Boolean                  @default(false) @map("identidade_confirmada")
+  criacaoIncerta       Boolean                  @default(false) @map("criacao_incerta")
+  senhaDefinidaEm      DateTime?                @map("senha_definida_em") @db.Timestamptz(6)
+  senhaTentativaId     String?                  @map("senha_tentativa_id") @db.Uuid
+  senhaIncerta         Boolean                  @default(false) @map("senha_incerta")
+  confirmacaoSessionId String?                  @map("confirmacao_session_id") @db.Uuid
+  sucessorId           String?                  @map("sucessor_id") @db.Uuid
+  execucaoId           String?                  @map("execucao_id") @db.Uuid
+  reservaAte           DateTime?                @map("reserva_ate") @db.Timestamptz(6)
+  inconsistente        Boolean                  @default(false)
+  requestId            String                   @map("request_id") @db.Uuid
+  sessoes              SessaoCandidaturaAdmin[]
+  adminOrigem          Usuario                  @relation("SubstituicaoOrigem", fields: [adminOrigemId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  sucessor             Usuario?                 @relation("SubstituicaoSucessor", fields: [sucessorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([adminOrigemId, createdAt])
+  @@index([email])
+  @@map("substituicoes_admin")
+}
+
+model SessaoCandidaturaAdmin {
+  sessionId                 String            @id @map("session_id") @db.Uuid
+  operacaoId                String            @map("operacao_id") @db.Uuid
+  authUserId                String            @map("auth_user_id") @db.Uuid
+  geracao                   Int
+  iniciadaEm                DateTime          @map("iniciada_em") @db.Timestamptz(6)
+  ultimaAtividadeEm         DateTime          @map("ultima_atividade_em") @db.Timestamptz(6)
+  timeoutInatividadeMinutos Int               @map("timeout_inatividade_minutos")
+  duracaoMaximaHoras        Int               @map("duracao_maxima_horas")
+  operacao                  SubstituicaoAdmin @relation(fields: [operacaoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([operacaoId, geracao])
+  @@index([operacaoId])
+  @@map("sessoes_candidatura_admin")
 }

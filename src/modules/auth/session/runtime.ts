@@ -9,6 +9,7 @@ import { ResolveSessionAccessService } from "./session-access.service";
 import { SupabaseSessionAuthGateway } from "./session-auth.gateway";
 import { PrismaSessionPolicyRepository } from "./session-policy.repository";
 import { EnforceSessionPolicyService } from "./session-policy.service";
+import { createAdminTransferRuntime } from "@/modules/admin/substituicao-admin/runtime";
 
 export async function createSessionRuntime() {
   const supabase = await createSupabaseServerClient();
@@ -25,6 +26,7 @@ export async function createSessionRuntime() {
       repository,
       authGateway,
       sessionPolicy,
+      createAdminTransferRuntime(),
     ),
   };
 }

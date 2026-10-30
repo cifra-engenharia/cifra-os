@@ -66,6 +66,12 @@ Consulte [Gerenciamento de perfis](PERFIS.md) para permissões, unicidade e conc
 
 ## Usuários
 
+A DAN-41 permite ao Admin atual preparar sua substituição por uma conta
+administrativa separada. A candidatura só define senha e confirma posse; a troca
+local, revogação de sessões e auditoria são atômicas. Consulte
+[Substituição do Admin](../../autenticacao/SUBSTITUICAO_ADMIN.md) para retomada,
+expiração, pendências e situação da validação local.
+
 A ADM-008 oferece a ação **Alterar status** para contas `REGULAR`, com
 confirmação e `admin.usuarios.alterar_status` no backend. Contas `ATIVO` ou
 `AGUARDANDO_ACESSO` podem ficar `INATIVO`, com motivo opcional e escolha de

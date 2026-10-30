@@ -19,7 +19,11 @@ export type LoginActionState =
   | { status: "ERRO"; mensagem: string }
   | {
       status: "REDIRECIONAR";
-      destino: "/" | "/acesso-pendente" | "/trocar-senha-obrigatoria";
+      destino:
+        | "/"
+        | "/acesso-pendente"
+        | "/trocar-senha-obrigatoria"
+        | "/assumir-administracao";
     };
 
 type LoginDependencies = {
@@ -61,6 +65,10 @@ export async function executarLogin(
       });
     }
     const access = await dependencies.resolveAccess(claims);
+
+    if (access.status === "CANDIDATURA_ADMIN") {
+      return { status: "REDIRECIONAR", destino: "/assumir-administracao" };
+    }
 
     if (access.status === "AUTORIZADO") {
       return { status: "REDIRECIONAR", destino: "/" };

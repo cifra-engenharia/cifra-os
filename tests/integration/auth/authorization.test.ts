@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 
-import { prismaTest } from "@/core/database/prisma-test";
+import { createRollbackTestDatabase } from "../admin-transfer-fixture";
 import { StatusUsuario, TipoUsuario } from "@/generated/prisma/client";
 import { AuthorizationError } from "@/modules/auth/authorization/authorization.errors";
 import { PrismaAuthorizationRepository } from "@/modules/auth/authorization/authorization.repository";
@@ -11,8 +11,19 @@ import type {
   SessionAuthGateway,
   SessionClaims,
 } from "@/modules/auth/session/session-auth.gateway";
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import {
+  beforeEach,
+  afterAll,
+  afterEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { createFuncionarioPessoaData } from "../funcionario-fixtures";
+const rollbackDatabase = createRollbackTestDatabase();
+const prismaTest = rollbackDatabase.database;
+beforeEach(() => rollbackDatabase.begin());
 
 const trackedUserIds = new Set<string>();
 const trackedEmployeeIds = new Set<string>();
@@ -186,7 +197,11 @@ async function cleanupOwnRecords() {
 }
 
 afterEach(async () => {
-  await cleanupOwnRecords();
+  try {
+    await cleanupOwnRecords();
+  } finally {
+    await rollbackDatabase.rollback();
+  }
 });
 
 afterAll(async () => {

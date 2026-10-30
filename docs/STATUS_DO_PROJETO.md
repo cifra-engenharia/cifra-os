@@ -29,6 +29,17 @@ confirmação no Supabase Auth continuam pendentes, conforme
 
 ## Implementado
 
+- Substituição do Admin (ADM-015 / DAN-41): candidatura e
+  sessão restrita, transferência atômica com auditoria, retomada/compensação e
+  proteção diferida do último Admin. Migrations `0023`–`0025` aplicadas em
+  `dev`/`test` no Docker novo `cifra-dan41-postgres`; ensaio com Auth local real
+  concluído em 30/10/2026, com confirmação de senha/posse e novo login executados
+  pelo usuário. Entrega aprovada em 30/10/2026; aplicação em `public` e merge na
+  `main` autorizados. O resultado operacional da finalização é registrado na
+  [DAN-41](https://linear.app/danilown/issue/DAN-41/adm-015-substituicao-do-admin-unico).
+  Fluxo e limites em
+  [Substituição do Admin](autenticacao/SUBSTITUICAO_ADMIN.md).
+
 - Entrega SMTP (ADM-030 / DAN-57): outbox transacional por destinatário congelado,
   retry seguro, reservas persistidas, recuperação incerta, histórico e pendência
   sanitizados. Rota técnica Bearer em Node.js; Nodemailer com TLS na porta 465.

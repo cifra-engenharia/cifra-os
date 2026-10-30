@@ -4,11 +4,16 @@ import { createSupabaseAdminClient } from "@/core/supabase/admin";
 import { createSupabaseServerClient } from "@/core/supabase/server";
 import type { SessionClaims } from "../session/session-auth.gateway";
 
-export async function authenticateWithTemporaryPassword(input: {
-  authUserId: string;
-  email: string;
-}): Promise<SessionClaims> {
-  const admin = createSupabaseAdminClient();
+export async function authenticateWithTemporaryPassword(
+  input: {
+    authUserId: string;
+    email: string;
+  },
+  fetcher?: typeof fetch,
+): Promise<SessionClaims> {
+  const admin = fetcher
+    ? createSupabaseAdminClient(fetcher)
+    : createSupabaseAdminClient();
   const existing = await admin.auth.admin.getUserById(input.authUserId);
   if (
     existing.error ||
@@ -26,7 +31,9 @@ export async function authenticateWithTemporaryPassword(input: {
     throw new Error("Falha na autenticação temporária.");
   }
 
-  const server = await createSupabaseServerClient();
+  const server = fetcher
+    ? await createSupabaseServerClient(fetcher)
+    : await createSupabaseServerClient();
   const verified = await server.auth.verifyOtp({
     token_hash: tokenHash,
     type: "magiclink",

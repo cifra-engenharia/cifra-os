@@ -21,6 +21,20 @@ instância via `supabase status` no diretório que a iniciou. Não versione secr
 A instância existente da ADM028 atende API/Auth em `127.0.0.1:55321`, banco em
 `127.0.0.1:55322` e Studio em `127.0.0.1:55323`.
 
+Na DAN-41 (30/10/2026), o usuário autorizou substituir o PostgreSQL de teste
+por `cifra-dan41-postgres`, na porta `55322`. A integração usa `test` com Auth
+simulado. Na continuação, o pedido de concluir os testes incluiu preparar o
+Auth real local e validar `dev`, com contas sintéticas. Veja
+[as evidências da DAN-41](autenticacao/SUBSTITUICAO_ADMIN.md#validação-e-situação-local).
+
+O ensaio da DAN-41 usa `cifra-dan41-auth` (GoTrue `v2.197.0`) com banco próprio
+`cifra_dan41_auth_v2` e `search_path=auth,public` na conexão do provedor. O gateway
+`cifra-dan41-gateway` atende Auth em `127.0.0.1:55321` e a aplicação em
+`127.0.0.1:3100`, encaminhando-a ao Next local na porta `3101`, com IP encaminhado.
+Nessa configuração de ensaio, o servidor é iniciado com
+`node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3101`.
+Chaves e fixtures são exclusivas locais; `.env.local` compartilhado não foi alterado.
+
 Crie `.env.development.local` usando as variáveis de `.env.example`, com:
 
 ```dotenv

@@ -88,6 +88,7 @@ const baseNavigationItems: NavigationItem[] = [
 
 function navigationItemsForPermissions(
   permissions: readonly string[],
+  isAdmin: boolean,
 ): NavigationItem[] {
   const permissionSet = new Set(permissions);
   const hasPermission = (permission: string) =>
@@ -113,6 +114,9 @@ function navigationItemsForPermissions(
   ].filter((item): item is { label: string; href: string } => item !== null);
 
   const adminChildren = [
+    isAdmin
+      ? { label: "Substituir Admin", href: "/administracao/substituir-admin" }
+      : null,
     hasPermission(ADMIN_NAVIGATION_PERMISSIONS.dashboardVisualizar)
       ? { label: "Dashboard", href: "/administracao" }
       : null,
@@ -341,13 +345,15 @@ function Navigation({
   onNavigate,
   compact = false,
   permissions = [],
+  isAdmin = false,
 }: {
   onNavigate?: () => void;
   compact?: boolean;
   permissions?: readonly string[];
+  isAdmin?: boolean;
 }) {
   const pathname = usePathname() || "/";
-  const navigationItems = navigationItemsForPermissions(permissions);
+  const navigationItems = navigationItemsForPermissions(permissions, isAdmin);
   const submenuIdPrefix = useId();
   const compactButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const [compactFlyout, setCompactFlyout] = useState<CompactFlyoutState | null>(
@@ -740,6 +746,7 @@ function SidebarContent({
         className={`min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${compact ? "-mx-3 px-3" : "-mx-5 px-5 sm:-mx-6 sm:px-6"}`}
       >
         <Navigation
+          isAdmin={user.tipoUsuario === "ADMIN"}
           onNavigate={onNavigate}
           compact={compact}
           permissions={permissions}

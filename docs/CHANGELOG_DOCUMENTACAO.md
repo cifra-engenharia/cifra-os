@@ -1,5 +1,32 @@
 # Changelog
 
+## 30/10/2026 — Aprovação da substituição do Admin
+
+- Entrega da DAN-41 aprovada pelo usuário, com autorização posterior para aplicar
+  suas três migrations no `public` do Supabase e integrar na `main`.
+- Snapshot e fluxo remetem à issue para os resultados de banco e Git da
+  finalização, separados das evidências do ensaio local.
+
+## 30/10/2026 — Validação real local da substituição do Admin
+
+- Auth local preparado com GoTrue `v2.197.0`, banco dedicado e gateway HTTP;
+  migrations e seed aplicados também em `dev`, sem alterar o ambiente compartilhado.
+- Navegador validou e-mail ocupado, temporária, isolamento, reemissão, cancelamento
+  e nova preparação. O usuário executou senha definitiva, posse e novo login.
+- Agente conferiu sucessor ativo, anterior inativo/bloqueado, sessões revogadas,
+  auditoria alta, marcador no Auth e preservação da conta regular e seus vínculos.
+- Documentação do fluxo, ambientes, ADR-021 e snapshot atualizados; entrega ainda
+  sem commit, aguardando aprovação humana para finalização.
+
+## 30/10/2026 — Substituição do Admin em validação
+
+- Documentado o fluxo da DAN-41, com candidatura separada, sessão restrita,
+  senha/posse anteriores à promoção e troca local com auditoria atômica.
+- ADR-021 atualizada e ADR-027 registra consistência com Auth, marcadores de
+  operação/tentativa, resultados incertos e retomada sem guardar senha definitiva.
+- Migrations `0023`–`0025` em `test`; Docker de teste substituído por autorização
+  do usuário. Ensaio manual com Auth local e aplicação em `public` pendentes.
+
 ## 30/10/2026 — Validação de e-mail e agendamento na Vercel
 
 - envio manual pela Vercel aceito, recebido e repetido sem novo envio;
