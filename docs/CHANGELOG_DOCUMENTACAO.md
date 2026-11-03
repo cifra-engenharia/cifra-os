@@ -10,6 +10,23 @@
   Snapshot registra aprovação da entrega, revisão independente concluída e troca
   definitiva/aviso confirmados pelo usuário no Docker local.
 
+## 03/11/2026 — Aprovações separadas para testes e produção
+
+- `AGENTS.md` exige validação de features e fixes no Docker local e aprovação
+  explícita dos testes antes de solicitar autorização de aplicação em produção.
+- `AMBIENTES.md` alinhado: aprovação da entrega/testes não autoriza automaticamente
+  deploy, migrations ou merge que dispare deploy, inclusive em tarefas avulsas.
+
+## 30/10/2026 — Docker local reproduzível
+
+- Preparação avulsa com Compose, PostgreSQL/Auth, gateway e caixa de e-mails local.
+- Documentados comandos, persistência, credenciais ignoradas pelo Git e contas
+  sintéticas Admin/regular em dev, separadas das integrações em test.
+- Registradas incompatibilidades da suíte existente com o guard do último Admin
+  e a lista histórica de migrations; infraestrutura não equivale a suíte aprovada.
+- Na revisão de 03/11, URLs locais passaram a aceitar somente `schema` único,
+  impedindo sobreposição de host, porta ou credenciais por parâmetros adicionais.
+
 ## 30/10/2026 — Aprovação da substituição do Admin
 
 - Entrega da DAN-41 aprovada pelo usuário, com autorização posterior para aplicar

@@ -6,6 +6,26 @@ import {
 } from "./environment";
 
 describe("isolamento de ambientes", () => {
+  it.each(["dev", "test"] as const)(
+    "rejeita query que altera a conexão local em %s",
+    (schema) => {
+      const url = `postgresql://user:synthetic@127.0.0.1:55322/postgres?schema=${schema}`;
+      for (const suffix of [
+        "&host=db.example.test",
+        "&%68ost=db.example.test",
+        "&hostaddr=192.0.2.1",
+        "&port=5432",
+        "&user=remote-role",
+        "&password=other",
+        "&dbname=other",
+        "&options=-c%20search_path%3Dpublic",
+        `&schema=${schema}`,
+        "&schema=public",
+      ]) {
+        expect(() => localDatabaseUrl(url + suffix, schema)).toThrow();
+      }
+    },
+  );
   it("permite dev somente com banco e Auth locais", () => {
     expect(
       applicationDatabase({

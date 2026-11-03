@@ -6,7 +6,7 @@
     "node": "22.14.0"
   },
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1 --port 3100",
+    "dev": "next dev --hostname 127.0.0.1 --port 3101",
     "build": "next build",
     "start": "next start",
     "lint": "eslint src tests prisma/*.ts next.config.ts vitest.config.ts vitest.integration.config.ts",
@@ -28,7 +28,15 @@
     "db:dev:migrate": "prisma migrate deploy --config prisma.dev.config.ts",
     "db:dev:seed": "tsx prisma/seed-dev.ts",
     "db:public:status": "prisma migrate status --config prisma.config.ts",
-    "db:public:deploy": "tsx prisma/deploy-public.ts"
+    "db:public:deploy": "tsx prisma/deploy-public.ts",
+    "local:configure": "node scripts/local/configure.mjs",
+    "local:up": "node scripts/local/compose.mjs up",
+    "local:stop": "node scripts/local/compose.mjs stop",
+    "local:status": "node scripts/local/compose.mjs status",
+    "local:logs": "node scripts/local/compose.mjs logs",
+    "local:users": "tsx prisma/seed-local-users.ts",
+    "local:prepare": "npm run local:configure && prisma generate --config prisma.dev.config.ts && npm run local:up && npm run db:dev:migrate && npm run db:dev:seed && npm run db:test:migrate && npm run db:test:seed && npm run local:users",
+    "test:local-config": "node --test scripts/local/config.check.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

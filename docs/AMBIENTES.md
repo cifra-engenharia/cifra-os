@@ -16,6 +16,14 @@ da ADM028 usava `public` em um Docker isolado. O fluxo atual separa `dev` e
 
 ## Preparar a máquina
 
+**Configuração vigente (30/10/2026):** use o Compose versionado em
+`infra/local/compose.yaml` e siga [Docker local](DOCKER_LOCAL.md).
+`npm run local:prepare` inicia PostgreSQL/Auth, aplica migrations/seeds de
+`dev` e `test` e provisiona as contas sintéticas autorizadas. `npm run dev`
+inicia o Next na porta interna 3101; o navegador usa o gateway na porta 3100.
+As referências ADM028/DAN-41 abaixo descrevem ensaios anteriores; seus
+containers não são necessários e o novo Compose não oferece Studio.
+
 Inicie Supabase local com PostgreSQL e Auth. Obtenha URLs e chaves dessa
 instância via `supabase status` no diretório que a iniciou. Não versione secrets.
 A instância existente da ADM028 atende API/Auth em `127.0.0.1:55321`, banco em
@@ -68,7 +76,9 @@ npm run dev
 ```
 
 A aplicação fica em http://localhost:3100. Os seeds criam estados, perfis e
-permissões; não criam Auth nem Admin. Para login, utilize conta fictícia do Auth
+permissões; não criam Auth nem Admin. O comando separado `local:users` cria
+somente as fixtures locais autorizadas, conforme [Docker local](DOCKER_LOCAL.md).
+Para login, utilize conta fictícia do Auth
 local vinculada a usuário local válido no schema `dev`, com as permissões
 necessárias. Não desabilite autenticação, não fabrique sessão e não reintroduza
 o bootstrap histórico de produção. Provisionamentos adicionais exigem escopo
@@ -92,14 +102,17 @@ Publicação, Git e aplicação de migrations seguem as aprovações próprias d
 1. Implemente e revise a migration versionada na branch da issue.
 2. Aplique em `dev` e `test` locais; valide UI, regras, auditoria e integrações.
 3. Publique a entrega em Ready for Review, indicando migrations e resultados.
-4. Não aplique nada no destino compartilhado antes da aprovação humana.
+4. Aguarde a aprovação explícita dos testes locais. Só então solicite autorização
+   específica para aplicar as alterações no destino compartilhado/produção.
 
 ## Após aprovação humana
 
-A aprovação de uma issue com mudanças de banco autoriza a aplicação das
-migrations revisadas dessa issue no `public` de destino, respeitado o checklist
-de banco. Não autoriza migrations de outras issues ou operações destrutivas não
-explicitamente aprovadas.
+Conforme decisão de 03/11/2026 registrada em `AGENTS.md`, a aprovação dos testes
+locais não autoriza aplicar em produção. Somente depois dela, solicite e aguarde
+autorização específica para deploy e/ou migrations, identificando o destino e
+o escopo. Essa regra vale também para tarefas avulsas e merges que disparem deploy.
+Respeite o checklist de banco. A autorização não cobre migrations de outras
+issues nem operações destrutivas não explicitamente aprovadas.
 
 Na finalização, revise o diff aprovado, valide o destino em `.env.local`, confira
 backup/recuperação e comunicação, e compare **todas** as migrations pendentes

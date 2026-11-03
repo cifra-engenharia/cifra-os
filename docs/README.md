@@ -41,6 +41,7 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 - [Testes e TDD](TESTES_E_TDD.md)
 - [Testes de integração](TESTES_DE_INTEGRACAO.md)
 - [Ambientes e aplicação após aprovação](AMBIENTES.md)
+- [Docker local: preparação e contas de desenvolvimento](DOCKER_LOCAL.md)
 - [Supabase e RLS](SUPABASE_E_RLS.md)
 - [Auditoria](AUDITORIA.md)
 - [Dashboard e layout autenticado](DASHBOARD_E_LAYOUT_AUTENTICADO.md)

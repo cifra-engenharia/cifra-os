@@ -69,9 +69,11 @@ Fronteiras:
 
 - desenvolvimento e validação manual: Supabase Docker local, schema `dev`;
 - integração automatizada: mesmo Docker, schema `test`, dados próprios;
-- antes da aprovação humana, não aplicar migrations no `public` compartilhado;
-- após aprovação, a finalização inclui aplicar as migrations revisadas no destino
-  `public`, conferir resultado e registrar evidências antes de Finished;
+- antes da aprovação dos testes e da autorização específica de aplicação,
+  não aplicar migrations no `public` compartilhado nem publicar em produção;
+- após essas duas aprovações, a finalização inclui aplicar somente as migrations
+  autorizadas no destino `public`, conferir resultado e registrar evidências
+  antes de Finished;
 - aprovação não cobre migrations de outras issues nem operações destrutivas;
 - seguir `docs/AMBIENTES.md` e o checklist de migrations; nunca copiar dados ou
   credenciais de teste para o ambiente compartilhado.
@@ -83,6 +85,29 @@ Fronteiras:
 - escrita e auditoria devem permanecer consistentes;
 - não usar `db push` como substituto de migration;
 - preservar dados existentes por padrão.
+
+## Validação local e autorização de produção
+
+Fluxo obrigatório para toda feature e correção (fix), inclusive tarefas avulsas:
+
+1. Implementar e validar o comportamento no ambiente de desenvolvimento com
+   Supabase Docker local, schema `dev`. Executar integrações automatizadas no
+   schema `test` do mesmo Docker, com dados próprios, preservando os dados manuais.
+2. Apresentar os resultados reais dos testes, evidências da validação local,
+   falhas e pendências ao usuário. Não usar produção como ambiente de teste.
+3. Aguardar a aprovação explícita do usuário sobre os testes locais.
+4. Somente depois dessa aprovação, perguntar se o usuário autoriza aplicar em
+   produção, identificando o destino, as alterações e as migrations envolvidas.
+5. Aguardar essa autorização específica antes de executar qualquer aplicação em
+   produção, inclusive deploy, migrations ou merge que dispare deploy automático.
+
+Aprovar o plano, a implementação ou os testes não autoriza automaticamente
+aplicar em produção. Não antecipar nem juntar o pedido de aplicação em produção
+ao pedido de aprovação dos testes. Se o Docker estiver indisponível ou houver
+falha de validação pendente, informar o impedimento; não substituir a validação
+local por testes em produção.
+
+Preparação e comandos: `docs/DOCKER_LOCAL.md` e `docs/AMBIENTES.md`.
 
 ## Interface
 

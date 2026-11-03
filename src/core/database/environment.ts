@@ -23,6 +23,16 @@ export function localDatabaseUrl(
   if (!["postgres:", "postgresql:"].includes(url.protocol)) {
     throw new Error("Configure uma URL PostgreSQL local.");
   }
+  // pg allows query parameters to override the URL authority (including host).
+  // Local connections only need schema; reject overrides before reaching pg.
+  if (
+    [...url.searchParams.keys()].some((key) => key !== "schema") ||
+    url.searchParams.getAll("schema").length > 1
+  ) {
+    throw new Error(
+      "URL local aceita somente o parâmetro schema, sem repetições.",
+    );
+  }
   const configuredSchema = url.searchParams.get("schema");
   if (configuredSchema && configuredSchema !== schema) {
     throw new Error("Schema da URL diverge do ambiente selecionado.");
