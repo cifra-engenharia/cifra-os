@@ -71,6 +71,9 @@ export class TemporaryPasswordService {
       prepared ?? (await this.prepareIssue());
     const requestId = input.requestId ?? randomUUID();
 
+    // An Admin UPDATE acquires this mutex again through the deferred guard.
+    // Acquire it before the credential lock to agree with recovery/transfer.
+    if (input.type === "ADMIN") await tx.lock("admin.transfer");
     await tx.lock(`user:${input.userId}`);
     const user = await tx.findUserById(input.userId);
     if (

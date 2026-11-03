@@ -89,6 +89,11 @@ export class PrismaTemporaryPasswordTransaction implements TemporaryPasswordTran
   constructor(private readonly tx: Prisma.TransactionClient) {}
 
   async lock(key: string): Promise<void> {
+    if (key === "admin.transfer") {
+      await this.tx
+        .$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('admin.transfer', 0))`;
+      return;
+    }
     await this.tx
       .$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`temporary-password:${key}`}, 0))::text AS acquired`;
   }
@@ -257,7 +262,11 @@ export class PrismaTemporaryPasswordRepository implements TemporaryPasswordRepos
     requestId = randomUUID(),
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`temporary-password:user:${userId}`}, 0))::text AS acquired`;
+      // The deferred last-Admin guard takes admin.transfer on UPDATE. Always
+      // acquire it first so a password change cannot deadlock with recovery.
+      const credentials = new PrismaTemporaryPasswordTransaction(tx);
+      await credentials.lock("admin.transfer");
+      await credentials.lock(`user:${userId}`);
       const session = await tx.sessaoAplicacao.findUnique({
         where: { sessionId },
         select: { usuarioId: true },

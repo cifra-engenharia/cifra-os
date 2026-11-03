@@ -1,5 +1,15 @@
 # Changelog
 
+## 03/11/2026 — Recuperação exclusiva do Admin pronta para revisão
+
+- Documentados acesso do perfil exclusivo sem dashboard, rejeição do próprio
+  Admin, confirmação e detecção de tela desatualizada.
+- Emissão registra avisos obrigatórios, auditoria e sessões na mesma transação;
+  retry não revela o segredo e entrega inicial acontece após o commit.
+- Ordem de locks alinhada com a substituição e a troca obrigatória de senha.
+  Snapshot registra aprovação da entrega, revisão independente concluída e troca
+  definitiva/aviso confirmados pelo usuário no Docker local.
+
 ## 30/10/2026 — Aprovação da substituição do Admin
 
 - Entrega da DAN-41 aprovada pelo usuário, com autorização posterior para aplicar

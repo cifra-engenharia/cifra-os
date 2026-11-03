@@ -66,6 +66,13 @@ Consulte [Gerenciamento de perfis](PERFIS.md) para permissões, unicidade e conc
 
 ## Usuários
 
+A DAN-38 oferece recuperação da conta Admin por outro usuário regular com a
+permissão exclusiva `admin.usuarios.redefinir_senha_admin`, sem exigir acesso ao
+dashboard administrativo ou à listagem de usuários. O próprio Admin não executa
+esse fluxo. Emissão, auditoria, sessões e avisos obrigatórios são transacionais;
+repetição da solicitação não recupera o segredo nem duplica avisos. Consulte
+[Recuperação com senha temporária](../../autenticacao/RECUPERACAO_SENHA_TEMPORARIA.md#recuperação-exclusiva--dan-38).
+
 A DAN-41 permite ao Admin atual preparar sua substituição por uma conta
 administrativa separada. A candidatura só define senha e confirma posse; a troca
 local, revogação de sessões e auditoria são atômicas. Consulte
@@ -124,9 +131,9 @@ A visão operacional de logs da DAN-60 terá acesso exclusivo do Admin, validado
 no backend, conforme aprovação de 29/09/2026. A fonte consultável dos eventos
 sanitizados ainda está em avaliação; nenhum serviço foi selecionado.
 
-O acesso é autorizado no servidor. A entrada do módulo requer
-`admin.dashboard.visualizar`; cada área administrativa também exige a permissão
-específica correspondente.
+O acesso é autorizado no servidor. A entrada geral do módulo requer
+`admin.dashboard.visualizar`; a recuperação do Admin possui a entrada independente
+descrita acima. Cada área administrativa exige a permissão específica correspondente.
 
 ## Alteração administrativa de e-mail — decisão aprovada em 28/09/2026
 

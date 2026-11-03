@@ -69,6 +69,21 @@ function fixture() {
 }
 
 describe("TemporaryPasswordService", () => {
+  it("emissão ADMIN adquire o mutex da substituição antes do lock do usuário", async () => {
+    const { service, tx } = fixture();
+    tx.findUserById.mockResolvedValueOnce({
+      id: userId,
+      authUserId,
+      email,
+      status: "ATIVO",
+      tipoUsuario: "ADMIN",
+    });
+    await service.issue({ userId, actorId, type: "ADMIN" });
+    expect(tx.lock.mock.calls.map(([key]) => key)).toEqual([
+      "admin.transfer",
+      `user:${userId}`,
+    ]);
+  });
   it("compartilha a correlação da emissão com a invalidação anterior e registra estados", async () => {
     const { service, tx } = fixture();
     const requestId = randomUUID();

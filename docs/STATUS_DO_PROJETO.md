@@ -29,6 +29,22 @@ confirmação no Supabase Auth continuam pendentes, conforme
 
 ## Implementado
 
+- Recuperação do Admin (ADM-014 / DAN-38), na branch
+  `codex/DAN-38-recuperacao-admin`, com entrega aprovada em 03/11/2026: permissão
+  exclusiva para regular, emissão e avisos atômicos, sessões revogadas,
+  idempotência e serialização com substituição/troca de senha. Sem migration
+  ou dependência nova. Integrações locais em `test` passaram e os dois achados
+  da revisão independente foram corrigidos e reavaliados. Em `dev`, login do
+  responsável exclusivo e emissão pela interface foram conferidos pelo agente;
+  o usuário confirmou a troca definitiva e a consulta do aviso em 03/11/2026.
+  A conferência local posterior encontrou temporária usada, obrigação de troca
+  removida e um único Admin ativo. SMTP local desativado; entrega persistida
+  pendente e comportamento de falha coberto com transporte simulado em `test`.
+  Integração autorizada na `feat/adm`; resultados da finalização na
+  [DAN-38](https://linear.app/danilown/issue/DAN-38/adm-014-recuperacao-do-admin).
+  Publicação em produção depende de autorização específica. Contrato em
+  [Recuperação com senha temporária](autenticacao/RECUPERACAO_SENHA_TEMPORARIA.md#recuperação-exclusiva--dan-38).
+
 - Substituição do Admin (ADM-015 / DAN-41): candidatura e
   sessão restrita, transferência atômica com auditoria, retomada/compensação e
   proteção diferida do último Admin. Migrations `0023`–`0025` aplicadas em

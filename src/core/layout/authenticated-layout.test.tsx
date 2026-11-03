@@ -58,6 +58,43 @@ const licitacoesPermissions = [
 ];
 
 describe("AuthenticatedLayout", () => {
+  it("oferece recuperação sem dashboard ou visualização de usuários somente ao regular autorizado", async () => {
+    const browserUser = userEvent.setup();
+    const view = render(
+      <AuthenticatedLayout
+        user={{ ...user, tipoUsuario: "REGULAR" }}
+        permissions={["admin.usuarios.redefinir_senha_admin"]}
+        logoutAction={vi.fn()}
+      >
+        <p>Recuperação</p>
+      </AuthenticatedLayout>,
+    );
+    const sidebar = screen.getByTestId("desktop-sidebar");
+    await browserUser.click(
+      within(sidebar).getByRole("button", { name: "Administração" }),
+    );
+    expect(
+      within(sidebar).getByRole("link", { name: "Recuperar Admin" }),
+    ).toHaveAttribute("href", "/administracao/recuperar-admin");
+    expect(
+      within(sidebar).queryByRole("link", { name: "Usuários" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(sidebar).queryByRole("link", { name: "Dashboard" }),
+    ).toHaveAttribute("href", "/");
+    view.rerender(
+      <AuthenticatedLayout
+        user={user}
+        permissions={["*"]}
+        logoutAction={vi.fn()}
+      >
+        <p>Admin</p>
+      </AuthenticatedLayout>,
+    );
+    expect(
+      within(sidebar).queryByRole("link", { name: "Recuperar Admin" }),
+    ).not.toBeInTheDocument();
+  });
   it.each([
     {
       permissions: ["rh.funcionarios.visualizar"],

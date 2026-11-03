@@ -114,6 +114,9 @@ function navigationItemsForPermissions(
   ].filter((item): item is { label: string; href: string } => item !== null);
 
   const adminChildren = [
+    !isAdmin && hasPermission(ADMIN_NAVIGATION_PERMISSIONS.adminRecuperar)
+      ? { label: "Recuperar Admin", href: "/administracao/recuperar-admin" }
+      : null,
     isAdmin
       ? { label: "Substituir Admin", href: "/administracao/substituir-admin" }
       : null,
@@ -143,15 +146,15 @@ function navigationItemsForPermissions(
       : null,
   ].filter((item): item is { label: string; href: string } => item !== null);
 
-  const administrationItem = hasPermission(
-    ADMIN_NAVIGATION_PERMISSIONS.dashboardVisualizar,
-  )
-    ? {
-        label: "Administração",
-        icon: IconShieldLock,
-        children: adminChildren,
-      }
-    : null;
+  const administrationItem =
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.dashboardVisualizar) ||
+    (!isAdmin && hasPermission(ADMIN_NAVIGATION_PERMISSIONS.adminRecuperar))
+      ? {
+          label: "Administração",
+          icon: IconShieldLock,
+          children: adminChildren,
+        }
+      : null;
 
   const navigationItems: NavigationItem[] = [
     baseNavigationItems[0],

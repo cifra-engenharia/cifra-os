@@ -75,6 +75,35 @@ Permissão: admin.usuarios.redefinir_senha_admin
 
 O perfil permite apenas iniciar a redefinição da conta Admin.
 
+### Recuperação exclusiva — DAN-38
+
+`/administracao/recuperar-admin` exige um usuário regular autorizado com
+`admin.usuarios.redefinir_senha_admin` na página, ação e serviço. O próprio Admin
+não executa esse fluxo, apesar da autorização geral que preserva nas demais áreas.
+A entrada na navegação independe de visualizar usuários ou dashboard administrativo.
+
+O responsável confirma os efeitos antes de emitir. O servidor identifica o Admin
+ativo, sem bloqueio técnico, e rejeita uma tela aberta antes de sua substituição.
+Não há escolha de outro alvo nem alteração de cadastro, perfis, status ou tipo.
+
+Em uma única transação: invalidar a temporária anterior, emitir a nova, exigir
+troca, remover sessões locais e registrar auditoria, evento `ADMIN_RECUPERADO`,
+aviso interno e entrega de e-mail pendente. Os avisos são registrados **na emissão**,
+destinados ao próprio Admin e nunca contêm senha ou token. Após o commit, o produtor
+aguarda a tentativa inicial de entrega da DAN-57; falha de envio mantém a recuperação
+e segue o retry/pendência existente. Falha de persistência desfaz toda a emissão.
+
+O UUID da solicitação permanece estável no retry, vinculado ao executor e ao alvo
+no evento. Repetição informa que já foi processada, sem devolver o segredo nem
+emitir outro. Se a resposta se perder, o responsável pode preparar uma nova emissão
+e confirmar novamente os efeitos. A senha existe somente na resposta original e
+no estado em memória da tela, sem armazenamento local ou logs.
+
+Recuperação, substituição, emissão `ADMIN` e conclusão da troca obrigatória
+adquirem `admin.transfer` antes do lock da credencial, evitando inversão com o
+guard diferido do último Admin. Consumo da temporária mantém a serialização por
+usuário; não altera a conta nem precisa adquirir o mutex da substituição.
+
 Não permite:
 
 - visualizar usuários;
