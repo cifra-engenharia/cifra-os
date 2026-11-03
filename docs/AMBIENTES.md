@@ -91,6 +91,31 @@ nem criadas credenciais. A conta regular anterior não foi provisionada em dev.
 
 ## Durante a issue
 
+### Preview da branch `feat/adm`
+
+Em 03/11/2026, o usuário autorizou desativar os builds automáticos de Preview
+de `feat/adm`. O Preview não tem banco/Auth configurados; a validação dessa
+branch continua no Docker local. Não reutilize credenciais de produção para
+habilitá-lo.
+
+No projeto `cifra-os` da Vercel, em **Settings → Build and Deployment → Ignored
+Build Step**, foi salvo o comportamento **Custom** com o comando:
+
+```sh
+if [ "$VERCEL_ENV" = "preview" ] && [ "$VERCEL_GIT_COMMIT_REF" = "feat/adm" ]; then exit 0; else exit 1; fi
+```
+
+A opção **Enable access to System Environment Variables** está habilitada.
+Conforme a [documentação da Vercel](https://vercel.com/kb/guide/how-do-i-use-the-ignored-build-step-field-on-vercel),
+saída `0` cancela o build e saída `1` permite continuar. A condição cancela
+somente Preview de `feat/adm`; produção e demais branches continuam elegíveis
+para build. O deployment anterior com erro permanece no histórico.
+
+A configuração foi conferida após recarregar o painel, e o comando foi
+verificado em Bash com sete combinações sintéticas de ambiente/branch. Não foi
+disparado outro deployment. Para reativar, restaure **Automatic** nesse campo,
+após autorização e preparação de banco/Auth isolados para Preview.
+
 Na DAN-57, o usuário autorizou em 29/10/2026 a futura validação **manual** de
 notificações na produção existente da Vercel, informando que o sistema ainda não
 tem usuários. Essa declaração não foi verificada no ambiente. O ensaio usará
