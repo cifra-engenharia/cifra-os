@@ -432,6 +432,9 @@ describe("DAN-38 / Docker local / test com rollback", () => {
       const delivery = new EntregaNotificacaoService(
         new PrismaEntregaRepository(db),
         { enviar },
+        // This case verifies persistence on SMTP failure; elapsed-time guards
+        // have their own deterministic tests and must not depend on CI load.
+        () => 0,
       );
       expect(await delivery.processarEvento(input.requestId)).toMatchObject({
         falhas: 1,
@@ -454,5 +457,55 @@ describe("DAN-38 / Docker local / test com rollback", () => {
       expect(
         await db.usuario.findUnique({ where: { id: f.admin.id } }),
       ).toMatchObject({ trocaSenhaObrigatoria: true });
+    }));
+  it("preparação lenta preserva recuperação e entrega pendente sem iniciar SMTP", () =>
+    withAdminTransferFixture(async (db) => {
+      const f = await fixture(db),
+        input = f.input();
+      await f.service.recover(input);
+      let elapsed = 0;
+      const repository = new PrismaEntregaRepository(db);
+      const acquire = repository.adquirir.bind(repository);
+      const acquisition = vi
+        .spyOn(repository, "adquirir")
+        .mockImplementation(async (owner) => {
+          const acquired = await acquire(owner);
+          elapsed += 2500;
+          return acquired;
+        });
+      const enviar = vi.fn(async () => "DEFINITIVA" as const);
+      const delivery = new EntregaNotificacaoService(
+        repository,
+        { enviar },
+        () => elapsed,
+      );
+      expect(await delivery.processarEvento(input.requestId)).toMatchObject({
+        processadas: 0,
+        falhas: 0,
+      });
+      expect(enviar).not.toHaveBeenCalled();
+      expect(
+        await db.entregaNotificacao.findFirst({
+          where: { destinatario: { eventoId: input.requestId } },
+        }),
+      ).toMatchObject({
+        status: "PENDENTE",
+        execucaoId: null,
+        pendenciaId: null,
+      });
+      expect(
+        await db.redefinicaoSenha.count({
+          where: { usuarioAlvoId: f.admin.id, status: "ATIVA" },
+        }),
+      ).toBe(1);
+      expect(
+        await db.usuario.findUnique({ where: { id: f.admin.id } }),
+      ).toMatchObject({ trocaSenhaObrigatoria: true });
+      acquisition.mockRestore();
+      expect(await delivery.processarEvento(input.requestId)).toMatchObject({
+        processadas: 1,
+        falhas: 1,
+      });
+      expect(enviar).toHaveBeenCalledOnce();
     }));
 });

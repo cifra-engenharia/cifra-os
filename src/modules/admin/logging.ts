@@ -6,6 +6,7 @@ export type AdminLogOutcome = "started" | "completed" | "failed";
 const OPERATIONS = new Set([
   "usuarios.list",
   "usuarios.detail",
+  "usuarios.redefinir-senha",
   "usuarios.create",
   "usuarios.page",
   "usuarios.perfis.read",

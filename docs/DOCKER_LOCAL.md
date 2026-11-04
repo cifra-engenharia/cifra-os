@@ -126,3 +126,16 @@ A suíte completa não está aprovada. Corrigir as fixtures existentes e planeja
 a limpeza de `test` exige tarefa própria; não faça reset nem remova o guard
 para ocultar falhas. A fixture transacional existente
 `tests/integration/admin-transfer-fixture.ts` é uma referência para a correção.
+
+Na verificação dirigida da DAN-40 em 03/11/2026, as fixtures de
+`auth/authorization.test.ts` (um caso), `admin/substituicao-admin.test.ts`
+(sete casos) e `admin/substituicao-admin-concurrency.test.ts` (um caso) tentaram
+criar outro Admin ativo e falharam na unicidade, antes de executar seus cenários.
+Esses preparadores pressupõem um schema sem Admin, incompatível com os resíduos
+preservados. Não remova o Admin existente nem desative a constraint para fazê-los
+passar; a adaptação dessas fixtures continua fora das correções da DAN-40.
+
+As correções autorizadas da DAN-40 sincronizam a transação do probe de recuperação
+antes de consultar seu bloqueador por PID. A integração de falha SMTP usa relógio
+controlado; outro caso verifica orçamento consumido na preparação, permanência
+da entrega pendente e retomada posterior, sem alterar os limites de produção.

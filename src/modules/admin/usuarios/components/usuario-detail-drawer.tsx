@@ -14,6 +14,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { usuarioDetailQueryOptions } from "../usuarios.queries";
+import { UsuarioSenhaDialog } from "./usuario-senha-dialog";
 
 export function UsuarioDetailDrawer({
   id,
@@ -23,6 +24,17 @@ export function UsuarioDetailDrawer({
   label: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [senhaEmail, setSenhaEmail] = useState<string | null>(null);
+  // Vaul/Radix and Base UI have independent modal focus/dismissal scopes.
+  // Unmount the drawer while confirming so only one scope owns the page.
+  if (senhaEmail !== null)
+    return (
+      <UsuarioSenhaDialog
+        id={id}
+        email={senhaEmail}
+        onClose={() => setSenhaEmail(null)}
+      />
+    );
   return (
     <Drawer open={open} onOpenChange={setOpen} direction="right">
       <button
@@ -52,14 +64,22 @@ export function UsuarioDetailDrawer({
           </DrawerClose>
         </DrawerHeader>
         <DrawerBody>
-          {open ? <UsuarioDetailContent id={id} /> : null}
+          {open ? (
+            <UsuarioDetailContent id={id} onRedefinirSenha={setSenhaEmail} />
+          ) : null}
         </DrawerBody>
       </DrawerContent>
     </Drawer>
   );
 }
 
-function UsuarioDetailContent({ id }: { id: string }) {
+function UsuarioDetailContent({
+  id,
+  onRedefinirSenha,
+}: {
+  id: string;
+  onRedefinirSenha: (email: string) => void;
+}) {
   const query = useQuery(usuarioDetailQueryOptions(id));
   if (query.isPending)
     return (
@@ -139,6 +159,15 @@ function UsuarioDetailContent({ id }: { id: string }) {
           />
         )}
       </Section>
+      {user.capabilities.redefinirSenha ? (
+        <button
+          type="button"
+          onClick={() => onRedefinirSenha(user.email)}
+          className="min-h-11 cursor-pointer rounded-xl border border-border-strong px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          Redefinir senha
+        </button>
+      ) : null}
       <section>
         <h2 className="text-base font-semibold text-foreground">
           Histórico administrativo

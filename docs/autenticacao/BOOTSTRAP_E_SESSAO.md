@@ -92,6 +92,14 @@ candidatura, exigindo novo login do sucessor. Detalhes em
 
 Todo login passa por uma Server Action e não cria usuário local inexistente.
 
+Após aplicar a política de sessão, o resolver relê o usuário. Todas as decisões
+seguintes usam esse registro atual: troca obrigatória, tipo, status e vínculo.
+O ID local e o Auth devem continuar correspondendo à identidade que passou
+pela política; divergência ou remoção bloqueia o acesso. Assim, uma redefinição
+concluída entre as duas leituras impede autorização operacional pela cópia
+anterior. A mesma regra preserva acesso pendente e alterações de tipo/vínculo.
+Isso não cancela operações já autorizadas antes de uma mudança posterior.
+
 ```text
 formulário
 → Server Action

@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { Client } from "pg";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import type { Prisma } from "@/generated/prisma/client";
 import { prismaTest } from "@/core/database/prisma-test";
 import { localDatabaseUrl } from "@/core/database/environment";
 import { PrismaAdminRecoveryRepository } from "@/modules/admin/recuperacao-admin/recuperacao-admin.repository";
@@ -50,9 +51,28 @@ describe("DAN-38 / locks entre conexões reais", () => {
       await probe.query(
         "SELECT pg_advisory_xact_lock(hashtextextended('admin.transfer',0))",
       );
+      let notifyStarted!: (pid: number) => void;
+      const started = new Promise<number>((resolve) => {
+        notifyStarted = resolve;
+      });
+      const worker = new Proxy(prismaTest, {
+        get(target, key) {
+          if (key === "$transaction")
+            return (work: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+              target.$transaction(async (tx) => {
+                const [backend] = await tx.$queryRaw<
+                  Array<{ pid: number }>
+                >`SELECT pg_backend_pid() AS pid`;
+                notifyStarted(backend.pid);
+                return work(tx);
+              });
+          const value = Reflect.get(target, key);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
       let finished = false;
       changing = new PrismaTemporaryPasswordRepository(
-        prismaTest,
+        worker,
       ).clearMandatoryChange(user.id, sessionId, requestId);
       void changing.then(
         () => {
@@ -62,17 +82,25 @@ describe("DAN-38 / locks entre conexões reais", () => {
           finished = true;
         },
       );
-      let waiting = false;
-      for (let n = 0; n < 100; n++) {
-        waiting = (
-          await probe.query(
-            "SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND pid <> pg_backend_pid() AND wait_event_type='Lock' AND query LIKE '%admin.transfer%') AS waiting",
-          )
-        ).rows[0].waiting;
-        if (waiting || finished) break;
-        await new Promise((resolve) => setTimeout(resolve, 20));
-      }
-      expect(waiting).toBe(true);
+      // Establish the transaction/backend before probing; pool startup is not
+      // evidence of waiting for a lock. Inspect the actual blocker, not SQL text.
+      const workerPid = await Promise.race([
+        started,
+        changing.then(() => {
+          throw new Error("Troca concluiu antes de aguardar o mutex.");
+        }),
+      ]);
+      await vi.waitFor(
+        async () => {
+          const { rows } = await probe.query(
+            "SELECT pg_backend_pid() = ANY(pg_blocking_pids($1::integer)) AS waiting",
+            [workerPid],
+          );
+          expect(rows[0].waiting).toBe(true);
+          expect(finished).toBe(false);
+        },
+        { timeout: 5000, interval: 20 },
+      );
       expect(finished).toBe(false);
       // A change waiting for the mutex must not own user lock (old inversion).
       expect(

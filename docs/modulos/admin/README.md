@@ -66,6 +66,12 @@ Consulte [Gerenciamento de perfis](PERFIS.md) para permissões, unicidade e conc
 
 ## Usuários
 
+A DAN-40 acrescenta **Redefinir senha** ao detalhe de outro usuário regular,
+com permissão específica, confirmação e motivo opcional. Emissão, invalidação
+anterior, troca obrigatória, sessões e auditoria são transacionais. A temporária
+aparece uma vez, sem e-mail, e o status/perfis do alvo são preservados. Consulte
+o [contrato de recuperação](../../autenticacao/RECUPERACAO_SENHA_TEMPORARIA.md#redefinição-administrativa--dan-40).
+
 A DAN-38 oferece recuperação da conta Admin por outro usuário regular com a
 permissão exclusiva `admin.usuarios.redefinir_senha_admin`, sem exigir acesso ao
 dashboard administrativo ou à listagem de usuários. O próprio Admin não executa

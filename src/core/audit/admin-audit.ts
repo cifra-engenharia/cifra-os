@@ -85,6 +85,8 @@ const snapshots = {
     permissaoIds: z.array(uuid).optional(),
   }),
   REDEFINICAO_SENHA: z.object({
+    motivo: z.string().max(500).optional(),
+    expiraEm: z.iso.datetime().optional(),
     usuarioAlvoId: uuid.optional(),
     ocorridoEm: z.iso.datetime().optional(),
     status: statusCredential.optional(),

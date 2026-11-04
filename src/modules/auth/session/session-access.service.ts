@@ -74,36 +74,45 @@ export class ResolveSessionAccessService {
 
     const authUserId = validateUuid(claims.sub);
     const email = normalizeCorporateEmail(claims.email);
-    const user = await this.repository.findByAuthUserId(authUserId);
+    const initialUser = await this.repository.findByAuthUserId(authUserId);
 
-    if (!user && this.candidate) {
+    if (!initialUser && this.candidate) {
       const access = await this.candidate.resolve(claims);
       if (access) return access;
     }
 
-    if (!user || user.authUserId !== authUserId || user.email !== email) {
+    if (
+      !initialUser ||
+      initialUser.authUserId !== authUserId ||
+      initialUser.email !== email
+    ) {
       throw new Error("Vínculo local inválido.");
     }
 
-    if (user.bloqueioTecnicoEmail || user.status === StatusUsuario.INATIVO) {
+    if (
+      initialUser.bloqueioTecnicoEmail ||
+      initialUser.status === StatusUsuario.INATIVO
+    ) {
       throw new Error("Usuário inativo.");
     }
 
     await this.sessionPolicy?.execute({
       claims,
-      usuarioId: user.id,
+      usuarioId: initialUser.id,
       iniciarSessao,
       email,
     });
 
-    // Recheck after session creation: an email operation may have committed
-    // between the first read and policy enforcement.
-    const current = await this.repository.findByAuthUserId(authUserId);
+    // Use one fresh snapshot for every decision after policy enforcement.
+    // Password, role, status and identity may have changed since the first read.
+    const user = await this.repository.findByAuthUserId(authUserId);
     if (
-      !current ||
-      current.email !== email ||
-      current.bloqueioTecnicoEmail ||
-      current.status === StatusUsuario.INATIVO
+      !user ||
+      user.id !== initialUser.id ||
+      user.authUserId !== authUserId ||
+      user.email !== email ||
+      user.bloqueioTecnicoEmail ||
+      user.status === StatusUsuario.INATIVO
     ) {
       throw new Error("Acesso bloqueado.");
     }

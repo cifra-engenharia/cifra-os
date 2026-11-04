@@ -21,6 +21,7 @@ export function usuariosQueryOptions(filters: UsuarioListInput) {
 }
 
 export type UsuarioDetailData = {
+  capabilities: { redefinirSenha: boolean };
   id: string;
   email: string;
   tipo: "REGULAR" | "ADMIN";

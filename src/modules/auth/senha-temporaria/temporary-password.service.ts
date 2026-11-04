@@ -64,6 +64,7 @@ export class TemporaryPasswordService {
       actorId: string;
       type: TipoRedefinicaoSenha;
       requestId?: string;
+      reason?: string | null;
     },
     prepared?: Awaited<ReturnType<TemporaryPasswordService["prepareIssue"]>>,
   ): Promise<{ password: string; expiresAt: Date }> {
@@ -113,7 +114,14 @@ export class TemporaryPasswordService {
       targetId: input.userId,
       at: now,
       requestId,
-      after: { status: "ATIVA", tentativasFalhas: 0 },
+      after: {
+        status: "ATIVA",
+        tentativasFalhas: 0,
+        ...(input.reason !== undefined
+          ? { expiraEm: expiresAt.toISOString() }
+          : {}),
+        ...(input.reason ? { motivo: input.reason } : {}),
+      },
     });
     return { password, expiresAt };
   }

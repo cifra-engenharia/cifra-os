@@ -29,6 +29,24 @@ confirmação no Supabase Auth continuam pendentes, conforme
 
 ## Implementado
 
+- Redefinição administrativa de senha (ADM-013 / DAN-40), com entrega aprovada
+  pelo usuário na branch `codex/DAN-40-redefinicao-senha`: ação no detalhe de outro
+  regular, autorização no backend, confirmação/motivo, sessões e auditoria na
+  mesma transação e exibição única. Não altera status/perfis nem a senha
+  permanente do Supabase na emissão. Sem migration ou dependência nova.
+  A disputa de foco entre drawer e diálogo foi reproduzida, corrigida com um
+  único modal ativo e conferida no navegador. O usuário confirmou emissão,
+  login temporário, troca obrigatória e exibição única em 03/11/2026 no Auth
+  local. Consulta posterior em `dev` confirmou credencial `USADA`, HMAC anulado,
+  obrigação removida e ausência de sessões anteriores à emissão.
+  Após o usuário autorizar as correções das ressalvas, o resolver passou a usar
+  exclusivamente a releitura atual para decidir acesso. O teste de locks
+  sincroniza a transação e confere o bloqueador real; o de SMTP controla o relógio
+  e cobre preparação lenta, entrega pendente e retomada. Integração em `feat/adm`
+  e posterior merge/push da `main` autorizados. Resultados da revisão e situação
+  efetiva da finalização/publicação na
+  [DAN-40](https://linear.app/danilown/issue/DAN-40/adm-013-redefinicao-administrativa-de-senha).
+
 - Recuperação do Admin (ADM-014 / DAN-38), na branch
   `codex/DAN-38-recuperacao-admin`, com entrega aprovada em 03/11/2026: permissão
   exclusiva para regular, emissão e avisos atômicos, sessões revogadas,

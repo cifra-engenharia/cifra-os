@@ -1,5 +1,19 @@
 # Changelog
 
+## 03/11/2026 — Redefinição administrativa de senha — DAN-40
+
+- Corrigida a decisão de sessão após a política: tipo, status, vínculo e troca
+  obrigatória usam a releitura atual, preservando a identidade do snapshot.
+- Corrigidas verificações instáveis: locks por conexão/bloqueador real e relógio
+  controlado na integração de SMTP, incluindo adiamento e retomada da entrega.
+- Documentados autorização específica, confirmação, motivo opcional e alvos
+  protegidos, preservando status e perfis.
+- Emissão reutiliza a senha temporária existente, com sessões e auditoria
+  atômicas, resposta sem cache e apresentação única fora dos caches da interface.
+- Diálogo e drawer usam um único modal ativo para preservar foco e interação.
+  Validação local e revisão são registradas na própria issue; produção segue
+  autorização separada após aprovação dos testes.
+
 ## 03/11/2026 — Recuperação exclusiva do Admin pronta para revisão
 
 - Documentados acesso do perfil exclusivo sem dashboard, rejeição do próprio

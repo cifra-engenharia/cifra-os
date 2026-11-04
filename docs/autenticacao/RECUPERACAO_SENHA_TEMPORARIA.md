@@ -3,9 +3,47 @@
 ## Usuário comum
 
 Admin ou usuário com `admin.usuarios.redefinir_senha` pode iniciar a redefinição
-de outro usuário regular, com autorização no backend. Decisão aprovada em
-29/09/2026 na DAN-40; o fluxo administrativo ainda depende de implementação.
+de outro usuário regular, com autorização no backend. A DAN-40 implementa a
+ação **Redefinir senha** no detalhe administrativo do usuário.
 A conta Admin permanece no fluxo exclusivo de recuperação descrito abaixo.
+
+### Redefinição administrativa — DAN-40
+
+O detalhe exige `admin.usuarios.visualizar`. A ação aparece somente quando o
+executor tem `admin.usuarios.redefinir_senha` (ou é Admin) e o alvo é outro
+regular, não inativo e sem bloqueio técnico de e-mail. A API e o serviço
+autorizam a emissão pela permissão específica, sem conceder acesso à consulta.
+Não permite autorredefinição nem recuperar a conta Admin por este fluxo.
+
+`POST /api/administracao/usuarios/[id]/redefinir-senha` exige `confirmado: true`
+e aceita `motivo` opcional de até 500 caracteres, após remover espaços nas
+extremidades. Executor e correlação são obtidos no servidor; campos adicionais
+são rejeitados. O motivo aparece somente na auditoria sanitizada de emissão,
+junto da expiração, do alvo, do executor, da data e do resultado `ATIVA`.
+
+A transação adquire `admin.transfer`, o lock de credencial e o registro do alvo,
+nessa ordem, e revalida executor e condições atuais antes de emitir. A emissão
+reutiliza a ADM-012 com tipo `USUARIO_COMUM`: invalidação anterior, obrigação de
+troca, remoção dos snapshots de sessão e auditoria são atômicas. Falha de
+persistência desfaz tudo. Status, perfis e vínculo são preservados, inclusive
+`AGUARDANDO_ACESSO`, que não passa a ter acesso operacional pela redefinição.
+
+A resposta `private, no-store` contém somente `temporaryPassword` e `expiresAt`
+após a transação concluir. A interface guarda a senha apenas em memória, fora
+dos caches de consulta/mutação, e a descarta ao fechar. Não há retry automático
+nem envio duplicado enquanto a solicitação está pendente. Uma resposta perdida
+exige nova confirmação; outra emissão invalida a temporária anterior. O detalhe
+é atualizado mesmo quando não se consegue confirmar a resposta.
+
+Não há envio de e-mail, migration ou dependência nova. A senha permanente do
+Supabase continua válida até a troca; o bloqueio operacional ocorre no ERP.
+
+Validação local em 03/11/2026: o usuário confirmou emissão, login com temporária,
+troca obrigatória e exibição única no Auth do Docker. A conferência de metadados
+em `dev` encontrou `USADA`, HMAC anulado, obrigação removida e nenhuma sessão
+anterior à emissão. As integrações da DAN-40 usam dados próprios em `test`.
+Resultados, ressalvas preexistentes e revisão independente ficam na
+[issue](https://linear.app/danilown/issue/DAN-40/adm-013-redefinicao-administrativa-de-senha).
 
 Fluxo:
 

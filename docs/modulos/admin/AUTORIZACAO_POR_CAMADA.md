@@ -20,6 +20,21 @@ criado ou alterado pela interface.
 Não existe cache persistente. Alterações em perfis, vínculos ou permissões são
 observadas na próxima requisição. O proxy não participa dessa resolução.
 
+## Redefinição administrativa de senha — ADM-013 / DAN-40
+
+O detalhe exige `admin.usuarios.visualizar` e retorna
+`capabilities.redefinirSenha` calculada no servidor. Admin ou detentor de
+`admin.usuarios.redefinir_senha` pode emitir para outro regular elegível.
+Permissão de consulta e de emissão permanecem independentes. A interface oculta
+a ação para a própria conta, Admin, inativos e bloqueio técnico de e-mail.
+
+O serviço exige a permissão específica e confere novamente o executor no banco
+na transação. Depois dos locks, revalida tipo, status e bloqueio do alvo. A
+emissão e a auditoria reutilizam a infraestrutura de senha temporária na mesma
+transação; o repository não recebe credenciais para alterar o Supabase Auth.
+O [contrato de recuperação](../../autenticacao/RECUPERACAO_SENHA_TEMPORARIA.md#redefinição-administrativa--dan-40)
+define confirmação, motivo, apresentação única e efeitos nas sessões.
+
 ## Gerenciamento dos perfis do usuário — ADM-009
 
 A ação **Gerenciar perfis** na listagem de usuários permite selecionar múltiplos

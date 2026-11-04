@@ -12,6 +12,8 @@ import {
 type CredentialAuditState = {
   status: "ATIVA" | "USADA" | "EXPIRADA" | "INVALIDADA";
   tentativasFalhas?: number;
+  motivo?: string;
+  expiraEm?: string;
 };
 
 type CredentialAuditInput = {
