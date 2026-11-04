@@ -139,3 +139,11 @@ As correções autorizadas da DAN-40 sincronizam a transação do probe de recup
 antes de consultar seu bloqueador por PID. A integração de falha SMTP usa relógio
 controlado; outro caso verifica orçamento consumido na preparação, permanência
 da entrega pendente e retomada posterior, sem alterar os limites de produção.
+
+Na DAN-53 (04/11/2026), nove casos de `admin/entregas-notificacao.test.ts`
+também falharam na preparação: `fixture()` tenta criar outro Admin ativo,
+violando a unicidade em `tipo_usuario`. Os dois casos independentes dessa
+fixture passaram. A suíte específica da gestão SMTP utiliza transações com
+rollback e Admin sintético inativo, preservando os dados anteriores; seus
+cinco casos e os 16 casos da base criptográfica passaram. Não houve reset
+nem alteração dos guards para contornar essa limitação.

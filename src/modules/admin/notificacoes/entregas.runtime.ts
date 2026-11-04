@@ -22,13 +22,23 @@ export async function createEntregaRuntime(
     { prisma },
     { PrismaEntregaRepository },
     { NodemailerEmailTransport },
+    { createSmtpSecretRuntime },
   ] = await Promise.all([
     import("@/core/database/prisma"),
     import("./entregas.repository"),
     import("./entregas.smtp"),
+    import("../secrets/smtp-secret.runtime"),
   ]);
-  return new EntregaNotificacaoService(
-    new PrismaEntregaRepository(prisma),
-    new NodemailerEmailTransport(config, appUrl),
-  );
+  const preparar = async () => {
+    const { pass, smtpRevisao } = await createSmtpSecretRuntime().prepare(
+      config.pass,
+      "notificacoes.entrega",
+    );
+    const transport = new NodemailerEmailTransport({ ...config, pass }, appUrl);
+    return { enviar: transport.enviar.bind(transport), smtpRevisao };
+  };
+  return new EntregaNotificacaoService(new PrismaEntregaRepository(prisma), {
+    preparar,
+    enviar: async (item) => (await preparar()).enviar(item),
+  });
 }

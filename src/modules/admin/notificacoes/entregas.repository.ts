@@ -19,7 +19,12 @@ export interface EntregaRepository {
   liberar(owner: string): Promise<void>;
   recuperar(owner: string, limit: number): Promise<number>;
   reservar(owner: string, eventoId?: string): Promise<MensagemEntrega | null>;
-  iniciar(id: string, token: string, owner: string): Promise<boolean>;
+  iniciar(
+    id: string,
+    token: string,
+    owner: string,
+    smtpRevisao?: number | null,
+  ): Promise<boolean>;
   concluir(
     id: string,
     token: string,
@@ -155,8 +160,27 @@ export class PrismaEntregaRepository implements EntregaRepository {
     });
   }
 
-  iniciar(id: string, token: string, owner: string) {
+  iniciar(
+    id: string,
+    token: string,
+    owner: string,
+    smtpRevisao?: number | null,
+  ) {
     return this.transaction(async (tx) => {
+      if (smtpRevisao !== undefined) {
+        const chave = "notificacoes.smtp.senha";
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${chave}))`;
+        const secret = await tx.secret.findUnique({
+          where: { chave },
+          select: { gestao: true },
+        });
+        if (
+          (secret?.gestao?.revisao ?? null) !== smtpRevisao ||
+          (secret && !secret.gestao) ||
+          (secret?.gestao?.ativa && secret.gestao.status !== "VALIDA")
+        )
+          return false;
+      }
       if (!(await this.owns(tx, owner))) return false;
       const now = await this.now(tx);
       const item = await tx.entregaNotificacao.findFirst({

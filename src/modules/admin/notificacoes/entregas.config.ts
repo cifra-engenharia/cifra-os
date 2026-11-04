@@ -42,7 +42,8 @@ export function configuracaoEntrega(env: Environment = process.env) {
     .object({
       host: z.hostname(),
       user: z.email(),
-      pass: z.string().min(1),
+      // Source selection is checked against persisted activation before each attempt.
+      pass: z.string().default(""),
       from: z.email(),
       segredo: z
         .string()

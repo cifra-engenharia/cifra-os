@@ -13,6 +13,10 @@ export type MensagemEntrega = {
   conteudo: string;
 };
 export interface TransporteEmail {
+  preparar?(): Promise<{
+    enviar: (mensagem: MensagemEntrega) => Promise<ResultadoSMTP>;
+    smtpRevisao: number | null;
+  }>;
   enviar(mensagem: MensagemEntrega): Promise<ResultadoSMTP>;
 }
 export const contadoresVazios = () => ({
@@ -56,12 +60,24 @@ export class EntregaNotificacaoService {
       ) {
         const item = await this.repository.reservar(owner, eventoId);
         if (!item) break;
+        const prepared = this.transporte.preparar
+          ? await this.transporte.preparar()
+          : null;
         // No SMTP until the attempt has committed. A crash from this point is uncertain.
         if (deadline - this.clock() < 16_000) break;
-        if (!(await this.repository.iniciar(item.id, item.execucaoId, owner)))
+        if (
+          !(await this.repository.iniciar(
+            item.id,
+            item.execucaoId,
+            owner,
+            prepared?.smtpRevisao,
+          ))
+        )
           break;
         if (deadline - this.clock() < 14_000) break;
-        const outcome = await this.transporte.enviar(item);
+        const outcome = await (prepared
+          ? prepared.enviar(item)
+          : this.transporte.enviar(item));
         const state = await this.repository.concluir(
           item.id,
           item.execucaoId,

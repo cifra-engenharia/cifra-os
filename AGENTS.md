@@ -111,6 +111,8 @@ Preparação e comandos: `docs/DOCKER_LOCAL.md` e `docs/AMBIENTES.md`.
 
 ## Interface
 
+- Antes de criar ou alterar interfaces, siga [as regras de design](docs/REGRAS_DE_DESIGN.md).
+
 - Em interfaces novas ou alteradas, use os componentes shadcn compartilhados em `src/components/ui` para campos de seleção, como `Select` (`src/components/ui/select.tsx`), em vez de `<select>` nativo. Use `Combobox` (`src/components/ui/combobox.tsx`) quando a seleção também precisar de busca.
 
 ## TDD

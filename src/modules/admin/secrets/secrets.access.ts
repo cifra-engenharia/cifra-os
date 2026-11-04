@@ -6,6 +6,10 @@ export type SecretAccessDefinition = {
   escritores: readonly string[];
 };
 
-// No business consumers are approved in ADM-026. Future server services must
-// declare exact keys and consumers here; unlisted access is always denied.
-export const SECRETS_ACCESS: readonly SecretAccessDefinition[] = [];
+export const SECRETS_ACCESS: readonly SecretAccessDefinition[] = [
+  {
+    chave: "notificacoes.smtp.senha",
+    leitores: ["notificacoes.entrega"],
+    escritores: [],
+  },
+];

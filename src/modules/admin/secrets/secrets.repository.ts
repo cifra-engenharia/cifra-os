@@ -21,7 +21,12 @@ export class PrismaSecretRepository implements SecretRepository {
 
   async findByKey(chave: string): Promise<SecretRecord | null> {
     return this.prisma.secret.findUnique({
-      where: { chave },
+      where: {
+        chave,
+        ...(chave === "notificacoes.smtp.senha"
+          ? { gestao: { is: { ativa: true, status: "VALIDA" } } }
+          : {}),
+      },
       select: {
         id: true,
         chave: true,

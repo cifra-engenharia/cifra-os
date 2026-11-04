@@ -1,5 +1,23 @@
 # Notificações internas — ADM-028 / DAN-54
 
+## Fonte da senha SMTP — DAN-53
+
+A Administração pode cadastrar, substituir, revalidar e ativar explicitamente
+a senha SMTP. O contrato está em [Gestão de secrets](SECRETS.md).
+Antes da ativação, o envio preserva `NOTIFICACOES_SMTP_PASS`; depois, depende
+exclusivamente da versão administrada, sem fallback. A variável antiga pode
+ficar vazia após ativação. Host, conta, remetente e habilitação permanecem nas
+variáveis existentes.
+
+Cada tentativa lê a fonte e a revisão atual antes de iniciar. O registro de
+início confere a revisão sob o lock da gestão: se houver troca, ativação ou
+bloqueio concorrente, não consome tentativa nem chama SMTP. Reserva sem início
+é recuperada pelo fluxo existente. Tentativas já iniciadas podem concluir com
+a versão capturada. Falhas de acesso/criptografia ou credencial bloqueada
+impedem novo envio; erros de destinatário/conteúdo não bloqueiam a senha.
+
+## Central de notificações
+
 A central `/notificacoes` apresenta somente avisos do usuário com acesso
 operacional autorizado ao ERP. O sino no cabeçalho abre essa central e conta
 somente notificações `NOVA`. Cada aviso contém título, conteúdo em texto,

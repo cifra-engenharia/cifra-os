@@ -309,6 +309,8 @@ model ContratoGarantia {
 }
 
 model Usuario {
+  secretsGerenciados SecretGestao[]
+  versoesSecret      SecretVersao[]
   substituicoesIniciadas SubstituicaoAdmin[] @relation("SubstituicaoOrigem")
   substituicoesRecebidas SubstituicaoAdmin[] @relation("SubstituicaoSucessor")
   id                    String        @id @default(uuid()) @db.Uuid
@@ -488,8 +490,38 @@ model Secret {
   dekNonce      Bytes    @map("dek_nonce") @db.ByteA
   dekAuthTag    Bytes    @map("dek_auth_tag") @db.ByteA
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  gestao        SecretGestao?
+  versoes       SecretVersao[]
 
   @@map("secrets")
+}
+
+model SecretGestao {
+  secretId      String   @id @map("secret_id") @db.Uuid
+  secret        Secret   @relation(fields: [secretId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  versao        Int
+  revisao       Int
+  status        String   @db.VarChar(10)
+  ativa         Boolean  @default(false)
+  updatedAt     DateTime @map("updated_at") @db.Timestamptz(6)
+  validatedAt   DateTime @map("validated_at") @db.Timestamptz(6)
+  responsavelId String @map("responsavel_id") @db.Uuid
+  responsavel   Usuario @relation(fields: [responsavelId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@map("secret_gestao")
+}
+
+model SecretVersao {
+  secretId String @map("secret_id") @db.Uuid
+  versao Int
+  status String @db.VarChar(10)
+  cadastroCreatedAt DateTime @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(6)
+  validatedAt DateTime @map("validated_at") @db.Timestamptz(6)
+  responsavelId String @map("responsavel_id") @db.Uuid
+  secret        Secret @relation(fields: [secretId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  responsavel   Usuario @relation(fields: [responsavelId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@id([secretId, versao])
+  @@map("secret_versoes")
 }
 
 model Configuracao {

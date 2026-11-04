@@ -4,6 +4,9 @@ export type AdminLogLevel = "INFO" | "WARN" | "ERROR" | "CRITICAL";
 export type AdminLogOutcome = "started" | "completed" | "failed";
 
 const OPERATIONS = new Set([
+  "secrets.metadata",
+  "secrets.update",
+  "secrets.page",
   "usuarios.list",
   "usuarios.detail",
   "usuarios.redefinir-senha",

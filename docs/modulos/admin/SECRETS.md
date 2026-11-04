@@ -1,4 +1,53 @@
-# Serviço criptográfico de secrets — ADM-026 / DAN-52
+# Secrets — base criptográfica DAN-52 e gestão SMTP DAN-53
+
+## Gestão administrativa da senha SMTP
+
+A DAN-53 acrescenta o catálogo `/administracao/secrets`, acessível pela opção
+**Secrets** da sidebar, com a senha SMTP em `/administracao/secrets/smtp` e GET/POST em
+`/api/administracao/secrets`. Todas as consultas e mutações exigem
+`admin.secrets.gerenciar` no servidor. A API projeta somente nome, tipo,
+status, versões, datas, ativação e responsável. Não há operação de revelação
+de senha, hash ou envelope. Respostas são privadas e `no-store`. O formulário
+limpa a senha ao enviar e ao concluir, sem persistência em caches ou storage.
+
+O responsável aparece pelo nome do funcionário vinculado, sem expor seu UUID
+no DTO. Contas Admin sem vínculo aparecem como **Administrador**; outras contas
+sem vínculo, como **Usuário sem vínculo**. O catálogo lista somente credenciais
+com gestão aprovada; nesta entrega, somente a senha SMTP.
+
+A chave `notificacoes.smtp.senha` tem leitor interno exclusivo
+`notificacoes.entrega` e nenhum escritor genérico. Host, usuário, remetente,
+segredo do agendador e chaves mestras continuam na configuração existente.
+
+Cadastro e substituição verificam TLS e autenticação com `verify()` do
+Nodemailer, porta 465, certificado verificado, TLS mínimo 1.2 e autenticação
+obrigatória. Não enviam mensagem. O prazo total é dez segundos e o socket é
+encerrado ao terminar. Só há gravação depois de sucesso; falha preserva a
+versão anterior. Nenhuma transação fica aberta durante a comunicação SMTP.
+
+Revalidação com resposta 535 ao comando AUTH bloqueia a versão. Falhas de
+rede, respostas temporárias ou inconclusivas preservam o estado. Sucesso
+recupera a versão bloqueada. Não há expiração por tempo. Erros de destinatário
+ou conteúdo durante entrega não invalidam a credencial.
+
+`0026_gestao_smtp` adiciona `secret_gestao` e `secret_versoes`, com RLS sem
+policies. O envelope atual continua em `secrets`. Substituição sobrescreve o
+envelope e arquiva somente metadados; `cadastroCreatedAt` no histórico designa
+a criação do cadastro original. `versao` muda na substituição; `revisao` muda
+em toda mutação conclusiva. Lock por chave e conferência de revisão rejeitam
+escritas concorrentes. Persistência e auditoria protegida são atômicas.
+
+Ativar exige confirmação explícita e versão validada. Antes da ativação,
+permanece a senha da variável existente; depois, usa-se exclusivamente a
+administrada. Falha de banco, criptografia ou bloqueio impede iniciar envio,
+sem retorno à fonte antiga. Cada tentativa resolve a credencial e confirma a
+revisão sob o mesmo lock da gestão ao registrar seu início. Mudança nesse
+intervalo impede consumir a tentativa. Tentativa já iniciada pode concluir
+com a versão capturada. Não há desativação automática nem exclusão na UI.
+
+Referência: [verificação SMTP do Nodemailer](https://nodemailer.com/smtp).
+
+## Base criptográfica da DAN-52
 
 ## Contrato e armazenamento
 
@@ -38,7 +87,7 @@ anteriores e os 14 registros existentes do histórico. O Prisma confirmou as
 
 `src/modules/admin/secrets/secrets.access.ts` declara chaves e consumidores
 autorizados, com listas separadas de leitores e escritores. O catálogo inicial
-é vazio: ADM-026 não define credenciais nem consumidores de negócio. Novos
+da ADM-026 era vazio; a DAN-53 declara somente a senha SMTP. Novos
 serviços devem cadastrar somente as chaves e acessos aprovados em suas issues.
 Chave ou consumidor não declarado recebe negação antes de acessar o banco ou
 a criptografia. Escrever não concede leitura automaticamente.
@@ -117,7 +166,7 @@ material de um Secret Manager no servidor. Formato e versão da chave são
 contratos persistidos, permitindo evolução explícita. KMS que não exporta
 chaves exigirá um adaptador de proteção de DEK e formato correspondente,
 aprovados em issue futura. Não há integração KMS, rotação completa, histórico
-de valores ou interface administrativa nesta entrega.
+de valores na base criptográfica. A interface administrativa SMTP é descrita acima.
 
 DEKs e buffers temporários de texto são zerados quando possível; strings
 JavaScript, variáveis de ambiente e memória interna do runtime não permitem

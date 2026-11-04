@@ -34,6 +34,8 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 
 ## Arquitetura
 
+- [Regras de design](REGRAS_DE_DESIGN.md)
+
 - [Arquitetura](ARQUITETURA.md)
 - [Stack tecnológica](STACK_TECNOLOGICA.md)
 - [Estrutura do projeto](ESTRUTURA_DO_PROJETO.md)

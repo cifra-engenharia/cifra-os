@@ -38,6 +38,48 @@ function fixture() {
 }
 
 describe("processamento de entregas", () => {
+  it("credencial indisponível impede iniciar tentativa e SMTP", async () => {
+    const { repository, transport } = fixture();
+    const preparar = vi
+      .fn()
+      .mockRejectedValue(new Error("Credencial indisponível"));
+    const service = new EntregaNotificacaoService(
+      repository as EntregaRepository,
+      { ...transport, preparar },
+    );
+    await expect(service.processar()).rejects.toThrow(
+      "Processamento de notificações indisponível.",
+    );
+    expect(repository.iniciar).not.toHaveBeenCalled();
+    expect(transport.enviar).not.toHaveBeenCalled();
+    expect(repository.liberar).toHaveBeenCalled();
+  });
+  it("resolve novamente a credencial antes de cada tentativa", async () => {
+    const { repository, transport, entrega } = fixture();
+    repository.reservar
+      .mockReset()
+      .mockResolvedValueOnce(entrega)
+      .mockResolvedValueOnce({ ...entrega, id: randomUUID() })
+      .mockResolvedValue(null);
+    const first = vi.fn().mockResolvedValue("ACEITA"),
+      second = vi.fn().mockResolvedValue("ACEITA");
+    const preparar = vi
+      .fn()
+      .mockResolvedValueOnce({ enviar: first, smtpRevisao: 1 })
+      .mockResolvedValueOnce({ enviar: second, smtpRevisao: 2 });
+    const service = new EntregaNotificacaoService(
+      repository as EntregaRepository,
+      { ...transport, preparar },
+      () => 0,
+    );
+    expect((await service.processar()).enviadas).toBe(2);
+    expect(preparar).toHaveBeenCalledTimes(2);
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).toHaveBeenCalledOnce();
+    expect(preparar.mock.invocationCallOrder[0]).toBeLessThan(
+      repository.iniciar.mock.invocationCallOrder[0],
+    );
+  });
   it("preserva apenas código permitido da falha de banco no erro controlado", async () => {
     const { service, repository, transport } = fixture();
     repository.adquirir.mockRejectedValue(
