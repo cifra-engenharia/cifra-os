@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { pendenciasQueryOptions } from "../pendencias.queries";
 import { PendenciaDrawer } from "./pendencia-drawer";
+import { ReconciliacaoPanel } from "../../reconciliacao/components/reconciliacao-panel";
 
 import { actionClass, labels, formatDate } from "./pendencia-ui";
 
@@ -74,6 +75,7 @@ export function PendenciasPage() {
           Acompanhe ocorrências e atendimentos que precisam de atenção.
         </p>
       </header>
+      {data.capabilities.reconciliar && <ReconciliacaoPanel />}
       <form
         key={JSON.stringify(data.filters)}
         onSubmit={submit}

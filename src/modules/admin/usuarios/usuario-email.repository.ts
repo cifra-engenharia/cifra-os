@@ -144,6 +144,28 @@ export class PrismaUsuarioEmailRepository implements UsuarioEmailRepository {
       });
     });
   }
+  async authWrite(id: string, email: string, tentativaId: string) {
+    const changed = await this.prisma.alteracaoEmailUsuario.updateMany({
+      where: {
+        id,
+        authEscritaIncerta: false,
+        authLegadoIncerto: false,
+        status: { in: ["PREPARADA", "COMPENSANDO"] },
+      },
+      data: {
+        authTentativaId: tentativaId,
+        authEmailAlvo: email,
+        authEscritaIncerta: true,
+      },
+    });
+    if (changed.count !== 1) throw new UsuarioEmailError("INCONSISTENTE");
+  }
+  async authConfirmed(id: string) {
+    await this.prisma.alteracaoEmailUsuario.update({
+      where: { id },
+      data: { authEscritaIncerta: false },
+    });
+  }
   async finish(id: string, outcome: EmailOutcome) {
     await this.transaction(async (tx) => {
       await acquirePerfisLock(tx);
@@ -151,6 +173,11 @@ export class PrismaUsuarioEmailRepository implements UsuarioEmailRepository {
         where: { id },
       });
       if (op.status === outcome) return;
+      if (
+        outcome !== "INCONSISTENTE" &&
+        (op.authEscritaIncerta || op.authLegadoIncerto)
+      )
+        throw new UsuarioEmailError("INCONSISTENTE");
       if (op.status !== "PREPARADA" && op.status !== "COMPENSANDO")
         throw new UsuarioEmailError("CONFLITO");
       const user = await tx.usuario.findUniqueOrThrow({

@@ -69,6 +69,7 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 - [Configurações administrativas tipadas](modulos/admin/CONFIGURACOES.md)
 - [Serviço criptográfico de secrets](modulos/admin/SECRETS.md)
 - [Central de pendências](modulos/admin/CENTRAL_PENDENCIAS.md)
+- [Reconciliação de Auth e banco](modulos/admin/RECONCILIACAO_AUTH_BANCO.md)
 - [Notificações internas](modulos/admin/NOTIFICACOES.md)
 - [Usuário sem perfil](modulos/admin/FLUXO_USUARIO_SEM_PERFIL.md)
 - [Funcionário inativo](modulos/admin/ALERTA_FUNCIONARIO_INATIVO.md)

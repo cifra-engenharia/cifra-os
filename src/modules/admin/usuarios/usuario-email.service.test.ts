@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { UsuarioEmailService } from "./usuario-email.service";
+import { UsuarioEmailAuthRejection } from "./usuario-email.contracts";
 import type {
   EmailOperation,
   EmailUser,
@@ -38,6 +39,10 @@ function fixture() {
         ...data,
         id: data.operacaoId,
         status: "PREPARADA",
+        authTentativaId: null,
+        authEmailAlvo: null,
+        authEscritaIncerta: false,
+        authLegadoIncerto: false,
         tentativasAuth: 0,
         tentativasBanco: 0,
         tentativasCompensacao: 0,
@@ -56,6 +61,18 @@ function fixture() {
     compensating: vi.fn(async (key: string) => {
       operations.get(key)!.status = "COMPENSANDO";
     }),
+    authWrite: vi.fn(
+      async (key: string, email: string, tentativaId: string) => {
+        Object.assign(operations.get(key)!, {
+          authTentativaId: tentativaId,
+          authEmailAlvo: email,
+          authEscritaIncerta: true,
+        });
+      },
+    ),
+    authConfirmed: vi.fn(async (key: string) => {
+      operations.get(key)!.authEscritaIncerta = false;
+    }),
     finish: vi.fn(async (key: string, status: EmailOutcome) => {
       const op = operations.get(key)!;
       if (status === "CONCLUIDA") {
@@ -67,10 +84,13 @@ function fixture() {
     }),
   };
   let authEmail = previous;
+  let marker: string | null = null;
   const auth = {
+    state: vi.fn(async () => ({ email: authEmail, tentativaId: marker })),
     email: vi.fn(async () => authEmail),
-    update: vi.fn(async (_id: string, email: string) => {
+    update: vi.fn(async (_id: string, email: string, tentativaId?: string) => {
       authEmail = email;
+      marker = tentativaId ?? null;
     }),
   };
   const authorize = vi.fn(async () => ({ usuarioId: actorId }));
@@ -99,6 +119,34 @@ function fixture() {
   };
 }
 describe("ADM-007", () => {
+  it("timeout não repete nem compensa uma escrita sem prova", async () => {
+    const f = fixture();
+    f.auth.update.mockRejectedValue(new Error("timeout"));
+    await expect(f.s.save(id, f.input, randomUUID())).rejects.toMatchObject({
+      code: "INCONSISTENTE",
+    });
+    expect(f.auth.update).toHaveBeenCalledTimes(1);
+    expect(f.operations.get(f.input.operacaoId)).toMatchObject({
+      authEscritaIncerta: true,
+      status: "INCONSISTENTE",
+    });
+    expect(f.user.bloqueioTecnicoEmail).toBe(true);
+  });
+  it("resposta perdida com marcador comprovado conclui sem outra escrita", async () => {
+    const f = fixture(),
+      update = f.auth.update.getMockImplementation()!;
+    f.auth.update.mockImplementation(async (id, email, marker) => {
+      await update(id, email, marker);
+      throw new Error("timeout");
+    });
+    await expect(f.s.save(id, f.input, randomUUID())).resolves.toMatchObject({
+      resultado: "CONCLUIDA",
+    });
+    expect(f.auth.update).toHaveBeenCalledTimes(1);
+    expect(f.operations.get(f.input.operacaoId)).toMatchObject({
+      authEscritaIncerta: false,
+    });
+  });
   it("falha de leitura antes de qualquer escrita no Auth não deixa bloqueio", async () => {
     const f = fixture();
     f.auth.email.mockRejectedValue(new Error("provider unavailable"));
@@ -124,7 +172,9 @@ describe("ADM-007", () => {
   });
   it("repete falhas transitórias no Auth e no banco", async () => {
     const f = fixture();
-    f.auth.update.mockRejectedValueOnce(new Error("transient"));
+    f.auth.update.mockRejectedValueOnce(
+      new UsuarioEmailAuthRejection("AUTH_FALHOU"),
+    );
     f.repository.finish.mockRejectedValueOnce(new Error("database"));
     await expect(f.s.save(id, f.input, randomUUID())).resolves.toMatchObject({
       resultado: "CONCLUIDA",
@@ -132,9 +182,11 @@ describe("ADM-007", () => {
     expect(f.auth.update).toHaveBeenCalledTimes(2);
     expect(f.repository.finish).toHaveBeenCalledTimes(2);
   });
-  it("Auth indisponível não altera o e-mail local", async () => {
+  it("rejeição definitiva do Auth não altera o e-mail local", async () => {
     const f = fixture();
-    f.auth.update.mockRejectedValue(new Error("private provider payload"));
+    f.auth.update.mockRejectedValue(
+      new UsuarioEmailAuthRejection("AUTH_FALHOU"),
+    );
     await expect(f.s.save(id, f.input, randomUUID())).rejects.toMatchObject({
       code: "AUTH_FALHOU",
     });
@@ -164,9 +216,9 @@ describe("ADM-007", () => {
       return finish(key, status);
     });
     const update = f.auth.update.getMockImplementation()!;
-    f.auth.update.mockImplementation(async (uid, email) => {
+    f.auth.update.mockImplementation(async (uid, email, tentativaId) => {
       if (email === previous) throw new Error("private token");
-      return update(uid, email);
+      return update(uid, email, tentativaId);
     });
     await expect(f.s.save(id, f.input, randomUUID())).rejects.toMatchObject({
       code: "INCONSISTENTE",
@@ -199,7 +251,7 @@ describe("ADM-007", () => {
     expect(f.auth.update).not.toHaveBeenCalled();
   });
   it.each([true, false])(
-    "retomada com leitura indisponível tenta compensar e só libera após confirmação: leituraRecuperada=%s",
+    "retomada com leitura indisponível não envia compensação: leituraRecuperada=%s",
     async (recovered) => {
       const f = fixture();
       await f.repository.prepare({
@@ -218,27 +270,24 @@ describe("ADM-007", () => {
       } else {
         f.auth.email.mockRejectedValue(new Error("provider unavailable"));
       }
-      const outcome = recovered ? "COMPENSADA" : "INCONSISTENTE";
+      const outcome = "INCONSISTENTE";
       await expect(f.s.save(id, f.input, randomUUID())).rejects.toMatchObject({
         code: outcome,
       });
-      expect(f.auth.update).toHaveBeenCalledExactlyOnceWith(
-        f.user.authUserId,
-        previous,
-      );
-      expect(f.authEmail()).toBe(previous);
+      expect(f.auth.update).not.toHaveBeenCalled();
+      expect(f.authEmail()).toBe(next);
       expect(f.user.email).toBe(previous);
-      expect(f.user.bloqueioTecnicoEmail).toBe(!recovered);
+      expect(f.user.bloqueioTecnicoEmail).toBe(true);
       expect(f.operations.get(f.input.operacaoId)).toMatchObject({
         status: outcome,
         tentativasAuth: 1,
         tentativasBanco: 0,
-        tentativasCompensacao: 1,
+        tentativasCompensacao: 0,
       });
       await expect(f.s.save(id, f.input, randomUUID())).rejects.toMatchObject({
         code: outcome,
       });
-      expect(f.auth.update).toHaveBeenCalledTimes(1);
+      expect(f.auth.update).not.toHaveBeenCalled();
       expect(f.repository.finish).toHaveBeenCalledTimes(1);
     },
   );

@@ -12,6 +12,15 @@ const statusCredential = z.enum(["ATIVA", "USADA", "EXPIRADA", "INVALIDADA"]);
 // Only explicitly reviewed business fields may reach persistence. Never pass
 // provider responses, credentials, request bodies or complete database records.
 const snapshots = {
+  RECONCILIACAO: z.object({
+    origem: z.enum(["EMAIL", "SUBSTITUICAO"]),
+    operacaoId: uuid,
+    acao: z.enum(["RESTAURAR_EMAIL", "CONCLUIR_EMAIL", "RETOMAR_SUBSTITUICAO"]),
+    etapa: z.enum(["CONSULTA", "EMAIL", "CRIACAO", "EXCLUSAO"]),
+    resultado: z
+      .enum(["CONCLUIDA", "INVESTIGAR", "FALHA", "INCERTA"])
+      .nullable(),
+  }),
   SUBSTITUICAO_ADMIN: z.object({
     adminOrigemId: uuid,
     email: z.email(),
@@ -126,6 +135,7 @@ const snapshots = {
 };
 
 const entities = {
+  RECONCILIACAO: "Reconciliação de Auth e banco",
   SUBSTITUICAO_ADMIN: "Substituição do Admin",
   ENTREGA_NOTIFICACAO: "Entrega de notificação",
   EVENTO_NOTIFICACAO: "Evento de notificação",

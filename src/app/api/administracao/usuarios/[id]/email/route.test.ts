@@ -19,7 +19,7 @@ vi.mock("@/modules/admin/usuarios/usuario-email.runtime", () => ({
         user: mocks.user,
         withLock: mocks.withLock,
       } as unknown as UsuarioEmailRepository,
-      { email: mocks.auth, update: mocks.auth },
+      { state: mocks.auth, email: mocks.auth, update: mocks.auth },
       mocks.authorize,
     ),
 }));

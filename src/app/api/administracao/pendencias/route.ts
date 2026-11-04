@@ -20,6 +20,7 @@ export async function GET(request: Request) {
       items: result.items.map(presentPendencia),
       references,
       capabilities: {
+        reconciliar: user.tipoUsuario === "ADMIN",
         resolver:
           user.tipoUsuario === "ADMIN" ||
           permissions.has("admin.pendencias.resolver"),

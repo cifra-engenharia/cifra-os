@@ -21,6 +21,7 @@ function setup() {
     senhaTentativaId: string | null;
   } | null = null;
   const tx: AdminTransferTransaction = {
+    reconciliationPending: vi.fn(async () => false),
     currentAdmin: vi.fn(async (id) => id === actor),
     find: vi.fn(async (id) => (op?.id === id ? structuredClone(op) : null)),
     latest: vi.fn(async () => op && structuredClone(op)),
@@ -142,6 +143,18 @@ function setup() {
 }
 
 describe("substituição do Admin", () => {
+  it("não retoma o fluxo original enquanto a reconciliação tem escrita pendente", async () => {
+    const f = setup();
+    const started = await f.start();
+    vi.mocked(f.tx.reconciliationPending).mockResolvedValue(true);
+    await expect(
+      f.service.adminAction({
+        id: started.operation.id,
+        versao: f.read().versao,
+        acao: "REEMITIR",
+      }),
+    ).rejects.toMatchObject({ code: "EM_ANDAMENTO" });
+  });
   it("mantém candidatura separada, HMAC e prazo fixo; só promove após senha e confirmação", async () => {
     const s = setup();
     const issued = await s.start();

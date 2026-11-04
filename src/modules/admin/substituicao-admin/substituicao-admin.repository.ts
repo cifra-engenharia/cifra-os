@@ -56,6 +56,22 @@ export class PrismaAdminTransferTransaction implements AdminTransferTransaction 
     private readonly tx: Prisma.TransactionClient,
     private readonly pendencias: PendenciaService,
   ) {}
+  async reconciliationPending(id: string) {
+    const op = await this.tx.substituicaoAdmin.findUnique({
+      where: { id },
+      select: { bloqueioReconciliacao: true },
+    });
+    if (op?.bloqueioReconciliacao) return true;
+    return Boolean(
+      await this.tx.tentativaReconciliacao.findFirst({
+        where: {
+          substituicaoId: id,
+          OR: [{ resultado: null }, { resultado: "INCERTA" }],
+        },
+        select: { id: true },
+      }),
+    );
+  }
   async currentAdmin(id: string) {
     await this.tx
       .$queryRaw`SELECT id FROM usuarios WHERE id = ${id}::uuid FOR UPDATE`;
@@ -200,6 +216,18 @@ export class PrismaAdminTransferTransaction implements AdminTransferTransaction 
     );
   }
   async replace(op: AdminTransfer, now: Date) {
+    // A pending email write belongs to the active Admin. Do not strand its
+    // idempotency key by transferring authority while the result is uncertain.
+    if (
+      await this.tx.tentativaReconciliacao.findFirst({
+        where: {
+          origem: "EMAIL",
+          OR: [{ resultado: null }, { resultado: "INCERTA" }],
+        },
+        select: { id: true },
+      })
+    )
+      throw new AdminTransferError("EM_ANDAMENTO");
     if (
       now >= op.expiraEm ||
       !op.senhaDefinidaEm ||

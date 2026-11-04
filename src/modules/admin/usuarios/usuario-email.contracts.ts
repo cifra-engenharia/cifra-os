@@ -33,12 +33,21 @@ export interface UsuarioEmailRepository {
   pending(usuarioId: string): Promise<EmailOperation | null>;
   prepare(data: PrepareEmailOperation): Promise<EmailOperation>;
   attempt(id: string, field: EmailAttempt): Promise<EmailOperation>;
+  authWrite(id: string, email: string, tentativaId: string): Promise<void>;
+  authConfirmed(id: string): Promise<void>;
   compensating(id: string): Promise<void>;
   finish(id: string, outcome: EmailOutcome): Promise<void>;
 }
 export interface UsuarioEmailAuthGateway {
+  state(
+    authUserId: string,
+  ): Promise<{ email: string; tentativaId: string | null }>;
   email(authUserId: string): Promise<string>;
-  update(authUserId: string, email: string): Promise<void>;
+  update(
+    authUserId: string,
+    email: string,
+    tentativaId?: string,
+  ): Promise<void>;
 }
 export class UsuarioEmailError extends Error {
   constructor(
@@ -56,3 +65,5 @@ export class UsuarioEmailError extends Error {
     super(code);
   }
 }
+/** Only an explicit provider rejection proves that no write remains in flight. */
+export class UsuarioEmailAuthRejection extends UsuarioEmailError {}

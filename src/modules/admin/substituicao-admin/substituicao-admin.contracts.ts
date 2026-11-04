@@ -60,6 +60,7 @@ export type TransferAudit =
   | "SUBSTITUICAO_ADMIN"
   | "FALHA";
 export interface AdminTransferTransaction {
+  reconciliationPending(id: string): Promise<boolean>;
   currentAdmin(id: string): Promise<boolean>;
   find(id: string): Promise<AdminTransfer | null>;
   latest(adminId: string): Promise<AdminTransfer | null>;

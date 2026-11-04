@@ -3,6 +3,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { prismaTest as db } from "@/core/database/prisma-test";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { UsuarioEmailService } from "@/modules/admin/usuarios/usuario-email.service";
+import { UsuarioEmailAuthRejection } from "@/modules/admin/usuarios/usuario-email.contracts";
 import { PrismaUsuarioEmailRepository } from "@/modules/admin/usuarios/usuario-email.repository";
 import { ResolveSessionAccessService } from "@/modules/auth/session/session-access.service";
 import { PrismaSessionAccessRepository } from "@/modules/auth/session/session-access.repository";
@@ -47,9 +48,12 @@ async function fixture() {
   };
   operationIds.push(input.operacaoId);
   let authEmail = u.email;
+  let marker: string | null = null;
   const auth = {
+    state: vi.fn(async () => ({ email: authEmail, tentativaId: marker })),
     email: vi.fn(async () => authEmail),
-    update: vi.fn(async (_id: string, email: string) => {
+    update: vi.fn(async (_id: string, email: string, tentativaId?: string) => {
+      marker = tentativaId ?? null;
       authEmail = email;
     }),
   };
@@ -235,7 +239,9 @@ describe("ADM-007 no schema test", () => {
   });
   it("retry do Auth e da transação local preserva uma única auditoria", async () => {
     const f = await fixture();
-    f.auth.update.mockRejectedValueOnce(new Error("transient"));
+    f.auth.update.mockRejectedValueOnce(
+      new UsuarioEmailAuthRejection("AUTH_FALHOU"),
+    );
     let failures = 0;
     const failing = db.$extends({
       query: {
@@ -263,7 +269,7 @@ describe("ADM-007 no schema test", () => {
     expect(await db.auditoria.count({ where: { entidadeId: f.u.id } })).toBe(1);
   });
   it.each([true, false])(
-    "retomada com consulta indisponível persiste compensação e verifica restauração: leituraRecuperada=%s",
+    "retomada com consulta indisponível mantém bloqueio sem compensar: leituraRecuperada=%s",
     async (recovered) => {
       const f = await fixture();
       await f.repository.prepare({
@@ -282,20 +288,17 @@ describe("ADM-007 no schema test", () => {
       } else {
         f.auth.email.mockRejectedValue(new Error("provider unavailable"));
       }
-      const outcome = recovered ? "COMPENSADA" : "INCONSISTENTE";
+      const outcome = "INCONSISTENTE";
       await expect(f.save()).rejects.toMatchObject({ code: outcome });
-      expect(f.auth.update).toHaveBeenCalledExactlyOnceWith(
-        f.u.authUserId,
-        f.u.email,
-      );
-      expect(f.authEmail()).toBe(f.u.email);
+      expect(f.auth.update).not.toHaveBeenCalled();
+      expect(f.authEmail()).toBe(f.input.emailNovo);
       expect(
         await db.usuario.findUniqueOrThrow({ where: { id: f.u.id } }),
       ).toMatchObject({
         email: f.u.email,
         status: "ATIVO",
         versao: 1,
-        bloqueioTecnicoEmail: !recovered,
+        bloqueioTecnicoEmail: true,
       });
       expect(
         await db.alteracaoEmailUsuario.findUniqueOrThrow({
@@ -305,10 +308,10 @@ describe("ADM-007 no schema test", () => {
         status: outcome,
         tentativasAuth: 1,
         tentativasBanco: 0,
-        tentativasCompensacao: 1,
+        tentativasCompensacao: 0,
       });
       await expect(f.save()).rejects.toMatchObject({ code: outcome });
-      expect(f.auth.update).toHaveBeenCalledTimes(1);
+      expect(f.auth.update).not.toHaveBeenCalled();
       expect(
         await db.auditoria.count({
           where: { entidadeId: f.u.id, acao: "ALTERACAO_EMAIL" },
@@ -322,12 +325,12 @@ describe("ADM-007 no schema test", () => {
             prioridade: "CRITICA",
           },
         }),
-      ).toBe(recovered ? 0 : 1);
+      ).toBe(1);
       expect(
         await db.historicoPendenciaAdministrativa.count({
           where: { eventoId: f.input.operacaoId },
         }),
-      ).toBe(recovered ? 0 : 1);
+      ).toBe(1);
       if (!recovered) {
         expect(
           await access(f.u).resolver.execute({ iniciarSessao: true }),
@@ -347,7 +350,9 @@ describe("ADM-007 no schema test", () => {
   it("falha no Auth deixa cadastro e sessões intactos", async () => {
     const f = await fixture();
     await access(f.u).resolver.execute({ iniciarSessao: true });
-    f.auth.update.mockRejectedValue(new Error("private provider details"));
+    f.auth.update.mockRejectedValue(
+      new UsuarioEmailAuthRejection("AUTH_FALHOU"),
+    );
     await expect(f.save()).rejects.toMatchObject({ code: "AUTH_FALHOU" });
     expect(
       await db.usuario.findUniqueOrThrow({ where: { id: f.u.id } }),
@@ -372,10 +377,10 @@ describe("ADM-007 no schema test", () => {
       const old = access(f.u);
       await old.resolver.execute({ iniciarSessao: true });
       const update = f.auth.update.getMockImplementation()!;
-      f.auth.update.mockImplementation(async (id, email) => {
+      f.auth.update.mockImplementation(async (id, email, tentativaId) => {
         if (failure && email === f.u.email)
           throw new Error("private provider token");
-        return update(id, email);
+        return update(id, email, tentativaId);
       });
       const failing = db.$extends({
         query: {
@@ -470,10 +475,10 @@ describe("ADM-007 no schema test", () => {
       started = resolve;
     });
     const update = f.auth.update.getMockImplementation()!;
-    f.auth.update.mockImplementation(async (id, email) => {
+    f.auth.update.mockImplementation(async (id, email, tentativaId) => {
       started();
       await hold;
-      return update(id, email);
+      return update(id, email, tentativaId);
     });
     const first = f.save();
     await ready;

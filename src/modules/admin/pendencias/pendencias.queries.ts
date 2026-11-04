@@ -16,7 +16,7 @@ export type PendenciasPageData = {
   totalPages: number;
   filters: PendenciaListInput;
   references: { modulos: string[]; responsaveis: ResponsibleOption[] };
-  capabilities: { resolver: boolean };
+  capabilities: { resolver: boolean; reconciliar?: boolean };
 };
 export function pendenciasQueryOptions(params: string) {
   return queryOptions({

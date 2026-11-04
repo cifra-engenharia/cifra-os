@@ -207,6 +207,7 @@ export class AdminTransferService {
       if (
         !op ||
         !active(op) ||
+        (await tx.reconciliationPending(op.id)) ||
         expired(op, now) ||
         op.execucaoId ||
         !op.identidadeConfirmada
@@ -263,6 +264,7 @@ export class AdminTransferService {
       if (
         !op ||
         !active(op) ||
+        (await tx.reconciliationPending(op.id)) ||
         expired(op, now) ||
         op.execucaoId ||
         !op.credencialUsadaEm ||
@@ -442,6 +444,7 @@ export class AdminTransferService {
     if (
       !op ||
       !active(op) ||
+      (await tx.reconciliationPending(op.id)) ||
       expired(op, now) ||
       !op.identidadeConfirmada ||
       !op.credencialUsadaEm ||
@@ -627,6 +630,8 @@ export class AdminTransferService {
       fail("CONFLITO");
   }
   private async blockExpired(tx: AdminTransferTransaction, op: AdminTransfer) {
+    if (await tx.reconciliationPending(op.id)) return;
+    if (op.execucaoId && op.reservaAte && this.now() < op.reservaAte) return;
     if (!closed(op) && expired(op, this.now()) && op.status !== "EXPIRANDO") {
       op.status = "EXPIRANDO";
       op.senhaHmac = null;
@@ -696,6 +701,7 @@ export class AdminTransferService {
         if (op.adminOrigemId !== actorId) fail("NEGADO");
       }
       if (op.versao !== version) fail("CONFLITO");
+      if (await tx.reconciliationPending(id)) fail("EM_ANDAMENTO");
       if (op.execucaoId && op.reservaAte && this.now() < op.reservaAte)
         fail("EM_ANDAMENTO");
       op.execucaoId = execution;

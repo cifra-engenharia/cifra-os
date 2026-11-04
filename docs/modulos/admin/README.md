@@ -13,6 +13,11 @@ Responsabilidades:
 
 ## Pendências administrativas
 
+A DAN-47 acrescenta a conferência e reconciliação de alterações de e-mail e
+substituições do Admin, exclusiva do Admin ativo. Provas de escrita no Auth,
+bloqueios, tentativas e tratamento do legado estão no
+[fluxo de reconciliação](RECONCILIACAO_AUTH_BANCO.md).
+
 A base interna da ADM-019 registra ocorrências idempotentes, acompanha estados
 e prioridades e preserva histórico e auditoria na mesma transação. Eventos
 distintos são agrupados por módulo, tipo, origem e alvo estável. O UUID de evento
@@ -153,8 +158,8 @@ Contrato implementado na DAN-35 / ADM-007 em 06/10/2026:
   alteração. A troca é administrativa direta, sem links de confirmação nos
   endereços antigo e novo; não comprova posse da caixa pelo destinatário.
 - Sincronizar Supabase Auth e banco local, com retry e idempotência. A escrita
-  local e sua auditoria permanecem consistentes; falha parcial exige tentativa
-  de compensação.
+  local e sua auditoria permanecem consistentes; falha parcial exige compensação
+  somente quando o efeito da escrita anterior estiver comprovado (DAN-47).
 - Encerrar os acessos existentes na aplicação e exigir novo login com o novo
   e-mail. A garantia é aplicada pelo backend; invalidação global de tokens no
   provedor não faz parte da garantia aprovada.
@@ -179,7 +184,9 @@ a execução; índices únicos parciais reservam o usuário e o endereço enquan
 há operação aberta. Cada etapa persiste separadamente para sobreviver a uma
 interrupção. O lock de execução dura até dez minutos; chamadas ao Auth têm
 timeout de cinco segundos e cada etapa possui até três tentativas com espera
-progressiva. Repetições preservam os contadores, sem reiniciar o limite.
+progressiva. Repetições preservam os contadores, sem reiniciar o limite. Desde
+a DAN-47, somente rejeição explícita permite repetir escrita externa: timeout
+exige prova pelo marcador persistido junto do e-mail no Auth.
 
 O estado começa em `PREPARADA`. A retomada consulta o endereço real no Auth:
 se já foi alterado, continua a escrita local sem repetir a troca. Sucesso grava
@@ -188,9 +195,9 @@ transação. Falha local passa a `COMPENSANDO` antes de restaurar o endereço no
 Auth; a restauração é conferida e resulta em `COMPENSADA`. Falha confirmada no
 Auth mantém o endereço local e registra `FALHA_AUTH`. Resultado externo
 desconhecido ou inconsistência persistente mantém o acesso fechado.
-Se a consulta ao Auth falhar na retomada após uma tentativa de escrita, o fluxo
-persiste `COMPENSANDO` e tenta restaurar o endereço anterior. O bloqueio só é
-liberado depois de confirmar a restauração no Auth.
+Se a consulta ao Auth falhar na retomada, não se envia compensação às cegas.
+O bloqueio permanece até obter prova da escrita anterior. Operações legadas
+sem marcador permanecem em investigação, conforme decisão da DAN-47.
 
 `bloqueioTecnicoEmail` protege o acesso durante a operação e permanece ativo
 em `INCONSISTENTE`, sem mudar o status cadastral. Nesse resultado, operação,

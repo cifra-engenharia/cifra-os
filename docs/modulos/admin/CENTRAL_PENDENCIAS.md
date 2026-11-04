@@ -5,6 +5,11 @@ A listagem tem 20 itens por página; os filtros ficam na URL. O painel lateral
 apresenta descrição, ocorrências, responsável, resolução e histórico. Fechá-lo
 preserva a consulta. Os vínculos permitem consultar atendimento anterior e sucessor.
 
+O Admin ativo também dispõe de **Conferência de contas**, para detectar e retomar
+operações interrompidas de e-mail e substituição do Admin. A permissão de resolver
+pendências não concede essa ação. Resolver manualmente continua sem desbloquear
+contas ou candidaturas. Consulte [Reconciliação de Auth e banco](RECONCILIACAO_AUTH_BANCO.md).
+
 ## Acesso e atendimento
 
 | Permissão | Operações |

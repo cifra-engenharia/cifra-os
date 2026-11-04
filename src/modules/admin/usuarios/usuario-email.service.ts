@@ -1,8 +1,10 @@
 import "server-only";
 import { z } from "zod";
 import { setTimeout } from "node:timers/promises";
+import { randomUUID } from "node:crypto";
 import {
   UsuarioEmailError,
+  UsuarioEmailAuthRejection,
   type EmailOperation,
   type EmailAttempt,
   type UsuarioEmailAuthGateway,
@@ -97,6 +99,12 @@ export class UsuarioEmailService {
           requestId,
         });
       }
+      if (op.authLegadoIncerto || !(await this.settle(op))) {
+        if (["PREPARADA", "COMPENSANDO"].includes(op.status))
+          await this.finish(op.id, "INCONSISTENTE");
+        throw new UsuarioEmailError("INCONSISTENTE");
+      }
+      op = (await this.repository.operation(op.id)) ?? op;
       if (op.status === "COMPENSANDO") return this.compensate(op);
       if (op.status !== "PREPARADA") return this.result(op);
 
@@ -117,6 +125,10 @@ export class UsuarioEmailService {
       }
       if (email === op.emailAnterior) {
         await this.updateAuth(op, op.emailNovo, "tentativasAuth");
+        if ((await this.repository.operation(op.id))?.authEscritaIncerta) {
+          await this.finish(op.id, "INCONSISTENTE");
+          throw new UsuarioEmailError("INCONSISTENTE");
+        }
         email = await this.providerEmail(op);
       }
       if (email !== op.emailNovo) {
@@ -156,10 +168,25 @@ export class UsuarioEmailService {
       await this.finish(op.id, "INCONSISTENTE");
       throw new UsuarioEmailError("INCONSISTENTE");
     }
-    if ((await this.providerEmail(op)) !== op.emailAnterior) {
+    if (!(await this.settle(op))) {
+      await this.finish(op.id, "INCONSISTENTE");
+      throw new UsuarioEmailError("INCONSISTENTE");
+    }
+    const observed = await this.providerEmail(op);
+    if (
+      observed === null ||
+      ![op.emailAnterior, op.emailNovo].includes(observed)
+    ) {
+      await this.finish(op.id, "INCONSISTENTE");
+      throw new UsuarioEmailError("INCONSISTENTE");
+    }
+    if (observed !== op.emailAnterior) {
       await this.updateAuth(op, op.emailAnterior, "tentativasCompensacao");
     }
-    const restored = (await this.providerEmail(op)) === op.emailAnterior;
+    const pending = (await this.repository.operation(op.id))
+      ?.authEscritaIncerta;
+    const restored =
+      !pending && (await this.providerEmail(op)) === op.emailAnterior;
     await this.finish(op.id, restored ? "COMPENSADA" : "INCONSISTENTE");
     throw new UsuarioEmailError(restored ? "COMPENSADA" : "INCONSISTENTE");
   }
@@ -171,17 +198,40 @@ export class UsuarioEmailService {
   ) {
     while (op[field] < 3) {
       op = await this.repository.attempt(op.id, field);
+      const tentativaId = randomUUID();
+      await this.repository.authWrite(op.id, email, tentativaId);
       try {
-        await this.auth.update(op.authUserId, email);
+        await this.auth.update(op.authUserId, email, tentativaId);
+        await this.repository.authConfirmed(op.id);
         return;
       } catch (error) {
-        if (
-          error instanceof UsuarioEmailError &&
-          error.code === "EMAIL_DUPLICADO"
-        )
+        if (error instanceof UsuarioEmailAuthRejection) {
+          await this.repository.authConfirmed(op.id);
+          if (error.code === "EMAIL_DUPLICADO") return;
+        } else {
+          // A timeout is not a rejection. One durable marker, one outstanding write.
+          const current = await this.repository.operation(op.id);
+          if (current) await this.settle(current);
           return;
+        }
         await this.pause(100 * op[field]);
       }
+    }
+  }
+  private async settle(op: EmailOperation) {
+    if (!op.authEscritaIncerta) return true;
+    try {
+      const state = await this.auth.state(op.authUserId);
+      if (
+        !op.authTentativaId ||
+        state.tentativaId !== op.authTentativaId ||
+        state.email !== op.authEmailAlvo
+      )
+        return false;
+      await this.repository.authConfirmed(op.id);
+      return true;
+    } catch {
+      return false;
     }
   }
   private async providerEmail(op: EmailOperation) {

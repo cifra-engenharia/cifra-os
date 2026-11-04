@@ -309,6 +309,7 @@ model ContratoGarantia {
 }
 
 model Usuario {
+  reconciliacoes TentativaReconciliacao[]
   secretsGerenciados SecretGestao[]
   versoesSecret      SecretVersao[]
   substituicoesIniciadas SubstituicaoAdmin[] @relation("SubstituicaoOrigem")
@@ -347,6 +348,11 @@ model Usuario {
 }
 
 model AlteracaoEmailUsuario {
+  authTentativaId String? @map("auth_tentativa_id") @db.Uuid
+  authEmailAlvo String? @map("auth_email_alvo") @db.VarChar(320)
+  authEscritaIncerta Boolean @default(false) @map("auth_escrita_incerta")
+  authLegadoIncerto Boolean @default(false) @map("auth_legado_incerto")
+  reconciliacoes TentativaReconciliacao[]
   id                    String               @id @db.Uuid
   usuarioId             String               @map("usuario_id") @db.Uuid
   authUserId            String               @map("auth_user_id") @db.Uuid
@@ -818,6 +824,8 @@ enum StatusSubstituicaoAdmin {
 }
 
 model SubstituicaoAdmin {
+  bloqueioReconciliacao Boolean @default(false) @map("bloqueio_reconciliacao")
+  reconciliacoes TentativaReconciliacao[]
   id                   String                   @id @db.Uuid
   adminOrigemId        String                   @map("admin_origem_id") @db.Uuid
   email                String                   @db.VarChar(320)
@@ -852,6 +860,27 @@ model SubstituicaoAdmin {
   @@index([adminOrigemId, createdAt])
   @@index([email])
   @@map("substituicoes_admin")
+}
+
+model TentativaReconciliacao {
+  id String @id @db.Uuid
+  origem String @db.VarChar(20)
+  operacaoId String @map("operacao_id") @db.Uuid
+  emailId String? @map("email_id") @db.Uuid
+  substituicaoId String? @map("substituicao_id") @db.Uuid
+  acao String @db.VarChar(30)
+  executorId String @map("executor_id") @db.Uuid
+  versao Int
+  requestId String @map("request_id") @db.Uuid
+  etapa String @default("CONSULTA") @db.VarChar(20)
+  resultado String? @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  executor Usuario @relation(fields: [executorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  email AlteracaoEmailUsuario? @relation(fields: [emailId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  substituicao SubstituicaoAdmin? @relation(fields: [substituicaoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@index([origem, operacaoId, createdAt])
+  @@map("tentativas_reconciliacao")
 }
 
 model SessaoCandidaturaAdmin {

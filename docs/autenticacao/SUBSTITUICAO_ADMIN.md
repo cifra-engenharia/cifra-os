@@ -92,7 +92,12 @@ exclusão ou resultado incerto mantém a operação aberta e registra pendência
 `CRITICA`, com evento idempotente igual ao UUID da operação. Resolver a pendência
 na central não promove nem desbloqueia a candidatura. Ao esgotar tentativas sem
 prova, o Admin permanece ativo; a operação conserva os dados para conferência.
-A reconciliação geral continua na DAN-47.
+A reconciliação pela central é descrita no
+[fluxo da DAN-47](../modulos/admin/RECONCILIACAO_AUTH_BANCO.md).
+Detecção pela central persiste bloqueio específico, liberado somente após prova
+de consistência. O reconciliador não emite credencial nem promove o sucessor.
+Tentativas pendentes de reconciliação de e-mail impedem a troca final do Admin
+para preservar a possibilidade de retomada pelo executor.
 
 ## Validação e situação local
 
