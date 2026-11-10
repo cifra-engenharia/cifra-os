@@ -226,10 +226,11 @@ A ADM-028 / DAN-54 entrega a central interna por destinatário, leitura,
 arquivamento e contador de novos avisos no sino. O Admin também consulta somente
 os próprios avisos. O contrato interno de criação e a auditoria transacional
 estão descritos em [Notificações internas](NOTIFICACOES.md). A migration aditiva
-`0016_notificacoes_internas` foi validada somente em `test`; aplicação em `public`
-continua no procedimento operacional separado.
+`0016_notificacoes_internas` tem aplicação em `public` registrada em 09/10/2026
+no histórico do projeto.
 
-Política implementada pela DAN-55, com produtores e entrega externa pendentes:
+Política implementada pela DAN-55; SMTP e produtor de recuperação do Admin
+implementados pelas DAN-57 e DAN-38. O produtor de RH permanece pendente:
 
 | Evento | Destinatários e canais | Regra |
 | --- | --- | --- |
@@ -252,7 +253,7 @@ O cron-job.org chama o processador a cada 5 minutos, mantendo pendências
 no banco e resultados incertos para conferência, sem retry automático.
 Detalhes e validações de produção estão na
 [ADR-023](../../adrs/ADR-023-entrega-email-smtp.md).
-A implementação dos fluxos e a atribuição do evento de RH continuam pendentes.
+A integração e atribuição do produtor do evento de RH continuam pendentes.
 
 A DAN-55 implementa a política como contrato interno, com UUID idempotente,
 destinatários congelados e avisos/pendência/auditoria na mesma transação. A
@@ -260,7 +261,8 @@ categoria Notificações configura somente a lista corporativa de RH, com ediç�
 exclusiva do Admin. Canais obrigatórios permanecem ativos e lista ausente não
 impede ERP e avaliação do acesso. Consulte o
 [catálogo e contrato interno](NOTIFICACOES.md#catálogo-de-eventos--adm-029--dan-55).
-Produtores e entrega externa continuam pendentes nas issues responsáveis.
+A entrega externa é implementada pela DAN-57 e o produtor de recuperação pela
+DAN-38. O evento de RH ainda precisa ser integrado ao desligamento.
 
 ## Configurações
 

@@ -36,6 +36,14 @@ substitui as escolhas específicas de provedor anteriores.
   CID, junto da alternativa em texto simples. Preservar a mensagem congelada;
   não carregar imagens externas nem receber HTML/anexos do evento.
 
+## Evolução da gestão de credenciais — DAN-53
+
+Antes da ativação explícita da senha administrada, o consumidor usa a variável
+existente; depois, usa exclusivamente o secret administrado, sem fallback em
+falha. Host, usuário, remetente, segredo do agendador e chaves mestras permanecem
+na configuração privada. Contrato vigente em [Secrets](../modulos/admin/SECRETS.md).
+Esta evolução não comprova ativação da credencial administrada em produção.
+
 ## Consequências e limites
 
 Idempotência local evita duplicação por concorrência e reprocessamento.

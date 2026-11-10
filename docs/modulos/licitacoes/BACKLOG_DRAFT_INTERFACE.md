@@ -1,5 +1,7 @@
 # BACKLOG DRAFT — Interface de Licitações
 
+> Backlog histórico, sem função operacional: issues e aprovações são mantidas no Linear.
+> Não executar a sequência abaixo como plano vigente.
 > Registro histórico: a personalização de vigência e o nível de alerta foram
 > substituídos em 09/10/2026 pela regra fixa documentada em REGRAS_DE_NEGOCIO.md.
 

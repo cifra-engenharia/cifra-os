@@ -1,186 +1,68 @@
 # Status do projeto
 
-## Objetivo deste documento
+Snapshot documental em 10/11/2026, baseado na `main` local, commit `6c58a74`.
+Código, schema e migrations comprovam implementação no repositório; não
+comprovam aplicação em banco ou publicação. Esta curadoria não consultou
+produção, não reexecutou testes e não verificou o estado remoto do Linear.
 
-Este arquivo registra um snapshot do estado conhecido da implementação.
+O Linear é a fonte operacional para revisão, aprovações, integração e publicação.
+Este documento resume capacidades e limitações; as regras vigentes ficam nos
+contratos dos módulos. Decisões abertas estão em [Decisões pendentes](DECISOES_PENDENTES.md).
 
-Ele não é fonte normativa de regras de negócio, arquitetura ou segurança.
+## Entregas administrativas presentes na main
 
-Quando houver divergência, valide o código, schema, migrations e ambiente
-correspondente.
+| Capacidade | Evidência e contrato |
+| --- | --- |
+| Reenvio auditado de notificações — DAN-56 | Commit `6c58a74`, migration `0030`; [Notificações](modulos/admin/NOTIFICACOES.md). A descrição anterior “sem commit” foi superada. |
+| Reconciliação de Auth e banco — DAN-47 | Commit `726a043`, migrations `0027`–`0029`; [Reconciliação](modulos/admin/RECONCILIACAO_AUTH_BANCO.md). |
+| Gestão da senha SMTP — DAN-53 | Commit `3632287`, migration `0026`; [Secrets](modulos/admin/SECRETS.md). Ativação por ambiente não inferida do código. |
+| Redefinição administrativa — DAN-40 | Commit `633e818`; [Recuperação](autenticacao/RECUPERACAO_SENHA_TEMPORARIA.md). |
+| Recuperação exclusiva do Admin — DAN-38 | Commit `0f9dcc1`; mesmo contrato de recuperação, com avisos obrigatórios na emissão. |
+| Substituição do Admin — DAN-41 | Migrations `0023`–`0025`; [Substituição](autenticacao/SUBSTITUICAO_ADMIN.md). |
+| Notificações internas, política de eventos e SMTP | Migrations `0016`, `0021` e `0022`; [Notificações](modulos/admin/NOTIFICACOES.md). |
+| Usuários, perfis e central de pendências | Criação, consulta, e-mail, status, perfis e atendimento; [Administração](modulos/admin/README.md). |
 
-Pendências operacionais serão migradas futuramente para o Trello.
+Os registros anteriores descrevem validação local de DAN-38 e DAN-40 em
+03/11/2026 e de DAN-41 em 30/10/2026, incluindo confirmações humanas com Auth
+local. Esses resultados são históricos, não testes executados nesta curadoria.
+Revisão, aprovações e resultados de finalização devem ser consultados nas issues.
 
-## Ambiente publicado
+## Ambiente publicado — registros históricos
 
-Em 06/10/2026, a branch `main` foi publicada na Vercel em
-https://cifra-os.vercel.app. O projeto `cifra-os` usa Node.js 22.x, preset Next.js
-e o comando de build `npm run prisma:generate && npm run build`. As variáveis de
-produção usam o Supabase configurado localmente; `APP_URL` aponta para o domínio
-publicado. As 13 migrations do schema `public` estavam atualizadas antes do deploy.
-
-Após a publicação, `/login` e `/cadastro` responderam com HTTP 200; `/` e
-`/administracao` redirecionaram para `/login` sem sessão; e
-`/api/administracao/usuarios` respondeu com HTTP 401 sem autenticação.
-
-A configuração e a validação reais de Site URL, Redirect URLs, SMTP e template de
-confirmação no Supabase Auth continuam pendentes, conforme
-[Cadastro e login](autenticacao/CADASTRO_E_LOGIN.md#7-orquestração-com-supabase-auth).
-
-## Implementado
-
-- Reenvio e falhas de notificação (ADM-031 / DAN-56), na branch
-  `codex/dan-56-reenvio-notificacoes`, ainda sem commit: consulta operacional,
-  autorização durável de uma tentativa, confirmação de risco e histórico
-  cumulativo, preservando a política automática. Migration `0030` aplicada
-  somente no Docker local; integrações no schema `test` e conferência pelo
-  agente no schema `dev` com Mailpit. Contratos e roteiro em
-  [Notificações](modulos/admin/NOTIFICACOES.md#conferência-e-reenvio-manual--dan-56).
-  Aprovação humana, commit e publicação permanecem etapas pendentes.
-
-- Redefinição administrativa de senha (ADM-013 / DAN-40), com entrega aprovada
-  pelo usuário na branch `codex/DAN-40-redefinicao-senha`: ação no detalhe de outro
-  regular, autorização no backend, confirmação/motivo, sessões e auditoria na
-  mesma transação e exibição única. Não altera status/perfis nem a senha
-  permanente do Supabase na emissão. Sem migration ou dependência nova.
-  A disputa de foco entre drawer e diálogo foi reproduzida, corrigida com um
-  único modal ativo e conferida no navegador. O usuário confirmou emissão,
-  login temporário, troca obrigatória e exibição única em 03/11/2026 no Auth
-  local. Consulta posterior em `dev` confirmou credencial `USADA`, HMAC anulado,
-  obrigação removida e ausência de sessões anteriores à emissão.
-  Após o usuário autorizar as correções das ressalvas, o resolver passou a usar
-  exclusivamente a releitura atual para decidir acesso. O teste de locks
-  sincroniza a transação e confere o bloqueador real; o de SMTP controla o relógio
-  e cobre preparação lenta, entrega pendente e retomada. Integração em `feat/adm`
-  e posterior merge/push da `main` autorizados. Resultados da revisão e situação
-  efetiva da finalização/publicação na
-  [DAN-40](https://linear.app/danilown/issue/DAN-40/adm-013-redefinicao-administrativa-de-senha).
-
-- Recuperação do Admin (ADM-014 / DAN-38), na branch
-  `codex/DAN-38-recuperacao-admin`, com entrega aprovada em 03/11/2026: permissão
-  exclusiva para regular, emissão e avisos atômicos, sessões revogadas,
-  idempotência e serialização com substituição/troca de senha. Sem migration
-  ou dependência nova. Integrações locais em `test` passaram e os dois achados
-  da revisão independente foram corrigidos e reavaliados. Em `dev`, login do
-  responsável exclusivo e emissão pela interface foram conferidos pelo agente;
-  o usuário confirmou a troca definitiva e a consulta do aviso em 03/11/2026.
-  A conferência local posterior encontrou temporária usada, obrigação de troca
-  removida e um único Admin ativo. SMTP local desativado; entrega persistida
-  pendente e comportamento de falha coberto com transporte simulado em `test`.
-  Integração autorizada na `feat/adm`; resultados da finalização na
-  [DAN-38](https://linear.app/danilown/issue/DAN-38/adm-014-recuperacao-do-admin).
-  Publicação em produção depende de autorização específica. Contrato em
-  [Recuperação com senha temporária](autenticacao/RECUPERACAO_SENHA_TEMPORARIA.md#recuperação-exclusiva--dan-38).
-
-- Substituição do Admin (ADM-015 / DAN-41): candidatura e
-  sessão restrita, transferência atômica com auditoria, retomada/compensação e
-  proteção diferida do último Admin. Migrations `0023`–`0025` aplicadas em
-  `dev`/`test` no Docker novo `cifra-dan41-postgres`; ensaio com Auth local real
-  concluído em 30/10/2026, com confirmação de senha/posse e novo login executados
-  pelo usuário. Entrega aprovada em 30/10/2026; aplicação em `public` e merge na
-  `main` autorizados. O resultado operacional da finalização é registrado na
-  [DAN-41](https://linear.app/danilown/issue/DAN-41/adm-015-substituicao-do-admin-unico).
-  Fluxo e limites em
-  [Substituição do Admin](autenticacao/SUBSTITUICAO_ADMIN.md).
-
-- Entrega SMTP (ADM-030 / DAN-57): outbox transacional por destinatário congelado,
-  retry seguro, reservas persistidas, recuperação incerta, histórico e pendência
-  sanitizados. Rota técnica Bearer em Node.js; Nodemailer com TLS na porta 465.
-  Template institucional HTML, alternativa em texto e logo incorporado por CID;
-  prévia real recebida e aparência confirmada pelo usuário em 29/10/2026.
-  Migration `0022` validada em Docker local (`dev`/`test`) e aplicada no `public`
-  de produção em 29/10/2026, com autorização e dispensa explícita de backup pelo
-  usuário. Histórico e estruturas conferidos; nenhuma migration pendente.
-  O servidor SMTP já configurado foi mantido por decisão do usuário; envio direto
-  e fluxo com banco local foram validados, com recebimento confirmado e sem
-  duplicação na repetição/reinício. Ativação, cron externo e validação desse SMTP
-  a partir da Vercel permanecem
-  pendentes; a futura validação manual na produção existente foi autorizada.
-  Processamento desligado por padrão. Contrato em
-  [Notificações](modulos/admin/NOTIFICACOES.md#entrega-de-e-mail--adm-030--dan-57).
-
-- Política de eventos (ADM-029 / DAN-55): matriz obrigatória de recuperação do
-  Admin e vínculo encerrado com usuário ativo, lista corporativa exclusiva do
-  Admin, destinatários congelados, deduplicação e auditoria transacional. Migration
-  aditiva `0021_eventos_notificacao` validada em Docker local (`dev`/`test`),
-  sem aplicação em `public`. Envio/retry,
-  tratamento de falhas e produtores de RH/recuperação continuam fora da entrega.
-  Contrato em [Notificações](modulos/admin/NOTIFICACOES.md#catálogo-de-eventos--adm-029--dan-55).
-
-- Notificações internas (ADM-028 / DAN-54): central própria, criticidade,
-  leitura, arquivamento e contador no sino, com isolamento por destinatário e
-  auditoria transacional. Migration `0016` validada em `test` e aplicada em
-  `public` em 09/10/2026, com autorização e backup. Eventos, e-mail e retry ficam
-  nas issues responsáveis. Fluxo em [Notificações internas](modulos/admin/NOTIFICACOES.md).
-
-- Gerenciamento de perfis (ADM-010 / DAN-34), com unicidade normalizada,
-  versões, confirmação do impacto e recálculo transacional do acesso dos usuários.
-  Sem migration; fluxo em [Gerenciamento de perfis](modulos/admin/PERFIS.md).
-
-- Central de pendências administrativas (ADM-020 / DAN-46), com filtros,
-  histórico e atendimento autorizado; migration `0013` validada em `test` e
-  aplicada em `public` em 02/10/2026, com autorização e backup. Fluxo em
-  [Central de pendências](modulos/admin/CENTRAL_PENDENCIAS.md).
-
-- Prisma ORM 7;
-- `prisma.config.ts`;
-- `prisma-client` com output explícito;
-- `@prisma/adapter-pg`;
-- `app_metadata.funcionario_id`;
-- migrations incrementais;
-- schema Prisma incorporado ao projeto;
-- migrations SQL 0001, 0002, 0003, 0004 e 0005;
-- seed idempotente em TypeScript;
-- schema de testes `test`;
-- constraints e índices parciais em SQL;
-- somente um Admin ativo.
-- fundação SSR do Supabase Auth;
-- services, repositories, HMAC, rate limit e orquestração do cadastro público.
-- primeiro Admin criado com sucesso em 31/07/2026 e mecanismo CLI encerrado.
-- login e logout por Server Actions;
-- validação de sessão por `getClaims` e usuário local;
-- proteção da rota `/` e base reutilizável para futuras rotas privadas.
-- layout autenticado responsivo com sidebar, topbar e drawer móvel;
-- dashboard inicial com estados vazios e sem métricas fictícias;
-- logout conectado ao layout privado.
-- fundação server-side de autorização com helpers reutilizáveis;
-- acesso total do Admin ativo e resolução aditiva das permissões de perfis
-  ativos;
-- autorização consultada a cada requisição, sem cache persistente e fora do
-  proxy.
-- módulo RH/DP — Cargos implementado com listagem, filtros, paginação, criação,
-  edição, inativação, reativação e auditoria transacional.
-- modelagem de funcionários separada entre pessoa, vínculo empregatício e
-  histórico de cargo/centro de custo;
-- módulo RH/DP de Funcionários implementado com ciclo cadastral, desligamento,
-  readmissão, lotação, histórico, autorização e auditoria transacional;
-- módulo de Licitações — Clientes implementado com listagem, busca, filtro por
-  status, paginação, criação e edição em modal, inativação, reativação,
-  autorização e auditoria transacional;
-- módulo de Licitações — Contratos com consulta privada, listagem responsiva,
-  filtros operacionais, paginação e redaction financeira no backend;
-- TanStack Query configurado no layout privado para Cargos, Funcionários,
-  Clientes, Contratos, Dashboard e módulos futuros, com cache de memória,
-  paginação por query key e invalidação após escritas;
+- Uma publicação da `main` na Vercel foi registrada em 06/10/2026, em
+  https://cifra-os.vercel.app, com testes de acesso público e bloqueio sem sessão.
+- A [ADR-023](adrs/ADR-023-entrega-email-smtp.md) e o
+  [changelog](CHANGELOG_DOCUMENTACAO.md) registram envio pela Vercel, ativação
+  do cron a cada cinco minutos e conferência de não duplicação em 30/10/2026.
+  Portanto, essa validação não permanece como tarefa futura da DAN-57.
+- O SMTP das notificações é independente do SMTP do Supabase Auth. A validação
+  do autocadastro não está comprovada por esse ensaio de notificações.
+- O deployment atual e as configurações atuais de produção não foram consultados.
 
 ## Estado das migrations
 
-```text
-0001 a 0011   test e public
-```
+O repositório contém migrations `0001` a `0030` em `prisma/migrations/`.
+Essa sequência substitui o antigo inventário limitado à `0011`, sem afirmar
+que todos os ambientes estejam atualizados.
 
-Os schemas `test` e `public` estão atualizados até a `0011`. Em 01/10/2026,
-`public` já tinha as migrations até a `0009`; foram aplicadas a `0010` e a
-`0011`, com autorização explícita, backup lógico das tabelas afetadas e
-verificação somente leitura da preservação dos dados.
+| Evidência documental anterior | Limite da evidência |
+| --- | --- |
+| Aplicações em public registradas para `0010`/`0011` em 01/10, `0012`/`0013` em 02/10, `0014` em 06/10, `0015` em 07/10 e `0016`/`0017` em 09/10 | Registros históricos no changelog e contratos; não são uma consulta atual ao banco. |
+| Aplicação de `0022` registrada em 29/10 na DAN-57 | Não extrapolar esse registro para declarar o estado individual das migrations anteriores sem conferir o histórico operacional. |
+| Validação local documentada para entregas posteriores, incluindo `0026`–`0030` | Presença na main e validação local não comprovam aplicação em public. |
 
-A aplicação da `0003_cadastro_publico` no `public`:
+Antes de aplicar qualquer migration, seguir [Ambientes](AMBIENTES.md) e o
+[checklist](modelos/CHECKLIST_APLICACAO_MIGRATIONS.md), conferindo o destino e
+todas as migrations pendentes. Aprovação de testes e autorização de produção
+são etapas separadas.
 
-- criou `cadastros_pendentes` e `tentativas_cadastro_publico`;
-- habilitou RLS nas duas tabelas;
-- não criou policies públicas, para `anon` ou para `authenticated`;
-- iniciou as duas tabelas sem registros;
-- não criou conta no Supabase Auth, usuário local nem Admin.
+## Fundação técnica
+
+Next.js full stack, Prisma 7 com adapter PostgreSQL, Supabase Auth, autorização
+server-side, auditoria transacional e cache privado com TanStack Query.
+Desenvolvimento manual usa Docker local em `dev`; integrações usam `test`.
+O layout autenticado e a navegação dos módulos estão implementados; o Dashboard
+mantém estados vazios onde ainda não há métricas reais.
 
 ## Cadastro público
 
@@ -201,10 +83,11 @@ Implementado:
 - páginas de acesso pendente, confirmação inválida e login funcional;
 - testes unitários e de integração no schema `test`.
 
-O gateway do Supabase foi testado somente com mocks. Nenhuma chamada real ao
-Supabase Auth foi executada.
+Os testes automatizados de orquestração do cadastro usam Auth simulado. Isso
+não descreve os ensaios manuais de outros fluxos, como recuperação e substituição
+do Admin, que possuem registros próprios de validação com Auth local.
 
-Ainda não validado em ambiente real:
+Sem evidência consolidada de validação completa do cadastro neste snapshot:
 
 - fluxo completo contra o Supabase Auth;
 - configuração de Site URL, Redirect URLs, SMTP e template **Confirm signup**.
@@ -220,9 +103,9 @@ Concluído em 31/07/2026:
 - novas contas e operações administrativas serão realizadas exclusivamente por
   dentro do sistema.
 
-O dashboard e o layout autenticado foram implementados. O teste real do
-autocadastro público continua dependendo da futura base de pessoas com vínculo
-ativo e CPF do módulo RH/DP.
+O dashboard, o layout e o cadastro de funcionários estão implementados.
+A validação do autocadastro requer uma pessoa sintética com CPF e vínculo ativo
+no ambiente local; não depende de uma implementação futura do RH.
 
 ## Autorização server-side
 
@@ -331,8 +214,9 @@ com campos opcionais, identidade e ordem preservadas, inclusão/remoção e desf
 antes de salvar. Valores e remoções de itens salvos têm autorização financeira
 no backend; contrato, garantias e auditoria compartilham a transação e a versão.
 Detalhe e CSV representam todos os itens. Migration `0020_contratos_garantias`
-aplicada em dev/test locais após confirmação de zero contratos; public e
-revisão visual no navegador aguardam aprovação/revisão humana.
+com validação em dev/test registrada após confirmação de zero contratos.
+A situação atual de public e a conclusão da revisão humana devem ser conferidas
+na issue; não foram verificadas nesta curadoria.
 
 ## Licitações — Auditoria
 
@@ -361,7 +245,8 @@ Implementado em 09/10/2026:
 - removidos configuração, drawer, endpoint, Server Actions e nível de alerta;
 - migration `0019_vigencia_fixa` remove campo, tabela, enums e permissões exclusivos;
 - auditorias históricas preservadas e cadastro independente de configuração;
-- migration aplicada no Docker local (`dev` e `test`); `public` aguarda finalização.
+- validação da migration no Docker local (`dev` e `test`) registrada; situação
+  atual de public não consultada nesta curadoria.
 
 ## RH/DP — Cargos
 
@@ -443,13 +328,15 @@ foi aplicada nos schemas `test` e `public`, preservando eventos antigos.
 Consulta administrativa, retenção e integração de funcionalidades futuras
 continuam nas respectivas issues. Detalhes em [Auditoria](AUDITORIA.md).
 
-## Pendências conhecidas — temporário
+## Limitações e trabalho ainda não concluído
 
-> Esta seção será descontinuada após a migração das pendências
-> para o Trello. O Trello será a fonte operacional do backlog.
+- Importação CSV e exportação de funcionários; decisões de layout e duplicidade em
+  [Importação](modulos/rh/IMPORTACAO_FUNCIONARIOS.md).
+- Integração do produtor de desligamento do RH à política de notificações.
+- Validação completa do autocadastro com Auth e configuração de confirmação.
+- Métricas reais do Dashboard, último login operacional e visão de logs
+  administrativos, conforme contratos e issues correspondentes.
+- Unicidade do nome de Cargo no banco: a proteção atual está no service.
 
-- modelagem física dos alertas administrativos;
-- validação operacional do cadastro com Supabase Auth;
-- estratégia operacional da shadow database;
-- métricas e atalhos reais, após a ativação dos módulos correspondentes;
-- importação CSV e exportação de funcionários;
+A persistência de pendências administrativas, a criação interna de usuários e
+a entrega SMTP já existem; não devem reaparecer como infraestrutura por construir.

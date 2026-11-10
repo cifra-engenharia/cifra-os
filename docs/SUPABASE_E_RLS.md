@@ -2,9 +2,13 @@
 
 ## Desenvolvimento
 
-- projeto remoto compartilhado;
-- qualquer desenvolvedor pode aplicar migrations;
-- qualquer desenvolvedor pode criar e apagar dados.
+Desenvolvimento e validação manual usam Supabase Docker local, schema `dev`.
+Integrações automatizadas usam `test`, com dados próprios. O `public` compartilhado
+não é ambiente de teste: aplicações exigem aprovação dos testes locais e, depois,
+autorização específica para produção.
+
+Preparação em [Docker local](DOCKER_LOCAL.md); preservação de dados e autorizações
+em [Ambientes](AMBIENTES.md).
 
 ## RLS
 

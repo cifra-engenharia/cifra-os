@@ -51,7 +51,7 @@ Coberto:
 - logout limitado à sessão atual;
 - layout privado renderizado somente após autorização;
 - identificação do usuário sanitizada;
-- Dashboard ativo e módulos futuros desabilitados;
+- Dashboard e navegação dos módulos implementados conforme permissões;
 - estados vazios sem dados fictícios;
 - logout conectado ao layout autenticado;
 - estados locais validados com persistência real no schema `test`.
@@ -71,10 +71,10 @@ Coberto:
 - erros sem IDs ou detalhes internos;
 - persistência real no schema `test`, sem chamada ao Supabase.
 
-Continuam para marcos futuros:
-
-- troca obrigatória de senha;
-- navegação funcional dos módulos após suas rotas serem implementadas.
+A troca obrigatória de senha possui implementação e testes em
+`src/modules/auth/senha-temporaria/`. Administração, RH/DP e Licitações
+também possuem rotas implementadas. Cobertura existente não substitui a execução
+dos testes pertinentes a cada alteração.
 
 ## Sessões
 
@@ -88,9 +88,9 @@ Testar:
 
 Testar:
 
-- 30 minutos;
+- validade configurável, com padrão de 30 minutos;
 - um uso;
-- 3 falhas;
+- limite configurável, com padrão de 3 falhas;
 - expiração exige nova geração;
 - senha anterior não é restaurada;
 - nova geração invalida a anterior.

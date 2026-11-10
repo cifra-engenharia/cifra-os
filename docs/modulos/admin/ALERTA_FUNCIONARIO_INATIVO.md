@@ -42,11 +42,10 @@ Não existe pendência de acesso.
 
 Gerar alerta e manter acesso até a ação do Admin.
 
-## Pendências técnicas
+## Estado da implementação
 
-- persistência da pendência;
-- retries;
-- falha de e-mail;
-- template;
-- provedor;
-- resolução e encerramento da pendência.
+A política do evento e a infraestrutura de persistência, SMTP, retry e reenvio
+estão em [Notificações](NOTIFICACOES.md). A resolução operacional está na
+[Central de pendências](CENTRAL_PENDENCIAS.md). Permanece pendente integrar o
+produtor do desligamento do RH a esse contrato. O fluxo acima expressa a regra
+aprovada, não uma validação ponta a ponta desse produtor.

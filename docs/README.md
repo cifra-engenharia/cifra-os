@@ -21,7 +21,9 @@ Não leia toda a pasta `docs/` sem necessidade.
 - documentação de arquitetura, autenticação e módulos define o comportamento vigente;
 - `adrs/` registra decisões arquiteturais e seus motivos;
 - `STATUS_DO_PROJETO.md` registra um snapshot do estado conhecido da implementação;
-- `DECISOES_PENDENTES.md` contém questões ainda não aprovadas;
+- `DECISOES_PENDENTES.md` separa decisões abertas de validações operacionais;
+- Linear é a fonte operacional de issues, aprovações e publicação;
+- documentos históricos preservam contexto e não são instruções de execução;
 - `CHANGELOG_DOCUMENTACAO.md` registra mudanças relevantes na documentação;
 
 Em caso de divergência entre documentação de estado e o sistema executável, valide o código, schema, migrations e ambiente correspondente e atualize a documentação.
@@ -30,33 +32,36 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 
 - [Status do projeto](STATUS_DO_PROJETO.md)
 - [Decisões pendentes](DECISOES_PENDENTES.md)
-- [Changelog](CHANGELOG_DOCUMENTACAO.md)
 
-## Arquitetura
+## Desenvolvimento e operação
+
+- [Ambientes e aprovações](AMBIENTES.md)
+- [Docker local](DOCKER_LOCAL.md)
+- [Checklist de migrations](modelos/CHECKLIST_APLICACAO_MIGRATIONS.md)
+- [Testes e TDD](TESTES_E_TDD.md)
+- [Testes de integração](TESTES_DE_INTEGRACAO.md)
+
+## Arquitetura e regras transversais
 
 - [Regras de design](REGRAS_DE_DESIGN.md)
-
 - [Arquitetura](ARQUITETURA.md)
 - [Stack tecnológica](STACK_TECNOLOGICA.md)
 - [Estrutura do projeto](ESTRUTURA_DO_PROJETO.md)
 - [Padrão de módulos](PADRAO_DE_MODULOS.md)
-- [Testes e TDD](TESTES_E_TDD.md)
-- [Testes de integração](TESTES_DE_INTEGRACAO.md)
-- [Ambientes e aplicação após aprovação](AMBIENTES.md)
-- [Docker local: preparação e contas de desenvolvimento](DOCKER_LOCAL.md)
 - [Supabase e RLS](SUPABASE_E_RLS.md)
 - [Auditoria](AUDITORIA.md)
 - [Dashboard e layout autenticado](DASHBOARD_E_LAYOUT_AUTENTICADO.md)
 
 ## Autenticação
 
-- [Registro histórico do primeiro Admin](autenticacao/BOOTSTRAP_ADMIN_INICIAL.md)
 - [Cadastro e login](autenticacao/CADASTRO_E_LOGIN.md)
 - [Riscos e controles](autenticacao/RISCOS_E_CONTROLES.md)
 - [Recuperação com senha temporária](autenticacao/RECUPERACAO_SENHA_TEMPORARIA.md)
 - [Bootstrap e sessão](autenticacao/BOOTSTRAP_E_SESSAO.md)
 - [Login por Server Action](autenticacao/FLUXO_LOGIN_SERVER_ACTION.md)
 - [Substituição do Admin](autenticacao/SUBSTITUICAO_ADMIN.md)
+- [Vínculo de cadastro e funcionário](autenticacao/VINCULO_CADASTRO_FUNCIONARIO.md)
+- [Contrato de app metadata](autenticacao/APP_METADATA_FUNCIONARIO.md)
 
 ## Administrador
 
@@ -86,32 +91,40 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 ## RH/DP
 
 - [Visão geral](modulos/rh/README.md)
+- [Cargos](modulos/rh/CARGOS.md)
 - [Modelagem de funcionários](modulos/rh/FUNCIONARIOS.md)
 - [Permissões](modulos/rh/PERMISSOES.md)
-- [Importação de funcionários](modulos/rh/IMPORTACAO_FUNCIONARIOS.md)
 
-## Modelos
+## Escopo futuro com regras ainda abertas
 
-- [Modelo relacional V1](modelos/MODELO_RELACIONAL_V1.md)
-- [Draft Prisma V1](modelos/schema-prisma-v1.prisma)
-- [SQL complementar V1](modelos/SQL_COMPLEMENTAR_V1.sql)
-- [Seed declarativo](modelos/seed-perfis-v1.json)
+- [Importação de funcionários — não implementada](modulos/rh/IMPORTACAO_FUNCIONARIOS.md)
 
-## ADRs
+## Decisões arquiteturais
 
 - [Índice de ADRs](adrs/README.md)
 
-## Revisão do schema
+ADRs substituídas mantêm a decisão original e apontam o contrato sucessor.
 
-- [Revisão técnica](modelos/REVISAO_TECNICA_SCHEMA_V1.md)
-- [Decisões bloqueadoras](modelos/DECISOES_BLOQUEADORAS_SCHEMA.md)
-- [Plano de migrations](modelos/PLANO_MIGRACOES_V1.md)
-- [Plano de seeds](modelos/PLANO_SEEDS_V1.md)
-- [Prisma 7 e configuração](modelos/PRISMA_V7_E_CONFIGURACAO.md)
-- [Vínculo de cadastro e funcionário](autenticacao/VINCULO_CADASTRO_FUNCIONARIO.md)
+## Histórico e propostas preservadas
 
-## Implementação Prisma V1
+Estes documentos explicam a evolução do projeto. Não use seus comandos, estados
+de ambientes ou modelos antigos como contrato atual. A fonte executável é
+`prisma/schema.prisma`, `prisma/migrations/`, as configurações Prisma e os seeds
+na raiz do projeto. Para operação, use o checklist acima.
 
-- [Implementação Prisma V1](modelos/IMPLEMENTACAO_PRISMA_V1.md)
-- [Contrato de app metadata](autenticacao/APP_METADATA_FUNCIONARIO.md)
-- [Checklist de aplicação](modelos/CHECKLIST_APLICACAO_MIGRATIONS.md)
+- [Changelog documental](CHANGELOG_DOCUMENTACAO.md)
+- [Bootstrap encerrado do primeiro Admin](autenticacao/BOOTSTRAP_ADMIN_INICIAL.md)
+- [Backlog draft de Licitações — histórico, não operacional](modulos/licitacoes/BACKLOG_DRAFT_INTERFACE.md)
+- [Modelo relacional V1](modelos/MODELO_RELACIONAL_V1.md)
+- [Draft Prisma V1](modelos/schema-prisma-v1.prisma)
+- [SQL complementar V1](modelos/SQL_COMPLEMENTAR_V1.sql)
+- [SQL complementar proposto V2](modelos/SQL_COMPLEMENTAR_PROPOSTA_V2.sql)
+- [Seed declarativo V1](modelos/seed-perfis-v1.json)
+- [Revisão técnica do schema](modelos/REVISAO_TECNICA_SCHEMA_V1.md)
+- [Decisões bloqueadoras encerradas](modelos/DECISOES_BLOQUEADORAS_SCHEMA.md)
+- [Plano de migrations V1](modelos/PLANO_MIGRACOES_V1.md)
+- [Plano de seeds V1](modelos/PLANO_SEEDS_V1.md)
+- [Proposta de configuração Prisma 7](modelos/PRISMA_V7_E_CONFIGURACAO.md)
+- [Arquivo da configuração proposta](modelos/prisma.config.v7.proposta.ts)
+- [Snapshot da implementação Prisma V1](modelos/IMPLEMENTACAO_PRISMA_V1.md)
+- [Referências da revisão V11](modelos/REFERENCIAS_OFICIAIS_V11.md)

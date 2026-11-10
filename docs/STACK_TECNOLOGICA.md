@@ -15,8 +15,6 @@
 | Formulários | TanStack Form |
 | Validação | Zod |
 | Cache cliente | TanStack Query |
-| Estado de UI | Zustand |
-| Tabelas | TanStack Table |
 | Testes | Vitest + React Testing Library |
 | E2E | Não inicialmente |
 | Qualidade | ESLint + Prettier |

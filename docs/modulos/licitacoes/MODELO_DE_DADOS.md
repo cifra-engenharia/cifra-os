@@ -9,8 +9,9 @@ Razão social e situação retornadas pela consulta externa não são persistida
 CNPJ integra os snapshots de auditoria e suas alterações incrementam `versao`
 na mesma transação da escrita. A unicidade normalizada do nome permanece.
 
-A migration foi validada exclusivamente em `test`; sua aplicação em `public`
-depende da preparação e autorização previstas em `docs/DECISOES_PENDENTES.md`.
+A aplicação da `0017` em `public`, em 09/10/2026, foi registrada no status do
+projeto. Novas aplicações seguem [Ambientes](../../AMBIENTES.md); o registro
+histórico não autoriza execução.
 
 ## Contrato
 
@@ -76,4 +77,5 @@ interrompe se houver qualquer registro, cria a tabela e remove as três colunas
 singulares. Não copia dados nem utiliza CASCADE na remoção de colunas.
 Confirmar zero contratos antes de aplicar; divergências exigem revisão, sem
 excluir registros. Código e migration precisam de deploy coordenado. Validada
-em dev/test locais; public aguarda aprovação e checklist de migrations.
+em dev/test locais. A situação atual de public deve ser conferida no registro
+operacional da issue; não foi consultada nesta curadoria.

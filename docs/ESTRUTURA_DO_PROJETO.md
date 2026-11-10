@@ -14,8 +14,11 @@ cifra-os/
 │   ├── core/
 │   │   └── layout/
 │   └── modules/
+│       ├── admin/
 │       ├── auth/
-│       └── dashboard/
+│       ├── dashboard/
+│       ├── licitacoes/
+│       └── rh/
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
@@ -29,6 +32,7 @@ cifra-os/
 └── README.md
 ```
 
-O grupo `(private)` fornece o layout reutilizável para futuras rotas privadas. A
+Árvore resumida dos diretórios principais; não é um inventário completo.
+O grupo `(private)` reúne as rotas privadas dos módulos implementados. A
 rota raiz continua validando o acesso no servidor e usa o mesmo componente de
 layout enquanto permanece fora desse grupo.

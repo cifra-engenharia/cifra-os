@@ -2,7 +2,9 @@
 
 ## Status
 
-Aceito.
+Aceito, complementado pela [política de segurança](ADR-022-politica-seguranca.md).
+Validade de 30 minutos e limite de 3 falhas são padrões configuráveis; o contrato
+de consumo está em [Configurações](../modulos/admin/CONFIGURACOES.md).
 
 ## Decisão
 

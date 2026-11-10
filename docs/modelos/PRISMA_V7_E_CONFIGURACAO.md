@@ -1,5 +1,10 @@
 # Prisma ORM 7 — proposta de configuração
 
+> Registro histórico preservado. Modelos, propostas e estados de aplicação abaixo
+> correspondem à época deste documento, não ao estado atual dos ambientes.
+> Consulte o [status atual](../STATUS_DO_PROJETO.md), o schema e as migrations
+> executáveis em `prisma/`. Para execução, use [Ambientes](../AMBIENTES.md).
+
 ## Alteração principal
 
 No formato atual do Prisma ORM 7, a URL do banco fica no `prisma.config.ts`.

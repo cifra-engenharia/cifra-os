@@ -11,7 +11,7 @@
 - [Perfis de auditoria](ADR-009-auditoria-complementar.md)
 - [Funcionário e usuário](ADR-010-funcionario-usuario.md)
 - [Código na reativação](ADR-011-codigo-reativacao.md)
-- [Vigência global](ADR-012-vigencia-global.md)
+- [Vigência global — substituída pela regra fixa](ADR-012-vigencia-global.md)
 - [Estados locais do usuário](ADR-013-status-usuario.md)
 - [Recuperação por senha temporária](ADR-014-senha-temporaria.md)
 - [Recuperação da única conta Admin](ADR-015-recuperacao-admin.md)

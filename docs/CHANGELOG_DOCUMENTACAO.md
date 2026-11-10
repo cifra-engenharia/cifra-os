@@ -1,5 +1,15 @@
 # Changelog
 
+## 10/11/2026 — Curadoria da documentação
+
+- Índice separa contratos vigentes, operação, escopo futuro e documentos históricos.
+- Status baseado na main local até `6c58a74`, distinguindo implementação, registros
+  de validação e estado de produção não consultado. Linear é a fonte operacional.
+- Corrigidas orientações de ambiente/migrations, stack, estrutura e testes;
+  ADR de vigência marcada como substituída e gestão SMTP relacionada à DAN-53.
+- Pendências revisadas sem transformar lacunas de evidência em decisões novas.
+- Propostas e registros V1 preservados e identificados como históricos.
+
 ## 03/11/2026 — Redefinição administrativa de senha — DAN-40
 
 - Corrigida a decisão de sessão após a política: tipo, status, vínculo e troca

@@ -1,5 +1,10 @@
 # Plano de migrations V1 — Proposta
 
+> Registro histórico preservado. Modelos, propostas e estados de aplicação abaixo
+> correspondem à época deste documento, não ao estado atual dos ambientes.
+> Consulte o [status atual](../STATUS_DO_PROJETO.md), o schema e as migrations
+> executáveis em `prisma/`. Para execução, use [Ambientes](../AMBIENTES.md).
+
 ## Princípios
 
 - Prisma Migrate é a única fonte;

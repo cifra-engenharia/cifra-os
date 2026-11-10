@@ -1,44 +1,37 @@
 # Checklist para aplicar migrations
 
-## Antes
+Procedimento vigente: [Ambientes](../AMBIENTES.md) e [Docker local](../DOCKER_LOCAL.md).
 
-- [ ] seguir `../AMBIENTES.md`: validar em dev/test locais antes de public;
-- [ ] para public, confirmar aprovação humana da issue e de todas as migrations pendentes;
+## Preparação e validação local
 
-- [ ] confirmar que a URL aponta para desenvolvimento;
-- [ ] confirmar o schema `public`;
-- [ ] criar backup;
-- [ ] configurar shadow database separado quando exigido pelo comando de geração (`migrate deploy` não o utiliza);
-- [ ] revisar `.env`;
-- [ ] instalar dependências;
-- [ ] executar `prisma validate`;
-- [ ] executar `prisma generate`;
-- [ ] revisar SQL das migrations;
-- [ ] comunicar os demais desenvolvedores.
+- [ ] Revisar SQL, dependências, compatibilidade do código e preservação dos dados.
+- [ ] Confirmar host local e permissões efetivas; usar `dev` para validação manual e `test` para integrações.
+- [ ] Usar dependências instaladas; mudanças de dependências exigem autorização própria.
+- [ ] Validar schema e gerar client com a configuração local correspondente.
+- [ ] Configurar shadow database separado quando a geração exigir; `migrate deploy` não o utiliza.
+- [ ] Aplicar migrations revisadas com `npm run db:dev:migrate` e `npm run db:test:migrate`.
+- [ ] Executar seeds locais pertinentes e testes de constraints, transações e regras afetadas.
+- [ ] Limpar somente fixtures da suíte; preservar os dados manuais de dev.
+- [ ] Apresentar resultados e aguardar aprovação explícita dos testes locais.
 
-## Validação descartável
+## Aplicação no public compartilhado/produção
 
-- [ ] aplicar em banco/schema descartável;
-- [ ] executar seed;
-- [ ] testar constraints;
-- [ ] testar único Admin ativo;
-- [ ] testar código de contrato;
-- [ ] testar CPF;
-- [ ] testar redefinição ativa;
-- [ ] testar faixas de vigência;
-- [ ] limpar somente fixtures da suíte; preservar dados da validação manual em dev.
+- [ ] Depois da aprovação dos testes, obter autorização específica, identificando destino, alterações e migrations.
+- [ ] Confirmar host, banco, schema `public` e permissões efetivas sem expor credenciais.
+- [ ] Conferir todas as migrations pendentes com `npm run db:public:status`; não executar se alguma estiver fora do escopo autorizado.
+- [ ] Conferir backup recuperável, recuperação e comunicação. Operações críticas ou potencialmente irreversíveis são executadas pelo responsável humano.
+- [ ] Coordenar aplicação e deploy conforme compatibilidade; merge/deploy exigem autorização própria.
+- [ ] Usar `npm run db:public:deploy -- --approved-issue=ID-123`, substituindo o exemplo pelo identificador efetivamente aprovado, conforme Ambientes.
+- [ ] Conferir status, estruturas e preservação dos dados; registrar resultado por ambiente no Linear.
+- [ ] Executar seed de produto somente se revisado e autorizado; nunca copiar fixtures ou credenciais locais.
 
-## Desenvolvimento compartilhado
-
-- [ ] executar `prisma migrate status`;
-- [ ] aplicar com `prisma migrate deploy`;
-- [ ] executar seed explicitamente;
-- [ ] gerar client;
-- [ ] registrar a aplicação.
+O argumento declara a aprovação; não a verifica automaticamente. O comando
+aplica todas as migrations pendentes, não apenas a da issue informada.
 
 ## Nunca
 
-- [ ] usar `db push`;
-- [ ] reutilizar a URL de desenvolvimento como shadow;
-- [ ] aplicar primeiro em produção;
-- [ ] seedar senha ou conta Admin no repositório.
+- Usar `db push` como substituto de migration.
+- Executar testes automatizados em produção ou substituir validação local por produção.
+- Usar o banco da aplicação como shadow database.
+- Tratar aprovação do plano, implementação ou testes como autorização de produção.
+- Recriar o bootstrap encerrado do Admin de produção.

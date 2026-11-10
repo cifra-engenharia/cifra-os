@@ -15,7 +15,9 @@ da aplicação no navegador do schema `test` das integrações. Manter `public` 
 destino do ambiente compartilhado e da aplicação publicada. Validar hosts locais
 e schemas no runtime e nos comandos locais, mantendo autorização real.
 
-Após aprovação humana da issue, a finalização inclui as migrations revisadas no
+Conforme atualização do fluxo em 03/11/2026, primeiro se aprovam os testes
+locais; somente depois se solicita autorização específica para produção.
+Após ambas as aprovações, a finalização inclui as migrations autorizadas no
 destino public e sua verificação. Nenhuma migration é aplicada automaticamente
 no startup/build. Operações destrutivas e mudanças fora da issue não são cobertas
 por essa autorização. Não promover dados nem credenciais de fixtures.
