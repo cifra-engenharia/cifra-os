@@ -1,3 +1,34 @@
+export function validateDockerSettings(env) {
+  try {
+    const auth = new URL(env.AUTH_DATABASE_URL);
+    if (
+      !["postgres:", "postgresql:"].includes(auth.protocol) ||
+      auth.hostname !== "db" ||
+      auth.port !== "5432" ||
+      auth.pathname !== "/cifra_auth" ||
+      auth.username !== "cifra_auth" ||
+      !env.AUTH_DB_PASSWORD ||
+      decodeURIComponent(auth.password) !== env.AUTH_DB_PASSWORD ||
+      auth.search !== "?search_path=auth" ||
+      auth.hash ||
+      !env.JWT_SECRET
+    )
+      throw new Error();
+    for (const value of [env.DATABASE_URL, env.DIRECT_URL]) {
+      const url = new URL(value);
+      if (
+        !env.POSTGRES_PASSWORD ||
+        decodeURIComponent(url.password) !== env.POSTGRES_PASSWORD
+      )
+        throw new Error();
+    }
+  } catch {
+    throw new Error(
+      "Docker exige Auth em db:5432/cifra_auth e senhas locais consistentes. Nenhum serviço foi iniciado.",
+    );
+  }
+}
+
 export function databaseSettings(env) {
   const parse = (value) => {
     let url;

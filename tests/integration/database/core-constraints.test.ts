@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { randomInt, randomUUID } from "node:crypto";
 import {
   Prisma,
@@ -34,13 +35,13 @@ const expectedTables = [
   "tentativas_cadastro_publico",
 ] as const;
 
-const expectedMigrations = [
-  "0001_core_admin_rh",
-  "0002_licitacoes",
-  "0003_cadastro_publico",
-  "0004_remodelagem_funcionarios",
-  "0005_campos_opcionais_funcionarios",
-] as const;
+const expectedMigrations = readdirSync(
+  new URL("../../../prisma/migrations/", import.meta.url),
+  { withFileTypes: true },
+)
+  .filter((entry) => entry.isDirectory() && /^\d+_/.test(entry.name))
+  .map((entry) => entry.name)
+  .sort();
 
 const trackedIds = {
   redefinicoes: new Set<string>(),

@@ -7,7 +7,16 @@ import {
   StatusCadastroPendente,
   TipoUsuario,
 } from "@/generated/prisma/client";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { beforeAll, afterAll, afterEach, describe, expect, it } from "vitest";
+
+let initialUsers = 0;
+let initialAdmins = 0;
+beforeAll(async () => {
+  initialUsers = await prismaTest.usuario.count();
+  initialAdmins = await prismaTest.usuario.count({
+    where: { tipoUsuario: "ADMIN" },
+  });
+});
 import { createFuncionarioPessoaData } from "../funcionario-fixtures";
 
 const TEST_PREFIX = "it-cadastro-publico-";
@@ -652,7 +661,7 @@ describe("constraints das tentativas de cadastro público", () => {
       }),
     ]);
 
-    expect(userCount).toBe(0);
-    expect(adminCount).toBe(0);
+    expect(userCount).toBe(initialUsers);
+    expect(adminCount).toBe(initialAdmins);
   });
 });

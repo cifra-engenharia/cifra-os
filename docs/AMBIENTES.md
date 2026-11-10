@@ -1,93 +1,30 @@
 # Desenvolvimento, testes e aplicação após aprovação
 
-Decisão aprovada pelo usuário em 09/10/2026. O desenvolvimento usa Supabase
-local (PostgreSQL e Auth no Docker). Não se copiam dados ou credenciais do
-ambiente compartilhado.
+## Configuração vigente — 10/11/2026
 
-| Uso | Configuração | Banco/schema |
+Decisão aprovada: um único `.env` ignorado pelo Git contém os valores reais de
+DEV, TEST e PROD. O desenvolvimento usa PostgreSQL e Auth no Docker local;
+não copia dados nem credenciais de produção.
+
+| Uso | Seção do .env | Destino |
 | --- | --- | --- |
-| Navegador (`npm run dev`) | `.env.development.local` | Docker / `dev` |
-| Integração automatizada | `.env.test.local` | Docker / `test` |
-| Build/start e migrations aprovadas | `.env.local` ou variáveis do deploy | destino compartilhado / `public` |
+| `npm run dev` | `DEV_*` | Docker / dev |
+| Integrações e Prisma test | `TEST_*` | Docker / test |
+| Build/start local e Prisma public | `PROD_*` | Ambiente configurado / public |
 
-`public` é um nome de schema, não sinônimo de produção. A preparação histórica
-da ADM028 usava `public` em um Docker isolado. O fluxo atual separa `dev` e
-`test` para preservar os dados manuais durante as integrações.
+`npm run dev` inicia Docker Desktop no Windows se necessário, aguarda os
+serviços e abre o servidor Next. Acesse http://127.0.0.1:3100.
+O Compose existente e seu volume são preservados. Não aplica migrations ou
+seeds ao iniciar. Comandos e preparação: [Docker local](DOCKER_LOCAL.md).
 
-## Preparar a máquina
+Os arquivos antigos foram arquivados em `.local-secrets-backup/`, ignorado
+pelo Git e sem leitura automática. A configuração usa prefixos explícitos,
+sem fallback de DEV para PROD. A plataforma de deploy continua recebendo suas
+variáveis existentes; esta alteração local não publica nem acessa produção.
 
-**Configuração vigente (30/10/2026):** use o Compose versionado em
-`infra/local/compose.yaml` e siga [Docker local](DOCKER_LOCAL.md).
-`npm run local:prepare` inicia PostgreSQL/Auth, aplica migrations/seeds de
-`dev` e `test` e provisiona as contas sintéticas autorizadas. `npm run dev`
-inicia o Next na porta interna 3101; o navegador usa o gateway na porta 3100.
-As referências ADM028/DAN-41 abaixo descrevem ensaios anteriores; seus
-containers não são necessários e o novo Compose não oferece Studio.
-
-Inicie Supabase local com PostgreSQL e Auth. Obtenha URLs e chaves dessa
-instância via `supabase status` no diretório que a iniciou. Não versione secrets.
-A instância existente da ADM028 atende API/Auth em `127.0.0.1:55321`, banco em
-`127.0.0.1:55322` e Studio em `127.0.0.1:55323`.
-
-Na DAN-41 (30/10/2026), o usuário autorizou substituir o PostgreSQL de teste
-por `cifra-dan41-postgres`, na porta `55322`. A integração usa `test` com Auth
-simulado. Na continuação, o pedido de concluir os testes incluiu preparar o
-Auth real local e validar `dev`, com contas sintéticas. Veja
-[as evidências da DAN-41](autenticacao/SUBSTITUICAO_ADMIN.md#validação-e-situação-local).
-
-O ensaio da DAN-41 usa `cifra-dan41-auth` (GoTrue `v2.197.0`) com banco próprio
-`cifra_dan41_auth_v2` e `search_path=auth,public` na conexão do provedor. O gateway
-`cifra-dan41-gateway` atende Auth em `127.0.0.1:55321` e a aplicação em
-`127.0.0.1:3100`, encaminhando-a ao Next local na porta `3101`, com IP encaminhado.
-Nessa configuração de ensaio, o servidor é iniciado com
-`node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3101`.
-Chaves e fixtures são exclusivas locais; `.env.local` compartilhado não foi alterado.
-
-Crie `.env.development.local` usando as variáveis de `.env.example`, com:
-
-```dotenv
-DATABASE_SCHEMA="dev"
-DATABASE_URL="postgresql://postgres:<SENHA_LOCAL>@127.0.0.1:55322/postgres?schema=dev"
-DIRECT_URL="postgresql://postgres:<SENHA_LOCAL>@127.0.0.1:55322/postgres?schema=dev"
-NEXT_PUBLIC_SUPABASE_URL="http://127.0.0.1:55321"
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="<CHAVE_PUBLICA_LOCAL>"
-SUPABASE_SECRET_KEY="<CHAVE_SERVIDOR_LOCAL>"
-APP_URL="http://localhost:3100"
-```
-
-Configure também os segredos `AUTH_*` usados pelo projeto com valores exclusivos
-locais. O Next carrega esse arquivo antes de `.env.local` em desenvolvimento;
-variáveis do processo têm precedência. Não deixe configurações sensíveis locais
-ausentes dependerem de valores remotos de `.env.local`. Configure Site URL e
-redirects do Auth local para o endereço da aplicação quando testar links.
-
-Em `.env.test.local`, configure `TEST_DATABASE_URL` e `TEST_DIRECT_URL` para
-o mesmo PostgreSQL local, com `?schema=test`. Os comandos de teste carregam esse
-arquivo explicitamente. As conexões de dev/test rejeitam hosts não locais.
-O runtime de desenvolvimento rejeita `public`; o runtime de produção rejeita
-`dev`. Reinicie o Next após trocar variáveis.
-
-```powershell
-npm run db:dev:migrate
-npm run db:dev:seed
-npm run db:test:migrate
-npm run db:test:seed
-npm run dev
-```
-
-A aplicação fica em http://localhost:3100. Os seeds criam estados, perfis e
-permissões; não criam Auth nem Admin. O comando separado `local:users` cria
-somente as fixtures locais autorizadas, conforme [Docker local](DOCKER_LOCAL.md).
-Para login, utilize conta fictícia do Auth
-local vinculada a usuário local válido no schema `dev`, com as permissões
-necessárias. Não desabilite autenticação, não fabrique sessão e não reintroduza
-o bootstrap histórico de produção. Provisionamentos adicionais exigem escopo
-explícito de fixture local.
-
-Na preparação de 09/10/2026, foi reutilizada a conta fictícia Admin já existente
-no Auth do Docker da ADM028: somente seu registro local de usuário foi copiado
-do public desse Docker para dev. Não foram copiadas sessões ou dados remotos,
-nem criadas credenciais. A conta regular anterior não foi provisionada em dev.
+Primeiro valide localmente e obtenha aprovação dos testes. Somente depois
+solicite autorização específica para produção, incluindo destino e migrations.
+Essas aprovações permanecem separadas. Não use produção como ambiente de teste.
 
 ## Durante a issue
 
@@ -138,7 +75,7 @@ o escopo. Essa regra vale também para tarefas avulsas e merges que disparem dep
 Respeite o checklist de banco. A autorização não cobre migrations de outras
 issues nem operações destrutivas não explicitamente aprovadas.
 
-Na finalização, revise o diff aprovado, valide o destino em `.env.local`, confira
+Na finalização, revise o diff aprovado, valide o destino na seção `PROD_*` de `.env`, confira
 backup/recuperação e comunicação, e compare **todas** as migrations pendentes
 com o escopo aprovado. `migrate deploy` aplica todas as pendentes; se houver
 alguma não aprovada, não execute. Coordene migration e deploy do código conforme

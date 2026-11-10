@@ -1,11 +1,7 @@
-import { config } from "dotenv";
+import { loadEnvironment } from "../../scripts/environment.mjs";
 
-const result = config({ path: ".env.test.local", override: true });
-
-if (result.error) {
-  throw new Error("Não foi possível carregar .env.test.local.");
-}
+loadEnvironment("test");
 
 if (!process.env.TEST_DATABASE_URL) {
-  throw new Error("TEST_DATABASE_URL não foi definida em .env.test.local.");
+  throw new Error("TEST_DATABASE_URL não foi definida em .env.");
 }

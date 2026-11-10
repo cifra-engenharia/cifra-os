@@ -1,7 +1,8 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { createFuncionarioPessoaData } from "../funcionario-fixtures";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
-import { prismaTest } from "@/core/database/prisma-test";
+import { beforeEach, afterAll, afterEach, describe, expect, it } from "vitest";
+import { prismaTest as baseDatabase } from "@/core/database/prisma-test";
+import { createRollbackTestDatabase } from "../admin-transfer-fixture";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { PrismaEventoNotificacaoRepository } from "@/modules/admin/notificacoes/eventos.repository";
 import { EventoNotificacaoService } from "@/modules/admin/notificacoes/eventos.service";
@@ -11,6 +12,28 @@ import {
 } from "@/modules/admin/configuracoes/configuracoes.catalog";
 import { ConfiguracaoService } from "@/modules/admin/configuracoes/configuracoes.service";
 import { PrismaConfiguracaoRepository } from "@/modules/admin/configuracoes/configuracoes.repository";
+
+let failAudit = false;
+const extended = baseDatabase.$extends({
+  query: {
+    auditoria: {
+      create: async ({ args, query }) => {
+        if (failAudit && args.data.entidade === "EVENTO_NOTIFICACAO")
+          throw new Error("falha final simulada");
+        return query(args);
+      },
+    },
+  },
+}) as unknown as PrismaClient;
+const rollbackDatabase = createRollbackTestDatabase({
+  isolateAdmin: true,
+  client: extended,
+});
+const prismaTest = rollbackDatabase.database;
+beforeEach(async () => {
+  failAudit = false;
+  await rollbackDatabase.begin();
+});
 
 const users: string[] = [],
   requests: string[] = [],
@@ -81,48 +104,15 @@ async function emails(
     { usuarioId: admin, requestId: ctx.requestId },
   );
 }
-async function cleanup() {
-  const pending = await prismaTest.historicoPendenciaAdministrativa.findMany({
-    where: { eventoId: { in: events } },
-    select: { pendenciaId: true },
-  });
-  await prismaTest.auditoria.deleteMany({
-    where: { requestId: { in: requests } },
-  });
-  await prismaTest.entregaNotificacao.deleteMany({
-    where: { destinatario: { eventoId: { in: events } } },
-  });
-  await prismaTest.destinatarioEventoNotificacao.deleteMany({
-    where: { eventoId: { in: events } },
-  });
-  await prismaTest.eventoNotificacao.deleteMany({
-    where: { id: { in: events } },
-  });
-  await prismaTest.notificacao.deleteMany({
-    where: { destinatarioId: { in: users } },
-  });
-  const ids = pending.map((p) => p.pendenciaId);
-  await prismaTest.historicoPendenciaAdministrativa.deleteMany({
-    where: { pendenciaId: { in: ids } },
-  });
-  await prismaTest.pendenciaAdministrativa.deleteMany({
-    where: { id: { in: ids } },
-  });
-  if (configCreated)
-    await prismaTest.configuracao.deleteMany({
-      where: { chave: NOTIFICACOES_RH_EMAILS },
-    });
-  await prismaTest.usuario.deleteMany({ where: { id: { in: users } } });
-  await prismaTest.funcionario.deleteMany({ where: { id: { in: employees } } });
-  employees.length = 0;
-  users.length = requests.length = events.length = 0;
-  configCreated = false;
-}
-afterEach(cleanup);
-afterAll(async () => {
-  await cleanup();
-  await prismaTest.$disconnect();
+afterEach(async () => {
+  try {
+    await rollbackDatabase.rollback();
+  } finally {
+    employees.length = users.length = requests.length = events.length = 0;
+    configCreated = false;
+  }
 });
+afterAll(() => baseDatabase.$disconnect());
 
 describe("eventos congelados no Docker / test", () => {
   it("registra recuperação e alerta de RH enquanto o Admin precisa trocar a senha temporária", async () => {
@@ -251,7 +241,7 @@ describe("eventos congelados no Docker / test", () => {
     await emails(admin, "rh@cifraengenharia.com.br");
     expect(await service().registrar(input, context())).toEqual(first);
   });
-  it("serializa repetições concorrentes e rejeita reutilização para outro alvo/evento", async () => {
+  it("mantém idempotência das repetições e rejeita reutilização para outro alvo/evento", async () => {
     const admin = await user(true),
       target = await user(),
       other = await user();
@@ -289,20 +279,10 @@ describe("eventos congelados no Docker / test", () => {
     const admin = await user(true),
       target = await user(),
       input = occurrence(target);
-    const failing = prismaTest.$extends({
-      query: {
-        auditoria: {
-          create: async ({ args, query }) => {
-            if (args.data.entidade === "EVENTO_NOTIFICACAO")
-              throw new Error("falha final simulada");
-            return query(args);
-          },
-        },
-      },
-    }) as unknown as PrismaClient;
-    await expect(
-      service(failing).registrar(input, context(admin)),
-    ).rejects.toThrow("falha final simulada");
+    failAudit = true;
+    await expect(service().registrar(input, context(admin))).rejects.toThrow(
+      "falha final simulada",
+    );
     expect(await service().consultarParaEntrega(input.eventoId)).toBeNull();
     expect(
       await prismaTest.notificacao.count({ where: { destinatarioId: admin } }),
@@ -340,7 +320,7 @@ describe("eventos congelados no Docker / test", () => {
       service().registrar(occurrence(target), context(admin)),
     ).rejects.toMatchObject({ code: "EVENTO_ALVO_INVALIDO" });
   });
-  it("protege lista de regular, dados inválidos e alterações concorrentes", async () => {
+  it("protege lista de regular, dados inválidos e reutilização de versão", async () => {
     const admin = await user(true),
       regular = await user();
     const config = await emails(admin, "rh@cifraengenharia.com.br");

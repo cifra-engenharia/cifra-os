@@ -1,29 +1,23 @@
-import { readFileSync, writeFileSync, existsSync, copyFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { randomBytes, createHmac } from "node:crypto";
-import { parse } from "dotenv";
-import { databaseSettings } from "./config.mjs";
+import { readEnvironment } from "../environment.mjs";
+import { serialize } from "../consolidate-env.mjs";
+import { databaseSettings, validateDockerSettings } from "./config.mjs";
 
-const read = (file) => (existsSync(file) ? parse(readFileSync(file)) : {});
-const save = (file, values) => {
-  if (Object.values(values).some((value) => /[\r\n']/.test(value)))
-    throw new Error(
-      "Configuração local contém caractere não suportado: apóstrofo ou quebra de linha.",
-    );
-  // Preserve the original configuration once, in an ignored local file.
-  if (existsSync(file) && !existsSync(`${file}.before-docker`))
-    copyFileSync(file, `${file}.before-docker`);
-  writeFileSync(
-    file,
-    Object.entries(values)
-      .map(([k, v]) => `${k}='${v}'`)
-      .join("\n") + "\n",
-    { mode: 0o600 },
-  );
+const values = readEnvironment();
+const dev = Object.fromEntries(
+  Object.entries(values)
+    .filter(([key]) => key.startsWith("DEV_"))
+    .map(([key, value]) => [key.slice(4), value]),
+);
+const save = (updates) => {
+  for (const [key, value] of Object.entries(updates))
+    values["DEV_" + key] = value;
 };
 try {
-  const test = read(".env.test.local");
+  const test = { ...values, POSTGRES_PASSWORD: dev.POSTGRES_PASSWORD };
   const { password, url } = databaseSettings(test);
-  const local = read(".env.docker.local");
+  const local = dev;
   local.POSTGRES_PASSWORD ??= password;
   if (local.POSTGRES_PASSWORD !== password)
     throw new Error(
@@ -31,17 +25,17 @@ try {
     );
   local.AUTH_DB_PASSWORD ??= randomBytes(32).toString("hex");
   local.JWT_SECRET ??= randomBytes(48).toString("hex");
-  local.AUTH_DATABASE_URL = `postgresql://cifra_auth:${local.AUTH_DB_PASSWORD}@db:5432/cifra_auth?search_path=auth`;
+  local.AUTH_DATABASE_URL ??= `postgresql://cifra_auth:${encodeURIComponent(local.AUTH_DB_PASSWORD)}@db:5432/cifra_auth?search_path=auth`;
   const jwt = (role) => {
     const part = (value) =>
       Buffer.from(JSON.stringify(value)).toString("base64url");
     const message = `${part({ alg: "HS256", typ: "JWT" })}.${part({ role, iss: "supabase", iat: 1700000000, exp: 2200000000 })}`;
     return `${message}.${createHmac("sha256", local.JWT_SECRET).update(message).digest("base64url")}`;
   };
-  save(".env.docker.local", local);
-  const dev = read(".env.development.local");
+  save(local);
+
   url.searchParams.set("schema", "dev");
-  Object.assign(dev, {
+  const defaults = {
     DATABASE_SCHEMA: "dev",
     DATABASE_URL: url.toString(),
     DIRECT_URL: url.toString(),
@@ -54,7 +48,8 @@ try {
     NOTIFICACOES_SMTP_USER: "",
     NOTIFICACOES_SMTP_PASS: "",
     NOTIFICACOES_SMTP_FROM: "",
-  });
+  };
+  for (const [key, value] of Object.entries(defaults)) dev[key] ??= value;
   for (const key of [
     "AUTH_RATE_LIMIT_HMAC_SECRET",
     "AUTH_REGISTRATION_STEP_SECRET",
@@ -66,15 +61,17 @@ try {
   dev.SECRETS_MASTER_KEYS ??= JSON.stringify({
     [dev.SECRETS_ACTIVE_KEY_VERSION]: randomBytes(32).toString("base64"),
   });
-  save(".env.development.local", dev);
-  const accounts = read(".env.docker-accounts.local");
+  save(dev);
+  const accounts = dev;
   accounts.LOCAL_ADMIN_EMAIL ??= "admin.local@cifraengenharia.com.br";
   accounts.LOCAL_REGULAR_EMAIL ??= "regular.local@cifraengenharia.com.br";
   accounts.LOCAL_ADMIN_PASSWORD ??= `Aa1!${randomBytes(20).toString("base64url")}`;
   accounts.LOCAL_REGULAR_PASSWORD ??= `Aa1!${randomBytes(20).toString("base64url")}`;
-  save(".env.docker-accounts.local", accounts);
+  save(accounts);
+  validateDockerSettings(dev);
+  writeFileSync(".env", serialize(values), { mode: 0o600 });
   console.log(
-    "Configuração local preparada. Credenciais em .env.docker-accounts.local (não versionado).",
+    "Configuração local preparada. Credenciais DEV_LOCAL_* em .env (não versionado).",
   );
 } catch (error) {
   console.error(

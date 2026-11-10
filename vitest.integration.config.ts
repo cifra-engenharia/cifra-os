@@ -1,8 +1,8 @@
-import { config } from "dotenv";
+import { loadEnvironment } from "./scripts/environment.mjs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-config({ path: ".env.test.local" });
+loadEnvironment("test");
 
 export default defineConfig({
   resolve: {

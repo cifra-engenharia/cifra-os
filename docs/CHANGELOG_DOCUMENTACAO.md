@@ -1,5 +1,22 @@
 # Changelog
 
+## 10/11/2026 — Correção e validação completa dos testes locais
+
+- Fixtures de Admin isoladas por rollback, sem apagar usuários existentes.
+- Conferência de migrations versionadas, contagens relativas ao estado inicial
+  e preparação do seed antes da prova de idempotência.
+- Sincronização explícita da resposta assíncrona no teste de edição de contrato.
+- Concorrência verificada entre conexões PostgreSQL reais antes da leitura.
+- 1.420 testes passaram; lint/typecheck aprovados e 39 tabelas dev preservadas.
+- Revisão independente concluída; nenhuma operação em produção ou commit.
+
+## 10/11/2026 — Ambiente local unificado
+
+- Configuração real DEV/TEST/PROD em um único .env ignorado pelo Git.
+- npm run dev inicia Docker e Next; preserva volume e não aplica migrations.
+- Atualizados ambientes, Docker, testes e ADR-026; arquivos antigos arquivados.
+- Mudança local, sem publicação ou operação em produção.
+
 ## 10/11/2026 — Curadoria da documentação
 
 - Índice separa contratos vigentes, operação, escopo futuro e documentos históricos.

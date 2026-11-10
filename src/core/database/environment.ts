@@ -48,7 +48,7 @@ export function applicationDatabase(env: Environment) {
   }
   if (env.NODE_ENV === "development" && schema !== "dev") {
     throw new Error(
-      "Desenvolvimento exige DATABASE_SCHEMA=dev em .env.development.local.",
+      "Desenvolvimento exige DEV_DATABASE_SCHEMA=dev em .env.",
     );
   }
   if (env.NODE_ENV === "production" && schema !== "public") {

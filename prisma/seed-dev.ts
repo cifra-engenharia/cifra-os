@@ -1,11 +1,10 @@
-import { config } from "dotenv";
+import { loadEnvironment } from "../scripts/environment.mjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { localDatabaseUrl } from "../src/core/database/environment";
 import { runSeed } from "./seed-core";
 
-const result = config({ path: ".env.development.local", override: true });
-if (result.error) throw new Error("Configure .env.development.local primeiro.");
+loadEnvironment("dev");
 const connectionString = localDatabaseUrl(process.env.DIRECT_URL, "dev");
 const prisma = new PrismaClient({
   adapter: new PrismaPg(

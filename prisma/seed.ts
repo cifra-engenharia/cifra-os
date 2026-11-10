@@ -1,9 +1,9 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { config } from "dotenv";
+import { loadEnvironment } from "../scripts/environment.mjs";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { runSeed } from "./seed-core";
 
-config({ path: ".env.local" });
+loadEnvironment("prod");
 
 const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 

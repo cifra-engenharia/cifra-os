@@ -21,7 +21,7 @@ import {
   vi,
 } from "vitest";
 import { createFuncionarioPessoaData } from "../funcionario-fixtures";
-const rollbackDatabase = createRollbackTestDatabase();
+const rollbackDatabase = createRollbackTestDatabase({ isolateAdmin: true });
 const prismaTest = rollbackDatabase.database;
 beforeEach(() => rollbackDatabase.begin());
 

@@ -1,5 +1,14 @@
 import { prismaTest } from "@/core/database/prisma-test";
-import { afterAll, describe, expect, it } from "vitest";
+import { beforeEach, afterAll, describe, expect, it } from "vitest";
+
+let initialUsers = 0;
+let initialActiveAdmins = 0;
+beforeEach(async () => {
+  initialUsers = await prismaTest.usuario.count();
+  initialActiveAdmins = await prismaTest.usuario.count({
+    where: { tipoUsuario: "ADMIN", status: "ATIVO" },
+  });
+});
 import {
   estados,
   perfis,
@@ -179,6 +188,7 @@ describe("seed de referência", () => {
   });
 
   it("não cria usuários nem conta Admin", async () => {
+    await runSeed(prismaTest);
     const [userCount, activeAdminCount] = await Promise.all([
       prismaTest.usuario.count(),
       prismaTest.usuario.count({
@@ -189,11 +199,13 @@ describe("seed de referência", () => {
       }),
     ]);
 
-    expect(userCount).toBe(0);
-    expect(activeAdminCount).toBe(0);
+    expect(userCount).toBe(initialUsers);
+    expect(activeAdminCount).toBe(initialActiveAdmins);
   });
 
   it("permanece idempotente sem criar duplicidades", async () => {
+    // Establish the seed baseline before checking a second application.
+    await runSeed(prismaTest);
     const before = await getCatalogCounts();
 
     await runSeed(prismaTest);

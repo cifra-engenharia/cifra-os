@@ -1,9 +1,35 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { databaseSettings } from "./config.mjs";
+import { databaseSettings, validateDockerSettings } from "./config.mjs";
 
 const url =
   "postgresql://postgres:local-only@127.0.0.1:55322/postgres?schema=test";
+test("Docker refuses remote Auth databases, overrides and mismatched passwords", () => {
+  const env = {
+    DATABASE_URL: url.replace("schema=test", "schema=dev"),
+    DIRECT_URL: url.replace("schema=test", "schema=dev"),
+    POSTGRES_PASSWORD: "local-only",
+    AUTH_DB_PASSWORD: "auth-local",
+    AUTH_DATABASE_URL:
+      "postgresql://cifra_auth:auth-local@db:5432/cifra_auth?search_path=auth",
+    JWT_SECRET: "synthetic-local-secret",
+  };
+  assert.doesNotThrow(() => validateDockerSettings(env));
+  for (const change of [
+    {
+      AUTH_DATABASE_URL: env.AUTH_DATABASE_URL.replace(
+        "@db:",
+        "@remote.example:",
+      ),
+    },
+    { AUTH_DATABASE_URL: env.AUTH_DATABASE_URL + "&host=remote.example" },
+    { AUTH_DATABASE_URL: env.AUTH_DATABASE_URL + "&search_path=public" },
+    { AUTH_DB_PASSWORD: "different" },
+    { POSTGRES_PASSWORD: "different" },
+    { JWT_SECRET: "" },
+  ])
+    assert.throws(() => validateDockerSettings({ ...env, ...change }));
+});
 test("accepts matching local test connections", () => {
   assert.equal(
     databaseSettings({ TEST_DATABASE_URL: url, TEST_DIRECT_URL: url }).password,

@@ -14,7 +14,7 @@ import type {
   AdminTransferAuthGateway,
 } from "@/modules/admin/substituicao-admin/substituicao-admin.contracts";
 import type { PrismaClient } from "@/generated/prisma/client";
-import { withAdminTransferFixture } from "../admin-transfer-fixture";
+import { withIsolatedAdminFixture as withAdminTransferFixture } from "../admin-transfer-fixture";
 import { createFuncionarioPessoaData } from "../funcionario-fixtures";
 
 afterAll(() => prismaTest.$disconnect());

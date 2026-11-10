@@ -14,7 +14,16 @@ import { ConsultarFuncionarioCadastroPublicoService } from "@/modules/auth/cadas
 import { GerenciarPendenciaCadastroPublicoService } from "@/modules/auth/cadastro-publico/services/gerenciar-pendencia.service";
 import { ConsumirRateLimitCadastroPublicoService } from "@/modules/auth/cadastro-publico/services/rate-limit.service";
 import { TransicionarCadastroPendenteService } from "@/modules/auth/cadastro-publico/services/transicionar-cadastro.service";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { beforeEach, afterAll, afterEach, describe, expect, it } from "vitest";
+
+let initialUsers = 0;
+let initialAdmins = 0;
+beforeEach(async () => {
+  initialUsers = await prismaTest.usuario.count();
+  initialAdmins = await prismaTest.usuario.count({
+    where: { tipoUsuario: "ADMIN" },
+  });
+});
 import {
   createFuncionarioPessoaData,
   createVinculoFuncionarioData,
@@ -796,12 +805,12 @@ describe("auditoria e limites de persistência", () => {
     await consumirConsulta(employee.cpf, createIp());
     await createManagedPending(employee.id);
 
-    await expect(prismaTest.usuario.count()).resolves.toBe(0);
+    await expect(prismaTest.usuario.count()).resolves.toBe(initialUsers);
     await expect(
       prismaTest.usuario.count({
         where: { tipoUsuario: TipoUsuario.ADMIN },
       }),
-    ).resolves.toBe(0);
+    ).resolves.toBe(initialAdmins);
   });
 });
 

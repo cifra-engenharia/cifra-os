@@ -6,11 +6,20 @@ import { prismaTest } from "@/core/database/prisma-test";
  * sole synthetic Admin. Teardown must never disable the last-Admin trigger. */
 export async function withAdminTransferFixture(
   work: (db: PrismaClient) => Promise<void>,
+  options: { isolateAdmin?: boolean; client?: PrismaClient } = {},
 ) {
   const rollback = new Error("ROLLBACK_FIXTURE");
   try {
-    await prismaTest.$transaction(
+    await (options.client ?? prismaTest).$transaction(
       async (tx) => {
+        // Only this uncommitted transaction sees the old Admin as inactive.
+        // Real constraints remain enabled; every path rolls the change back.
+        if (options.isolateAdmin) {
+          await tx.usuario.updateMany({
+            where: { tipoUsuario: "ADMIN", status: "ATIVO" },
+            data: { status: "INATIVO" },
+          });
+        }
         let sequence = 0;
         let queue: Promise<unknown> = Promise.resolve();
         const transaction = <T>(
@@ -54,7 +63,15 @@ export async function withAdminTransferFixture(
 
 /** Lifecycle adapter for existing authentication suites: their sole Admin
  * fixtures are rolled back rather than deleted in a committed transaction. */
-export function createRollbackTestDatabase() {
+export function withIsolatedAdminFixture(
+  work: (db: PrismaClient) => Promise<void>,
+) {
+  return withAdminTransferFixture(work, { isolateAdmin: true });
+}
+
+export function createRollbackTestDatabase(
+  options: { isolateAdmin?: boolean; client?: PrismaClient } = {},
+) {
   let active: PrismaClient | null = null;
   let finish: (() => void) | undefined;
   let completion: Promise<void> | undefined;
@@ -82,7 +99,7 @@ export function createRollbackTestDatabase() {
         });
         ready();
         await done;
-      });
+      }, options);
       void completion.catch(rejectReady);
       await started;
     },

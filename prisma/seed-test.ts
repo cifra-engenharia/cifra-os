@@ -1,17 +1,10 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { config } from "dotenv";
+import { loadEnvironment } from "../scripts/environment.mjs";
 import { Prisma, PrismaClient } from "../src/generated/prisma/client";
 import { runSeed } from "./seed-core";
 import { localDatabaseUrl } from "../src/core/database/environment";
 
-const envResult = config({
-  path: ".env.test.local",
-  override: true,
-});
-
-if (envResult.error) {
-  throw new Error("Não foi possível carregar .env.test.local.");
-}
+loadEnvironment("test");
 
 const connectionString = localDatabaseUrl(
   process.env.TEST_DATABASE_URL,

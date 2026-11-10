@@ -9,6 +9,20 @@ O Linear é a fonte operacional para revisão, aprovações, integração e publ
 Este documento resume capacidades e limitações; as regras vigentes ficam nos
 contratos dos módulos. Decisões abertas estão em [Decisões pendentes](DECISOES_PENDENTES.md).
 
+## Alteração local em revisão — ambiente unificado
+
+Na branch codex/ambiente-local-unificado, configuração consolidada em .env com
+prefixos DEV/TEST/PROD e inicialização Docker automática por npm run dev.
+Validada a reutilização dos containers, conexão aos schemas dev/test e resposta
+HTTP 200 local. Sem migrations, reset, commit ou acesso a produção nesta tarefa.
+Procedimento: [Docker local](DOCKER_LOCAL.md).
+
+Na continuação autorizada, as falhas de testes foram corrigidas: 1.072 unitários,
+333 integrações e 15 verificações da configuração passaram; lint e typecheck
+passaram. Conteúdo das 39 tabelas de dev preservado por comparação de hashes.
+Sem alterações em produção ou commit. As evidências anteriores de falhas abaixo
+permanecem como histórico das respectivas entregas.
+
 ## Entregas administrativas presentes na main
 
 | Capacidade | Evidência e contrato |

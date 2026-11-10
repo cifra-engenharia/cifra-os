@@ -1,4 +1,15 @@
 import { spawnSync } from "node:child_process";
+import { readEnvironment, selectEnvironment } from "../environment.mjs";
+import { validateDockerSettings } from "./config.mjs";
+const values = readEnvironment();
+validateDockerSettings(selectEnvironment("dev", values));
+const composeEnv = Object.fromEntries(
+  Object.entries(process.env).filter(
+    ([key]) => !key.startsWith("DEV_") && !key.startsWith("PROD_"),
+  ),
+);
+for (const [key, value] of Object.entries(values))
+  if (key.startsWith("DEV_")) composeEnv[key] = value;
 const actions = {
   up: ["up", "-d", "--wait"],
   stop: ["stop"],
@@ -15,12 +26,12 @@ const result = spawnSync(
   [
     "compose",
     "--env-file",
-    ".env.docker.local",
+    ".env",
     "-f",
     "infra/local/compose.yaml",
     ...action,
   ],
-  { stdio: "inherit" },
+  { stdio: "inherit", env: composeEnv },
 );
 process.exitCode = result.status ?? 1;
 if (process.argv[2] === "up" && result.status === 0) {

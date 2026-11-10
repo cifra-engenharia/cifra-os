@@ -4,8 +4,8 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Execute npm run local:configure}
-      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Execute npm run local:configure}
+      POSTGRES_PASSWORD: ${DEV_POSTGRES_PASSWORD:?Execute npm run local:configure}
+      AUTH_DB_PASSWORD: ${DEV_AUTH_DB_PASSWORD:?Execute npm run local:configure}
     ports:
       - "127.0.0.1:55322:5432"
     volumes:
@@ -30,9 +30,9 @@ services:
       GOTRUE_SITE_URL: http://127.0.0.1:3100
       GOTRUE_URI_ALLOW_LIST: http://127.0.0.1:3100/**,http://localhost:3100/**
       GOTRUE_DB_DRIVER: postgres
-      GOTRUE_DB_DATABASE_URL: ${AUTH_DATABASE_URL:?Execute npm run local:configure}
+      GOTRUE_DB_DATABASE_URL: ${DEV_AUTH_DATABASE_URL:?Execute npm run local:configure}
       GOTRUE_DB_NAMESPACE: auth
-      GOTRUE_JWT_SECRET: ${JWT_SECRET:?Execute npm run local:configure}
+      GOTRUE_JWT_SECRET: ${DEV_JWT_SECRET:?Execute npm run local:configure}
       GOTRUE_JWT_EXP: 3600
       GOTRUE_JWT_AUD: authenticated
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated

@@ -17,7 +17,14 @@ import { PrismaCadastroPublicoRepository } from "@/modules/auth/cadastro-publico
 import { GerenciarPendenciaCadastroPublicoService } from "@/modules/auth/cadastro-publico/services/gerenciar-pendencia.service";
 import { OrquestrarCadastroPublicoService } from "@/modules/auth/cadastro-publico/services/orquestrar-cadastro-publico.service";
 import { TransicionarCadastroPendenteService } from "@/modules/auth/cadastro-publico/services/transicionar-cadastro.service";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { beforeEach, afterAll, afterEach, describe, expect, it } from "vitest";
+
+let initialAdmins = 0;
+beforeEach(async () => {
+  initialAdmins = await prismaTest.usuario.count({
+    where: { tipoUsuario: "ADMIN" },
+  });
+});
 import {
   createFuncionarioPessoaData,
   createVinculoFuncionarioData,
@@ -416,6 +423,6 @@ describe("orquestração do cadastro público no schema test", () => {
       prismaTest.usuario.count({
         where: { tipoUsuario: TipoUsuario.ADMIN },
       }),
-    ).resolves.toBe(0);
+    ).resolves.toBe(initialAdmins);
   });
 });

@@ -107,16 +107,21 @@ describe("concorrência real entre conexões PostgreSQL", () => {
   it("atualização comum do Admin não aguarda o mutex da transferência", async () => {
     const first = connect(),
       second = connect();
-    const actor = randomUUID();
+    let actor = randomUUID();
     try {
       await first.connect();
       await second.connect();
       await first.query("BEGIN");
       await second.query("BEGIN");
-      await first.query(
-        "INSERT INTO test.usuarios(id,auth_user_id,email,tipo_usuario,status,updated_at) VALUES($1,$2,$3,'ADMIN','ATIVO',CURRENT_TIMESTAMP)",
-        [actor, randomUUID(), `admin-${actor}@cifraengenharia.com.br`],
+      const existing = await first.query(
+        "SELECT id FROM test.usuarios WHERE tipo_usuario='ADMIN' AND status='ATIVO'",
       );
+      if (existing.rows.length) actor = existing.rows[0].id;
+      else
+        await first.query(
+          "INSERT INTO test.usuarios(id,auth_user_id,email,tipo_usuario,status,updated_at) VALUES($1,$2,$3,'ADMIN','ATIVO',CURRENT_TIMESTAMP)",
+          [actor, randomUUID(), `admin-${actor}@cifraengenharia.com.br`],
+        );
       await second.query(
         "SELECT pg_advisory_xact_lock(hashtextextended('admin.transfer',0))",
       );

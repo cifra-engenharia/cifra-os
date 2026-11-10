@@ -11,7 +11,14 @@ import { PrismaCadastroPublicoRepository } from "@/modules/auth/cadastro-publico
 import { BootstrapUsuarioLocalService } from "@/modules/auth/cadastro-publico/services/bootstrap-usuario-local.service";
 import { ConfirmarCadastroPendenteService } from "@/modules/auth/cadastro-publico/services/confirmar-cadastro-pendente.service";
 import { RegistrarInconsistenciaAuthService } from "@/modules/auth/cadastro-publico/services/registrar-inconsistencia-auth.service";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { beforeEach, afterAll, afterEach, describe, expect, it } from "vitest";
+
+let initialAdmins = 0;
+beforeEach(async () => {
+  initialAdmins = await prismaTest.usuario.count({
+    where: { tipoUsuario: "ADMIN" },
+  });
+});
 import {
   createFuncionarioPessoaData,
   createVinculoFuncionarioData,
@@ -353,7 +360,7 @@ describe("confirmação e bootstrap do cadastro público", () => {
       prismaTest.usuario.count({
         where: { tipoUsuario: TipoUsuario.ADMIN },
       }),
-    ).resolves.toBe(0);
+    ).resolves.toBe(initialAdmins);
   });
 
   it("rejeita conflito por auth_user_id e reverte a confirmação", async () => {

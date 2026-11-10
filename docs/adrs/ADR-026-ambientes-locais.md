@@ -22,6 +22,15 @@ destino public e sua verificação. Nenhuma migration é aplicada automaticament
 no startup/build. Operações destrutivas e mudanças fora da issue não são cobertas
 por essa autorização. Não promover dados nem credenciais de fixtures.
 
+## Complemento aprovado em 10/11/2026
+
+Consolidar valores reais de dev, test e prod em um único .env ignorado pelo Git,
+com prefixos DEV_, TEST_ e PROD_. Seleção explícita por comando, sem fallback
+remoto. npm run dev inicia Docker Desktop no Windows, aguarda os serviços e
+inicia Next conectado ao Docker existente. Preservar volume, contas e chaves;
+arquivar configurações anteriores fora da leitura automática. Não executar
+migrations/seeds no startup. Produção permanece sujeita às aprovações anteriores.
+
 ## Consequências
 
 Dev exige configuração local explícita. Integrações não acessam mais o Supabase

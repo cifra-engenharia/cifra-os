@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import {
+  act,
   cleanup,
   render as renderReact,
   screen,
@@ -143,8 +144,14 @@ describe("ContratoEditContent", () => {
       };
       client.setQueryData(contratoQueryKeys.edit(data.contrato.id), stored);
       client.setQueryData(contratoQueryKeys.detail(data.contrato.id), stored);
+      let completeSave: (() => void) | undefined;
       vi.mocked(updateContratoAction).mockImplementation(
         async (_state, form) => {
+          // Control the asynchronous response, then flush the React transition
+          // before asserting navigation/cache state (no wall-clock race).
+          await new Promise<void>((resolve) => {
+            completeSave = resolve;
+          });
           if (Number(form.get("versao")) !== stored.contrato.versao)
             return { status: "ERRO", mensagem: "Versão desatualizada." };
           const submitted = JSON.parse(String(form.get("garantias"))) as Array<{
@@ -217,8 +224,13 @@ describe("ContratoEditContent", () => {
       await user.click(
         screen.getByRole("button", { name: "Salvar alterações" }),
       );
+      await waitFor(() => expect(completeSave).toBeTypeOf("function"));
+      await act(async () => {
+        completeSave!();
+      });
+      completeSave = undefined;
       await user.click(
-        await screen.findByRole("button", { name: "Editar novamente" }),
+        screen.getByRole("button", { name: "Editar novamente" }),
       );
       await screen.findByRole("button", { name: "Salvar alterações" });
       expect(
@@ -238,6 +250,10 @@ describe("ContratoEditContent", () => {
       await user.click(
         screen.getByRole("button", { name: "Salvar alterações" }),
       );
+      await waitFor(() => expect(completeSave).toBeTypeOf("function"));
+      await act(async () => {
+        completeSave!();
+      });
       await waitFor(() => expect(stored.contrato.versao).toBe(5));
       client.clear();
     },

@@ -1,13 +1,12 @@
 // Explicit local fixture, never imported by application or production seeds.
-import { readFileSync } from "node:fs";
-import { parse } from "dotenv";
+import { loadEnvironment } from "../scripts/environment.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { localDatabaseUrl } from "../src/core/database/environment";
 
-const env = parse(readFileSync(".env.development.local"));
-const accounts = parse(readFileSync(".env.docker-accounts.local"));
+const env = loadEnvironment("dev");
+const accounts = env;
 const connectionString = localDatabaseUrl(env.DIRECT_URL, "dev");
 const target = new URL(connectionString);
 if (

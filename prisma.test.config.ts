@@ -1,9 +1,8 @@
-import { config } from "dotenv";
+import { loadEnvironment } from "./scripts/environment.mjs";
 import { defineConfig } from "prisma/config";
 import { localDatabaseUrl } from "./src/core/database/environment";
 
-const result = config({ path: ".env.test.local", override: true });
-if (result.error) throw new Error("Configure .env.test.local primeiro.");
+loadEnvironment("test");
 
 export default defineConfig({
   schema: "prisma/schema.prisma",

@@ -1,6 +1,8 @@
 import { randomInt, randomUUID } from "node:crypto";
 
-import { prismaTest } from "@/core/database/prisma-test";
+import { createRollbackTestDatabase } from "../admin-transfer-fixture";
+const rollbackDatabase = createRollbackTestDatabase();
+const prismaTest = rollbackDatabase.database;
 import {
   CategoriaCargo,
   StatusUsuario,
@@ -15,7 +17,15 @@ import { AuthorizationService } from "@/modules/auth/authorization/authorization
 import { PrismaSessionAccessRepository } from "@/modules/auth/session/session-access.repository";
 import { ResolveSessionAccessService } from "@/modules/auth/session/session-access.service";
 import type { SessionAuthGateway } from "@/modules/auth/session/session-auth.gateway";
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import {
+  beforeEach,
+  afterAll,
+  afterEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   createFuncionarioPessoaData,
   createVinculoFuncionarioData,
@@ -60,6 +70,12 @@ async function createEmployee(cargoId?: string) {
 }
 
 async function createActor(tipoUsuario: TipoUsuario = TipoUsuario.REGULAR) {
+  if (tipoUsuario === TipoUsuario.ADMIN) {
+    await prismaTest.usuario.updateMany({
+      where: { tipoUsuario: "ADMIN", status: "ATIVO" },
+      data: { status: "INATIVO" },
+    });
+  }
   const employee =
     tipoUsuario === TipoUsuario.REGULAR ? await createEmployee() : null;
   const user = await prismaTest.usuario.create({
@@ -186,10 +202,16 @@ async function cleanupOwnRecords() {
   trackedProfileIds.clear();
 }
 
-afterEach(cleanupOwnRecords);
+beforeEach(() => rollbackDatabase.begin());
+afterEach(async () => {
+  try {
+    await cleanupOwnRecords();
+  } finally {
+    await rollbackDatabase.rollback();
+  }
+});
 
 afterAll(async () => {
-  await cleanupOwnRecords();
   await prismaTest.$disconnect();
 });
 
@@ -308,7 +330,9 @@ describe("módulo RH/DP — Cargos no schema test", () => {
       }),
     ).resolves.toMatchObject({ cargoId: inactive.id });
     await expect(
-      prismaTest.cargo.delete({ where: { id: inactive.id } }),
+      prismaTest.$transaction((tx) =>
+        tx.cargo.delete({ where: { id: inactive.id } }),
+      ),
     ).rejects.toBeDefined();
 
     const reactivated = await service.reactivate(
