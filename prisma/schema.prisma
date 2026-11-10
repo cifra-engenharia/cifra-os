@@ -309,6 +309,7 @@ model ContratoGarantia {
 }
 
 model Usuario {
+  reenviosNotificacao ReenvioNotificacao[]
   reconciliacoes TentativaReconciliacao[]
   secretsGerenciados SecretGestao[]
   versoesSecret      SecretVersao[]
@@ -774,6 +775,7 @@ model EntregaNotificacao {
   destinatarioId      String @unique @map("destinatario_id") @db.Uuid
   status              StatusEntregaNotificacao @default(PENDENTE)
   tentativas          Int @default(0)
+  tentativasManuais   Int @default(0) @map("tentativas_manuais")
   maxTentativas       Int @map("max_tentativas")
   intervalosMinutos   Int[] @map("intervalos_minutos")
   proximaTentativaEm  DateTime @default(now()) @map("proxima_tentativa_em") @db.Timestamptz(6)
@@ -787,9 +789,27 @@ model EntregaNotificacao {
   destinatario        DestinatarioEventoNotificacao @relation(fields: [destinatarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   pendencia           PendenciaAdministrativa? @relation(fields: [pendenciaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   historico           TentativaEntregaNotificacao[]
+  reenvios            ReenvioNotificacao[]
   @@index([status, proximaTentativaEm])
   @@index([status, reservaAte])
   @@map("entregas_notificacao")
+}
+
+model ReenvioNotificacao {
+  id String @id @db.Uuid
+  entregaId String @map("entrega_id") @db.Uuid
+  executorId String @map("executor_id") @db.Uuid
+  numero Int
+  conferencia String @db.VarChar(500)
+  aceitaRisco Boolean @map("aceita_risco")
+  requestId String @map("request_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  resultado ResultadoEntregaNotificacao?
+  finalizadaEm DateTime? @map("finalizada_em") @db.Timestamptz(6)
+  entrega EntregaNotificacao @relation(fields: [entregaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  executor Usuario @relation(fields: [executorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@unique([entregaId, numero])
+  @@map("reenvios_notificacao")
 }
 
 model TentativaEntregaNotificacao {

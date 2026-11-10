@@ -4,6 +4,11 @@ export type AdminLogLevel = "INFO" | "WARN" | "ERROR" | "CRITICAL";
 export type AdminLogOutcome = "started" | "completed" | "failed";
 
 const OPERATIONS = new Set([
+  "notificacoes.entregas.list",
+  "notificacoes.entregas.detail",
+  "notificacoes.entregas.reenviar",
+  "notificacoes.entregas.entrada",
+  "notificacoes.entregas.page",
   "reconciliacao.list",
   "reconciliacao.inspect",
   "reconciliacao.execute",

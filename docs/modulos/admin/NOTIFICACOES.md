@@ -245,8 +245,78 @@ juntos; falha em qualquer parte desfaz a conclusão inteira.
 
 Falha definitiva, esgotada ou incerta cria pendência `ALTA` em `ADMIN`, tipo
 `FALHA_ENTREGA_NOTIFICACAO`, origem `ENTREGA_NOTIFICACAO`, alvo e evento estáveis
-iguais ao UUID da entrega. Não duplica a ocorrência. A DAN-56 acrescentará a
-conferência e o reenvio manual; não existe endpoint de reenvio nesta entrega.
+iguais ao UUID da entrega. Não duplica a ocorrência. A DAN-56 acrescenta a
+conferência e o reenvio manual descritos a seguir.
+
+### Conferência e reenvio manual — DAN-56
+
+A página `/administracao/notificacoes/entregas` consulta metadados operacionais,
+com paginação de 20 itens e filtros por estado, resultado e destinatário. Página,
+API e service exigem `admin.dashboard.visualizar` e `admin.notificacoes.reenviar`;
+o Admin mantém sua exceção. O seed registra a nova permissão sem concedê-la aos
+perfis regulares. A consulta não retorna título, conteúdo dos avisos, respostas
+SMTP, secrets ou identidade Auth.
+
+Endpoints:
+
+- `GET /api/administracao/notificacoes/entregas`: lista paginada;
+- `GET /api/administracao/notificacoes/entregas/[id]`: metadados, tentativas e autorizações;
+- `POST /api/administracao/notificacoes/entregas/[id]/reenvios`: agenda uma tentativa.
+
+O POST exige JSON e a origem pública configurada em `APP_URL`. Recebe `id` (UUID
+da solicitação), `ultimaTentativa`, `confirmado: true`, `conferencia` (até 500
+caracteres) e `aceitaRisco`. Executor e correlação vêm do servidor. Só uma entrega
+de e-mail em `FALHA`, com a mesma última tentativa observada, pode ser agendada.
+`INCERTA` e `INTERROMPIDA` exigem conferência não vazia e aceite explícito do risco
+de duplicação. Registrar apenas a verificação, nunca credenciais ou conteúdo
+pessoal. Conferência não comprova automaticamente o recebimento no provedor.
+
+Cada autorização libera **uma tentativa**, preservando destinatário, mensagem,
+UUID da entrega e aviso interno. O processador existente realiza o envio; o POST
+não chama SMTP. Uma rejeição temporária nessa tentativa termina como `ESGOTADA`,
+sem reiniciar o ciclo automático. Reserva sem início pode ser retomada; tentativa
+iniciada sem resultado confirmado permanece `INTERROMPIDA`, exigindo nova decisão.
+Falha no e-mail nunca desfaz o negócio concluído.
+
+`reenvios_notificacao` preserva executor, número cumulativo, conferência, aceite,
+correlação, data e resultado. Lock pela chave e lock da entrega serializam
+solicitações; UUID e número por entrega são únicos, com no máximo uma autorização
+aberta. Repetição com o mesmo conteúdo/executor retorna o registro anterior;
+chave conflitante ou decisão desatualizada retorna 409. A tela preserva a mesma
+solicitação após perda de resposta e invalida a confirmação quando a tentativa
+ou o resultado observado mudam.
+
+Autorização, agendamento e auditoria são transacionais. A conclusão atualiza
+tentativa, autorização, entrega, auditoria e eventual pendência juntas. A política
+automática continua limitada a três; `tentativasManuais` separa as tentativas
+autorizadas do total cumulativo. Pendências seguem `pendenciaEmFalha`, sem duplicar
+a ocorrência da entrega e sem resolução automática após sucesso.
+
+A migration `0030_reenvios_notificacao` preserva registros existentes, acrescenta
+o contador com zero e a tabela com RLS sem policies, e ajusta os limites do histórico.
+Foi aplicada somente nos ambientes locais de desenvolvimento/teste nesta etapa.
+Aplicação em `public`, commit e publicação continuam sujeitos às aprovações próprias.
+
+Validação local de 10/11/2026: as 15 integrações de entregas passaram no banco
+descartável `cifra_dan56_test`, schema `test`, no PostgreSQL Docker da porta 55322.
+O banco anterior foi preservado. As fixtures respeitam a restrição de um Admin
+ativo, trocando e restaurando o responsável dentro de transações, sem desativar
+constraints. Como o catálogo atual exige pendência para todos os eventos, o caso
+sem pendência foi simulado na leitura da política, mantendo a persistência real.
+
+No schema `dev`, o agente conferiu a interface com perfil sintético contendo
+somente entrada no módulo e reenvio: falha `INCERTA`, exigência de conferência e
+aceite, autorização e agendamento. O processador, limitado à ocorrência fictícia,
+usou adaptador SMTP local para Mailpit. A caixa recebeu uma mensagem e a entrega
+ficou `ENVIADA`/`ACEITA`, com duas tentativas cumulativas e uma autorização.
+O transporte de produção não foi alterado. Usuário e perfil da fixture foram
+inativados após a conferência; histórico e aviso permaneceram disponíveis.
+
+Para repetir a conferência, usar dados sintéticos no Docker: abrir **Administração
+→ Entregas de notificações**, filtrar a falha e verificar suas tentativas; registrar
+a conferência e confirmar uma tentativa; executar o processador local e conferir
+resultado, histórico e mensagem no Mailpit. Resultado incerto exige avaliação
+humana antes de qualquer nova autorização.
 
 ### Configuração e agendamento
 

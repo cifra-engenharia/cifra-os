@@ -52,6 +52,15 @@ snapshots. Título e conteúdo não entram na auditoria nem nos logs. Repetir um
 leitura ou arquivamento não gera evento duplicado. O isolamento e as transições
 estão em [Notificações internas](modulos/admin/NOTIFICACOES.md).
 
+Reenvios manuais (DAN-56) usam `REENVIO_NOTIFICACAO`: a autorização registra
+`REENVIO`/`AGENDADA`; a conclusão registra `ENVIO` ou `FALHA`, mantendo o executor
+que autorizou e a correlação original. A projeção inclui entrega, destinatário,
+canal, número, resultado, aceite do risco e indicação de conferência registrada.
+O texto da conferência fica apenas no histórico operacional autorizado, nunca
+nos snapshots ou logs. Ambas as gravações usam a transação da respectiva etapa.
+O contador de `ENTREGA_NOTIFICACAO` é cumulativo e admite tentativas manuais além
+das três automáticas, preservando todos os eventos anteriores.
+
 A migration aditiva `0011_auditoria_administrativa` adiciona resumo opcional e
 índice de `request_id`. Não modifica eventos antigos, não preenche resumos
 inventados e não muda RLS ou permissões. Foi aplicada em `test` e, com

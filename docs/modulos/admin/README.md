@@ -218,6 +218,10 @@ precisam de conta controlada em ambiente de teste.
 
 ## Notificações — decisão aprovada em 28/09/2026
 
+A DAN-56 acrescenta consulta operacional e autorização de uma tentativa manual,
+com permissão específica, conferência de resultados incertos e histórico
+preservado. Consulte [Conferência e reenvio manual](NOTIFICACOES.md#conferência-e-reenvio-manual--dan-56).
+
 A ADM-028 / DAN-54 entrega a central interna por destinatário, leitura,
 arquivamento e contador de novos avisos no sino. O Admin também consulta somente
 os próprios avisos. O contrato interno de criação e a auditoria transacional

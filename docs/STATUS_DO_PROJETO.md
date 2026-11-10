@@ -29,6 +29,15 @@ confirmação no Supabase Auth continuam pendentes, conforme
 
 ## Implementado
 
+- Reenvio e falhas de notificação (ADM-031 / DAN-56), na branch
+  `codex/dan-56-reenvio-notificacoes`, ainda sem commit: consulta operacional,
+  autorização durável de uma tentativa, confirmação de risco e histórico
+  cumulativo, preservando a política automática. Migration `0030` aplicada
+  somente no Docker local; integrações no schema `test` e conferência pelo
+  agente no schema `dev` com Mailpit. Contratos e roteiro em
+  [Notificações](modulos/admin/NOTIFICACOES.md#conferência-e-reenvio-manual--dan-56).
+  Aprovação humana, commit e publicação permanecem etapas pendentes.
+
 - Redefinição administrativa de senha (ADM-013 / DAN-40), com entrega aprovada
   pelo usuário na branch `codex/DAN-40-redefinicao-senha`: ação no detalhe de outro
   regular, autorização no backend, confirmação/motivo, sessões e auditoria na

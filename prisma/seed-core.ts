@@ -160,6 +160,10 @@ export const permissoes = [
     codigo: "admin.secrets.gerenciar",
     descricao: "Gerenciar segredos administrativos.",
   },
+  {
+    codigo: "admin.notificacoes.reenviar",
+    descricao: "Consultar entregas e autorizar reenvios de notificações.",
+  },
 ] as const;
 
 export const perfis = [

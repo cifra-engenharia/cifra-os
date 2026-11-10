@@ -147,6 +147,13 @@ function navigationItemsForPermissions(
     hasPermission("admin.secrets.gerenciar")
       ? { label: "Secrets", href: "/administracao/secrets" }
       : null,
+    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.dashboardVisualizar) &&
+    hasPermission("admin.notificacoes.reenviar")
+      ? {
+          label: "Entregas de notificações",
+          href: "/administracao/notificacoes/entregas",
+        }
+      : null,
   ].filter((item): item is { label: string; href: string } => item !== null);
 
   const administrationItem =

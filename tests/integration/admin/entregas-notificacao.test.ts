@@ -8,6 +8,8 @@ import { localDatabaseUrl } from "@/core/database/environment";
 import { PrismaEventoNotificacaoRepository } from "@/modules/admin/notificacoes/eventos.repository";
 import { EventoNotificacaoService } from "@/modules/admin/notificacoes/eventos.service";
 import { PrismaEntregaRepository } from "@/modules/admin/notificacoes/entregas.repository";
+import { PrismaReenvioRepository } from "@/modules/admin/notificacoes/reenvios.repository";
+import { ReenvioService } from "@/modules/admin/notificacoes/reenvios.service";
 import {
   EntregaNotificacaoService,
   type ResultadoSMTP,
@@ -16,6 +18,7 @@ import {
 const users: string[] = [],
   events: string[] = [],
   requests: string[] = [];
+let previousAdmin: string | null = null;
 const eventService = (client: PrismaClient = db) =>
   new EventoNotificacaoService(new PrismaEventoNotificacaoRepository(client));
 const context = () => {
@@ -26,14 +29,39 @@ const context = () => {
 async function fixture() {
   const id = randomUUID();
   users.push(id);
-  await db.usuario.create({
-    data: {
-      id,
-      authUserId: randomUUID(),
-      email: `${id}@example.test`,
-      tipoUsuario: "ADMIN",
-      status: "ATIVO",
-    },
+  await db.$transaction(async (tx) => {
+    // Preserve the last-Admin constraint introduced after the original suite.
+    // Switch only for this fixture and restore the original Admin during cleanup.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('admin.transfer', 0))`;
+    const previous = await tx.usuario.findFirst({
+      where: { tipoUsuario: "ADMIN", status: "ATIVO" },
+    });
+    if (previous) {
+      previousAdmin = previous.id;
+      await tx.usuario.update({
+        where: { id: previous.id },
+        data: { status: "INATIVO" },
+      });
+    } else {
+      const sentinel = await tx.usuario.create({
+        data: {
+          email: `sentinel-${randomUUID()}@example.test`,
+          authUserId: randomUUID(),
+          tipoUsuario: "ADMIN",
+          status: "INATIVO",
+        },
+      });
+      previousAdmin = sentinel.id;
+    }
+    await tx.usuario.create({
+      data: {
+        id,
+        authUserId: randomUUID(),
+        email: `${id}@example.test`,
+        tipoUsuario: "ADMIN",
+        status: "ATIVO",
+      },
+    });
   });
   const eventoId = randomUUID();
   events.push(eventoId);
@@ -66,14 +94,22 @@ async function cleanup() {
   });
   const ids = deliveries.map((x) => x.id),
     pending = deliveries.flatMap((x) => (x.pendenciaId ? [x.pendenciaId] : []));
+  const reenvios = await db.reenvioNotificacao.findMany({
+    where: { entregaId: { in: ids } },
+  });
   await db.auditoria.deleteMany({
     where: {
       OR: [
         { requestId: { in: requests } },
-        { entidadeId: { in: [...ids, ...pending] } },
+        {
+          entidadeId: {
+            in: [...ids, ...pending, ...reenvios.map((x) => x.id)],
+          },
+        },
       ],
     },
   });
+  await db.reenvioNotificacao.deleteMany({ where: { entregaId: { in: ids } } });
   await db.tentativaEntregaNotificacao.deleteMany({
     where: { entregaId: { in: ids } },
   });
@@ -89,7 +125,15 @@ async function cleanup() {
     where: { id: { in: pending } },
   });
   await db.notificacao.deleteMany({ where: { destinatarioId: { in: users } } });
-  await db.usuario.deleteMany({ where: { id: { in: users } } });
+  await db.$transaction(async (tx) => {
+    await tx.usuario.deleteMany({ where: { id: { in: users } } });
+    if (previousAdmin)
+      await tx.usuario.update({
+        where: { id: previousAdmin },
+        data: { status: "ATIVO" },
+      });
+  });
+  previousAdmin = null;
   await db.reservaProcessamentoNotificacao.update({
     where: { id: 1 },
     data: { execucaoId: null, reservaAte: null },
@@ -105,6 +149,193 @@ afterAll(async () => {
 });
 
 describe("entregas SMTP no Docker / test", () => {
+  const manualService = (actor: string, client: PrismaClient = db) =>
+    new ReenvioService(new PrismaReenvioRepository(client), async () => ({
+      usuarioId: actor,
+    }));
+  const manualInput = (ultimaTentativa: number) => ({
+    id: randomUUID(),
+    ultimaTentativa,
+    confirmado: true,
+    conferencia: "Conferência sintética com destinatário",
+    aceitaRisco: true,
+  });
+  it("DAN-56 preserva identidade e histórico além de três tentativas; autorização é de uso único", async () => {
+    const { id, delivery, repository } = await fixture();
+    const enviar = vi.fn().mockResolvedValue("DEFINITIVA");
+    const processor = new EntregaNotificacaoService(repository, { enviar });
+    await processor.processar();
+    const manual = manualService(id);
+    for (let numero = 2; numero <= 5; numero++) {
+      const input = manualInput(numero - 1);
+      const result = await manual.schedule(
+        delivery.id,
+        input,
+        context().requestId,
+      );
+      await expect(
+        manual.schedule(delivery.id, input, context().requestId),
+      ).resolves.toMatchObject({ id: result.id });
+      enviar.mockResolvedValue(numero === 5 ? "ACEITA" : "TEMPORARIA");
+      await processor.processar();
+      await processor.processar();
+      expect(enviar).toHaveBeenCalledTimes(numero);
+      await expect(
+        manual.schedule(delivery.id, input, context().requestId),
+      ).resolves.toMatchObject({
+        id: result.id,
+        resultado: numero === 5 ? "ACEITA" : "ESGOTADA",
+      });
+    }
+    const saved = await db.entregaNotificacao.findUniqueOrThrow({
+      where: { id: delivery.id },
+      include: { historico: true, reenvios: true, pendencia: true },
+    });
+    expect(saved).toMatchObject({
+      tentativas: 5,
+      tentativasManuais: 4,
+      maxTentativas: 3,
+      status: "ENVIADA",
+      pendencia: { status: "ABERTA", contadorRecorrencia: 1 },
+    });
+    expect(saved.historico).toHaveLength(5);
+    expect(saved.reenvios).toHaveLength(4);
+    expect(await db.notificacao.count({ where: { destinatarioId: id } })).toBe(
+      1,
+    );
+    const audits = await db.auditoria.findMany({
+      where: { entidadeId: { in: saved.reenvios.map((x) => x.id) } },
+    });
+    expect(audits).toHaveLength(8);
+    expect(audits.every((x) => x.usuarioId === id)).toBe(true);
+    expect(JSON.stringify(audits)).not.toContain("Conferência sintética");
+    expect(
+      enviar.mock.calls.every(
+        ([v]) => v.id === delivery.id && v.email === `${id}@example.test`,
+      ),
+    ).toBe(true);
+  });
+  it("DAN-56 concorrência, chave conflitante e tela desatualizada não criam autorizações extras", async () => {
+    const { id, delivery, repository } = await fixture();
+    await new EntregaNotificacaoService(repository, {
+      enviar: async () => "INCERTA",
+    }).processar();
+    const service = manualService(id),
+      input = manualInput(1);
+    const same = await Promise.all([
+      service.schedule(delivery.id, input, context().requestId),
+      service.schedule(delivery.id, input, context().requestId),
+    ]);
+    expect(same[0].id).toBe(same[1].id);
+    await expect(
+      service.schedule(
+        delivery.id,
+        { ...input, conferencia: "alterada" },
+        context().requestId,
+      ),
+    ).rejects.toMatchObject({ code: "CONFLITO" });
+    await expect(
+      service.schedule(delivery.id, manualInput(1), context().requestId),
+    ).rejects.toMatchObject({ code: "CONFLITO" });
+    expect(
+      await db.reenvioNotificacao.count({ where: { entregaId: delivery.id } }),
+    ).toBe(1);
+    const owner = randomUUID();
+    await repository.adquirir(owner);
+    const reserved = (await repository.reservar(owner))!;
+    await repository.iniciar(delivery.id, reserved.execucaoId, owner);
+    await expire(delivery.id);
+    const enviar = vi.fn();
+    await new EntregaNotificacaoService(repository, { enviar }).processar();
+    expect(enviar).not.toHaveBeenCalled();
+    expect(
+      await db.reenvioNotificacao.findUnique({ where: { id: input.id } }),
+    ).toMatchObject({ resultado: "INTERROMPIDA" });
+    expect(
+      await repository.concluir(
+        delivery.id,
+        reserved.execucaoId,
+        owner,
+        "ACEITA",
+      ),
+    ).toBeNull();
+    await expect(
+      service.schedule(delivery.id, manualInput(1), context().requestId),
+    ).rejects.toMatchObject({ code: "CONFLITO" });
+  });
+  it("DAN-56 falha ao auditar autorização desfaz registro e agendamento", async () => {
+    const { id, delivery, repository } = await fixture();
+    await new EntregaNotificacaoService(repository, {
+      enviar: async () => "DEFINITIVA",
+    }).processar();
+    const broken = db.$extends({
+      query: {
+        auditoria: {
+          create: async () => {
+            throw new Error("falha sintética");
+          },
+        },
+      },
+    }) as unknown as PrismaClient;
+    await expect(
+      manualService(id, broken).schedule(
+        delivery.id,
+        manualInput(1),
+        context().requestId,
+      ),
+    ).rejects.toThrow();
+    expect(
+      await db.reenvioNotificacao.count({ where: { entregaId: delivery.id } }),
+    ).toBe(0);
+    expect(
+      await db.entregaNotificacao.findUnique({ where: { id: delivery.id } }),
+    ).toMatchObject({ status: "FALHA", tentativas: 1 });
+  });
+  it("DAN-56 evento sem política de pendência não cria atendimento; consultas não expõem mensagem", async () => {
+    const { id, delivery } = await fixture();
+    // The current catalog only permits mandatory events. Simulate a future optional
+    // policy at the read boundary without weakening its database constraints.
+    const optional = db.$extends({
+      query: {
+        entregaNotificacao: {
+          findFirst: async ({ args, query }) => {
+            const item = await query(args);
+            if (item && "destinatario" in item) {
+              const recipient = item.destinatario as {
+                evento?: { pendenciaEmFalha: boolean };
+              };
+              if (recipient.evento) recipient.evento.pendenciaEmFalha = false;
+            }
+            return item;
+          },
+        },
+      },
+    }) as unknown as PrismaClient;
+    const repository = new PrismaEntregaRepository(optional);
+    await new EntregaNotificacaoService(repository, {
+      enviar: async () => "DEFINITIVA",
+    }).processar();
+    const service = manualService(id);
+    await service.schedule(delivery.id, manualInput(1), context().requestId);
+    await new EntregaNotificacaoService(repository, {
+      enviar: async () => "INCERTA",
+    }).processar();
+    const detail = await service.detail(delivery.id);
+    expect(detail.pendenciaId).toBeNull();
+    expect(JSON.stringify(detail)).not.toMatch(
+      /conteudo|titulo|authUserId|execucaoId/,
+    );
+    const page = await service.list({
+      status: "FALHA",
+      resultado: "INCERTA",
+      destinatario: id,
+    });
+    expect(page.total).toBe(1);
+    expect(page.items[0].id).toBe(delivery.id);
+    expect(
+      (await service.list({ destinatario: "ausente@example.test" })).total,
+    ).toBe(0);
+  });
   it("adquire a reserva global com conexão inicial superior a 500ms", async () => {
     const [target] = await db.$queryRaw<{ schema: string; role: string }[]>`
       SELECT current_schema()::text AS schema, current_user::text AS role`;
@@ -392,13 +623,14 @@ describe("entregas SMTP no Docker / test", () => {
       "entregas_notificacao",
       "tentativas_entrega_notificacao",
       "reserva_processamento_notificacao",
+      "reenvios_notificacao",
     ];
     const rows = await db.$queryRaw<
       { relname: string; relrowsecurity: boolean }[]
     >`
       SELECT c.relname,c.relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-      WHERE n.nspname='test' AND c.relname IN ('entregas_notificacao','tentativas_entrega_notificacao','reserva_processamento_notificacao')`;
-    expect(rows).toHaveLength(3);
+      WHERE n.nspname='test' AND c.relname IN ('entregas_notificacao','tentativas_entrega_notificacao','reserva_processamento_notificacao','reenvios_notificacao')`;
+    expect(rows).toHaveLength(4);
     expect(rows.every((r) => r.relrowsecurity)).toBe(true);
     for (const table of tables) {
       expect(

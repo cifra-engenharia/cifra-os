@@ -69,6 +69,7 @@ admin.configuracoes.editar
 admin.configuracoes.seguranca
 
 admin.secrets.gerenciar
+admin.notificacoes.reenviar
 ```
 
 O catálogo é controlado exclusivamente por `prisma/seed-core.ts` e persistido
@@ -78,3 +79,8 @@ vínculos duplicados.
 `admin.usuarios.redefinir_senha_admin` pode ser concedida ao perfil complementar `Recuperação do Admin`.
 
 Ela não implica outras permissões administrativas.
+
+`admin.notificacoes.reenviar` permite consultar metadados operacionais e autorizar
+uma tentativa manual de e-mail (DAN-56). Exige também `admin.dashboard.visualizar`.
+Não concede acesso aos avisos pessoais de outros usuários e não é atribuída
+automaticamente aos perfis regulares pelo seed.

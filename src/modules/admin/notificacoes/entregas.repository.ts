@@ -191,7 +191,18 @@ export class PrismaEntregaRepository implements EntregaRepository {
           reservaAte: { gt: now },
         },
       });
-      if (!item || item.tentativas >= item.maxTentativas) return false;
+      if (!item) return false;
+      const manual = await tx.reenvioNotificacao.findUnique({
+        where: {
+          entregaId_numero: { entregaId: id, numero: item.tentativas + 1 },
+        },
+      });
+      if (
+        manual?.finalizadaEm ||
+        (!manual &&
+          (item.tentativasManuais > 0 || item.tentativas >= item.maxTentativas))
+      )
+        return false;
       const previous = await tx.tentativaEntregaNotificacao.findUnique({
         where: { execucaoId: token },
       });
@@ -208,6 +219,7 @@ export class PrismaEntregaRepository implements EntregaRepository {
         where: { id },
         data: {
           tentativas: { increment: 1 },
+          ...(manual ? { tentativasManuais: { increment: 1 } } : {}),
           primeiraTentativaEm: item.primeiraTentativaEm ?? now,
           ultimaTentativaEm: now,
         },
@@ -245,8 +257,15 @@ export class PrismaEntregaRepository implements EntregaRepository {
     outcome: ResultadoEntregaNotificacao,
     now: Date,
   ) {
+    const manual = await tx.reenvioNotificacao.findUnique({
+      where: {
+        entregaId_numero: { entregaId: item.id, numero: item.tentativas },
+      },
+    });
     const retry =
-      outcome === "TEMPORARIA" && item.tentativas < item.maxTentativas;
+      !manual &&
+      outcome === "TEMPORARIA" &&
+      item.tentativas < item.maxTentativas;
     const status =
       outcome === "ACEITA" ? "ENVIADA" : retry ? "PENDENTE" : "FALHA";
     const resultado = outcome === "TEMPORARIA" && !retry ? "ESGOTADA" : outcome;
@@ -276,6 +295,30 @@ export class PrismaEntregaRepository implements EntregaRepository {
       where: { execucaoId: item.execucaoId! },
       data: { resultado, finalizadaEm: now },
     });
+    if (manual) {
+      await tx.reenvioNotificacao.update({
+        where: { id: manual.id },
+        data: { resultado, finalizadaEm: now },
+      });
+      await writeAdminAudit(tx, {
+        entity: "REENVIO_NOTIFICACAO",
+        entityId: manual.id,
+        action: status === "ENVIADA" ? "ENVIO" : "FALHA",
+        actorId: manual.executorId,
+        requestId: manual.requestId,
+        after: {
+          entregaId: item.id,
+          destinatario: item.destinatario.email,
+          canal: "EMAIL",
+          numero: manual.numero,
+          aceitaRisco: manual.aceitaRisco,
+          conferenciaRegistrada: manual.conferencia.length > 0,
+          resultado,
+        },
+        changedFields: ["resultado"],
+        severity: status === "FALHA" ? "ALTA" : "NORMAL",
+      });
+    }
     await tx.entregaNotificacao.update({
       where: { id: item.id },
       data: {
