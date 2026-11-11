@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AUDITORIA_CONFIGURACAO_CHAVES } from "./auditoria-policy";
 
 export const NOTIFICACOES_RH_EMAILS =
   "admin.notificacoes.rh.destinatarios_email";
@@ -38,7 +39,8 @@ export type ConfiguracaoAplicacao =
   | "PROXIMA_OPERACAO"
   | "PROXIMA_AUTENTICACAO"
   | "NOVA_SESSAO"
-  | "PROXIMA_ALTERACAO_SENHA";
+  | "PROXIMA_ALTERACAO_SENHA"
+  | "APLICACAO_PENDENTE";
 
 type ConfiguracaoBase = {
   chave: string;
@@ -365,6 +367,34 @@ const segurancaDefinitions = [
 export const CONFIGURACOES_CATALOGO = createConfiguracaoCatalogo(
   [
     ...segurancaDefinitions,
+    {
+      chave: AUDITORIA_CONFIGURACAO_CHAVES.meses,
+      nome: "Prazo de retenção",
+      descricao: "Prazo em meses; zero representa retenção indefinida.",
+      tipo: "INTEGER",
+      valorPadrao: 0,
+      validacao: { minimo: 0, maximo: 120 },
+      modulo: "ADMIN",
+      permissao: "admin.configuracoes.editar",
+      aplicacao: "APLICACAO_PENDENTE",
+    },
+    {
+      chave: AUDITORIA_CONFIGURACAO_CHAVES.alcance,
+      nome: "Alcance da política de retenção",
+      descricao:
+        "Novos registros por padrão; retroatividade exige confirmação.",
+      tipo: "ENUM",
+      valorPadrao: "NOVOS_REGISTROS",
+      validacao: {
+        opcoes: [
+          { valor: "NOVOS_REGISTROS", rotulo: "Novos registros" },
+          { valor: "RETROATIVO", rotulo: "Retroativo" },
+        ],
+      },
+      modulo: "ADMIN",
+      permissao: "admin.configuracoes.editar",
+      aplicacao: "APLICACAO_PENDENTE",
+    },
     {
       chave: NOTIFICACOES_RH_EMAILS,
       nome: "E-mails para alertas de vínculo encerrado",

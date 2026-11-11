@@ -43,15 +43,19 @@ export function localDatabaseUrl(
 
 export function applicationDatabase(env: Environment) {
   const schema = env.DATABASE_SCHEMA ?? "public";
+  const localBuild = env.LOCAL_BUILD === "1";
+  if (localBuild && (env.VERCEL || schema !== "dev")) {
+    throw new Error(
+      "Build local exige schema dev e não é permitido na Vercel.",
+    );
+  }
   if (schema !== "dev" && schema !== "public") {
     throw new Error("DATABASE_SCHEMA deve ser dev ou public.");
   }
   if (env.NODE_ENV === "development" && schema !== "dev") {
-    throw new Error(
-      "Desenvolvimento exige DEV_DATABASE_SCHEMA=dev em .env.",
-    );
+    throw new Error("Desenvolvimento exige DEV_DATABASE_SCHEMA=dev em .env.");
   }
-  if (env.NODE_ENV === "production" && schema !== "public") {
+  if (env.NODE_ENV === "production" && schema !== "public" && !localBuild) {
     throw new Error("Produção exige DATABASE_SCHEMA=public.");
   }
   if (!env.DATABASE_URL) throw new Error("DATABASE_URL não foi definida.");

@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node scripts/run-next.mjs dev",
     "build": "node scripts/run-next.mjs build",
+    "build:dev": "node scripts/run-next.mjs build-dev",
     "start": "node scripts/run-next.mjs start",
     "lint": "eslint src tests prisma/*.ts next.config.ts vitest.config.ts vitest.integration.config.ts",
     "typecheck": "tsc --noEmit",

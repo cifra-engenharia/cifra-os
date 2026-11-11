@@ -1,4 +1,5 @@
 export type ConfiguracaoErrorCode =
+  | "CONFIGURACAO_EDICAO_CONJUNTA"
   | "CONFIGURACAO_ACESSO_NEGADO"
   | "CONFIGURACAO_NAO_DEFINIDA"
   | "CONFIGURACAO_VALOR_INVALIDO"
@@ -6,6 +7,8 @@ export type ConfiguracaoErrorCode =
   | "CONFIGURACAO_CONFIRMACAO_OBRIGATORIA";
 
 const messages: Record<ConfiguracaoErrorCode, string> = {
+  CONFIGURACAO_EDICAO_CONJUNTA:
+    "Salve prazo e alcance juntos no formulário de Auditoria.",
   CONFIGURACAO_ACESSO_NEGADO: "Somente o Admin pode alterar esta configuração.",
   CONFIGURACAO_NAO_DEFINIDA: "A configuração informada não existe.",
   CONFIGURACAO_VALOR_INVALIDO: "O valor informado é inválido.",

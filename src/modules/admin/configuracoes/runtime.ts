@@ -1,7 +1,11 @@
 import "server-only";
 
 import { prisma } from "@/core/database/prisma";
-import { requireAdmin } from "@/modules/auth/authorization/authorization.server";
+import {
+  requireAdmin,
+  requirePermission,
+} from "@/modules/auth/authorization/authorization.server";
+import { AuditoriaPolicyService } from "./auditoria-policy.service";
 
 import { CONFIGURACOES_CATALOGO } from "./configuracoes.catalog";
 import { PrismaConfiguracaoRepository } from "./configuracoes.repository";
@@ -18,5 +22,9 @@ export function createConfiguracaoRuntime() {
     catalogo: CONFIGURACOES_CATALOGO,
     configuracoes,
     seguranca: new SegurancaPolicyService(configuracoes),
+    auditoria: new AuditoriaPolicyService(
+      new PrismaConfiguracaoRepository(prisma),
+      requirePermission,
+    ),
   };
 }

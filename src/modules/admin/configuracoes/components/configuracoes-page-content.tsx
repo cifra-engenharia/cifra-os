@@ -31,6 +31,7 @@ import type {
   ConfiguracaoValor,
 } from "../configuracoes.catalog";
 import { configuracoesQueryKeys } from "../configuracoes.queries";
+import { AuditoriaPolicyForm } from "./auditoria-policy-form";
 
 export type ConfiguracaoPageItem = ConfiguracaoDefinition & {
   valorAtual: ConfiguracaoValor;
@@ -42,6 +43,7 @@ export type ConfiguracaoPageItem = ConfiguracaoDefinition & {
 export type ConfiguracoesPageData = { items: ConfiguracaoPageItem[] };
 
 type CategoryId =
+  | "audit"
   | "overview"
   | "temporary-password"
   | "session"
@@ -50,6 +52,14 @@ type CategoryId =
   | "general";
 
 const CATEGORY_META = {
+  audit: {
+    title: "Auditoria",
+    description: "Política de retenção",
+    eyebrow: "CONFIGURAÇÕES",
+    detail:
+      "Configure o prazo e o alcance da retenção dos registros administrativos.",
+    icon: IconClock,
+  },
   notifications: {
     title: "Notificações",
     description: "Eventos e destinatários",
@@ -107,6 +117,7 @@ export function ConfiguracoesPageContent({ items }: ConfiguracoesPageData) {
           "session",
           "password-policy",
           "notifications",
+          "audit",
           "general",
         ] as const
       ).filter((category) => groupedItems[category].length > 0),
@@ -193,6 +204,8 @@ export function ConfiguracoesPageContent({ items }: ConfiguracoesPageData) {
               categories={categoryIds}
               onSelect={setActiveCategory}
             />
+          ) : visibleCategory === "audit" ? (
+            <AuditoriaPolicyForm items={groupedItems.audit} />
           ) : (
             <CategoryPanel
               key={categoryPanelKey(
@@ -766,6 +779,10 @@ function CategoryNote({
   category: Exclude<CategoryId, "overview">;
 }) {
   const copy = {
+    audit: {
+      title: "Política de retenção",
+      description: "A aplicação aos registros ainda não está disponível.",
+    },
     notifications: {
       title: "Os canais obrigatórios permanecem ativos",
       description:
@@ -820,6 +837,7 @@ function groupItems(items: ConfiguracaoPageItem[]) {
     session: [],
     "password-policy": [],
     notifications: [],
+    audit: [],
     general: [],
   };
   for (const item of items) groups[categoryFor(item.chave)].push(item);
@@ -827,6 +845,7 @@ function groupItems(items: ConfiguracaoPageItem[]) {
 }
 
 function categoryFor(key: string): Exclude<CategoryId, "overview"> {
+  if (key.startsWith("admin.auditoria.")) return "audit";
   if (key.startsWith("admin.notificacoes.")) return "notifications";
   if (key.includes(".senha_temporaria.")) return "temporary-password";
   if (key.includes(".sessao.")) return "session";
@@ -840,6 +859,7 @@ function initialCategory(groups: ReturnType<typeof groupItems>): CategoryId {
   if (groups["password-policy"].length > 0) return "password-policy";
   if (groups.general.length > 0) return "general";
   if (groups.notifications.length > 0) return "notifications";
+  if (groups.audit.length > 0) return "audit";
   return "overview";
 }
 
@@ -879,6 +899,7 @@ function formatValue(value: ConfiguracaoValor) {
 
 function applicationLabel(value: ConfiguracaoDefinition["aplicacao"]) {
   return {
+    APLICACAO_PENDENTE: "Aplicação pendente",
     IMEDIATA: "Aplicação imediata",
     PROXIMA_OPERACAO: "Próxima operação",
     PROXIMA_AUTENTICACAO: "Próxima autenticação",
@@ -889,6 +910,8 @@ function applicationLabel(value: ConfiguracaoDefinition["aplicacao"]) {
 
 function applicationDescription(value: ConfiguracaoDefinition["aplicacao"]) {
   return {
+    APLICACAO_PENDENTE:
+      "A política é salva; a aplicação aos registros ainda não está disponível.",
     IMEDIATA: "A mudança passa a valer assim que for salva.",
     PROXIMA_OPERACAO: "A mudança vale a partir da próxima operação.",
     PROXIMA_AUTENTICACAO: "A mudança vale na próxima autenticação.",

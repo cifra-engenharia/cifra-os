@@ -10,6 +10,8 @@ import type {
   ConfiguracaoRepository,
 } from "./configuracoes.repository";
 
+import { isAuditoriaPolicyKey } from "./auditoria-policy";
+
 type WriteContext = { usuarioId: string; requestId: string };
 
 export type ConfiguracaoResult = ConfiguracaoDefinition & {
@@ -46,6 +48,9 @@ export class ConfiguracaoService {
 
   async update(input: unknown, context: WriteContext) {
     const data = this.parseUpdate(input);
+    if (isAuditoriaPolicyKey(data.chave)) {
+      throw new ConfiguracaoError("CONFIGURACAO_EDICAO_CONJUNTA");
+    }
     const definition = this.requireDefinition(data.chave);
     if (definition.somenteAdmin) {
       if (

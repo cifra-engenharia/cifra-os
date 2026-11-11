@@ -67,6 +67,24 @@ Não use `docker compose down -v`, reset ou exclusão do volume. Não rode suít
 simultaneamente no mesmo schema. Se a porta 3101 estiver ocupada, utilize o
 processo existente ou encerre-o no terminal de origem.
 
+## Build de validação local — DAN-51
+
+Use `npm run build:dev` para compilar com a seção DEV e o schema `dev` do Docker.
+Pare o servidor Next de desenvolvimento antes de compilar, pois ambos geram
+arquivos em `.next`. Após a validação, retome com `npm run dev`.
+
+O comando mantém `NODE_ENV=production`, exigido pelo build otimizado, e gera
+internamente `LOCAL_BUILD=1` somente para essa execução. Banco e Auth precisam
+continuar locais; banco/schema divergente, parâmetros que sobrescrevam a conexão
+e execução na Vercel são rejeitados. Não configure esse marcador no `.env`:
+valores herdados ou escritos nas seções DEV/PROD são descartados. Build/start
+normais não recebem a exceção, e o ambiente de produção continua exigindo public.
+
+O artefato compilado usa URLs públicas de DEV e serve apenas à validação local.
+Não reutilize esse artefato em produção: a publicação exige novo build com a
+configuração de produção e sua autorização específica. O comando não inicia
+containers, aplica migrations/seeds ou publica a aplicação.
+
 ## Produção
 
 `npm run build`, `npm start`, comandos Prisma public e seed public selecionam

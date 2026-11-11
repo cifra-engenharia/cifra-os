@@ -123,6 +123,40 @@ Lista vazia não impede o aviso ERP nem a pendência de avaliação; a ocorrênc
 registra a ausência de e-mails. Os canais obrigatórios não são configuráveis
 como desativados. Veja o [catálogo de eventos](NOTIFICACOES.md#catálogo-de-eventos--adm-029--dan-55).
 
+## Auditoria — DAN-51
+
+A categoria **Auditoria** salva a política de retenção, sem calcular expiração
+ou reclassificar registros. A aplicação temporal e retroativa pertence à DAN-44
+e permanece indisponível nesta entrega. Consulta exige
+`admin.configuracoes.visualizar`; escrita exige também
+`admin.configuracoes.editar`, com executor obtido da sessão no serviço.
+
+O catálogo contém `admin.auditoria.retencao.meses` (INTEGER, padrão `0`,
+indefinido) e `admin.auditoria.retencao.alcance` (ENUM, padrão `NOVOS_REGISTROS`,
+alternativa `RETROATIVO`). O formulário oferece indefinido, 1/2/5/10 anos e
+personalizado de 1 a 120 meses inteiros. Zero só representa a opção indefinida;
+é rejeitado como prazo personalizado. Cada edição começa com novos registros,
+independentemente do último alcance salvo. Retroatividade exige confirmação
+booleana explícita; mudar prazo, meses ou alcance limpa essa confirmação.
+
+`AuditoriaPolicyService.update` valida as duas versões, adquire locks ordenados
+nas duas chaves e grava configurações e auditorias em uma transação. As duas
+versões avançam em cada salvamento, inclusive quando valores não mudam, para
+preservar a decisão e uma eventual solicitação retroativa repetida. A ação e o
+serviço genéricos rejeitam edição isolada dessas chaves.
+
+Consumidores internos usam `createConfiguracaoRuntime().auditoria.read()` no
+servidor. Uma consulta retorna `{ meses, alcance, versaoPrazo, versaoAlcance }`
+consistente e revalidado; não há fallback silencioso de valores inválidos.
+Esse contrato interno não é uma entrada pública e não autoriza consulta de
+auditorias por conta própria. O histórico permanece nos dois eventos
+`CONFIGURACAO` por salvamento, ligados pelo mesmo `request_id`, executor e pelas
+versões/IDs das configurações. Ambos incluem valor anterior e novo. Falha em
+qualquer gravação desfaz o par inteiro, inclusive a primeira auditoria.
+
+Não há migration nova, exclusão, alteração do conteúdo histórico ou execução
+de retenção nesta entrega.
+
 ## Banco de dados
 
 As migrations `0007_configuracoes_tipadas` e `0008_configuracoes_rls` criam a

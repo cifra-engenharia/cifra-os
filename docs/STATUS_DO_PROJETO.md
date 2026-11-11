@@ -23,6 +23,25 @@ passaram. Conteúdo das 39 tabelas de dev preservado por comparação de hashes.
 Sem alterações em produção ou commit. As evidências anteriores de falhas abaixo
 permanecem como histórico das respectivas entregas.
 
+## Alteração local em revisão — DAN-51
+
+Na branch `codex/dan-51-configuracoes-auditoria`, a categoria Auditoria salva
+prazo e alcance da retenção com autorização, confirmação retroativa, versões
+e auditoria transacional. Reutiliza tabelas existentes, sem migration nova.
+O motor de retenção e a aplicação retroativa permanecem na DAN-44. Esta nota
+não declara integração na main ou publicação. Contrato:
+[Configurações](modulos/admin/CONFIGURACOES.md#auditoria--dan-51).
+
+O ajuste de build local autorizado em 11/11/2026 acrescenta `npm run build:dev`:
+compilação otimizada com DEV/Docker, sem permitir a exceção na Vercel nem
+herdá-la nos comandos de produção. Build completo validado, incluindo geração
+de 49 páginas; 17 testes de isolamento, 19 de configuração local e uma integração
+de leitura do ambiente TEST aprovados. Revisão independente sem apontamentos.
+A conferência manual em DEV passou com Admin e conta somente visualizadora:
+consulta permitida, campos e salvamento desabilitados sem edição. O vínculo
+temporário autorizado foi removido após a conferência, preservando o perfil
+original da conta sintética e os valores/versões da política.
+
 ## Entregas administrativas presentes na main
 
 | Capacidade | Evidência e contrato |

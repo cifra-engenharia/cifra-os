@@ -146,7 +146,8 @@ Decisão de auditoria: [ADR-024](adrs/ADR-024-auditoria-administrativa.md).
 
 ## Retenção administrativa — contrato aprovado em 29/09/2026
 
-Decisão das issues DAN-51 e DAN-44, ainda sem implementação:
+Decisão das issues DAN-51 e DAN-44. A configuração da DAN-51 está implementada
+na branch da issue; o motor de aplicação da DAN-44 permanece pendente:
 
 - prazo padrão indefinido;
 - opções de 1, 2, 5 e 10 anos, indefinido ou período personalizado de 1 a
@@ -163,8 +164,12 @@ consome essa política, calcula a expiração e executa sua aplicação temporal
 retroativa. O aceite da DAN-51 não depende do motor da DAN-44. O contrato de
 consulta e exportação deve ser respeitado pela interface da DAN-43.
 
-A aprovação resolve as decisões de negócio; a implementação ainda depende
-da auditoria DAN-42 e, para a DAN-44, da configuração DAN-51.
+A DAN-51 reutiliza a auditoria DAN-42 e salva duas configurações com suas
+auditorias na mesma transação. Cada decisão gera dois eventos `CONFIGURACAO`,
+com valores anterior/novo, executor, versões e `request_id` compartilhado.
+Eventos anteriores são preservados. Consulte o
+[contrato de configuração e consumo](modulos/admin/CONFIGURACOES.md#auditoria--dan-51).
+Implementação local não comprova integração ou publicação em produção.
 
 ## Operações auditadas
 

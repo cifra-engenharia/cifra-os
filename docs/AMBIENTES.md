@@ -9,6 +9,7 @@ não copia dados nem credenciais de produção.
 | Uso | Seção do .env | Destino |
 | --- | --- | --- |
 | `npm run dev` | `DEV_*` | Docker / dev |
+| `npm run build:dev` | `DEV_*` | Build otimizado para validação local / dev |
 | Integrações e Prisma test | `TEST_*` | Docker / test |
 | Build/start local e Prisma public | `PROD_*` | Ambiente configurado / public |
 

@@ -2,10 +2,21 @@ import { spawn } from "node:child_process";
 import { loadEnvironment } from "./environment.mjs";
 
 try {
-  const command = process.argv[2];
+  const requested = process.argv[2];
+  const command = requested === "build-dev" ? "build" : requested;
   if (!["dev", "build", "start"].includes(command))
     throw new Error("Comando inválido.");
-  const env = loadEnvironment(command === "dev" ? "dev" : "prod");
+  const env = loadEnvironment(
+    requested === "build-dev"
+      ? "build-dev"
+      : command === "dev"
+        ? "dev"
+        : "prod",
+  );
+  if (requested === "build-dev")
+    console.log(
+      "Build local: Docker / dev. Artefato exclusivo para validação local.",
+    );
   if (command === "dev") {
     const { startLocal } = await import("./local/start.mjs");
     await startLocal();

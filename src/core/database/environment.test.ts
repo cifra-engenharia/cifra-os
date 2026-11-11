@@ -6,6 +6,37 @@ import {
 } from "./environment";
 
 describe("isolamento de ambientes", () => {
+  const localBuild = {
+    NODE_ENV: "production",
+    LOCAL_BUILD: "1",
+    DATABASE_SCHEMA: "dev",
+    DATABASE_URL:
+      "postgresql://user:synthetic@127.0.0.1:55322/postgres?schema=dev",
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321",
+  };
+  it("permite build otimizado explicitamente local com schema dev", () => {
+    expect(applicationDatabase(localBuild).schema).toBe("dev");
+  });
+  it.each([
+    { LOCAL_BUILD: undefined },
+    { LOCAL_BUILD: "true" },
+    { VERCEL: "1" },
+    { DATABASE_SCHEMA: "public" },
+    {
+      DATABASE_URL:
+        "postgresql://user:synthetic@remote.example/postgres?schema=dev",
+    },
+    { DATABASE_URL: localBuild.DATABASE_URL + "&host=remote.example" },
+    {
+      DATABASE_URL: localBuild.DATABASE_URL.replace(
+        "schema=dev",
+        "schema=public",
+      ),
+    },
+    { NEXT_PUBLIC_SUPABASE_URL: "https://remote.example" },
+  ])("recusa build local com destino ou contexto inválido: %j", (change) => {
+    expect(() => applicationDatabase({ ...localBuild, ...change })).toThrow();
+  });
   it.each(["dev", "test"] as const)(
     "rejeita query que altera a conexão local em %s",
     (schema) => {
