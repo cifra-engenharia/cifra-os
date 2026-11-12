@@ -26,6 +26,26 @@ describe("logging técnico administrativo", () => {
   const entries = () =>
     output.mock.calls.map(([line]) => JSON.parse(line as string));
 
+  it("identifica a leitura do dashboard sem registrar os dados do painel", () => {
+    createAdminLogger("dashboard.read", correlationId).log(
+      "INFO",
+      "completed",
+      200,
+      {
+        usuarios: [{ email: "nao-registrar@cifraengenharia.com.br" }],
+        pendencias: ["conteudo-privado"],
+      },
+    );
+    expect(entries()[0]).toMatchObject({
+      operation: "dashboard.read",
+      correlationId,
+      outcome: "completed",
+    });
+    expect(JSON.stringify(entries())).not.toMatch(
+      /nao-registrar|conteudo-privado/,
+    );
+  });
+
   it("limita diagnóstico de entrega a etapa e código conhecidos sem mensagem ou metadados", () => {
     const error = Object.assign(new Error("password-value"), {
       code: "ENOENT",
