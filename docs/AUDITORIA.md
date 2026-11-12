@@ -204,16 +204,59 @@ consulta para todo o lote. A resposta serializa vencimentos em ISO UTC e mantém
 `admin.usuarios.visualizar`, a projeção anterior e o cache `private, no-store`.
 Eventos dos demais módulos permanecem inalterados.
 
-Para a consulta/exportação da futura DAN-43, o repository deve chamar
+Para a consulta/exportação da DAN-43, o repository deve chamar
 `readRetencaoHistory(tx)` uma vez na mesma transação `RepeatableRead` da consulta
 dos eventos autorizados. O service cria uma instância de `AuditoriaRetencaoService`
 e chama `classify(evento, instante)` em cada resultado, sem filtrar expirados.
 Não paginar o histórico de decisões. Esses contratos internos não concedem
 permissão de acesso e não substituem a autorização da entrada. A interface e
-o endpoint de exportação da DAN-43 continuam fora desta entrega.
+o endpoint de exportação pertencem à DAN-43, descrita abaixo.
 
 Sem migration, configuração adicional, job ou atualização em massa. O custo
 da leitura inclui todo o histórico de decisões, não toda a tabela de auditoria.
+
+## Consulta administrativa — DAN-43
+
+A página `/administracao/auditoria` consulta exclusivamente eventos `ADMIN`,
+inclusive quando o executor é o Admin ativo. A página, os endpoints GET
+`/api/administracao/auditoria`, `/[id]` e `/exportar` e o service exigem
+`admin.auditoria.gerenciar`. Essa permissão também autoriza o detalhe técnico;
+não concede consulta a RH, Licitações ou Core. Não existem ações de alteração
+ou exclusão de eventos nesta interface.
+
+Filtros combináveis: `inicio`/`fim` como datas ISO, `usuarioId` (UUID ou
+`SEM_EXECUTOR`), `acao`, `entidade`, `criticidade` (`NORMAL`/`ALTA`) e `pagina`.
+O módulo é fixo `ADMIN`; outro módulo ou parâmetro desconhecido é rejeitado.
+As datas representam dias completos de America/Sao_Paulo, incluindo mudanças
+históricas de horário de verão, com início inclusivo e fim exclusivo no UTC.
+A listagem possui 20 itens por página, ordenados por data e ID decrescentes.
+As opções de filtros também se limitam a eventos administrativos.
+
+A listagem não devolve snapshots. O detalhe e o CSV projetam somente os campos
+permitidos pelo contrato de escrita, validando seus tipos campo a campo para
+aceitar snapshots legados parciais. Campos desconhecidos ou inválidos são
+omitidos; entidades desconhecidas não expõem snapshots; `SECRET` permanece
+`[PROTEGIDO]`. Resumos existentes são apresentados pelo vocabulário controlado,
+sem texto bruto do banco; a ausência de resumo é preservada. A visão técnica
+inclui IDs, correlação, versão e os mesmos dados já sanitizados.
+
+Cada leitura usa uma transação `RepeatableRead` para eventos e histórico integral
+da política, com um único instante de classificação por lote. Registros expirados
+continuam consultáveis e exportáveis. Histórico de retenção inválido interrompe
+a leitura com erro controlado e correlação, sem assumir retenção indefinida.
+
+Decisão aprovada em 12/11/2026: somente CSV nesta entrega, sem XLSX ou dependência
+nova. Exporta todos os resultados filtrados, independentemente da página, até
+10 mil eventos. Acima disso retorna 422 e pede filtros mais restritos; nunca
+trunca silenciosamente. O arquivo usa UTF-8 com BOM, separador `;`, aspas
+escapadas e neutralização de células interpretáveis como fórmulas. Inclui
+metadados, comparação sanitizada e classificação de retenção. Exportação vazia
+contém somente cabeçalho. Respostas JSON/CSV usam `Cache-Control: private, no-store`.
+
+Validação manual local: entrar em Administração → Auditoria, combinar filtros,
+abrir um evento e comparar antes/depois; exportar CSV e conferir os mesmos
+filtros, incluindo eventos expirados. A implementação não modifica registros
+existentes, não requer migration e não comprova publicação em produção.
 
 ## Operações auditadas
 

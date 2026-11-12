@@ -60,6 +60,34 @@ leitura e preservação/disponibilidade dos registros, com prazo Indefinido e
 alcance Novos registros, sem salvar alterações. O impedimento anterior da
 automação visual foi superado. Plano DAN-44 removido após encerrar a validação.
 
+## Implementação local validada e aprovada — DAN-43
+
+A branch `codex/DAN-43-interface-auditoria` acrescenta consulta administrativa
+com filtros, comparação, detalhe técnico sanitizado e CSV. Consulta exclusiva
+ADMIN, com a mesma permissão no detalhe e preservação dos expirados. XLSX foi
+retirado desta entrega por decisão explícita em 12/11/2026. Sem migration,
+dependência nova. Entrega e testes aprovados pelo usuário em 12/11/2026;
+commit, integração e publicação autorizados. O resultado da finalização fica
+registrado na DAN-43 no Linear. Contrato: [Auditoria](AUDITORIA.md#consulta-administrativa--dan-43).
+Validação concluída em 12/11/2026: 76 testes relacionados, 3 integrações no
+Docker/test, lint, typecheck e build:dev aprovados (51 páginas geradas).
+Revisão independente sem apontamentos pendentes após corrigir paginação fora
+do intervalo; teste de integração confirmou a falha antes da correção e passou
+depois. A listagem também teve evidência RED/GREEN para não expor snapshots.
+
+Conferência no Chrome com Admin de desenvolvimento: 56 eventos na lista,
+filtro de 12/11/2026 retornando 2, detalhe antes/depois e visão técnica
+sanitizada. CSV baixado com os mesmos 2 eventos, módulo ADMIN, período,
+comparações, retenção e BOM conferidos. Nenhum dado manual foi alterado pela
+consulta. Plano DAN-43 removido após a validação; revisão humana aprovada.
+
+Impedimentos anteriores superados: arquivo gerado em `.next/dev/types`
+regenerado pela inicialização normal do Next; erro de tipagem da comparação
+corrigido; teste de interface passou após limpeza entre cenários e execução
+em threads (houve timeout ao iniciar worker forks). O navegador mostrou aviso
+de hidratação na tela de login por atributo `cz-shortcut-listen` externo ao
+código da entrega; não foi alterado dentro desta issue.
+
 ## Entregas administrativas presentes na main
 
 | Capacidade | Evidência e contrato |

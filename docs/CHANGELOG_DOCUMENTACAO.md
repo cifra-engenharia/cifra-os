@@ -1,5 +1,13 @@
 # Changelog
 
+## 12/11/2026 — Consulta de auditoria administrativa — DAN-43
+
+- Documentados filtros, detalhe sanitizado, autorização, retenção e CSV.
+- Registrada decisão de retirar XLSX desta entrega, sem dependência nova.
+- Atualizado o status com testes, build e conferência local concluídos, revisão
+  independente sem pendências e aprovação humana da entrega. Evidências de
+  integração e publicação serão registradas na DAN-43 no Linear.
+
 ## 10/11/2026 — Correção e validação completa dos testes locais
 
 - Fixtures de Admin isoladas por rollback, sem apagar usuários existentes.

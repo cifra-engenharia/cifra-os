@@ -209,6 +209,44 @@ export type AdminAuditInput = {
   severity?: "NORMAL" | "ALTA";
 };
 
+/** Read-side projection: tolerate partial legacy snapshots, never unknown fields. */
+export function sanitizeAdminAuditRead(
+  entity: string,
+  value: unknown,
+): Prisma.InputJsonValue | null {
+  if (entity === "SECRET") return "[PROTEGIDO]";
+  if (
+    !Object.hasOwn(snapshots, entity) ||
+    value === null ||
+    typeof value !== "object" ||
+    Array.isArray(value)
+  )
+    return null;
+  const shape = snapshots[entity as keyof typeof snapshots].shape;
+  const result: Record<string, Prisma.InputJsonValue | null> = {};
+  for (const [key, validator] of Object.entries(shape)) {
+    if (!Object.hasOwn(value, key)) continue;
+    const parsed = validator.safeParse((value as Record<string, unknown>)[key]);
+    if (parsed.success && parsed.data !== undefined)
+      result[key] = parsed.data as Prisma.InputJsonValue | null;
+  }
+  return result;
+}
+
+export function adminAuditReadSummary(
+  entity: string,
+  action: string,
+  original: string | null,
+) {
+  if (
+    !original ||
+    !Object.hasOwn(entities, entity) ||
+    !Object.hasOwn(actions, action)
+  )
+    return null;
+  return `${entities[entity as keyof typeof entities]}: ${actions[action as keyof typeof actions]}.`;
+}
+
 const contextSchema = z.object({
   entity: z.enum(
     Object.keys(entities) as [

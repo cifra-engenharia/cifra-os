@@ -1,5 +1,6 @@
 import { requireAdminPagePermission } from "@/modules/admin/page-correlation";
-import { AdminNavigationPage } from "@/modules/admin/navigation/components/admin-navigation-page";
+import { Suspense } from "react";
+import { ConsultaAuditoriaPage } from "@/modules/admin/auditoria/components/consulta-page";
 import { ADMIN_NAVIGATION_PERMISSIONS } from "@/modules/admin/navigation/admin-navigation.permissions";
 
 export default async function AuditoriaAdministracaoPage() {
@@ -9,9 +10,8 @@ export default async function AuditoriaAdministracaoPage() {
   );
 
   return (
-    <AdminNavigationPage
-      title="Auditoria"
-      description="Área administrativa de auditoria."
-    />
+    <Suspense fallback={<p>Carregando auditoria…</p>}>
+      <ConsultaAuditoriaPage />
+    </Suspense>
   );
 }
