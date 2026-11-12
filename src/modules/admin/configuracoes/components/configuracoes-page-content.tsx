@@ -781,7 +781,7 @@ function CategoryNote({
   const copy = {
     audit: {
       title: "Política de retenção",
-      description: "A aplicação aos registros ainda não está disponível.",
+      description: "A expiração é calculada na leitura, preservando os registros.",
     },
     notifications: {
       title: "Os canais obrigatórios permanecem ativos",
@@ -899,7 +899,7 @@ function formatValue(value: ConfiguracaoValor) {
 
 function applicationLabel(value: ConfiguracaoDefinition["aplicacao"]) {
   return {
-    APLICACAO_PENDENTE: "Aplicação pendente",
+    NA_LEITURA: "Na leitura dos registros",
     IMEDIATA: "Aplicação imediata",
     PROXIMA_OPERACAO: "Próxima operação",
     PROXIMA_AUTENTICACAO: "Próxima autenticação",
@@ -910,8 +910,8 @@ function applicationLabel(value: ConfiguracaoDefinition["aplicacao"]) {
 
 function applicationDescription(value: ConfiguracaoDefinition["aplicacao"]) {
   return {
-    APLICACAO_PENDENTE:
-      "A política é salva; a aplicação aos registros ainda não está disponível.",
+    NA_LEITURA:
+      "A expiração é calculada na leitura; os registros permanecem disponíveis.",
     IMEDIATA: "A mudança passa a valer assim que for salva.",
     PROXIMA_OPERACAO: "A mudança vale a partir da próxima operação.",
     PROXIMA_AUTENTICACAO: "A mudança vale na próxima autenticação.",

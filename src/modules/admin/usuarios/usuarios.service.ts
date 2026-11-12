@@ -1,3 +1,4 @@
+import { AuditoriaRetencaoService } from "../auditoria/retencao.service";
 import type {
   UsuarioDetailResult,
   UsuarioListResult,
@@ -13,9 +14,7 @@ import {
 export class UsuarioService {
   constructor(private readonly repository: UsuarioRepository) {}
 
-  async list(
-    input: unknown,
-  ): Promise<
+  async list(input: unknown): Promise<
     UsuarioListResult & {
       pagina: number;
       totalPages: number;
@@ -37,7 +36,17 @@ export class UsuarioService {
     return this.repository.references();
   }
 
-  detail(id: string): Promise<UsuarioDetailResult | null> {
-    return this.repository.findDetail(id);
+  async detail(id: string): Promise<UsuarioDetailResult | null> {
+    const snapshot = await this.repository.findDetail(id);
+    if (!snapshot) return null;
+    const { retencaoHistory, ...result } = snapshot;
+    const retention = new AuditoriaRetencaoService(retencaoHistory);
+    const now = new Date();
+    return {
+      ...result,
+      historico: result.historico.map((event) =>
+        retention.classify(event, now),
+      ),
+    };
   }
 }

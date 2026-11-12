@@ -28,8 +28,8 @@ permanecem como histórico das respectivas entregas.
 Na branch `codex/dan-51-configuracoes-auditoria`, a categoria Auditoria salva
 prazo e alcance da retenção com autorização, confirmação retroativa, versões
 e auditoria transacional. Reutiliza tabelas existentes, sem migration nova.
-O motor de retenção e a aplicação retroativa permanecem na DAN-44. Esta nota
-não declara integração na main ou publicação. Contrato:
+A DAN-51 foi integrada na `main` em `5049020`. O cálculo da DAN-44 está descrito
+na nota seguinte; este registro não comprova publicação. Contrato:
 [Configurações](modulos/admin/CONFIGURACOES.md#auditoria--dan-51).
 
 O ajuste de build local autorizado em 11/11/2026 acrescenta `npm run build:dev`:
@@ -41,6 +41,24 @@ A conferência manual em DEV passou com Admin e conta somente visualizadora:
 consulta permitida, campos e salvamento desabilitados sem edição. O vínculo
 temporário autorizado foi removido após a conferência, preservando o perfil
 original da conta sintética e os valores/versões da política.
+
+## Alteração local validada, aguardando revisão humana — DAN-44
+
+Na branch `codex/dan-44-retencao-auditoria`, o detalhe administrativo do usuário
+classifica eventos `ADMIN` como indefinidos, vigentes ou expirados, reconstruindo
+decisões prospectivas e retroativas já auditadas. Eventos e decisões compartilham
+uma visão transacional consistente. Conteúdo e disponibilidade são preservados,
+sem migration ou nova permissão. Consulta/exportação completas da DAN-43 seguem
+pendentes. Contrato: [Auditoria](AUDITORIA.md#cálculo-na-leitura--dan-44).
+Implementação local não representa integração, aprovação humana ou publicação.
+
+Validação local concluída em 11/11/2026: 160 testes unitários/de componentes/
+rotas, 17 integrações Docker/test, lint, typecheck e build:dev aprovados;
+revisão independente de segurança sem apontamentos pendentes. A conferência
+visual final em Configurações → Auditoria confirmou o texto de cálculo na
+leitura e preservação/disponibilidade dos registros, com prazo Indefinido e
+alcance Novos registros, sem salvar alterações. O impedimento anterior da
+automação visual foi superado. Plano DAN-44 removido após encerrar a validação.
 
 ## Entregas administrativas presentes na main
 

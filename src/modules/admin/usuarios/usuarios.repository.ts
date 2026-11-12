@@ -1,4 +1,9 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import { readRetencaoHistory } from "../auditoria/retencao.repository";
+import type {
+  RetencaoClassificacao,
+  RetencaoHistory,
+} from "../auditoria/retencao.service";
 
 import type { UsuarioListInput } from "./usuarios.schemas";
 
@@ -49,6 +54,7 @@ export type UsuarioHistoryRecord = {
   modulo: string;
   acao: string;
   createdAt: Date;
+  retencao?: RetencaoClassificacao;
 };
 export type UsuarioDetailResult = {
   usuario: UsuarioDetailRecord;
@@ -66,12 +72,16 @@ export interface UsuarioRepository {
     input: UsuarioListInput & { pageSize: number },
   ): Promise<UsuarioListResult>;
   references(): Promise<UsuarioReferenceData>;
-  findDetail(id: string): Promise<UsuarioDetailResult | null>;
+  findDetail(id: string): Promise<UsuarioDetailSnapshot | null>;
 }
+
+export type UsuarioDetailSnapshot = UsuarioDetailResult & {
+  retencaoHistory: RetencaoHistory;
+};
 
 type UsuarioPrismaClient = Pick<
   PrismaClient,
-  "usuario" | "perfil" | "funcionario" | "auditoria" | "permissao"
+  "usuario" | "perfil" | "funcionario" | "$transaction"
 >;
 
 export class PrismaUsuarioRepository implements UsuarioRepository {
@@ -130,28 +140,34 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
     return { perfis, funcionarios };
   }
 
-  async findDetail(id: string): Promise<UsuarioDetailResult | null> {
-    const usuario = await this.prisma.usuario.findUnique({
-      where: { id },
-      include: userDetailInclude,
-    });
-    if (!usuario) return null;
-    const [historico, permissoes] = await Promise.all([
-      this.prisma.auditoria.findMany({
-        where: { entidadeId: id },
-        select: { id: true, modulo: true, acao: true, createdAt: true },
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: 20,
-      }),
-      this.prisma.permissao.findMany({
-        select: { codigo: true },
-        orderBy: { codigo: "asc" },
-      }),
-    ]);
-    return {
-      usuario,
-      historico,
-      todasPermissoes: permissoes.map((item) => item.codigo),
-    };
+  async findDetail(id: string): Promise<UsuarioDetailSnapshot | null> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const usuario = await tx.usuario.findUnique({
+          where: { id },
+          include: userDetailInclude,
+        });
+        if (!usuario) return null;
+        const [historico, permissoes] = await Promise.all([
+          tx.auditoria.findMany({
+            where: { entidadeId: id },
+            select: { id: true, modulo: true, acao: true, createdAt: true },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: 20,
+          }),
+          tx.permissao.findMany({
+            select: { codigo: true },
+            orderBy: { codigo: "asc" },
+          }),
+        ]);
+        return {
+          usuario,
+          historico,
+          todasPermissoes: permissoes.map((item) => item.codigo),
+          retencaoHistory: await readRetencaoHistory(tx),
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
   }
 }

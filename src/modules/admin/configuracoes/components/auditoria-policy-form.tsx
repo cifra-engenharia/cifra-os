@@ -128,9 +128,9 @@ function AuditoriaPolicyFields({
         Auditoria
       </h2>
       <p id={`${id}-help`} className="mt-2 text-sm leading-6 text-secondary">
-        Defina o prazo e o alcance da política de retenção. A aplicação aos
-        registros ainda não está disponível. Os registros históricos permanecem
-        preservados.
+        Defina o prazo e o alcance da política de retenção. A expiração é
+        calculada na leitura dos registros administrativos. Os registros
+        históricos permanecem preservados e disponíveis.
       </p>
       <form
         aria-labelledby={`${id}-title`}

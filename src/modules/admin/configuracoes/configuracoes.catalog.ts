@@ -40,7 +40,7 @@ export type ConfiguracaoAplicacao =
   | "PROXIMA_AUTENTICACAO"
   | "NOVA_SESSAO"
   | "PROXIMA_ALTERACAO_SENHA"
-  | "APLICACAO_PENDENTE";
+  | "NA_LEITURA";
 
 type ConfiguracaoBase = {
   chave: string;
@@ -376,7 +376,7 @@ export const CONFIGURACOES_CATALOGO = createConfiguracaoCatalogo(
       validacao: { minimo: 0, maximo: 120 },
       modulo: "ADMIN",
       permissao: "admin.configuracoes.editar",
-      aplicacao: "APLICACAO_PENDENTE",
+      aplicacao: "NA_LEITURA",
     },
     {
       chave: AUDITORIA_CONFIGURACAO_CHAVES.alcance,
@@ -393,7 +393,7 @@ export const CONFIGURACOES_CATALOGO = createConfiguracaoCatalogo(
       },
       modulo: "ADMIN",
       permissao: "admin.configuracoes.editar",
-      aplicacao: "APLICACAO_PENDENTE",
+      aplicacao: "NA_LEITURA",
     },
     {
       chave: NOTIFICACOES_RH_EMAILS,

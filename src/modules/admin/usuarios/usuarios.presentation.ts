@@ -79,6 +79,14 @@ export function presentUsuarioDetail({
     historico: historico.map((item) => ({
       ...item,
       createdAt: item.createdAt.toISOString(),
+      ...(item.retencao
+        ? {
+            retencao: {
+              ...item.retencao,
+              expiraEm: item.retencao.expiraEm?.toISOString() ?? null,
+            },
+          }
+        : {}),
     })),
   };
 }

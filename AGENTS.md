@@ -159,6 +159,17 @@ Decisão arquitetural permanente deve criar ou atualizar ADR.
 
 Não duplicar informação já documentada.
 
+## Ciclo de vida dos planos
+
+- Todo plano finalizado deve ser salvo em `docs/plan/`, em Markdown, antes da implementação.
+- Nomear o arquivo como `<ID-DA-ISSUE>-<descricao-curta>.md`. Para tarefas sem issue, usar `<AAAA-MM-DD>-<descricao-curta>.md`.
+- Revisões do mesmo plano devem atualizar o arquivo existente.
+- Manter o plano enquanto houver implementação, testes obrigatórios ou correções pendentes.
+- Remover somente o arquivo correspondente após concluir a implementação e suas validações, registrando a remoção no relatório de entrega.
+- Não remover planos de outras tarefas nem apagar a pasta inteira.
+- Decisões permanentes devem ficar na documentação apropriada antes da remoção do plano.
+- Quando o modo ativo impedir escrita, apresentar o plano na conversa e salvá-lo assim que a escrita estiver permitida, antes de implementar.
+
 ## Skills
 
 Quando existir Skill correspondente, utilize-a.

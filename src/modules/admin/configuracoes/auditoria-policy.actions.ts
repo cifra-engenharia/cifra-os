@@ -23,7 +23,7 @@ export async function updateAuditoriaPolicyAction(
       status: "SUCESSO",
       policy,
       mensagem:
-        "Política salva. A aplicação aos registros ainda não está disponível.",
+        "Política salva. A retenção será calculada na leitura dos registros administrativos.",
     };
   } catch (error) {
     correlation.failure(error);

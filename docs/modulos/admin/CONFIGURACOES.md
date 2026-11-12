@@ -125,9 +125,9 @@ como desativados. Veja o [catálogo de eventos](NOTIFICACOES.md#catálogo-de-eve
 
 ## Auditoria — DAN-51
 
-A categoria **Auditoria** salva a política de retenção, sem calcular expiração
-ou reclassificar registros. A aplicação temporal e retroativa pertence à DAN-44
-e permanece indisponível nesta entrega. Consulta exige
+A categoria **Auditoria** salva a política de retenção. A aplicação temporal e
+retroativa é calculada na leitura pelo serviço da DAN-44, implementado localmente.
+Consulta exige
 `admin.configuracoes.visualizar`; escrita exige também
 `admin.configuracoes.editar`, com executor obtido da sessão no serviço.
 
@@ -154,8 +154,13 @@ auditorias por conta própria. O histórico permanece nos dois eventos
 versões/IDs das configurações. Ambos incluem valor anterior e novo. Falha em
 qualquer gravação desfaz o par inteiro, inclusive a primeira auditoria.
 
-Não há migration nova, exclusão, alteração do conteúdo histórico ou execução
-de retenção nesta entrega.
+O consumidor de retenção usa o histórico completo das decisões, e não somente
+o último par retornado por `auditoria.read()`. Eventos e decisões são lidos na
+mesma transação `RepeatableRead`; pares inconsistentes geram erro controlado.
+O cálculo não grava novas auditorias nem altera conteúdo original. Datas,
+fronteiras e consumo pela DAN-43 estão no
+[contrato de cálculo na leitura](../../AUDITORIA.md#cálculo-na-leitura--dan-44).
+Não há migration nova, exclusão ou alteração do conteúdo histórico.
 
 ## Banco de dados
 

@@ -146,8 +146,8 @@ Decisão de auditoria: [ADR-024](adrs/ADR-024-auditoria-administrativa.md).
 
 ## Retenção administrativa — contrato aprovado em 29/09/2026
 
-Decisão das issues DAN-51 e DAN-44. A configuração da DAN-51 está implementada
-na branch da issue; o motor de aplicação da DAN-44 permanece pendente:
+Decisão das issues DAN-51 e DAN-44. A configuração da DAN-51 está na `main`;
+o cálculo da DAN-44 está implementado localmente, sem publicação comprovada:
 
 - prazo padrão indefinido;
 - opções de 1, 2, 5 e 10 anos, indefinido ou período personalizado de 1 a
@@ -170,6 +170,50 @@ com valores anterior/novo, executor, versões e `request_id` compartilhado.
 Eventos anteriores são preservados. Consulte o
 [contrato de configuração e consumo](modulos/admin/CONFIGURACOES.md#auditoria--dan-51).
 Implementação local não comprova integração ou publicação em produção.
+
+### Cálculo na leitura — DAN-44
+
+`AuditoriaRetencaoService` em `src/modules/admin/auditoria/retencao.service.ts`
+reconstrói as decisões pelos pares de configuração, versão, executor e
+`request_id`. Valida a sequência desde a versão 1, ações de criação/atualização,
+valores anteriores/novos e correspondência com as configurações atuais. Pares
+ausentes, duplicados ou incompatíveis geram `AUDITORIA_RETENCAO_HISTORICO_INVALIDO`,
+sem expor snapshots nem assumir indefinido para ocultar corrupção.
+Executores devem coincidir no par; ambos nulos são aceitos para preservar o
+histórico caso uma exclusão autorizada aplique o `onDelete: SetNull` do schema.
+
+Antes da primeira decisão, a retenção é indefinida. Cada decisão prospectiva
+vale para eventos com data igual ou posterior à maior data dos dois eventos
+do par. Uma decisão retroativa vale também para eventos anteriores; decisões
+posteriores são processadas pela versão, preservando retroatividades históricas
+mesmo após novas alterações prospectivas. A confirmação continua sendo exigida
+na escrita pela DAN-51, sem nova auditoria ou escrita durante a leitura.
+
+O resultado acrescenta `retencao: { meses, expiraEm, situacao }` somente a
+eventos `ADMIN`. Zero meses produz `expiraEm: null` e `INDEFINIDA`; os demais
+prazos somam meses de calendário UTC à data original, preservando horário e
+ajustando dias inexistentes ao último dia do mês. No instante do vencimento,
+a situação passa de `VIGENTE` para `EXPIRADA`. O relógio da consulta serve para
+comparar o vencimento; não representa uma reconstrução da política conhecida
+em uma data passada. Nenhum evento é excluído, atualizado ou filtrado por isso.
+
+O detalhe administrativo do usuário carrega os 20 eventos já previstos e o
+histórico completo da política na mesma transação `RepeatableRead`, pelo
+repository. O service reconstrói a política uma vez e usa um único instante de
+consulta para todo o lote. A resposta serializa vencimentos em ISO UTC e mantém
+`admin.usuarios.visualizar`, a projeção anterior e o cache `private, no-store`.
+Eventos dos demais módulos permanecem inalterados.
+
+Para a consulta/exportação da futura DAN-43, o repository deve chamar
+`readRetencaoHistory(tx)` uma vez na mesma transação `RepeatableRead` da consulta
+dos eventos autorizados. O service cria uma instância de `AuditoriaRetencaoService`
+e chama `classify(evento, instante)` em cada resultado, sem filtrar expirados.
+Não paginar o histórico de decisões. Esses contratos internos não concedem
+permissão de acesso e não substituem a autorização da entrada. A interface e
+o endpoint de exportação da DAN-43 continuam fora desta entrega.
+
+Sem migration, configuração adicional, job ou atualização em massa. O custo
+da leitura inclui todo o histórico de decisões, não toda a tabela de auditoria.
 
 ## Operações auditadas
 

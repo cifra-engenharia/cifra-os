@@ -114,7 +114,7 @@ it("exibe meses só para personalizado e envia prazo e versões juntos", async (
   vi.mocked(updateAuditoriaPolicyAction).mockResolvedValue({
     status: "SUCESSO",
     mensagem:
-      "Política salva. A aplicação aos registros ainda não está disponível.",
+      "Política salva. A retenção será calculada na leitura dos registros administrativos.",
     policy: {
       meses: 7,
       alcance: "NOVOS_REGISTROS",
