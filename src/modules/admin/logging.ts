@@ -29,6 +29,7 @@ const OPERATIONS = new Set([
   "configuracoes.update",
   "configuracoes.page",
   "dashboard.page",
+  "dashboard.read",
   "perfis.page",
   "pendencias.page",
   "pendencias.list",

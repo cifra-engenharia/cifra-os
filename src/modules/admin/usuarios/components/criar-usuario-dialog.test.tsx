@@ -44,6 +44,14 @@ function setup() {
 }
 
 describe("CriarUsuarioDialog", () => {
+  it("abre o formulário existente ao chegar pelo atalho do dashboard", () => {
+    render(
+      <QueryProvider>
+        <CriarUsuarioDialog references={references} initialOpen />
+      </QueryProvider>,
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
   it("usa as ações secundária e primária do formulário com foco visível", async () => {
     const { user } = setup();
     await user.click(screen.getByRole("button", { name: "Criar usuário" }));
@@ -204,7 +212,10 @@ describe("CriarUsuarioDialog", () => {
     const correlationId = "cad086b0-86be-48a7-8987-60221da85c7e";
     fetch.mockResolvedValueOnce({
       ok: false,
-      json: async () => ({ mensagem: "Funcionário não encontrado.", correlationId }),
+      json: async () => ({
+        mensagem: "Funcionário não encontrado.",
+        correlationId,
+      }),
     });
     await user.click(screen.getByRole("button", { name: "Criar usuário" }));
     await user.click(screen.getByRole("combobox", { name: "Funcionário" }));
@@ -213,7 +224,9 @@ describe("CriarUsuarioDialog", () => {
       screen.getByRole("textbox", { name: "E-mail corporativo" }),
       "pessoa@cifraengenharia.com.br",
     );
-    await user.click(screen.getByRole("dialog").querySelector('button[type="submit"]')!);
+    await user.click(
+      screen.getByRole("dialog").querySelector('button[type="submit"]')!,
+    );
     expect(await screen.findByRole("alert")).toHaveTextContent(correlationId);
   });
 });
