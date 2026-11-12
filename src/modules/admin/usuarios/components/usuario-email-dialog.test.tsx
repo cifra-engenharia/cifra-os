@@ -22,6 +22,29 @@ function fixture() {
 }
 afterEach(cleanup);
 describe("alteração de e-mail", () => {
+  it("DAN-61 impede segundo envio enquanto a primeira resposta está pendente", async () => {
+    const f = fixture();
+    await f.user.type(await screen.findByLabelText("Novo e-mail"), next);
+    await f.user.click(
+      screen.getByRole("button", { name: "Conferir alteração" }),
+    );
+    let finish!: (value: unknown) => void;
+    f.request.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    await f.user.dblClick(
+      screen.getByRole("button", { name: "Confirmar alteração" }),
+    );
+    expect(f.request).toHaveBeenCalledTimes(2); // preview and exactly one write
+    expect(
+      screen.getByRole("button", { name: "Repetir operação" }),
+    ).toBeDisabled();
+    finish({ resultado: "CONCLUIDA" });
+    await waitFor(() => expect(f.onSaved).toHaveBeenCalledTimes(1));
+  });
   it("mostra os dois endereços e cancelar não grava", async () => {
     const f = fixture();
     await f.user.type(await screen.findByLabelText("Novo e-mail"), next);

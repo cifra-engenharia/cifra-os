@@ -1,5 +1,13 @@
 # Changelog
 
+## 12/11/2026 — Repetição segura das operações críticas — DAN-61
+
+- Consolidada a matriz dos quatro fluxos, com chaves, autorização, concorrência
+  e retomada; preservada a exceção do reenvio SMTP incerto com aceite explícito.
+- Documentada a preservação da solicitação de substituição após erro e a
+  cobertura integrada entre produtores, reconciliação e reenvio.
+- Sem migration ou publicação; aprovação local permanece separada da produção.
+
 ## 12/11/2026 — Consulta de auditoria administrativa — DAN-43
 
 - Documentados filtros, detalhe sanitizado, autorização, retenção e CSV.

@@ -4,7 +4,14 @@ import { prismaTest } from "@/core/database/prisma-test";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { PrismaReconciliacaoRepository } from "@/modules/admin/reconciliacao/reconciliacao.repository";
 import { ReconciliacaoService } from "@/modules/admin/reconciliacao/reconciliacao.service";
-import { PrismaAdminTransferTransaction } from "@/modules/admin/substituicao-admin/substituicao-admin.repository";
+import {
+  PrismaAdminTransferRepository,
+  PrismaAdminTransferTransaction,
+} from "@/modules/admin/substituicao-admin/substituicao-admin.repository";
+import { AdminTransferService } from "@/modules/admin/substituicao-admin/substituicao-admin.service";
+import { TemporaryPasswordHmac } from "@/modules/auth/senha-temporaria/credential";
+import { PrismaUsuarioEmailRepository } from "@/modules/admin/usuarios/usuario-email.repository";
+import { UsuarioEmailService } from "@/modules/admin/usuarios/usuario-email.service";
 import { PendenciaService } from "@/modules/admin/pendencias/pendencias.service";
 import { PrismaPendenciaRepository } from "@/modules/admin/pendencias/pendencias.repository";
 import { createFuncionarioPessoaData } from "../funcionario-fixtures";
@@ -173,6 +180,187 @@ async function prepare(db: PrismaClient) {
 }
 afterAll(() => prismaTest.$disconnect());
 describe("DAN-47 banco local test", () => {
+  it.each(["CONCLUIR_EMAIL", "RESTAURAR_EMAIL"] as const)(
+    "DAN-61: produtor interrompido, %s e replay original preservam resultado e histórico",
+    async (acao) =>
+      fixture(async (f) => {
+        await f.db.alteracaoEmailUsuario.update({
+          where: { id: f.op.id },
+          data: {
+            status: "PREPARADA",
+            tentativasAuth: 0,
+            tentativasBanco: 0,
+            tentativasCompensacao: 0,
+          },
+        });
+        f.setEmail(f.op.emailAnterior);
+        const write = f.emailAuth.update.getMockImplementation()!;
+        f.emailAuth.update.mockImplementationOnce(async (...args) => {
+          await write(...args);
+          throw new Error("RESPOSTA_PERDIDA");
+        });
+        f.emailAuth.state.mockRejectedValueOnce(
+          new Error("CONSULTA_INDISPONIVEL"),
+        );
+        const authorize = vi.fn(async () => ({ usuarioId: f.actor.id }));
+        const original = new UsuarioEmailService(
+          new PrismaUsuarioEmailRepository(f.db),
+          f.emailAuth,
+          authorize,
+          async () => {},
+        );
+        const request = {
+          operacaoId: f.op.id,
+          emailAnterior: f.op.emailAnterior,
+          emailNovo: f.op.emailNovo,
+          versao: f.op.versao,
+          confirmado: true,
+        };
+        await expect(
+          original.save(f.user.id, request, randomUUID()),
+        ).rejects.toMatchObject({ code: "INCONSISTENTE" });
+        expect(f.emailAuth.update).toHaveBeenCalledTimes(1);
+        expect(
+          await f.db.usuario.findUnique({ where: { id: f.user.id } }),
+        ).toMatchObject({ bloqueioTecnicoEmail: true });
+        const input = { ...f.input, acao };
+        await expect(
+          f.service.execute(input, randomUUID()),
+        ).resolves.toMatchObject({ resultado: "CONCLUIDA" });
+        const snapshot = async () => ({
+          operation: await f.db.alteracaoEmailUsuario.findUnique({
+            where: { id: f.op.id },
+          }),
+          user: await f.db.usuario.findUnique({ where: { id: f.user.id } }),
+          audits: await f.db.auditoria.count(),
+          histories: await f.db.historicoPendenciaAdministrativa.count(),
+          attempts: await f.db.tentativaReconciliacao.count(),
+        });
+        const before = await snapshot();
+        const writes = f.emailAuth.update.mock.calls.length;
+        for (let i = 0; i < 2; i++) {
+          if (acao === "CONCLUIR_EMAIL") {
+            await expect(
+              original.save(f.user.id, request, randomUUID()),
+            ).resolves.toMatchObject({
+              resultado: "CONCLUIDA",
+              email: f.op.emailNovo,
+            });
+          } else {
+            await expect(
+              original.save(f.user.id, request, randomUUID()),
+            ).rejects.toMatchObject({ code: "COMPENSADA" });
+          }
+          await f.service.execute(input, randomUUID());
+        }
+        await expect(
+          original.save(
+            f.user.id,
+            {
+              ...request,
+              emailNovo: `outro-${randomUUID()}@cifraengenharia.com.br`,
+            },
+            randomUUID(),
+          ),
+        ).rejects.toMatchObject({ code: "CONFLITO" });
+        authorize.mockResolvedValueOnce({ usuarioId: randomUUID() });
+        await expect(
+          original.save(f.user.id, request, randomUUID()),
+        ).rejects.toMatchObject({ code: "CONFLITO" });
+        authorize.mockRejectedValueOnce(new Error("ACESSO_REVOGADO"));
+        await expect(
+          original.save(f.user.id, request, randomUUID()),
+        ).rejects.toThrow("ACESSO_REVOGADO");
+        expect(await snapshot()).toEqual(before);
+        expect(f.emailAuth.update).toHaveBeenCalledTimes(writes);
+        expect(before.operation).toMatchObject({
+          tentativasAuth: 1,
+          authEscritaIncerta: false,
+        });
+        expect(before.user).toMatchObject({ bloqueioTecnicoEmail: false });
+      }),
+  );
+  it("DAN-61: reconciliação prepara identidade e produtor retoma sem recriar conta ou recuperar senha", async () =>
+    fixture(async (f) => {
+      const now = new Date();
+      const op = await f.db.substituicaoAdmin.create({
+        data: {
+          id: randomUUID(),
+          adminOrigemId: f.actor.id,
+          authUserId: randomUUID(),
+          email: `${randomUUID()}@cifraengenharia.com.br`,
+          createdAt: now,
+          expiraEm: new Date(+now + 86400000),
+          requestId: randomUUID(),
+        },
+      });
+      const input: Entrada = {
+        ...f.input,
+        origem: "SUBSTITUICAO",
+        operacaoId: op.id,
+        acao: "RETOMAR_SUBSTITUICAO",
+      };
+      await f.service.inspect("SUBSTITUICAO", op.id);
+      await f.service.execute(input, randomUUID());
+      expect(f.transferAuth.create).toHaveBeenCalledTimes(1);
+      const authorize = vi.fn(async () => ({ usuarioId: f.actor.id }));
+      const original = new AdminTransferService(
+        new PrismaAdminTransferRepository(f.db),
+        f.transferAuth,
+        {
+          getTemporaryPasswordPolicy: async () => ({
+            validadeMinutos: 30,
+            tentativasMaximas: 3,
+          }),
+          getSessionPolicy: async () => ({
+            timeoutInatividadeMinutos: 240,
+            duracaoMaximaHoras: 8,
+          }),
+          validatePassword: async () => {},
+        },
+        authorize,
+        new TemporaryPasswordHmac(() => Buffer.alloc(32, 41)),
+        () => now,
+        async () => {},
+      );
+      const request = {
+        operacaoId: op.id,
+        email: op.email,
+        confirmacaoEmail: op.email,
+      };
+      const issued = await original.start(request);
+      expect(issued.password).toEqual(expect.any(String));
+      expect(issued.operation.status).toBe("PRONTA");
+      const before = await f.db.substituicaoAdmin.findUnique({
+        where: { id: op.id },
+      });
+      const audits = await f.db.auditoria.count();
+      await expect(original.start(request)).resolves.not.toHaveProperty(
+        "password",
+      );
+      await f.service.execute(input, randomUUID());
+      await expect(
+        original.start({
+          ...request,
+          email: "outro@cifraengenharia.com.br",
+          confirmacaoEmail: "outro@cifraengenharia.com.br",
+        }),
+      ).rejects.toMatchObject({ code: "CONFLITO" });
+      authorize.mockRejectedValueOnce(new Error("ACESSO_REVOGADO"));
+      await expect(original.start(request)).rejects.toThrow("ACESSO_REVOGADO");
+      expect(
+        await f.db.substituicaoAdmin.findUnique({ where: { id: op.id } }),
+      ).toEqual(before);
+      expect(await f.db.auditoria.count()).toBe(audits);
+      expect(f.transferAuth.create).toHaveBeenCalledTimes(1);
+      expect(f.transferAuth.password).not.toHaveBeenCalled();
+      expect(f.transferAuth.delete).not.toHaveBeenCalled();
+      expect(
+        await f.db.usuario.count({
+          where: { tipoUsuario: "ADMIN", status: "ATIVO" },
+        }),
+      ).toBe(1);
+    }));
   it.each(["CONCLUIR_EMAIL", "RESTAURAR_EMAIL"] as const)(
     "%s é atômica, auditada e idempotente",
     async (acao) =>

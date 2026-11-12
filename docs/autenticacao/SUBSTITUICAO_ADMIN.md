@@ -24,6 +24,11 @@ preparação nunca o recuperam. Resposta perdida exige reemissão. Reemitir anul
 a credencial anterior e remove todas as sessões restritas da geração anterior.
 O HMAC é anulado ao consumir, bloquear por falhas, invalidar ou constatar expiração.
 
+A DAN-61 preserva chave e endereços submetidos quando a preparação falha,
+inclusive se a consulta posterior estiver indisponível. O formulário reapresenta
+os campos para repetição com a mesma chave, sem recuperar senha anterior.
+Garantias e cobertura: [operações críticas](../modulos/admin/OPERACOES_CRITICAS.md).
+
 ## Entrada e conclusão
 
 O login reconhece a candidatura após rejeição da senha comum. Consome a

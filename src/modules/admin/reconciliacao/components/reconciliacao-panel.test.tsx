@@ -20,6 +20,10 @@ describe("conferência de contas", () => {
       tentativas: [],
     };
     const bodies: unknown[] = [];
+    let release!: () => void;
+    const delayed = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     const fetchMock = vi.fn(async (_url, init?: RequestInit) => {
       if (!init?.body)
         return Response.json([
@@ -33,6 +37,7 @@ describe("conferência de contas", () => {
       const body = JSON.parse(String(init.body));
       if (body.comando === "CONFERIR") return Response.json(detail);
       bodies.push(body);
+      if (bodies.length === 1) await delayed;
       throw new Error("Conexão interrompida");
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -58,6 +63,13 @@ describe("conferência de contas", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(execute);
     await waitFor(() => expect(bodies).toHaveLength(1));
+    const pending = screen.getByRole("button", {
+      name: "Conferir mesma tentativa",
+    });
+    expect(pending).toBeDisabled();
+    fireEvent.click(pending);
+    expect(bodies).toHaveLength(1);
+    release();
     await screen.findByText("Conexão interrompida");
     fireEvent.click(
       screen.getByRole("button", { name: "Conferir mesma tentativa" }),

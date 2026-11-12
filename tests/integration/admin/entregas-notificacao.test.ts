@@ -160,6 +160,63 @@ describe("entregas SMTP no Docker / test", () => {
     conferencia: "Conferência sintética com destinatário",
     aceitaRisco: true,
   });
+  it("DAN-61: resultado atrasado e replay de autorização antiga não sobrescrevem reenvio concluído", async () => {
+    const { id, input: eventInput, delivery, repository } = await fixture();
+    const owner = randomUUID();
+    await repository.adquirir(owner);
+    const reserved = (await repository.reservar(owner, eventInput.eventoId))!;
+    await repository.iniciar(delivery.id, reserved.execucaoId, owner);
+    await expire(delivery.id);
+    const enviar = vi.fn().mockResolvedValue("ACEITA");
+    const processor = new EntregaNotificacaoService(repository, { enviar });
+    await processor.processarEvento(eventInput.eventoId);
+    expect(enviar).not.toHaveBeenCalled();
+    const authorize = vi.fn(async () => ({ usuarioId: id }));
+    const manual = new ReenvioService(
+      new PrismaReenvioRepository(db),
+      authorize,
+    );
+    const request = manualInput(1);
+    await manual.schedule(delivery.id, request, context().requestId);
+    await processor.processarEvento(eventInput.eventoId);
+    expect(enviar).toHaveBeenCalledTimes(1);
+    const snapshot = async () => ({
+      delivery: await db.entregaNotificacao.findUnique({
+        where: { id: delivery.id },
+        include: { historico: true, reenvios: true, pendencia: true },
+      }),
+      audits: await db.auditoria.count({
+        where: { entidadeId: { in: [delivery.id, request.id] } },
+      }),
+      notices: await db.notificacao.count({ where: { destinatarioId: id } }),
+    });
+    const before = await snapshot();
+    expect(before.delivery).toMatchObject({
+      status: "ENVIADA",
+      tentativas: 2,
+      tentativasManuais: 1,
+    });
+    expect(before.delivery!.historico).toHaveLength(2);
+    expect(before.delivery!.reenvios).toHaveLength(1);
+    await expect(
+      repository.concluir(delivery.id, reserved.execucaoId, owner, "ACEITA"),
+    ).resolves.toBeNull();
+    await expect(
+      manual.schedule(delivery.id, request, context().requestId),
+    ).resolves.toMatchObject({ id: request.id, resultado: "ACEITA" });
+    await eventService().registrar(eventInput, context());
+    await processor.processarEvento(eventInput.eventoId);
+    authorize.mockResolvedValueOnce({ usuarioId: randomUUID() });
+    await expect(
+      manual.schedule(delivery.id, request, context().requestId),
+    ).rejects.toMatchObject({ code: "CONFLITO" });
+    authorize.mockRejectedValueOnce(new Error("ACESSO_REVOGADO"));
+    await expect(
+      manual.schedule(delivery.id, request, context().requestId),
+    ).rejects.toThrow("ACESSO_REVOGADO");
+    expect(await snapshot()).toEqual(before);
+    expect(enviar).toHaveBeenCalledTimes(1);
+  });
   it("DAN-56 preserva identidade e histórico além de três tentativas; autorização é de uso único", async () => {
     const { id, delivery, repository } = await fixture();
     const enviar = vi.fn().mockResolvedValue("DEFINITIVA");

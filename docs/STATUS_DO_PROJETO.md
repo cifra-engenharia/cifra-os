@@ -9,6 +9,28 @@ O Linear é a fonte operacional para revisão, aprovações, integração e publ
 Este documento resume capacidades e limitações; as regras vigentes ficam nos
 contratos dos módulos. Decisões abertas estão em [Decisões pendentes](DECISOES_PENDENTES.md).
 
+## DAN-61 — validação local concluída (12/11/2026)
+
+Na branch `codex/DAN-61-idempotencia-operacoes`, o início da substituição do
+Admin preserva chave e endereços após erro. A matriz e a cobertura dos quatro
+fluxos estão em [Operações críticas](modulos/admin/OPERACOES_CRITICAS.md).
+Passaram 160 unitários relacionados, 55 integrações no Docker/schema `test`,
+lint, typecheck e build:dev. Revisão independente sem apontamento de código.
+
+Conferência em `dev`: formulário corrigido preservou chave/campos após rejeição
+de e-mail existente; prévia/cancelamento de troca de e-mail, consulta ao Auth na
+reconciliação, exigência de confirmação e histórico de entregas conferidos.
+Ensaios autorizados dos serviços reais em Docker/dev passaram: troca/novo login
+e restauração de e-mail; candidatura preparada, retomada e cancelada; restauração
+pela reconciliação após resposta perdida; reenvio manual com uma mensagem no
+Mailpit e nenhuma nova entrega no replay. Admin original preservado. Evidências
+e limites estão no documento de operações críticas. Testes locais aprovados pelo
+usuário em 12/11/2026, com autorização somente para commit local. Integração,
+push e produção não autorizados nesta etapa; nenhuma migration nova.
+Reavaliação independente: pronta para revisão humana, sem pendências técnicas.
+Plano DAN-61 e roteiro temporário removidos após encerrar as validações;
+evidências permanentes mantidas no documento de operações críticas e no Linear.
+
 ## Alteração local em revisão — ambiente unificado
 
 Na branch codex/ambiente-local-unificado, configuração consolidada em .env com

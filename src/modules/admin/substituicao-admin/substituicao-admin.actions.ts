@@ -15,6 +15,7 @@ export type TransferFormState = {
   password?: string;
   error?: string;
   novaOperacaoId?: string;
+  solicitacao?: { operacaoId: string; email: string; confirmacaoEmail: string };
 };
 const actionSchema = z.enum(["RETOMAR", "REEMITIR", "CANCELAR"]);
 export async function adminTransferAction(
@@ -22,27 +23,29 @@ export async function adminTransferAction(
   form: FormData,
 ): Promise<TransferFormState> {
   const runtime = createAdminTransferRuntime();
+  let solicitacao: TransferFormState["solicitacao"];
   try {
     await requireAdmin();
     const action = form.get("acao");
     if (action === "CANCELAR" && form.get("confirmarCancelamento") !== "on")
       throw new AdminTransferError("INVALIDO");
-    const result =
-      action === "INICIAR"
-        ? await runtime.start({
-            operacaoId: z.uuid().parse(form.get("operacaoId")),
-            email: z.string().parse(form.get("email")),
-            confirmacaoEmail: z.string().parse(form.get("confirmacaoEmail")),
-          })
-        : await runtime.adminAction({
-            id: z.uuid().parse(form.get("id")),
-            versao: z.coerce
-              .number()
-              .int()
-              .positive()
-              .parse(form.get("versao")),
-            acao: actionSchema.parse(action),
-          });
+    if (action === "INICIAR") {
+      solicitacao = {
+        operacaoId: z.uuid().parse(form.get("operacaoId")),
+        email: z.string().max(320).parse(form.get("email")),
+        confirmacaoEmail: z
+          .string()
+          .max(320)
+          .parse(form.get("confirmacaoEmail")),
+      };
+    }
+    const result = solicitacao
+      ? await runtime.start(solicitacao)
+      : await runtime.adminAction({
+          id: z.uuid().parse(form.get("id")),
+          versao: z.coerce.number().int().positive().parse(form.get("versao")),
+          acao: actionSchema.parse(action),
+        });
     return {
       operation: presentAdminTransfer(result.operation),
       novaOperacaoId: randomUUID(),
@@ -57,7 +60,10 @@ export async function adminTransferAction(
     }
     return {
       operation,
-      novaOperacaoId: randomUUID(),
+      // A failed read does not prove that start failed before persistence.
+      // Keep the submitted identity instead of silently creating another request.
+      novaOperacaoId: solicitacao?.operacaoId ?? randomUUID(),
+      ...(solicitacao ? { solicitacao } : {}),
       error:
         error instanceof AdminTransferError && error.code === "EMAIL_OCUPADO"
           ? "Esse e-mail já está em uso. Escolha uma conta administrativa separada."

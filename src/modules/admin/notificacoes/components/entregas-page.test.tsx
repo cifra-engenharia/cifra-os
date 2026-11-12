@@ -72,9 +72,23 @@ it("confere resultado incerto, exige confirmações e preserva solicitação ap�
   );
   await user.click(screen.getByRole("checkbox", { name: /Aceito o risco/ }));
   await user.click(screen.getByRole("checkbox", { name: /Confirmo o envio/ }));
+  let finish!: (value: Response) => void;
+  fetchMock.mockImplementationOnce(
+    () =>
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      }),
+  );
   await user.click(
     screen.getByRole("button", { name: "Autorizar uma tentativa" }),
   );
+  const pending = screen.getByRole("button", { name: "Solicitando…" });
+  expect(pending).toBeDisabled();
+  await user.click(pending);
+  expect(
+    fetchMock.mock.calls.filter(([, init]) => init?.method === "POST"),
+  ).toHaveLength(1);
+  finish(Response.json({ mensagem: "Falha simulada" }, { status: 500 }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Falha simulada");
   await user.click(screen.getByRole("button", { name: "Repetir solicitação" }));
   await waitFor(() =>

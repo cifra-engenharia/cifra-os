@@ -161,6 +161,7 @@ export function SubstituirAdminForm({
             <input
               id="candidate-email"
               name="email"
+              defaultValue={state.solicitacao?.email ?? ""}
               type="email"
               autoComplete="off"
               autoCapitalize="off"
@@ -179,6 +180,7 @@ export function SubstituirAdminForm({
             <input
               id="candidate-email-confirm"
               name="confirmacaoEmail"
+              defaultValue={state.solicitacao?.confirmacaoEmail ?? ""}
               type="email"
               autoComplete="off"
               autoCapitalize="off"
