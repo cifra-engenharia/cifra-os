@@ -29,30 +29,31 @@ Essas aprovações permanecem separadas. Não use produção como ambiente de te
 
 ## Durante a issue
 
-### Preview da branch `feat/adm`
+### Deploy automático somente da `main`
 
-Em 03/11/2026, o usuário autorizou desativar os builds automáticos de Preview
-de `feat/adm`. O Preview não tem banco/Auth configurados; a validação dessa
-branch continua no Docker local. Não reutilize credenciais de produção para
-habilitá-lo.
+Em 12/11/2026, o usuário autorizou desativar os Previews automáticos de todas
+as branches, substituindo a exceção anterior de `feat/adm`. No projeto
+`cifra-os`, foi aplicada pela API da Vercel a configuração
+`previewDeploymentsDisabled: true`. A validação das branches continua no
+Docker local. Não reutilize credenciais de produção para habilitar Preview.
 
 No projeto `cifra-os` da Vercel, em **Settings → Build and Deployment → Ignored
 Build Step**, foi salvo o comportamento **Custom** com o comando:
 
 ```sh
-if [ "$VERCEL_ENV" = "preview" ] && [ "$VERCEL_GIT_COMMIT_REF" = "feat/adm" ]; then exit 0; else exit 1; fi
+if [ "$VERCEL_ENV" = "production" ] && [ "$VERCEL_GIT_COMMIT_REF" = "main" ]; then exit 1; else exit 0; fi
 ```
 
 A opção **Enable access to System Environment Variables** está habilitada.
 Conforme a [documentação da Vercel](https://vercel.com/kb/guide/how-do-i-use-the-ignored-build-step-field-on-vercel),
-saída `0` cancela o build e saída `1` permite continuar. A condição cancela
-somente Preview de `feat/adm`; produção e demais branches continuam elegíveis
-para build. O deployment anterior com erro permanece no histórico.
+saída `0` cancela o build e saída `1` permite continuar. A condição permite
+continuar somente em produção na `main`; os demais ambientes e branches são
+ignorados. Deployments anteriores permanecem no histórico.
 
-A configuração foi conferida após recarregar o painel, e o comando foi
-verificado em Bash com sete combinações sintéticas de ambiente/branch. Não foi
-disparado outro deployment. Para reativar, restaure **Automatic** nesse campo,
-após autorização e preparação de banco/Auth isolados para Preview.
+A API aceitou a atualização. A consulta resumida do projeto não expõe esses
+dois campos para releitura. Esta alteração de configuração não autoriza merge
+ou deploy. Para reativar Previews, é necessária autorização específica,
+revisão das duas configurações e preparação de banco/Auth isolados.
 
 A DAN-57 teve ensaio manual de notificações na produção existente autorizado
 em 29/10/2026 e realizado em 30/10/2026, com dados sintéticos e envio controlado.
