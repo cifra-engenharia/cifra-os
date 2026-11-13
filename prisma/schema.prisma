@@ -324,6 +324,7 @@ model Usuario {
   trocaSenhaObrigatoria Boolean       @default(false) @map("troca_senha_obrigatoria")
   bloqueioTecnicoEmail  Boolean       @default(false) @map("bloqueio_tecnico_email")
   versao                Int           @default(1)
+  ultimoLogin           DateTime?     @map("ultimo_login") @db.Timestamptz(6)
   createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
