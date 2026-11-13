@@ -12,7 +12,7 @@ export type UsuarioPresentation = {
   status: "AGUARDANDO_ACESSO" | "ATIVO" | "INATIVO";
   tipo: "REGULAR" | "ADMIN";
   perfis: Array<{ id: string; nome: string; ativo: boolean }>;
-  ultimoLogin: null;
+  ultimoLogin: string | null;
 };
 
 export function presentUsuario(user: UsuarioListRecord): UsuarioPresentation {
@@ -24,9 +24,7 @@ export function presentUsuario(user: UsuarioListRecord): UsuarioPresentation {
     status: user.status,
     tipo: user.tipoUsuario,
     perfis: user.perfis.map(({ perfil }) => perfil),
-    // O banco local ainda não persiste evento de login; a integração de Auth
-    // será tratada quando houver contrato de auditoria para esse dado.
-    ultimoLogin: null,
+    ultimoLogin: user.ultimoLogin?.toISOString() ?? null,
   };
 }
 
@@ -66,7 +64,7 @@ export function presentUsuarioDetail({
     funcionario: usuario.funcionario,
     perfis,
     permissoesEfetivas,
-    ultimoLogin: null,
+    ultimoLogin: usuario.ultimoLogin?.toISOString() ?? null,
     senhaTemporaria: senha
       ? {
           status: senha.status,

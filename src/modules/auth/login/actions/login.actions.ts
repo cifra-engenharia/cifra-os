@@ -11,7 +11,10 @@ export async function loginAction(input: unknown): Promise<LoginActionState> {
   const requestId = randomUUID();
   const { createSessionRuntime } = await import("../../session/runtime");
   const runtime = await createSessionRuntime();
+  const { registrarUltimoLogin } = await import("../ultimo-login.runtime");
   const result = await executarLogin(input, {
+    registrarUltimoLogin: (usuarioId) =>
+      registrarUltimoLogin(usuarioId, requestId),
     signInWithPassword: (credentials) =>
       runtime.authGateway.signInWithPassword(credentials),
     resolveAccess: (claimsVerificadas) =>

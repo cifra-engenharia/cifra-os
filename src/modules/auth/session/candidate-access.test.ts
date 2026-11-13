@@ -47,6 +47,7 @@ describe("isolamento da candidatura no acesso existente", () => {
       executarLogin(
         { email: access.email, senha: "temporaria" },
         {
+          registrarUltimoLogin: vi.fn(),
           signInWithPassword: async () => claims,
           resolveAccess: async () => access,
         },

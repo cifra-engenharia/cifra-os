@@ -66,6 +66,36 @@ Rotas públicas:
 ou recuperar o bootstrap e apresentar a espera por liberação. Usuário sem sessão
 válida é enviado a `/login`.
 
+## Último login operacional — DAN-65
+
+O banco local é a fonte oficial de `usuarios.ultimo_login`, campo opcional
+`TIMESTAMPTZ(6)`, sem default nem preenchimento retroativo. O contrato de
+29/09/2026 foi complementado em 13/11/2026: falha isolada de gravação mantém
+o acesso e a conclusão da troca obrigatória conta quando liberar o ERP.
+
+`executarLogin` registra o horário do servidor somente após `AUTORIZADO`.
+Após concluir a troca obrigatória, a action consulta novamente o serviço de
+acesso, sem iniciar outra sessão, e registra apenas `AUTORIZADO`. A consulta
+reutiliza as regras vigentes; não concede acesso por conta própria. A rota
+de destino continua aplicando sua autorização mesmo se essa consulta falhar.
+
+Entrada restrita com senha temporária, candidatura a Admin, acesso pendente,
+login rejeitado, navegação e renovação de sessão não registram. A confirmação
+da candidatura a Admin não integra esse registro; o próximo login operacional
+usa o fluxo normal.
+
+O repository Prisma faz UPDATE condicional atômico por ID obtido do serviço
+de autorização: aceita apenas valor nulo ou anterior ao instante capturado.
+Gravações concorrentes ou atrasadas não retrocedem a data. Não há nova API
+de escrita nem parâmetro de usuário/data controlado pelo navegador.
+
+Falha de persistência mantém a data anterior (inclusive nula) e não bloqueia
+login autorizado. O logger existente emite `usuarios.ultimo-login`, nível
+WARN, resultado failed e correlação gerada no servidor, sem erro bruto,
+identidade ou credencial. Falha do logger também não impede a entrada.
+Assim, o dado pode ficar desatualizado durante uma falha; não é um histórico
+completo ou evidência de todos os acessos.
+
 ## Logout
 
 O logout chama `supabase.auth.signOut({ scope: "local" })`, encerra somente a
@@ -78,4 +108,5 @@ layout autenticado no desktop e no drawer móvel.
 - e-mail, IDs e mensagens brutas do Supabase não aparecem nos erros;
 - perfis e permissões continuam fora do proxy;
 - ocultar navegação não substitui a autorização de rota e de service;
-- troca obrigatória de senha e recuperação de senha permanecem fora deste marco.
+- troca obrigatória e recuperação seguem o contrato de
+  [senha temporária](RECUPERACAO_SENHA_TEMPORARIA.md).

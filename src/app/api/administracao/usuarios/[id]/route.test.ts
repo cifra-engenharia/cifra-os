@@ -21,6 +21,18 @@ const context = (value = id) => ({ params: Promise.resolve({ id: value }) });
 beforeEach(() => vi.clearAllMocks());
 
 describe("GET /api/administracao/usuarios/[id]", () => {
+  it("falha de consulta não retorna detalhe incompleto nem erro interno", async () => {
+    mocks.requirePermission.mockResolvedValue({});
+    mocks.detail.mockRejectedValueOnce(new Error("segredo-do-banco"));
+    const response = await GET(
+      new Request(`http://localhost/api/administracao/usuarios/${id}`),
+      context(),
+    );
+    expect(response.status).toBe(500);
+    const body = await response.json();
+    expect(body).not.toHaveProperty("ultimoLogin");
+    expect(JSON.stringify(body)).not.toContain("segredo-do-banco");
+  });
   it("retorna detalhe apenas após exigir a permissão específica", async () => {
     mocks.requirePermission.mockResolvedValue({});
     mocks.detail.mockResolvedValue(null);

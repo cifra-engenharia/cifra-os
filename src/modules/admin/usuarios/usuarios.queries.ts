@@ -34,7 +34,7 @@ export type UsuarioDetailData = {
     permissoes: string[];
   }>;
   permissoesEfetivas: string[];
-  ultimoLogin: null;
+  ultimoLogin: string | null;
   senhaTemporaria: {
     status: string;
     expiraEm: string;

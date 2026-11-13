@@ -2,7 +2,8 @@
 
 import { IconEye, IconX } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { UltimoLogin } from "./ultimo-login";
 
 import {
   Drawer,
@@ -119,7 +120,10 @@ function UsuarioDetailContent({
           label="Tipo"
           value={user.tipo === "ADMIN" ? "Administrador" : "Regular"}
         />
-        <Field label="Último login" value="Não disponível" />
+        <Field
+          label="Último login"
+          value={<UltimoLogin value={user.ultimoLogin} />}
+        />
       </Section>
       <Section title="Perfis e permissões efetivas">
         <Field
@@ -214,7 +218,7 @@ function Field({
   wide = false,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   wide?: boolean;
 }) {
   return (

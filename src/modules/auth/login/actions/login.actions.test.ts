@@ -14,15 +14,14 @@ describe("ações de login e logout", () => {
     const result = await executarLogin(
       { email: "pessoa@cifraengenharia.com.br", senha: "temporaria" },
       {
+        registrarUltimoLogin: vi.fn(),
         signInWithPassword: vi.fn().mockRejectedValue(new Error("rejeitada")),
         signInWithTemporaryPassword,
-        resolveAccess: vi
-          .fn()
-          .mockResolvedValue({
-            status: "TROCA_SENHA_OBRIGATORIA",
-            usuarioId: "usuario",
-            sessionId: "sessao",
-          }),
+        resolveAccess: vi.fn().mockResolvedValue({
+          status: "TROCA_SENHA_OBRIGATORIA",
+          usuarioId: "usuario",
+          sessionId: "sessao",
+        }),
       },
     );
     expect(result).toEqual({
@@ -46,7 +45,7 @@ describe("ações de login e logout", () => {
     await expect(
       executarLogin(
         { email: "ADMIN@cifraengenharia.com.br ", senha: "senha-segura" },
-        { signInWithPassword, resolveAccess },
+        { signInWithPassword, resolveAccess, registrarUltimoLogin: vi.fn() },
       ),
     ).resolves.toEqual({ status: "REDIRECIONAR", destino: "/" });
 
@@ -66,6 +65,7 @@ describe("ações de login e logout", () => {
     const result = await executarLogin(
       { email: "pessoa@cifraengenharia.com.br", senha: "errada" },
       {
+        registrarUltimoLogin: vi.fn(),
         signInWithPassword,
         resolveAccess: vi.fn(),
       },
@@ -82,6 +82,7 @@ describe("ações de login e logout", () => {
     const result = await executarLogin(
       { email: "pessoa@cifraengenharia.com.br", senha: "senha-segura" },
       {
+        registrarUltimoLogin: vi.fn(),
         signInWithPassword: vi.fn().mockResolvedValue({ sub: "auth-id" }),
         resolveAccess: vi
           .fn()
@@ -100,6 +101,7 @@ describe("ações de login e logout", () => {
     const result = await executarLogin(
       { email: "pessoa@cifraengenharia.com.br", senha: "senha-segura" },
       {
+        registrarUltimoLogin: vi.fn(),
         signInWithPassword: vi.fn().mockResolvedValue({ sub: "auth-id" }),
         resolveAccess: vi.fn().mockResolvedValue({
           status: "BLOQUEADO",
