@@ -16,6 +16,7 @@ import {
 
 import type { UsuarioPresentation } from "../usuarios.presentation";
 import { UsuarioDetailDrawer } from "./usuario-detail-drawer";
+import { UltimoLogin } from "./ultimo-login";
 import { CriarUsuarioDialog } from "./criar-usuario-dialog";
 import { UsuarioPerfisAction } from "./usuario-perfis-editor";
 import { UsuarioStatusAction } from "./usuario-status-dialog";
@@ -211,7 +212,9 @@ export function UsuariosPageContent({
                         .map((perfil) => perfil.nome)
                         .join(", ") || "Sem perfil ativo"}
                     </td>
-                    <td className="px-5 py-4 text-secondary">Não disponível</td>
+                    <td className="px-5 py-4 text-secondary">
+                      <UltimoLogin value={item.ultimoLogin} />
+                    </td>
                     <td className="px-5 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <UsuarioDetailDrawer

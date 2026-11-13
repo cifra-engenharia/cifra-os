@@ -464,7 +464,12 @@ continuam nas respectivas issues. Detalhes em [Auditoria](AUDITORIA.md).
   [Importação](modulos/rh/IMPORTACAO_FUNCIONARIOS.md).
 - Integração do produtor de desligamento do RH à política de notificações.
 - Validação completa do autocadastro com Auth e configuração de confirmação.
-- Métricas reais do Dashboard, último login operacional e visão de logs
+- Último login operacional (DAN-65): implementado na branch da issue, migration
+  `0031` aplicada em `dev` e `test`; testes automatizados e validação manual local
+  concluídos em 13/11/2026. Resultados dos testes locais aprovados pelo usuário
+  nessa data, assim como a criação dos quatro commits locais.
+  Publicação pendente de autorização específica.
+- Métricas reais do Dashboard e visão de logs
   administrativos, conforme contratos e issues correspondentes.
 - Unicidade do nome de Cargo no banco: a proteção atual está no service.
 

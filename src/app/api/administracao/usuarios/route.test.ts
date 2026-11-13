@@ -26,6 +26,21 @@ import { GET, POST } from "./route";
 beforeEach(() => vi.clearAllMocks());
 
 describe("GET /api/administracao/usuarios", () => {
+  it("falha de consulta não vira data ausente nem expõe erro interno", async () => {
+    mocks.requirePermissionContext.mockResolvedValue({
+      user: { tipoUsuario: "ADMIN" },
+      permissions: new Set(),
+    });
+    mocks.list.mockRejectedValueOnce(new Error("segredo-do-banco"));
+    mocks.references.mockResolvedValue({ perfis: [], funcionarios: [] });
+    const response = await GET(
+      new Request("http://localhost/api/administracao/usuarios"),
+    );
+    expect(response.status).toBe(500);
+    const body = await response.json();
+    expect(body).not.toHaveProperty("items");
+    expect(JSON.stringify(body)).not.toContain("segredo-do-banco");
+  });
   it("consulta usuários apenas após exigir a permissão específica", async () => {
     mocks.requirePermissionContext.mockResolvedValue({
       user: { tipoUsuario: "REGULAR" },
@@ -89,21 +104,35 @@ describe("GET /api/administracao/usuarios", () => {
       user: { tipoUsuario: "ADMIN" },
       permissions: new Set(),
     });
-    mocks.list.mockResolvedValue({ items: [], total: 0, pagina: 1, totalPages: 1, filters: {} });
+    mocks.list.mockResolvedValue({
+      items: [],
+      total: 0,
+      pagina: 1,
+      totalPages: 1,
+      filters: {},
+    });
     mocks.references.mockResolvedValue({ perfis: [], funcionarios: [] });
     const log = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
       const responses = await Promise.all([
-        GET(new Request("http://localhost/api/administracao/usuarios", { headers: { "x-correlation-id": "forjado" } })),
+        GET(
+          new Request("http://localhost/api/administracao/usuarios", {
+            headers: { "x-correlation-id": "forjado" },
+          }),
+        ),
         GET(new Request("http://localhost/api/administracao/usuarios")),
       ]);
-      const ids = responses.map((response) => response.headers.get("x-correlation-id"));
+      const ids = responses.map((response) =>
+        response.headers.get("x-correlation-id"),
+      );
       expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
       expect(ids[0]).not.toBe(ids[1]);
       expect(log.mock.calls.map(([entry]) => entry)).toEqual(
-        expect.arrayContaining(ids.flatMap((correlationId) => [
-          expect.stringContaining(`"correlationId":"${correlationId}"`),
-        ])),
+        expect.arrayContaining(
+          ids.flatMap((correlationId) => [
+            expect.stringContaining(`"correlationId":"${correlationId}"`),
+          ]),
+        ),
       );
     } finally {
       log.mockRestore();
@@ -170,8 +199,12 @@ describe("POST /api/administracao/usuarios", () => {
       expect(response.status).toBe(500);
       expect(body.correlationId).toBe(response.headers.get("x-correlation-id"));
       expect(mocks.create.mock.calls[0][0].requestId).toBe(body.correlationId);
-      expect(log.mock.calls.map(([entry]) => entry).join(" ")).toContain(body.correlationId);
-      expect(log.mock.calls.map(([entry]) => entry).join(" ")).not.toContain("segredo do provedor");
+      expect(log.mock.calls.map(([entry]) => entry).join(" ")).toContain(
+        body.correlationId,
+      );
+      expect(log.mock.calls.map(([entry]) => entry).join(" ")).not.toContain(
+        "segredo do provedor",
+      );
     } finally {
       log.mockRestore();
     }

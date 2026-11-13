@@ -131,12 +131,19 @@ vínculo, status, tipo, perfis, permissões efetivas, situação da senha
 temporária e histórico administrativo. Usuários inexistentes recebem resposta
 controlada, sem expor informações internas.
 
-O último login ainda não é persistido pelo modelo local atual. A DAN-65 teve
-seu contrato aprovado em 29/09/2026: guardar no banco local somente a data/hora
-do último login que liberou acesso operacional ao ERP. Entrada restrita com
-senha temporária e renovação de sessão não contam. Sem dado anterior, mostrar
-“Indisponível”, sem reconstruir histórico. A consulta preserva as permissões
-atuais da listagem e do detalhe. Esse contrato ainda aguarda implementação.
+A DAN-65 implementa `usuarios.ultimo_login`: somente o último instante em que
+um login liberou acesso operacional, sem histórico nem importação do Auth.
+Listagem e detalhe retornam o mesmo valor ISO ou nulo, sob as permissões atuais,
+e exibem data/hora em pt-BR no fuso do navegador. Legado sem data mostra
+“Indisponível”; erro de consulta permanece erro, não ausência de dado.
+O registro e o tratamento de falhas estão no
+[fluxo de login](../../autenticacao/FLUXO_LOGIN_SERVER_ACTION.md#último-login-operacional--dan-65).
+A migration aditiva `0031_ultimo_login_usuario` foi aplicada somente nos schemas
+locais `dev` e `test` em 13/11/2026, após autorização específica. A validação
+manual local confirmou login, entrada temporária sem registro, registro após
+troca obrigatória e preservação da data após recarga. Resultados dos testes locais
+e criação dos quatro commits aprovados pelo usuário em 13/11/2026.
+Publicação e aplicação em `public` continuam pendentes de autorização específica.
 
 A visão operacional de logs da DAN-60 terá acesso exclusivo do Admin, validado
 no backend, conforme aprovação de 29/09/2026. A fonte consultável dos eventos
