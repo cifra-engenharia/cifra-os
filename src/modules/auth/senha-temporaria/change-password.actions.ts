@@ -9,6 +9,7 @@ import { createSessionRuntime } from "../session/runtime";
 
 import { changeMandatoryPassword } from "./change-password.service";
 import { createTemporaryPasswordRuntime } from "./runtime";
+import { registrarUltimoLogin } from "../login/ultimo-login.runtime";
 
 export type ChangePasswordState = { error: string | null };
 
@@ -51,6 +52,16 @@ export async function changeMandatoryPasswordAction(
       error:
         "Não foi possível alterar a senha. Confira a política e tente novamente.",
     };
+  }
+  // A troca já foi concluída. A consulta informativa não pode desfazê-la;
+  // a rota de destino continua responsável por aplicar a autorização vigente.
+  try {
+    const currentAccess = await runtime.resolveAccess.execute();
+    if (currentAccess.status === "AUTORIZADO") {
+      await registrarUltimoLogin(currentAccess.usuarioId, requestId);
+    }
+  } catch {
+    // Sem prova de acesso operacional, não inventar data de login.
   }
   redirect("/");
 }

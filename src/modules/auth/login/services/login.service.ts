@@ -27,6 +27,7 @@ export type LoginActionState =
     };
 
 type LoginDependencies = {
+  registrarUltimoLogin(usuarioId: string): Promise<void>;
   signInWithPassword(input: {
     email: string;
     senha: string;
@@ -71,6 +72,7 @@ export async function executarLogin(
     }
 
     if (access.status === "AUTORIZADO") {
+      await dependencies.registrarUltimoLogin(access.usuarioId);
       return { status: "REDIRECIONAR", destino: "/" };
     }
 

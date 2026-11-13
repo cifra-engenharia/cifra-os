@@ -16,6 +16,7 @@ const OPERATIONS = new Set([
   "secrets.update",
   "secrets.page",
   "usuarios.list",
+  "usuarios.ultimo-login",
   "usuarios.detail",
   "usuarios.redefinir-senha",
   "usuarios.create",
