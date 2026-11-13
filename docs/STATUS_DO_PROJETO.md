@@ -9,6 +9,35 @@ O Linear é a fonte operacional para revisão, aprovações, integração e publ
 Este documento resume capacidades e limitações; as regras vigentes ficam nos
 contratos dos módulos. Decisões abertas estão em [Decisões pendentes](DECISOES_PENDENTES.md).
 
+## DAN-63 — implementação local (12/11/2026)
+
+Na branch `codex/dan-63-dashboard-administrativo`, a entrada Administração
+consulta usuários, pendências e auditoria com permissões próprias por fonte.
+Fórmulas e limites: [Dashboard administrativo](DASHBOARD_E_LAYOUT_AUTENTICADO.md#dashboard-administrativo--dan-63).
+Passaram 137 testes unitários relacionados, 13 integrações no Docker/schema
+`test`, typecheck, lint, formatação dos arquivos alterados e `build:dev`.
+Revisão independente preliminar de funcionalidade e segurança sem defeitos
+confirmados. Validação manual autenticada concluída: indicadores conferidos com
+banco dev, recarga, cancelamento/reabertura de criação, teclado, temas e mobile.
+Evidências no contrato do dashboard. Ajuste final de identificação dos logs
+validado com RED/GREEN: 30 testes de dashboard/logging, lint dirigido e nova
+checagem de tipos passaram. Build completo anterior a esse ajuste. Plano da
+DAN-63 removido após concluir as validações; decisões preservadas no contrato.
+O impedimento de login foi corrigido com autorização específica em 12/11/2026:
+somente a senha do Admin da fixture no Auth Docker local foi sincronizada com
+DEV_LOCAL_ADMIN_PASSWORD. Auth aceitou a credencial; sessão de diagnóstico encerrada.
+Sem alteração do arquivo de ambiente ou de credenciais de produção.
+Sem migration ou alteração de permissões concedidas. Publicação não autorizada.
+Usuário aprovou os testes dessa primeira entrega e depois solicitou revisão
+visual. A visão executiva escolhida foi implementada com gráficos proporcionais,
+temas claro/escuro e responsividade; 26 testes relacionados, 4 integrações de
+dashboard, lint e typecheck passaram. Revisão independente sem defeitos
+confirmados. Conferência visual em dev concluída; build da revisão aprovado
+(51 páginas), com plano temporário removido após validação.
+Nova interface e testes locais aprovados pelo usuário, incluindo o ajuste de
+recarga por ícone/tooltip. Autorizados os três commits locais por responsabilidade;
+push, PR, merge e produção dependem de autorizações específicas.
+
 ## DAN-61 — validação local concluída (12/11/2026)
 
 Na branch `codex/DAN-61-idempotencia-operacoes`, o início da substituição do

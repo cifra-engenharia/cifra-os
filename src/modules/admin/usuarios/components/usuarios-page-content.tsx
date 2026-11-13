@@ -53,7 +53,8 @@ export function UsuariosPageContent({
   totalPages,
   filters,
   capabilities,
-}: UsuariosPageData) {
+  abrirCriacao = false,
+}: UsuariosPageData & { abrirCriacao?: boolean }) {
   const router = useRouter();
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,7 +84,10 @@ export function UsuariosPageContent({
           </p>
         </div>
         {capabilities.criar ? (
-          <CriarUsuarioDialog references={references} />
+          <CriarUsuarioDialog
+            references={references}
+            initialOpen={abrirCriacao}
+          />
         ) : null}
       </header>
       <form

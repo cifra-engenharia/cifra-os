@@ -27,11 +27,13 @@ const NO_PROFILE = "__sem_perfil__";
 
 export function CriarUsuarioDialog({
   references,
+  initialOpen = false,
 }: {
   references: UsuariosPageData["references"];
+  initialOpen?: boolean;
 }) {
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [credential, setCredential] = useState<{

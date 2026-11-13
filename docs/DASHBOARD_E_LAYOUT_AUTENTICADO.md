@@ -193,6 +193,131 @@ A busca permanece desabilitada. O perfil abre um menu
 acessível com as opções explícitas Claro e Escuro e a ação Sair. O avatar usa
 as iniciais `AD` ou `UR`, pois a sessão não fornece foto de perfil.
 
+## Dashboard Administrativo — DAN-63
+
+A entrada `/administracao` consulta indicadores reais ao carregar ou recarregar.
+O dashboard geral `/` continua independente. Não há polling, realtime, seletor de
+período ou indicador de último login nesta entrega.
+
+| Bloco | Fonte e fórmula | Permissão adicional |
+| --- | --- | --- |
+| Usuários | Todas as contas locais, incluindo Admin, agrupadas pelo status cadastral | `admin.usuarios.visualizar` |
+| Pendências em aberto | `ABERTA` + `EM_ANALISE`, de todos os módulos da central; críticas são o subconjunto `CRITICA` | `admin.pendencias.visualizar` |
+| Eventos de auditoria | Registros `ADMIN` na janela móvel de 168 horas | `admin.auditoria.gerenciar` |
+| Eventos de alta criticidade | Subconjunto `ALTA` dos eventos acima; não representa incidentes confirmados | `admin.auditoria.gerenciar` |
+
+Página e serviço exigem `admin.dashboard.visualizar`. Cada fonte é autorizada
+no servidor, antes da consulta, preservando a exceção do Admin ativo. Fonte sem
+permissão não é consultada nem retornada. Acesso apenas ao dashboard apresenta
+mensagem sem indicadores. Atalhos também exigem acesso ao destino; criação exige
+adicionalmente `admin.usuarios.criar` e abre o formulário existente em
+`/administracao/usuarios?acao=criar`, sem executar criação automaticamente.
+
+O relógio do servidor define uma única janela `[início, fim)`, com início inclusivo
+e fim exclusivo. A interface mostra a atualização no fuso `America/Sao_Paulo`.
+Uma transação Prisma `RepeatableRead` reúne agregações e listas da mesma leitura.
+Contagens de auditoria refletem os registros ainda armazenados após a retenção.
+
+Cada lista contém no máximo cinco itens: usuários `AGUARDANDO_ACESSO` por
+`createdAt`/ID crescentes, pendências críticas não encerradas e eventos `ALTA`
+por `createdAt`/ID decrescentes. Para pendências, a ordenação usa a criação do
+atendimento, não a última recorrência. Os links levam às telas completas;
+a auditoria de alta criticidade abre com esse filtro, sem restringir o histórico
+à janela do dashboard, pois a tela completa usa filtros por dias de calendário.
+
+Somente campos necessários são selecionados. Eventos passam pelo sanitizador
+de resumo existente, sem retornar payloads anteriores/novos ou texto livre do
+log. Pendências usam a descrição sanitizada pelo produtor conforme seu contrato.
+Não há nova API pública, alteração de schema ou concessão de permissões.
+
+Ausência de registros apresenta zero e mensagens de lista vazia. Falha de leitura
+apresenta erro genérico com recarga, sem expor erro técnico ou simular zeros.
+Os logs usam correlação administrativa sanitizada. O layout reutiliza componentes
+e tokens do sistema, mantém ordem de teclado e adapta as colunas ao espaço disponível.
+
+### Visão executiva
+
+Revisão visual aprovada em 12/11/2026: quatro indicadores compactos, atalhos no
+cabeçalho, distribuição de usuários, composição da auditoria e listas operacionais.
+A rosca divide cada status pelo total de usuários. A barra divide `ALTA` e
+`total - ALTA` pelo total de eventos ADMIN da mesma janela. Não são séries
+históricas, metas ou novos indicadores. Total zero mantém fundo neutro e mensagem
+explicativa, sem segmentos ou divisão por zero.
+
+Gráficos usam SVG/CSS no componente de servidor, sem dependências adicionais.
+Legendas numéricas e nomes acessíveis acompanham as cores; cada gráfico é
+omitido quando sua fonte não está autorizada. Cores vêm dos tokens existentes,
+incluindo tema escuro. Grades ajustam as colunas ao espaço disponível sem mudar
+a ordem de navegação por teclado.
+
+O controle de recarga mostra somente o ícone, com nome acessível e tooltip
+“Recarregar dashboard” no hover/foco, dispensável por Escape. Reutiliza o
+componente compartilhado de tooltip sobre Base UI já instalado; mantém o envio
+GET existente. Ajuste conferido no dev e coberto por RED/GREEN (8 testes visuais
+aprovados), lint dirigido e typecheck. O build citado abaixo antecede esse ajuste
+pontual; não foi reexecutado para a troca do controle.
+
+Validação da revisão visual: baseline de 4 testes passou; RED de 2 cenários pela
+ausência dos gráficos e estados vazios; GREEN de 26 testes em 4 arquivos
+(`npm run test -- src/modules/admin/dashboard
+src/modules/admin/usuarios/components/criar-usuario-dialog.test.tsx
+--maxWorkers=1 --pool=threads`). Asserções anteriores passaram a consultar os
+valores por região, pois os totais aparecem também nas legendas. Lint apontou
+acumulador no render da rosca; substituído por cálculo puro e reexecutado com
+sucesso. `npm run typecheck` passou. Quatro integrações de dashboard passaram
+no Docker/test (`npm run test:integration -- tests/integration/admin/dashboard.test.ts`).
+Revisão independente dos dois arquivos visuais sem defeitos confirmados.
+
+Conferência autenticada Docker/dev: claro e escuro, recarga, foco Tab para criar
+usuário e gráficos/legendas em 390 × 844. Largura e scrollWidth do documento:
+390 px; main: 375 px, sem overflow horizontal. Preferência clara e viewport
+original restaurados. Os dados conferidos continuam 6 usuários, 3 pendências,
+37 eventos e 20 de alta criticidade. `npm run build:dev` passou após a revisão
+visual (51 páginas, `/administracao` dinâmica), incluindo TypeScript. Formatação
+dos arquivos visuais e `git diff --check` passaram. Servidor dev pausado durante
+o build e reiniciado depois. Plano temporário removido após a validação.
+
+### Evidências locais da DAN-63 — 12/11/2026
+
+Antes do ajuste final de identificação dos logs, passaram 137 testes unitários
+relacionados, 13 integrações no Docker/test, lint, typecheck e build:dev. O TDD
+registrou falhas iniciais por ausência das unidades e pela criação não abrir a
+partir do atalho, seguidas de resultados positivos. As integrações novas usam
+rollback ou somente leitura e não dependem de banco vazio.
+
+O ajuste final acrescentou `dashboard.read` à lista de operações do logger, sem
+ampliar os campos registrados. RED: o teste recebeu `unknown`; GREEN: 30 testes
+de dashboard/logging passaram (`npm run test -- src/modules/admin/logging.test.ts
+src/modules/admin/dashboard --maxWorkers=1 --pool=threads`). A primeira tentativa
+com forks falhou antes dos testes por timeout de inicialização do worker;
+a execução com um worker threads completou. Revisão independente do diff e
+reavaliação desse ajuste não encontraram defeitos confirmados. A auditoria do
+histórico real permanece posterior aos commits autorizados.
+Lint dirigido dos dois arquivos de logging e `npm run typecheck` passaram após
+o ajuste. O build completo citado acima antecede essa inclusão na lista do logger.
+Plano temporário da DAN-63 removido após as validações, conforme seu ciclo de vida.
+
+Commits autorizados pelo usuário: consulta/regras (service e
+repository, críticos para autorização e consistência); interface/atalhos e
+identificação do log; testes/documentação. Interface e testes locais aprovados,
+incluindo recarga por ícone/tooltip. Push, PR, merge e deploy não estão autorizados.
+
+Na conferência autenticada em Docker/dev, os indicadores exibiram 6 usuários
+(5 ativos, 1 inativo, nenhum aguardando), 3 pendências abertas (1 crítica),
+37 eventos ADMIN na janela e 20 de alta criticidade. Consulta SQL somente leitura
+confirmou esses totais. A recarga atualizou o horário sem alterar os dados.
+O formulário de criação abriu, foi cancelado e abriu novamente após retornar ao
+dashboard, sem criar usuários. O foco por Tab passou de recarga para o atalho.
+Temas claro/escuro conferidos no desktop; em 390 × 844, cards/listas legíveis,
+documento com largura e scrollWidth de 390 px, sem overflow horizontal. Tema
+claro e tamanho original do navegador restaurados após os testes.
+
+O primeiro carregamento após alternar build/dev teve falha no chunk HMR de
+desenvolvimento; uma recarga carregou a tela e as navegações seguintes funcionaram.
+Isso não comprova comportamento em produção, que não foi acessada nesta tarefa.
+Permissões parciais/negadas e falha de dados foram cobertas em testes automatizados;
+a conferência visual autenticada utilizou somente o Admin local.
+
 ## Dashboard inicial
 
 O dashboard contém:
