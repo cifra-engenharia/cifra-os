@@ -1,5 +1,26 @@
 # Changelog
 
+## 16/11/2026 — Continuação da regressão DAN-62
+
+- Consolidadas evidências de login/troca obrigatória, recuperação e substituição
+  autorizada do Admin local; sucessor ativo, anterior inativo e sessões conferidas.
+- Registrados 30 testes de e-mail/reconciliação e suíte final com 1.232 testes
+  aprovados; revisão independente satisfeita. Usuário aprovou testes locais
+  e autorizou os três commits em 16/11. Publicação permanece separada.
+
+## 13/11/2026 — Regressão administrativa em andamento — DAN-62
+
+- Registrados matriz, comandos e resultados reais da regressão do módulo entregue.
+- Consultas administrativas verificadas em navegador interno em background;
+  exclusões aprovadas e cenários ainda pendentes explícitos no relatório.
+- Registrada correção autorizada da apresentação de acesso negado, preservando
+  permissões; contrato de autorização documenta alcance e limites.
+- Suítes completas separadas passaram com 1.229 unitários e 351 integrações;
+  causa das falhas anteriores continua não comprovada, com diagnóstico preservado.
+- Documentadas correção autorizada de origem em Pendências e validações manuais
+  de usuário/perfis/status/e-mail e atendimento sintéticos. Cenários sensíveis
+  ainda pendentes impediam declarar validação completa naquela rodada.
+
 ## 12/11/2026 — Repetição segura das operações críticas — DAN-61
 
 - Consolidada a matriz dos quatro fluxos, com chaves, autorização, concorrência

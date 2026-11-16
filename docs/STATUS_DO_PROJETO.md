@@ -9,6 +9,28 @@ O Linear é a fonte operacional para revisão, aprovações, integração e publ
 Este documento resume capacidades e limitações; as regras vigentes ficam nos
 contratos dos módulos. Decisões abertas estão em [Decisões pendentes](DECISOES_PENDENTES.md).
 
+## DAN-62 — testes locais aprovados (16/11/2026)
+
+Base `main` `0e42e3d`, incluindo DAN-65. Regressão limitada ao módulo entregue:
+exclui DAN-48 arquivada, produtor RH e DAN-32/DAN-60 canceladas, conforme decisão
+do usuário. Migrations locais dev/test em dia (31). Após a primeira rodada com
+falhas, as suítes completas separadas passaram: 1.229 unitários e 351 integrações.
+A causa das falhas anteriores não foi comprovada; diagnóstico SMTP preservado.
+Criação, perfis, status, e-mail e atendimento de pendências avançaram com fixtures
+autorizadas no navegador interno em background. Aceite ainda não concluído; evidências,
+revisão dirigida, riscos residuais e aprovação pendente no [relatório DAN-62](relatorios/DAN-62-regressao-admin.md).
+Correção autorizada da apresentação de acesso negado nas páginas com guard
+administrativo compartilhado, preservando permissões. Corrigida também, mediante
+autorização, a origem do POST de pendências atrás do gateway (14 testes dirigidos
+e ensaio manual passaram). Sem migration, Linear ou produção.
+Em 16/11, recuperação e substituição autorizadas avançaram até novo login do
+sucessor, único Admin ativo; anterior inativo, sessões removidas e auditoria
+conferida. Perfil temporário de recuperação da fixture foi removido. Integrações
+dirigidas de e-mail/reconciliação passaram em 30 testes. Novo login do anterior
+recusado genericamente; UI não distingue falha de senha de inatividade. Suíte
+final passou em 1.232/1.232 testes e revisão preliminar sem bloqueadores materiais.
+Testes locais aprovados pelo usuário em 16/11; três commits autorizados. Publicação depende de autorização específica.
+
 ## DAN-63 — implementação local (12/11/2026)
 
 Na branch `codex/dan-63-dashboard-administrativo`, a entrada Administração

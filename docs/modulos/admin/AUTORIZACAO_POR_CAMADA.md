@@ -20,6 +20,18 @@ criado ou alterado pela interface.
 Não existe cache persistente. Alterações em perfis, vínculos ou permissões são
 observadas na próxima requisição. O proxy não participa dessa resolução.
 
+## Apresentação de acesso negado — DAN-62
+
+Nas páginas que usam `requireAdminPagePermission`, a recusa `ACCESS_DENIED`
+continua registrada como WARN e interrompe a renderização protegida. O servidor
+redireciona para `/administracao/acesso-negado`, página estática no layout privado,
+com explicação em português e link para o dashboard geral. O destino é fixo.
+Não há mudança nas permissões exigidas, serviços ou respostas das APIs.
+
+Erros de autenticação, indisponibilidade e erros desconhecidos continuam sendo
+propagados. Recuperação/substituição do Admin usam guards diretamente; essas
+rotas e recusas tardias após o primeiro guard não estão abrangidas pelo ajuste.
+
 ## Redefinição administrativa de senha — ADM-013 / DAN-40
 
 O detalhe exige `admin.usuarios.visualizar` e retorna

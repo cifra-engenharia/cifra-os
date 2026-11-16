@@ -21,6 +21,9 @@ O Admin ativo mantém a exceção existente. Uma permissão não concede a outra
 escrita sem consulta retorna somente identificador e versão. Backend autoriza
 as operações independentemente da interface; executor vem da sessão e a
 correlação é gerada no servidor. POST exige JSON e mesma origem.
+Desde a correção DAN-62, a origem é comparada com a URL pública configurada
+em `APP_URL`, inclusive atrás do gateway local. URL interna do Next e
+`x-forwarded-host` não definem a origem permitida; origem ausente é recusada.
 
 Responsáveis elegíveis são usuários ativos com permissão de resolver em perfil
 ativo, ou o Admin ativo. A consulta retorna somente identificador e nome de
