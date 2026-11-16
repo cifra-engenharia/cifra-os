@@ -1,5 +1,16 @@
 # Módulo Administrador
 
+## Regressão DAN-62 — 16/11/2026
+
+Validação local do módulo entregue aprovada pelo usuário em 16/11/2026; escopo,
+resultados e limites no [relatório de regressão](../../relatorios/DAN-62-regressao-admin.md).
+Não equivale à publicação ou aprovação de produção. DAN-48 arquivada, produtor
+de desligamento RH e funcionalidades canceladas DAN-32/DAN-60 ficam fora desta
+rodada por decisão do usuário. A correção autorizada da apresentação de acesso
+negado preserva permissões; alcance e limites em
+[Autorização por camada](AUTORIZACAO_POR_CAMADA.md#apresentação-de-acesso-negado--dan-62).
+Os contratos abaixo permanecem vigentes.
+
 Responsabilidades:
 
 - visualizar usuários;

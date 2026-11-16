@@ -13,6 +13,9 @@ vi.mock("@/modules/auth/authorization/authorization.server", () => ({
 vi.mock("@/modules/admin/pendencias/runtime", () => ({
   createPendenciaRuntime: () => mocks,
 }));
+vi.mock("@/core/config/env-server", () => ({
+  getAppUrl: () => "http://localhost",
+}));
 import { GET, POST } from "./route";
 const id = randomUUID();
 const route = { params: Promise.resolve({ id }) };
@@ -59,6 +62,47 @@ it("rejeita mutação entre origens", async () => {
   expect((await POST(request({}, "https://outra.test"), route)).status).toBe(
     403,
   );
+  expect(mocks.executar).not.toHaveBeenCalled();
+});
+it("rejeita origem ausente antes de executar a mutação", async () => {
+  const req = request({ acao: "RESOLUCAO", versao: 1 });
+  req.headers.delete("origin");
+  expect((await POST(req, route)).status).toBe(403);
+  expect(mocks.executar).not.toHaveBeenCalled();
+});
+it("aceita origem pública configurada quando Next recebe a URL interna do gateway", async () => {
+  const res = await POST(
+    new Request(`http://127.0.0.1:3101/api/administracao/pendencias/${id}`, {
+      method: "POST",
+      headers: {
+        origin: "http://localhost",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        acao: "COMENTARIO",
+        comentario: "Conferência sintética",
+        versao: 1,
+      }),
+    }),
+    route,
+  );
+  expect(res.status).toBe(200);
+  expect(mocks.executar).toHaveBeenCalledOnce();
+});
+it("não confia em origem externa coincidente com URL ou forwarded-host", async () => {
+  const res = await POST(
+    new Request(`https://outra.test/api/administracao/pendencias/${id}`, {
+      method: "POST",
+      headers: {
+        origin: "https://outra.test",
+        "x-forwarded-host": "localhost",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ acao: "RESOLUCAO", versao: 1 }),
+    }),
+    route,
+  );
+  expect(res.status).toBe(403);
   expect(mocks.executar).not.toHaveBeenCalled();
 });
 it("retorna conflito e referência do sucessor sem dados operacionais", async () => {
