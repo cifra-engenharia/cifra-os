@@ -18,7 +18,6 @@ import type { UsuarioPresentation } from "../usuarios.presentation";
 import { UsuarioDetailDrawer } from "./usuario-detail-drawer";
 import { UltimoLogin } from "./ultimo-login";
 import { CriarUsuarioDialog } from "./criar-usuario-dialog";
-import { UsuarioPerfisAction } from "./usuario-perfis-editor";
 import { UsuarioStatusAction } from "./usuario-status-dialog";
 import { UsuarioEmailAction } from "./usuario-email-dialog";
 
@@ -222,7 +221,12 @@ export function UsuariosPageContent({
                           label={item.nome ?? item.email}
                         />
                         {capabilities.gerenciarPerfis && (
-                          <UsuarioPerfisAction id={item.id} />
+                          <Link
+                            className="rounded-lg px-2.5 py-2 text-xs font-semibold text-secondary hover:bg-surface-strong"
+                            href={`/gti/usuarios/${item.id}/perfis`}
+                          >
+                            Gerenciar perfis
+                          </Link>
                         )}
                         {capabilities.alterarStatus &&
                           item.tipo === "REGULAR" && (

@@ -121,7 +121,7 @@ describe("dashboard visual", () => {
     );
     expect(
       screen.getByRole("link", { name: "Gerenciar perfis" }),
-    ).toHaveAttribute("href", "/administracao/perfis-permissoes");
+    ).toHaveAttribute("href", "/gti/perfis-permissoes");
     expect(
       within(screen.getByRole("region", { name: "Usuários" })).getByText("0"),
     ).toBeInTheDocument();

@@ -115,7 +115,7 @@ describe("gerenciamento de perfis", () => {
     );
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(
-        "/api/administracao/perfis/perfil/status",
+        "/api/gti/perfis/perfil/status",
         expect.objectContaining({
           method: "PATCH",
           body: JSON.stringify({

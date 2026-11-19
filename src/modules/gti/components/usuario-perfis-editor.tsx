@@ -10,8 +10,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { withCorrelationId } from "@/core/http/correlation-message";
-import { usuarioQueryKeys } from "../usuarios.queries";
-import type { UsuarioPerfisService } from "../usuario-perfis.service";
+import { usuarioQueryKeys } from "@/modules/admin/usuarios/usuarios.queries";
+import type { UsuarioPerfisService } from "@/modules/admin/usuarios/usuario-perfis.service";
 
 type Data = Awaited<ReturnType<UsuarioPerfisService["read"]>>;
 type Preview = Awaited<ReturnType<UsuarioPerfisService["preview"]>>;
@@ -28,7 +28,7 @@ const statuses = {
   AGUARDANDO_ACESSO: "Aguardando acesso",
 };
 async function request(path: string, method = "GET", body?: unknown) {
-  const response = await fetch(`/api/administracao/usuarios${path}`, {
+  const response = await fetch(`/api/gti/usuarios${path}`, {
     method,
     credentials: "same-origin",
     cache: "no-store",
@@ -45,48 +45,21 @@ async function request(path: string, method = "GET", body?: unknown) {
     );
   return result;
 }
-export function UsuarioPerfisAction({ id }: { id: string }) {
-  const [open, setOpen] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+export function AtribuicoesUsuario({ id }: { id: string }) {
   const client = useQueryClient();
   const router = useRouter();
-  function close() {
-    setOpen(false);
-    trigger.current?.focus();
-  }
+  const close = () => router.replace("/gti");
   return (
-    <>
-      <button
-        ref={trigger}
-        type="button"
-        onClick={() => {
-          setSaved(false);
-          setOpen(true);
-        }}
-        className="inline-flex min-h-8 cursor-pointer items-center rounded-lg px-2.5 text-xs font-semibold text-secondary hover:bg-surface-strong focus-visible:outline-2 focus-visible:outline-focus"
-      >
-        Gerenciar perfis
-      </button>
-      {saved && (
-        <span role="status" className="sr-only">
-          Perfis atualizados.
-        </span>
-      )}
-      {open && (
-        <UsuarioPerfisEditor
-          id={id}
-          request={request}
-          onClose={close}
-          onSaved={() => {
-            close();
-            setSaved(true);
-            void client.invalidateQueries({ queryKey: usuarioQueryKeys.all });
-            router.refresh();
-          }}
-        />
-      )}
-    </>
+    <UsuarioPerfisEditor
+      id={id}
+      request={request}
+      onClose={close}
+      onSaved={() => {
+        void client.invalidateQueries({ queryKey: usuarioQueryKeys.all });
+        close();
+        router.refresh();
+      }}
+    />
   );
 }
 export function UsuarioPerfisEditor({

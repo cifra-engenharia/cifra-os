@@ -377,7 +377,7 @@ export function DashboardContent({ data }: { data: DashboardData }) {
               ) : null}
               {capabilities.perfis ? (
                 <Link
-                  href="/administracao/perfis-permissoes"
+                  href="/gti/perfis-permissoes"
                   prefetch={false}
                   className={linkClass}
                 >

@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import type { PerfilService } from "../perfis.service";
+import type { PerfilService } from "@/modules/admin/perfis/perfis.service";
 
 type Data = Awaited<ReturnType<PerfilService["permissions"]>>;
 type Preview = Awaited<ReturnType<PerfilService["previewPermissions"]>>;
@@ -17,6 +17,9 @@ const button =
 const primary = `${button} bg-accent text-accent-contrast hover:opacity-90`;
 const names: Record<string, string> = {
   admin: "Administração",
+  administracao: "Administração",
+  portais: "Portais",
+  acessos: "Acessos",
   rh: "RH/DP",
   licitacoes: "Licitações",
   auditoria: "Auditoria",

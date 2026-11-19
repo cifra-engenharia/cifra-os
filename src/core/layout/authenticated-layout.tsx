@@ -21,6 +21,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { GTI_PROFILE_PERMISSIONS } from "@/modules/gti/navigation";
 import { CifraLogo } from "@/components/brand/cifra-logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -126,12 +127,6 @@ function navigationItemsForPermissions(
     hasPermission(ADMIN_NAVIGATION_PERMISSIONS.usuariosVisualizar)
       ? { label: "Usuários", href: "/administracao/usuarios" }
       : null,
-    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.perfisVisualizar)
-      ? {
-          label: "Perfis e Permissões",
-          href: "/administracao/perfis-permissoes",
-        }
-      : null,
     hasPermission(ADMIN_NAVIGATION_PERMISSIONS.auditoriaGerenciar)
       ? { label: "Auditoria", href: "/administracao/auditoria" }
       : null,
@@ -179,6 +174,25 @@ function navigationItemsForPermissions(
       : []),
     ...(rhChildren.length > 0
       ? [{ ...baseNavigationItems[1], children: rhChildren }]
+      : []),
+    ...(GTI_PROFILE_PERMISSIONS.some(hasPermission)
+      ? [
+          {
+            label: "GTI",
+            icon: IconShieldLock,
+            children: [
+              { label: "Painel do GTI", href: "/gti" },
+              ...(hasPermission(ADMIN_NAVIGATION_PERMISSIONS.perfisVisualizar)
+                ? [
+                    {
+                      label: "Perfis e Permissões",
+                      href: "/gti/perfis-permissoes",
+                    },
+                  ]
+                : []),
+            ],
+          },
+        ]
       : []),
     ...(administrationItem ? [administrationItem] : []),
   ];
@@ -377,7 +391,11 @@ function Navigation({
       new Set(
         navigationItems
           .filter((item) =>
-            item.children?.some((child) => child.href === pathname),
+            item.children?.some(
+              (child) =>
+                child.href === pathname ||
+                (child.href === "/gti" && pathname.startsWith("/gti/")),
+            ),
           )
           .map((item) => item.label),
       ),
@@ -470,7 +488,11 @@ function Navigation({
           const ItemIcon = item.icon;
           const itemIsActive = item.href
             ? pathname === item.href || pathname.startsWith(`${item.href}/`)
-            : item.children?.some((child) => child.href === pathname);
+            : item.children?.some(
+                (child) =>
+                  child.href === pathname ||
+                  (child.href === "/gti" && pathname.startsWith("/gti/")),
+              );
           const itemIsExpanded = expandedItems.has(item.label);
           const submenuId = `${submenuIdPrefix}-${item.label
             .toLowerCase()

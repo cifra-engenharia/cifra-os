@@ -58,6 +58,30 @@ const licitacoesPermissions = [
 ];
 
 describe("AuthenticatedLayout", () => {
+  it("mantém o GTI ativo com apenas a permissão de atribuição", () => {
+    navigationMocks.pathname = "/gti/usuarios/selecionado/perfis";
+    render(
+      <AuthenticatedLayout
+        user={{ ...user, tipoUsuario: "REGULAR" }}
+        permissions={["admin.usuarios.gerenciar_perfis"]}
+        logoutAction={vi.fn()}
+      >
+        <p>Atribuições</p>
+      </AuthenticatedLayout>,
+    );
+    const sidebar = within(screen.getByTestId("desktop-sidebar"));
+    expect(sidebar.getByRole("button", { name: "GTI" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(
+      sidebar.getByRole("link", { name: "Painel do GTI" }),
+    ).toHaveAttribute("href", "/gti");
+    expect(
+      sidebar.queryByRole("link", { name: "Perfis e Permissões" }),
+    ).toBeNull();
+    expect(sidebar.queryByRole("button", { name: "Administração" })).toBeNull();
+  });
   it("oferece recuperação sem dashboard ou visualização de usuários somente ao regular autorizado", async () => {
     const browserUser = userEvent.setup();
     const view = render(
@@ -647,7 +671,7 @@ describe("AuthenticatedLayout", () => {
       within(sidebar).getByRole("link", { name: "Cargos" }),
     ).toBeInTheDocument();
     await browserUser.click(
-      within(sidebar).getByRole("button", { name: "Administração" }),
+      within(sidebar).getByRole("button", { name: "GTI" }),
     );
     expect(
       within(sidebar).getByRole("link", { name: "Perfis e Permissões" }),

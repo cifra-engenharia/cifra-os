@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { PerfilService } from "../perfis.service";
+import type { PerfilService } from "@/modules/admin/perfis/perfis.service";
 import { PermissoesEditor } from "./permissoes-editor";
 
 type Perfil = {
@@ -69,7 +69,7 @@ async function api<T>(
   method = "GET",
   body?: unknown,
 ): Promise<T> {
-  const response = await fetch(`/api/administracao/perfis${path}`, {
+  const response = await fetch(`/api/gti/perfis${path}`, {
     method,
     cache: "no-store",
     ...(body === undefined
