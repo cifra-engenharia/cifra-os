@@ -30,7 +30,27 @@ export const estados = [
   { uf: "TO", nome: "Tocantins", codigoIbge: "17" },
 ] as const;
 
+const catalogoPortais = [
+  {
+    codigo: "portais.administracao.visualizar",
+    descricao: "Consultar portais e histórico.",
+  },
+  {
+    codigo: "portais.administracao.gerenciar",
+    descricao: "Editar conteúdo dos portais.",
+  },
+  {
+    codigo: "portais.administracao.alterar_status",
+    descricao: "Alterar situação dos portais.",
+  },
+  {
+    codigo: "portais.acessos.gerenciar",
+    descricao: "Gerenciar acessos aos portais.",
+  },
+] as const;
+
 export const permissoes = [
+  ...catalogoPortais,
   {
     codigo: "licitacoes.clientes.visualizar",
     descricao: "Visualizar clientes de Licitações.",
@@ -166,7 +186,39 @@ export const permissoes = [
   },
 ] as const;
 
+const perfisPortais = [
+  {
+    id: "78776141-36cb-4143-ad4e-342976604531",
+    nome: "Consulta de Portais",
+    permissoes: ["portais.administracao.visualizar"],
+  },
+  {
+    id: "a51daec2-7755-4d45-be47-dbc33f46601c",
+    nome: "Editor de Portais",
+    permissoes: [
+      "portais.administracao.visualizar",
+      "portais.administracao.gerenciar",
+    ],
+  },
+  {
+    id: "c7ddbefc-3fd0-45a8-8144-32c5b381b93d",
+    nome: "Gestor de Portais",
+    permissoes: [
+      "portais.administracao.visualizar",
+      "portais.administracao.gerenciar",
+      "portais.administracao.alterar_status",
+      "portais.acessos.gerenciar",
+    ],
+  },
+].map(({ id, nome, permissoes }) => ({
+  id,
+  nome,
+  descricao: nome,
+  permissoes,
+}));
+
 export const perfis = [
+  ...perfisPortais,
   {
     nome: "Consulta Licitações",
     descricao: "Perfil inicial do CIFRA OS.",
@@ -301,6 +353,31 @@ async function seedPermissoesEPerfis(prisma: PrismaClient): Promise<void> {
       }
 
       for (const perfilSeed of perfis) {
+        if ("id" in perfilSeed) {
+          if (await tx.perfil.findUnique({ where: { id: perfilSeed.id } }))
+            continue;
+          const homonimos = await tx.$queryRaw<Array<{ id: string }>>`
+            SELECT id FROM perfis WHERE lower(btrim(nome)) = lower(btrim(${perfilSeed.nome}))
+          `;
+          if (homonimos.length) {
+            const mensagem = `Perfil homônimo de origem desconhecida: ${perfilSeed.nome}`;
+            console.error(mensagem);
+            throw new Error(mensagem);
+          }
+          await tx.perfil.create({
+            data: {
+              id: perfilSeed.id,
+              nome: perfilSeed.nome,
+              descricao: perfilSeed.descricao,
+              permissoes: {
+                create: perfilSeed.permissoes.map((codigo) => ({
+                  permissao: { connect: { codigo } },
+                })),
+              },
+            },
+          });
+          continue;
+        }
         const perfil = await tx.perfil.upsert({
           where: { nome: perfilSeed.nome },
           create: {
@@ -313,6 +390,12 @@ async function seedPermissoesEPerfis(prisma: PrismaClient): Promise<void> {
           },
           select: { id: true },
         });
+
+        if (perfisPortais.some(({ id }) => id === perfil.id)) {
+          const mensagem = `Nome de perfil legado ocupado por perfil de Portais: ${perfilSeed.nome}`;
+          console.error(mensagem);
+          throw new Error(mensagem);
+        }
 
         for (const codigo of perfilSeed.permissoes) {
           const permissaoId = permissoesPorCodigo.get(codigo);

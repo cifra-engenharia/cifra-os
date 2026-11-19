@@ -84,3 +84,14 @@ Ela não implica outras permissões administrativas.
 uma tentativa manual de e-mail (DAN-56). Exige também `admin.dashboard.visualizar`.
 Não concede acesso aos avisos pessoais de outros usuários e não é atribuída
 automaticamente aos perfis regulares pelo seed.
+
+## Portais do GTI
+
+| Permissão | Perfis que recebem a permissão na primeira carga |
+| --- | --- |
+| `portais.administracao.visualizar` | Consulta de Portais, Editor de Portais, Gestor de Portais |
+| `portais.administracao.gerenciar` | Editor de Portais, Gestor de Portais |
+| `portais.administracao.alterar_status` | Gestor de Portais |
+| `portais.acessos.gerenciar` | Gestor de Portais |
+
+A carga identifica esses três perfis por UUID permanente. Execuções posteriores preservam nome, situação e permissões. Se um perfil de outra origem já ocupar o nome inicial, a carga do catálogo informa a colisão e desfaz a transação. A mesma proteção impede que um perfil de Portais renomeado receba permissões por ocupar o nome inicial de um perfil legado. A atribuição de perfis a usuários continua manual.
