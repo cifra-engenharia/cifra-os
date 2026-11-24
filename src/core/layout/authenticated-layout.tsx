@@ -21,7 +21,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { GTI_PERMISSIONS } from "@/modules/gti/navigation";
+import { gtiNavigationItems } from "@/modules/gti/navigation";
 import { CifraLogo } from "@/components/brand/cifra-logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -62,6 +62,7 @@ type NavigationItem = {
   label: string;
   icon: Icon;
   href?: string;
+  sectionPath?: string;
   children?: Array<{ label: string; href?: string }>;
 };
 
@@ -113,6 +114,7 @@ function navigationItemsForPermissions(
       ? { label: "Auditoria", href: "/licitacoes/auditoria" }
       : null,
   ].filter((item): item is { label: string; href: string } => item !== null);
+  const gtiChildren = gtiNavigationItems(hasPermission);
 
   const adminChildren = [
     !isAdmin && hasPermission(ADMIN_NAVIGATION_PERMISSIONS.adminRecuperar)
@@ -175,22 +177,13 @@ function navigationItemsForPermissions(
     ...(rhChildren.length > 0
       ? [{ ...baseNavigationItems[1], children: rhChildren }]
       : []),
-    ...(GTI_PERMISSIONS.some(hasPermission)
+    ...(gtiChildren.length > 0
       ? [
           {
             label: "GTI",
             icon: IconShieldLock,
-            children: [
-              { label: "Painel do GTI", href: "/gti" },
-              ...(hasPermission(ADMIN_NAVIGATION_PERMISSIONS.perfisVisualizar)
-                ? [
-                    {
-                      label: "Perfis e Permissões",
-                      href: "/gti/perfis-permissoes",
-                    },
-                  ]
-                : []),
-            ],
+            sectionPath: "/gti",
+            children: gtiChildren,
           },
         ]
       : []),
@@ -198,6 +191,17 @@ function navigationItemsForPermissions(
   ];
 
   return navigationItems;
+}
+
+function hasActiveSubitem(item: NavigationItem, pathname: string) {
+  if (item.sectionPath) {
+    return (
+      pathname === item.sectionPath ||
+      pathname.startsWith(`${item.sectionPath}/`)
+    );
+  }
+
+  return item.children?.some((child) => child.href === pathname);
 }
 
 function accessLabel(type: AuthenticatedUserPresentation["tipoUsuario"]) {
@@ -390,13 +394,7 @@ function Navigation({
     () =>
       new Set(
         navigationItems
-          .filter((item) =>
-            item.children?.some(
-              (child) =>
-                child.href === pathname ||
-                (child.href === "/gti" && pathname.startsWith("/gti/")),
-            ),
-          )
+          .filter((item) => hasActiveSubitem(item, pathname))
           .map((item) => item.label),
       ),
   );
@@ -488,11 +486,7 @@ function Navigation({
           const ItemIcon = item.icon;
           const itemIsActive = item.href
             ? pathname === item.href || pathname.startsWith(`${item.href}/`)
-            : item.children?.some(
-                (child) =>
-                  child.href === pathname ||
-                  (child.href === "/gti" && pathname.startsWith("/gti/")),
-              );
+            : hasActiveSubitem(item, pathname);
           const itemIsExpanded = expandedItems.has(item.label);
           const submenuId = `${submenuIdPrefix}-${item.label
             .toLowerCase()

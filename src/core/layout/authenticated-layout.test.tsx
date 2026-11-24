@@ -75,13 +75,52 @@ describe("AuthenticatedLayout", () => {
       "true",
     );
     expect(
-      sidebar.getByRole("link", { name: "Painel do GTI" }),
-    ).toHaveAttribute("href", "/gti");
+      sidebar.getByRole("link", { name: "Perfis e Permissões" }),
+    ).toHaveAttribute("href", "/gti/usuarios");
     expect(
-      sidebar.queryByRole("link", { name: "Perfis e Permissões" }),
+      sidebar.queryByRole("link", { name: "Gestão de portais" }),
     ).toBeNull();
     expect(sidebar.queryByRole("button", { name: "Administração" })).toBeNull();
   });
+  it.each([
+    {
+      permissions: ["*"],
+      destinations: ["/gti/portais", "/gti/perfis-permissoes"],
+    },
+    {
+      permissions: ["portais.acessos.gerenciar"],
+      destinations: ["/gti/portais", "/gti/perfis-permissoes/portais"],
+    },
+    {
+      permissions: ["portais.administracao.visualizar"],
+      destinations: ["/gti/portais"],
+    },
+    {
+      permissions: ["admin.perfis.visualizar"],
+      destinations: ["/gti/perfis-permissoes"],
+    },
+  ])(
+    "exibe só os destinos disponíveis para $permissions",
+    ({ permissions, destinations }) => {
+      navigationMocks.pathname = destinations[0];
+      render(
+        <AuthenticatedLayout
+          user={{ ...user, tipoUsuario: "REGULAR" }}
+          permissions={permissions}
+          logoutAction={vi.fn()}
+        >
+          <p>GTI</p>
+        </AuthenticatedLayout>,
+      );
+      const submenu = within(screen.getByTestId("navigation-submenu-gti"));
+      const links = submenu.getAllByRole("link");
+      expect(links.map((link) => link.getAttribute("href"))).toEqual(
+        destinations,
+      );
+      expect(links[0]).toHaveAttribute("aria-current", "page");
+      expect(submenu.queryByRole("link", { name: "Painel do GTI" })).toBeNull();
+    },
+  );
   it("oferece recuperação sem dashboard ou visualização de usuários somente ao regular autorizado", async () => {
     const browserUser = userEvent.setup();
     const view = render(

@@ -1,15 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { IconLoader2 } from "@tabler/icons-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconLoader2,
+  IconPlus,
+  IconRefresh,
+  IconSearch,
+  IconShield,
+} from "@tabler/icons-react";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { PageContainer } from "@/core/layout/page-container";
 import {
   QueryPageError,
   QueryPageLoading,
 } from "@/core/query/query-page-state";
 import { withCorrelationId } from "@/core/http/correlation-message";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonClassName } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +31,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -24,6 +40,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { toast } from "@/components/ui/toast";
 import type { PerfilService } from "@/modules/admin/perfis/perfis.service";
 import { PermissoesEditor } from "./permissoes-editor";
 
@@ -49,13 +66,6 @@ type Data = {
   };
 };
 type Existing = Pick<Perfil, "id" | "nome" | "ativo" | "versao">;
-const button =
-  "rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35 disabled:cursor-not-allowed disabled:opacity-50";
-const input =
-  "mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35";
-const dialogButton = `${button} min-h-11 cursor-pointer px-5`;
-const primaryButton =
-  "min-h-11 cursor-pointer rounded-xl bg-accent px-5 text-sm font-semibold text-accent-contrast outline-none transition-opacity hover:opacity-90 focus-visible:ring-4 focus-visible:ring-focus/30 disabled:cursor-not-allowed disabled:opacity-50";
 
 class RequestError extends Error {
   constructor(
@@ -99,8 +109,10 @@ const statusLabel = {
 
 export function PerfisPage({
   podeConsultarAcessos = false,
+  podeAtribuirPerfis = false,
 }: {
   podeConsultarAcessos?: boolean;
+  podeAtribuirPerfis?: boolean;
 }) {
   const client = useQueryClient();
   const [filters, setFilters] = useState({
@@ -117,19 +129,32 @@ export function PerfisPage({
   const [existing, setExisting] = useState<Existing | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const dialogTrigger = useRef<HTMLButtonElement>(null);
+  const editFeedback = useRef<HTMLParagraphElement>(null);
+  const statusFeedback = useRef<HTMLParagraphElement>(null);
+  const statusTitle = useRef<HTMLHeadingElement>(null);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
   const query = useQuery({
     queryKey: ["admin-perfis", filters],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       api<Data>(
         `?${new URLSearchParams({ ...filters, pagina: String(filters.pagina) })}`,
       ),
   });
+  useEffect(() => {
+    if (error && editor) editFeedback.current?.focus();
+    if (target && (error || preview)) statusFeedback.current?.focus();
+  }, [error, editor, preview, target]);
+
+  function changePage(pagina: number) {
+    setFilters((current) => ({ ...current, pagina }));
+    resultsHeading.current?.focus();
+  }
 
   function startEdit(value: Perfil | "novo") {
     setError("");
     setExisting(null);
-    setNotice("");
     setEditor(value);
   }
   async function save(event: React.FormEvent<HTMLFormElement>) {
@@ -146,9 +171,9 @@ export function PerfisPage({
         editor === "novo" ? "POST" : "PATCH",
         editor === "novo" ? data : { ...data, versao: editor.versao },
       );
-      setEditor(null);
-      setNotice("Perfil salvo.");
+      toast.success("Perfil salvo.");
       await client.invalidateQueries({ queryKey: ["admin-perfis"] });
+      setEditor(null);
     } catch (err) {
       setError(
         err instanceof Error
@@ -165,7 +190,6 @@ export function PerfisPage({
     setEditor(null);
     setPreview(null);
     setError("");
-    setNotice("");
     setPending(true);
     try {
       setPreview(
@@ -194,10 +218,10 @@ export function PerfisPage({
         confirmado: true,
         impacto: preview.impacto,
       });
+      toast.success("Status do perfil atualizado.");
+      await client.invalidateQueries({ queryKey: ["admin-perfis"] });
       setTarget(null);
       setPreview(null);
-      setNotice("Status do perfil atualizado.");
-      await client.invalidateQueries({ queryKey: ["admin-perfis"] });
     } catch (err) {
       setPreview(null);
       setError(
@@ -211,17 +235,82 @@ export function PerfisPage({
   }
 
   if (query.isPending) return <QueryPageLoading label="Carregando perfis" />;
+  const linkAtribuicao = podeAtribuirPerfis && (
+    <Link className={buttonClassName("outline")} href="/gti/usuarios">
+      Atribuir perfis a um usuário
+    </Link>
+  );
   if (query.isError)
     return (
-      <QueryPageError
-        message={query.error.message}
-        retry={() => void query.refetch()}
-      />
+      <>
+        {linkAtribuicao && (
+          <PageContainer className="pb-0">{linkAtribuicao}</PageContainer>
+        )}
+        <QueryPageError
+          message={query.error.message}
+          retry={() => void query.refetch()}
+        />
+      </>
     );
   const data = query.data;
+  const { capabilities } = data;
+  function renderActions(perfil: Perfil) {
+    return (
+      <div className="flex flex-wrap gap-2 @min-[44rem]:justify-end">
+        {podeConsultarAcessos && (
+          <Link
+            className={buttonClassName("outline")}
+            href={`/gti/perfis-permissoes/${perfil.id}/portais?origem=perfis`}
+            prefetch={false}
+            aria-label={`Portais do perfil ${perfil.nome}`}
+          >
+            Portais
+          </Link>
+        )}
+        {capabilities.gerenciarPermissoes && (
+          <Button
+            variant="outline"
+            aria-label={`Permissões de ${perfil.nome}`}
+            onClick={(event) => {
+              dialogTrigger.current = event.currentTarget;
+              setPermissionsEditor(perfil);
+            }}
+          >
+            Permissões
+          </Button>
+        )}
+        {capabilities.gerenciar && (
+          <Button
+            variant="outline"
+            aria-label={`Editar ${perfil.nome}`}
+            onClick={(event) => {
+              dialogTrigger.current = event.currentTarget;
+              startEdit(perfil);
+            }}
+          >
+            Editar
+          </Button>
+        )}
+        {capabilities.alterarStatus && (
+          <Button
+            variant="outline"
+            disabled={pending}
+            onClick={(event) => {
+              dialogTrigger.current = event.currentTarget;
+              void loadPreview(perfil);
+            }}
+            aria-label={`${perfil.ativo ? "Inativar" : "Reativar"} ${perfil.nome}`}
+          >
+            {perfil.ativo ? "Inativar" : "Reativar"}
+          </Button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <PageContainer>
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Perfis e Permissões
@@ -231,193 +320,233 @@ export function PerfisPage({
             acesso.
           </p>
         </div>
-        {data.capabilities.gerenciar && (
-          <button
-            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35 active:translate-y-px"
-            onClick={() => startEdit("novo")}
-          >
-            Criar perfil
-          </button>
+        {(podeAtribuirPerfis || data.capabilities.gerenciar) && (
+          <div className="flex flex-wrap gap-2">
+            {linkAtribuicao}
+            {data.capabilities.gerenciar && (
+              <Button
+                onClick={(event) => {
+                  dialogTrigger.current = event.currentTarget;
+                  startEdit("novo");
+                }}
+              >
+                <IconPlus aria-hidden="true" size={18} />
+                Criar perfil
+              </Button>
+            )}
+          </div>
         )}
       </header>
-      {notice && (
-        <p role="status" className="mt-4 text-sm">
-          {notice}
-        </p>
-      )}
+
       <form
-        className="mt-6 flex flex-wrap items-end gap-3"
+        className="grid gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,12rem)_auto]"
         onSubmit={(event) => {
           event.preventDefault();
           const form = new FormData(event.currentTarget);
           setFilters({
-            busca: String(form.get("busca") ?? ""),
+            busca: String(form.get("busca") ?? "").trim(),
             status: String(form.get("status") ?? "TODOS"),
             pagina: 1,
           });
         }}
       >
-        <label className="min-w-48 flex-1 text-sm">
-          Buscar por nome
-          <input
-            className={`${input} h-11`}
+        <label className="relative min-w-0">
+          <span className="sr-only">Buscar por nome</span>
+          <IconSearch
+            aria-hidden="true"
+            size={18}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+          />
+          <Input
+            type="search"
+            className="pl-10 sm:text-sm"
             name="busca"
             maxLength={100}
             defaultValue={filters.busca}
+            placeholder="Buscar por nome"
           />
         </label>
-        <div className="min-w-40">
-          <label htmlFor="perfil-status" className="text-sm">
-            Status
-          </label>
-          <Select name="status" defaultValue={filters.status}>
-            <SelectTrigger id="perfil-status" className="mt-1">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="TODOS">Todos</SelectItem>
-              <SelectItem value="ATIVO">Ativos</SelectItem>
-              <SelectItem value="INATIVO">Inativos</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <button className={`${button} h-11 cursor-pointer`}>Buscar</button>
+        <Select name="status" defaultValue={filters.status}>
+          <SelectTrigger aria-label="Filtrar por status" className="min-h-12">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="TODOS">Todos os status</SelectItem>
+            <SelectItem value="ATIVO">Ativos</SelectItem>
+            <SelectItem value="INATIVO">Inativos</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button type="submit" variant="outline">
+          Filtrar
+        </Button>
       </form>
-      <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-surface">
-        <table className="w-full text-left text-sm">
-          <caption className="sr-only">Perfis cadastrados</caption>
-          <thead className="border-b border-border text-muted">
-            <tr>
-              <th className="p-4">Nome e descrição</th>
-              <th className="p-4">Status</th>
-              <th className="p-4">Atualização</th>
-              <th className="p-4">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((perfil) => (
-              <tr
-                key={perfil.id}
-                className="border-b border-border last:border-0"
-              >
-                <td className="max-w-md break-words p-4">
-                  <strong>{perfil.nome}</strong>
-                  <p className="mt-1 whitespace-pre-wrap text-muted">
-                    {perfil.descricao || "Sem descrição"}
-                  </p>
-                </td>
-                <td className="p-4">{perfil.ativo ? "Ativo" : "Inativo"}</td>
-                <td className="p-4">
-                  <time dateTime={perfil.updatedAt}>
-                    {new Date(perfil.updatedAt).toLocaleDateString("pt-BR")}
-                  </time>
-                  <p className="text-xs text-muted">Versão {perfil.versao}</p>
-                </td>
-                <td className="p-4">
-                  <div className="flex flex-wrap gap-2">
-                    {podeConsultarAcessos && (
-                      <Link
-                        className={button}
-                        href={`/gti/perfis-permissoes/${perfil.id}/portais`}
-                        prefetch={false}
-                        aria-label={`Portais do perfil ${perfil.nome}`}
-                      >
-                        Portais
-                      </Link>
-                    )}
-                    {data.capabilities.gerenciarPermissoes && (
-                      <button
-                        className={`${button} cursor-pointer`}
-                        aria-label={`Permissões de ${perfil.nome}`}
-                        onClick={() => {
-                          setNotice("");
-                          setPermissionsEditor(perfil);
-                        }}
-                      >
-                        Permissões
-                      </button>
-                    )}
-                    {data.capabilities.gerenciar && (
-                      <button
-                        className={`${button} cursor-pointer`}
-                        onClick={() => startEdit(perfil)}
-                        aria-label={`Editar ${perfil.nome}`}
-                      >
-                        Editar
-                      </button>
-                    )}
-                    {data.capabilities.alterarStatus && (
-                      <button
-                        className={`${button} cursor-pointer`}
-                        disabled={pending}
-                        onClick={() => void loadPreview(perfil)}
-                        aria-label={`${perfil.ativo ? "Inativar" : "Reativar"} ${perfil.nome}`}
-                      >
-                        {perfil.ativo ? "Inativar" : "Reativar"}
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {data.items.length === 0 && (
-          <p className="p-6 text-sm text-muted">
-            Nenhum perfil encontrado. Ajuste os filtros ou crie um perfil, se
-            tiver permissão.
-          </p>
-        )}
-      </div>
-      <nav
-        aria-label="Paginação dos perfis"
-        className="mt-4 flex flex-wrap items-center justify-between gap-3"
+
+      <section
+        aria-busy={query.isFetching}
+        className="overflow-hidden rounded-2xl border border-border bg-surface @container"
       >
-        <p className="text-sm text-muted">
-          {data.total} perfis · Página {data.pagina} de {data.totalPages}
-        </p>
-        <div className="flex gap-2">
-          <button
-            className={button}
-            disabled={data.pagina <= 1 || query.isFetching}
-            onClick={() => setFilters({ ...filters, pagina: data.pagina - 1 })}
-          >
-            Anterior
-          </button>
-          <button
-            className={button}
-            disabled={data.pagina >= data.totalPages || query.isFetching}
-            onClick={() => setFilters({ ...filters, pagina: data.pagina + 1 })}
-          >
-            Próxima
-          </button>
-          <button
-            className={`${button} inline-flex cursor-pointer items-center gap-2`}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
+          <div className="flex items-center gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-foreground">
+              <IconShield aria-hidden="true" size={19} />
+            </span>
+            <h2
+              ref={resultsHeading}
+              tabIndex={-1}
+              className="rounded-sm text-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            >
+              Perfis cadastrados
+            </h2>
+          </div>
+          <Button
+            variant="outline"
             disabled={query.isFetching}
             aria-busy={query.isFetching}
             onClick={() => void query.refetch()}
           >
-            {query.isFetching && (
+            {query.isFetching ? (
               <IconLoader2
                 aria-hidden="true"
-                size={16}
+                size={17}
                 className="animate-spin motion-reduce:animate-none"
               />
+            ) : (
+              <IconRefresh aria-hidden="true" size={17} />
             )}
             Atualizar
-          </button>
+          </Button>
         </div>
-      </nav>
+
+        {data.items.length === 0 ? (
+          <div className="grid min-h-64 place-items-center px-6 text-center">
+            <div>
+              <IconShield
+                aria-hidden="true"
+                size={30}
+                className="mx-auto text-muted"
+              />
+              <h3 className="mt-3 font-semibold text-foreground">
+                Nenhum perfil encontrado
+              </h3>
+              <p className="mt-1 text-sm text-muted">
+                {data.capabilities.gerenciar
+                  ? "Ajuste os filtros ou crie um perfil."
+                  : "Ajuste os filtros para buscar novamente."}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="hidden overflow-x-auto @min-[44rem]:block">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">Perfis cadastrados</caption>
+                <thead className="bg-surface-muted text-xs text-muted">
+                  <tr>
+                    <th scope="col" className="px-5 py-3 font-semibold">
+                      Nome e descrição
+                    </th>
+                    <th scope="col" className="px-5 py-3 font-semibold">
+                      Status
+                    </th>
+                    <th scope="col" className="px-5 py-3 font-semibold">
+                      Atualização
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-5 py-3 text-right font-semibold"
+                    >
+                      Ações
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {data.items.map((perfil) => (
+                    <tr key={perfil.id}>
+                      <th
+                        scope="row"
+                        className="max-w-md px-5 py-4 text-left font-semibold [overflow-wrap:anywhere]"
+                      >
+                        {perfil.nome}
+                        <p className="mt-1 whitespace-pre-wrap font-normal text-muted">
+                          {perfil.descricao || "Sem descrição"}
+                        </p>
+                      </th>
+                      <td className="px-5 py-4">
+                        <PerfilStatus ativo={perfil.ativo} />
+                      </td>
+                      <td className="px-5 py-4">
+                        <PerfilAtualizacao perfil={perfil} />
+                      </td>
+                      <td className="px-5 py-4">{renderActions(perfil)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="divide-y divide-border @min-[44rem]:hidden">
+              {data.items.map((perfil) => (
+                <article
+                  key={perfil.id}
+                  className="space-y-3 px-4 py-4 sm:px-5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
+                      <h3 className="font-semibold text-foreground">
+                        {perfil.nome}
+                      </h3>
+                      <p className="mt-1 whitespace-pre-wrap text-sm text-muted">
+                        {perfil.descricao || "Sem descrição"}
+                      </p>
+                    </div>
+                    <PerfilStatus ativo={perfil.ativo} />
+                  </div>
+                  <PerfilAtualizacao perfil={perfil} />
+                  {renderActions(perfil)}
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+
+        <nav
+          aria-label="Paginação dos perfis"
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-5"
+        >
+          <p role="status" className="text-sm text-muted">
+            {data.total} {data.total === 1 ? "perfil" : "perfis"} · Página{" "}
+            {data.pagina} de {data.totalPages}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              disabled={data.pagina <= 1 || query.isFetching}
+              onClick={() => changePage(data.pagina - 1)}
+            >
+              <IconChevronLeft aria-hidden="true" size={16} />
+              Anterior
+            </Button>
+            <Button
+              variant="outline"
+              disabled={data.pagina >= data.totalPages || query.isFetching}
+              onClick={() => changePage(data.pagina + 1)}
+            >
+              Próxima
+              <IconChevronRight aria-hidden="true" size={16} />
+            </Button>
+          </div>
+        </nav>
+      </section>
 
       {permissionsEditor && (
         <PermissoesEditor
           key={permissionsEditor.id}
           perfil={permissionsEditor}
           request={api}
+          finalFocus={dialogTrigger}
           onClose={() => setPermissionsEditor(null)}
           onSaved={() => {
             setPermissionsEditor(null);
-            setNotice("Permissões do perfil atualizadas.");
+            toast.success("Permissões do perfil atualizadas.");
             void client.invalidateQueries({ queryKey: ["admin-perfis"] });
           }}
         />
@@ -428,7 +557,15 @@ export function PerfisPage({
           if (!open && !pending) setEditor(null);
         }}
       >
-        <DialogContent>
+        <DialogContent
+          finalFocus={() =>
+            target
+              ? false
+              : dialogTrigger.current?.isConnected
+                ? dialogTrigger.current
+                : resultsHeading.current
+          }
+        >
           <DialogHeader>
             <div className="min-w-0 space-y-1">
               <DialogTitle>
@@ -446,8 +583,8 @@ export function PerfisPage({
           >
             <label className="block text-sm font-medium">
               Nome
-              <input
-                className={`${input} h-11 border-border-strong`}
+              <Input
+                className="mt-1 sm:text-sm"
                 name="nome"
                 required
                 maxLength={100}
@@ -456,8 +593,8 @@ export function PerfisPage({
             </label>
             <label className="block text-sm font-medium">
               Descrição
-              <textarea
-                className={`${input} min-h-28 border-border-strong`}
+              <Textarea
+                className="mt-1 min-h-28 sm:text-sm"
                 name="descricao"
                 maxLength={500}
                 rows={3}
@@ -467,32 +604,35 @@ export function PerfisPage({
               />
             </label>
             {error && (
-              <p role="alert" className="text-sm text-destructive">
+              <p
+                ref={editFeedback}
+                tabIndex={-1}
+                role="alert"
+                className="text-sm text-danger-foreground"
+              >
                 {error}
               </p>
             )}
             {existing && !existing.ativo && data.capabilities.alterarStatus && (
-              <button
-                type="button"
-                className={dialogButton}
+              <Button
+                variant="outline"
                 disabled={pending}
                 onClick={() => void loadPreview(existing)}
               >
                 Reativar perfil existente: {existing.nome}
-              </button>
+              </Button>
             )}
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-5">
-              <button
-                type="button"
-                className={dialogButton}
+              <Button
+                variant="outline"
                 disabled={pending}
                 onClick={() => setEditor(null)}
               >
                 Cancelar
-              </button>
-              <button className={primaryButton} disabled={pending}>
+              </Button>
+              <Button type="submit" disabled={pending}>
                 {pending ? "Salvando…" : "Salvar"}
-              </button>
+              </Button>
             </div>
           </form>
         </DialogContent>
@@ -507,10 +647,21 @@ export function PerfisPage({
           }
         }}
       >
-        <DialogContent>
+        <DialogContent
+          initialFocus={statusTitle}
+          finalFocus={() =>
+            dialogTrigger.current?.isConnected
+              ? dialogTrigger.current
+              : resultsHeading.current
+          }
+        >
           <DialogHeader>
             <div className="min-w-0 space-y-1">
-              <DialogTitle className="break-words">
+              <DialogTitle
+                ref={statusTitle}
+                tabIndex={-1}
+                className="break-words"
+              >
                 {target?.ativo ? "Inativar" : "Reativar"} perfil {target?.nome}
               </DialogTitle>
               <DialogDescription>
@@ -523,23 +674,36 @@ export function PerfisPage({
               <p role="status">Consultando usuários afetados…</p>
             )}
             {error && (
-              <p role="alert" className="text-sm text-destructive">
+              <p
+                ref={statusFeedback}
+                tabIndex={-1}
+                role="alert"
+                className="text-sm text-danger-foreground"
+              >
                 {error}
               </p>
             )}
             {preview && (
               <>
-                {preview.usuarios.length > 0 && (
-                  <p className="text-sm text-secondary">
-                    {preview.usuarios.length} usuários associados.{" "}
-                    {
-                      preview.usuarios.filter(
-                        (user) => user.statusAntes !== user.statusDepois,
-                      ).length
-                    }{" "}
-                    mudarão de status.
-                  </p>
-                )}
+                <p
+                  ref={statusFeedback}
+                  tabIndex={-1}
+                  className="text-sm text-secondary"
+                >
+                  {preview.usuarios.length > 0 ? (
+                    <>
+                      {preview.usuarios.length} usuários associados.{" "}
+                      {
+                        preview.usuarios.filter(
+                          (user) => user.statusAntes !== user.statusDepois,
+                        ).length
+                      }{" "}
+                      mudarão de status.
+                    </>
+                  ) : (
+                    "Não há usuários associados a este perfil."
+                  )}
+                </p>
                 <ul className="space-y-4 text-sm">
                   {preview.usuarios.map((user) => (
                     <li
@@ -563,17 +727,12 @@ export function PerfisPage({
                     </li>
                   ))}
                 </ul>
-                {preview.usuarios.length === 0 && (
-                  <p className="text-sm text-muted">
-                    Não há usuários associados a este perfil.
-                  </p>
-                )}
               </>
             )}
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-border px-5 py-5 sm:px-7">
-            <button
-              className={dialogButton}
+            <Button
+              variant="outline"
               disabled={pending}
               onClick={() => {
                 setTarget(null);
@@ -581,25 +740,44 @@ export function PerfisPage({
               }}
             >
               Cancelar
-            </button>
+            </Button>
             {!preview && !pending && target && (
-              <button
-                className={dialogButton}
+              <Button
+                variant="outline"
                 onClick={() => void loadPreview(target)}
               >
                 Consultar impacto novamente
-              </button>
+              </Button>
             )}
-            <button
-              className={primaryButton}
+            <Button
               disabled={pending || !preview}
               onClick={() => void confirm()}
             >
               {pending && preview ? "Confirmando…" : "Confirmar alteração"}
-            </button>
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
     </PageContainer>
+  );
+}
+
+function PerfilStatus({ ativo }: { ativo: boolean }) {
+  return (
+    <Badge variant={ativo ? "success" : "neutral"} className="shrink-0">
+      {ativo ? "Ativo" : "Inativo"}
+    </Badge>
+  );
+}
+
+function PerfilAtualizacao({ perfil }: { perfil: Perfil }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted @min-[44rem]:block">
+      <time dateTime={perfil.updatedAt}>
+        <span className="@min-[44rem]:sr-only">Atualizado em </span>
+        {new Date(perfil.updatedAt).toLocaleDateString("pt-BR")}
+      </time>
+      <p className="text-xs">Versão {perfil.versao}</p>
+    </div>
   );
 }

@@ -1,5 +1,9 @@
 # GTI · Gestão de portais
 
+A barra lateral do GTI oferece **Gestão de portais** e **Perfis e Permissões**
+conforme as permissões da pessoa. O endereço `/gti` encaminha para a primeira
+opção disponível.
+
 Em **GTI → Gestão de portais**, quem possui `portais.administracao.visualizar` consulta cadastros ativos e inativos. A permissão `portais.administracao.gerenciar` permite criar rascunhos e editar o conteúdo de portais ativos e inativos. Na listagem, **Novo portal** abre o formulário de cadastro. Selecione o nome de um portal para editar. O painel **Publicação** reúne o salvamento e as ações de situação disponíveis para o usuário. O rascunho pode começar só com nome e tipo. O nome é único inclusive entre cadastros inativos.
 
 Os itens seguem a ordem exibida. **Remover item** retira a linha do formulário imediatamente. A remoção é gravada ao selecionar **Salvar portal**. Cada um tem nome único no portal e endereço de acesso obrigatório. Imagem, base e acesso aceitam texto livre. Base e horário pertencem aos painéis de BI. Para mudar para Links e formulários, limpe esses campos nos itens indicados.
@@ -12,11 +16,15 @@ A gestão com `portais.administracao.alterar_status` pode publicar, retirar e re
 
 Quem edita pode atualizar o conteúdo publicado, mantendo os requisitos de publicação. A mudança vale imediatamente em todos os locais. Conteúdo e situação usam a mesma versão. Quando outra pessoa salva primeiro, a operação atrasada recebe conflito e o formulário indica a necessidade de recarga.
 
+Antes de ativar ou inativar, confira o portal e o efeito da mudança no diálogo. Ao confirmar uma mudança bem-sucedida, edições de conteúdo ainda não salvas são descartadas. O sistema confirma criação, salvamento e mudança de situação com uma notificação. Se a operação falhar, o erro aparece junto à ação e os campos continuam com os valores digitados.
+
 ## Acessos a portais
 
-Abra **Perfis com acesso** no cadastro do portal ou **Portais** na linha de um perfil em **Perfis e Permissões**. Quem possui somente `portais.acessos.gerenciar` pode escolher o portal em **Gestão de portais** ou usar **Acessos por perfil** no GTI. Esses atalhos mostram os dados necessários para editar vínculos. A consulta administrativa com `portais.administracao.visualizar` mostra somente os vínculos existentes quando a pessoa não tem a permissão de edição.
+Abra **Perfis com acesso** no cadastro do portal ou **Portais** na linha de um perfil em **Perfis e Permissões**. Quem possui somente `portais.acessos.gerenciar` pode escolher o portal em **Gestão de portais** ou abrir **Perfis e Permissões**, que nesse caso leva à seleção **Acessos por perfil**. A consulta administrativa com `portais.administracao.visualizar` mostra somente os vínculos existentes quando a pessoa não tem a permissão de edição.
 
 Marque ou desmarque as opções e selecione **Revisar alterações**. A prévia lista as concessões, as revogações e os locais de cada portal afetado. Um perfil inativo pode perder um vínculo existente. Conceder um novo acesso exige que o perfil esteja ativo na confirmação.
+
+Ao voltar da seleção de acessos, você retorna ao cadastro ou à lista de onde entrou. Quando abre o endereço diretamente, o sistema oferece uma lista disponível para suas permissões. Na lista de usuários da Administração, fechar a atribuição de perfis leva de volta à lista de usuários.
 
 As duas telas gravam a mesma relação. Uma alteração de vínculo atualiza a revisão de acessos do portal e do perfil. A confirmação também confere a versão do portal para garantir que o cadastro exibido na prévia ainda está vigente. Se houver conflito, a tela mantém a seleção local até a pessoa recarregar e revisar os vínculos atuais.
 
