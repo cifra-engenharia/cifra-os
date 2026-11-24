@@ -370,6 +370,15 @@ function Formulario({
           <Badge variant={portal?.ativo ? "success" : "neutral"}>
             {portal?.ativo ? "Ativo" : "Inativo"}
           </Badge>
+          {portal && (
+            <Link
+              prefetch={false}
+              className="text-sm font-medium underline"
+              href={`/gti/portais/${portal.id}/perfis`}
+            >
+              Perfis com acesso
+            </Link>
+          )}
           {!portal && (
             <p>
               O portal será salvo como rascunho. Você pode completar os itens e

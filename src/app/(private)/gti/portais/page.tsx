@@ -7,18 +7,20 @@ import {
 import { portais } from "@/modules/gti/portais.http";
 import { gerenciar, visualizar } from "@/modules/gti/portais.service";
 import { Badge } from "@/components/ui/badge";
+import { gerenciarAcessos } from "@/modules/gti/portal-acessos.service";
 
 export default async function PortaisPage({
   searchParams,
 }: {
   searchParams: Promise<{ criado?: string }>;
 }) {
-  await requireAnyPermission([visualizar, gerenciar]);
-  const [leitura, edicao] = await Promise.all([
+  await requireAnyPermission([visualizar, gerenciar, gerenciarAcessos]);
+  const [leitura, edicao, concessoes] = await Promise.all([
     hasPermission(visualizar),
     hasPermission(gerenciar),
+    hasPermission(gerenciarAcessos),
   ]);
-  const lista = leitura ? await portais.listar() : [];
+  const lista = leitura || concessoes ? await portais.listar() : [];
   return (
     <PageContainer>
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -37,7 +39,7 @@ export default async function PortaisPage({
       {(await searchParams).criado === "1" && (
         <p role="status">Portal salvo.</p>
       )}
-      {leitura && (
+      {(leitura || concessoes) && (
         <section className="rounded-2xl border border-border bg-surface p-5">
           <h2 className="mb-3 text-lg font-semibold">Portais cadastrados</h2>
           {lista.length ? (
@@ -49,7 +51,12 @@ export default async function PortaisPage({
                 >
                   <Link
                     className="min-w-0 break-words font-medium hover:underline"
-                    href={"/gti/portais/" + p.id}
+                    prefetch={leitura ? undefined : false}
+                    href={
+                      leitura
+                        ? `/gti/portais/${p.id}`
+                        : `/gti/portais/${p.id}/perfis`
+                    }
                   >
                     {p.nome}
                   </Link>{" "}

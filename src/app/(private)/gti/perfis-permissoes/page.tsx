@@ -1,6 +1,8 @@
 import { requireAdminPagePermission } from "@/modules/admin/page-correlation";
 import { PerfisPage } from "@/modules/gti/components/perfis-page";
 import { ADMIN_NAVIGATION_PERMISSIONS } from "@/modules/admin/navigation/admin-navigation.permissions";
+import { hasAnyPermission } from "@/modules/auth/authorization/authorization.server";
+import { permissoesAcessos } from "@/modules/gti/portal-acessos.service";
 
 export default async function PerfisPermissoesPage() {
   await requireAdminPagePermission(
@@ -8,5 +10,9 @@ export default async function PerfisPermissoesPage() {
     "perfis.page",
   );
 
-  return <PerfisPage />;
+  return (
+    <PerfisPage
+      podeConsultarAcessos={await hasAnyPermission(permissoesAcessos)}
+    />
+  );
 }

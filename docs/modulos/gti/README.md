@@ -11,3 +11,13 @@ A edição exige a versão do cadastro. Uma versão desatualizada exige recarga.
 A gestão com `portais.administracao.alterar_status` pode publicar, retirar e reativar o portal. A publicação exige descrição curta, responsável, local e item válido. Sem concessão, a tela avisa “Nenhum perfil possui acesso”. A retirada preserva os vínculos. Na reativação, os perfis ativos vinculados recuperam o acesso.
 
 Quem edita pode atualizar o conteúdo publicado, mantendo os requisitos de publicação. A mudança vale imediatamente em todos os locais. Conteúdo e situação usam a mesma versão. Quando outra pessoa salva primeiro, a operação atrasada recebe conflito e o formulário indica a necessidade de recarga.
+
+## Acessos a portais
+
+Abra **Perfis com acesso** no cadastro do portal ou **Portais** na linha de um perfil em **Perfis e Permissões**. Quem possui somente `portais.acessos.gerenciar` pode escolher o portal em **Gestão de portais** ou usar **Acessos por perfil** no GTI. Esses atalhos mostram os dados necessários para editar vínculos. A consulta administrativa com `portais.administracao.visualizar` mostra somente os vínculos existentes quando a pessoa não tem a permissão de edição.
+
+Marque ou desmarque as opções e selecione **Revisar alterações**. A prévia lista as concessões, as revogações e os locais de cada portal afetado. Um perfil inativo pode perder um vínculo existente. Conceder um novo acesso exige que o perfil esteja ativo na confirmação.
+
+As duas telas gravam a mesma relação. Uma alteração de vínculo atualiza a revisão de acessos do portal e do perfil. A confirmação também confere a versão do portal para garantir que o cadastro exibido na prévia ainda está vigente. Se houver conflito, a tela mantém a seleção local até a pessoa recarregar e revisar os vínculos atuais.
+
+Cada portal afetado recebe um evento de auditoria com os perfis adicionados ou removidos, os locais e a revisão de acessos resultante. Uma operação por perfil usa a mesma correlação em todos os eventos. A auditoria e os vínculos são confirmados na mesma transação.

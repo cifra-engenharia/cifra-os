@@ -6,6 +6,7 @@ import Link from "next/link";
 import { PageContainer } from "@/core/layout/page-container";
 import { createAuthorizationRuntime } from "@/modules/auth/authorization/runtime";
 import { GTI_PERMISSIONS } from "@/modules/gti/navigation";
+import { gerenciarAcessos } from "@/modules/gti/portal-acessos.service";
 
 export default async function GtiPage({
   searchParams,
@@ -27,7 +28,8 @@ export default async function GtiPage({
     <PageContainer>
       <h1 className="text-2xl font-semibold">GTI</h1>
       {(can("portais.administracao.visualizar") ||
-        can("portais.administracao.gerenciar")) && (
+        can("portais.administracao.gerenciar") ||
+        can(gerenciarAcessos)) && (
         <Link className="block underline" href="/gti/portais">
           Gestão de portais
         </Link>
@@ -35,6 +37,11 @@ export default async function GtiPage({
       {can("admin.perfis.visualizar") && (
         <Link className="block underline" href="/gti/perfis-permissoes">
           Perfis e Permissões
+        </Link>
+      )}
+      {can(gerenciarAcessos) && !can("admin.perfis.visualizar") && (
+        <Link className="block underline" href="/gti/perfis-permissoes/portais">
+          Acessos por perfil
         </Link>
       )}
       {can("admin.usuarios.gerenciar_perfis") &&

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { IconLoader2 } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageContainer } from "@/core/layout/page-container";
@@ -96,7 +97,11 @@ const statusLabel = {
   AGUARDANDO_ACESSO: "Aguardando acesso",
 };
 
-export function PerfisPage() {
+export function PerfisPage({
+  podeConsultarAcessos = false,
+}: {
+  podeConsultarAcessos?: boolean;
+}) {
   const client = useQueryClient();
   const [filters, setFilters] = useState({
     busca: "",
@@ -309,7 +314,17 @@ export function PerfisPage() {
                   <p className="text-xs text-muted">Versão {perfil.versao}</p>
                 </td>
                 <td className="p-4">
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    {podeConsultarAcessos && (
+                      <Link
+                        className={button}
+                        href={`/gti/perfis-permissoes/${perfil.id}/portais`}
+                        prefetch={false}
+                        aria-label={`Portais do perfil ${perfil.nome}`}
+                      >
+                        Portais
+                      </Link>
+                    )}
                     {data.capabilities.gerenciarPermissoes && (
                       <button
                         className={`${button} cursor-pointer`}
