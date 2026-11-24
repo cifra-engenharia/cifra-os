@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { IconBrowser, IconUsers } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { toast } from "@/components/ui/toast";
 import { withCorrelationId } from "@/core/http/correlation-message";
 import type { SelecaoAcessos } from "../portal-acessos.repository";
 import type { AlteracaoAcessos } from "../portal-acessos.service";
@@ -76,12 +78,21 @@ export function PortalAcessosEditor({ inicial }: { inicial: Dados }) {
   const [ocupado, setOcupado] = useState(false);
   const [desatualizado, setDesatualizado] = useState(false);
   const [erro, setErro] = useState("");
-  const [aviso, setAviso] = useState("");
   const voltar = useRef<HTMLButtonElement>(null);
   const revisar = useRef<HTMLButtonElement>(null);
   const cabecalho = useRef<HTMLHeadingElement>(null);
   const porPortal = selecao.eixo === "portal";
+  const IconeVazio = porPortal ? IconUsers : IconBrowser;
   const titulo = porPortal ? "Perfis com acesso" : "Portais do perfil";
+  const mensagemVazia = podeEditar
+    ? porPortal
+      ? "Nenhum perfil disponível para vincular."
+      : selecao.alvo.ativo
+        ? "Nenhum portal cadastrado."
+        : "Nenhum acesso para remover deste perfil."
+    : porPortal
+      ? "Nenhum perfil possui acesso a este portal."
+      : "Nenhum portal vinculado a este perfil.";
   const url = porPortal
     ? `/api/gti/portais/${selecao.alvo.id}/perfis`
     : `/api/gti/perfis/${selecao.alvo.id}/portais`;
@@ -96,7 +107,7 @@ export function PortalAcessosEditor({ inicial }: { inicial: Dados }) {
       setDados(await consultar<Dados>(url));
       setMudancas(new Set());
       setDesatualizado(false);
-      setAviso("Acessos atualizados.");
+      toast.success("Acessos atualizados.");
     } catch (erro) {
       setErro(
         erro instanceof ErroAcessos
@@ -125,7 +136,8 @@ export function PortalAcessosEditor({ inicial }: { inicial: Dados }) {
         portais: portais.map(({ id, versao }) => ({ id, versao })),
       });
       setMudancas(new Set());
-      setAviso("Alterações de acesso salvas.");
+      setPrevia(false);
+      toast.success("Alterações de acesso salvas.");
       router.refresh();
       try {
         setDados(await consultar<Dados>(url));
@@ -161,12 +173,12 @@ export function PortalAcessosEditor({ inicial }: { inicial: Dados }) {
         <h1
           ref={cabecalho}
           tabIndex={-1}
-          className="text-2xl font-semibold tracking-tight"
+          className="text-3xl font-semibold tracking-tight"
         >
           {titulo}
         </h1>
         <div className="flex flex-wrap items-center gap-3">
-          <p className="break-words font-medium">{selecao.alvo.nome}</p>
+          <p className="min-w-0 break-words font-medium">{selecao.alvo.nome}</p>
           <Badge variant={selecao.alvo.ativo ? "success" : "neutral"}>
             {selecao.alvo.ativo ? "Ativo" : "Inativo"}
           </Badge>
@@ -180,13 +192,11 @@ export function PortalAcessosEditor({ inicial }: { inicial: Dados }) {
           </p>
         )}
       </header>
-      {aviso && (
-        <p role="status" className="text-sm">
-          {aviso}
-        </p>
-      )}
       {erro && (
-        <p role="alert" className="text-sm text-destructive">
+        <p
+          role="alert"
+          className="max-w-3xl break-words rounded-xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm text-danger-foreground"
+        >
           {erro}
         </p>
       )}
@@ -198,61 +208,85 @@ export function PortalAcessosEditor({ inicial }: { inicial: Dados }) {
         }}
         className="max-w-3xl space-y-4"
       >
-        <fieldset disabled={ocupado || desatualizado}>
-          <legend className="mb-2 text-sm font-medium">
+        <section
+          aria-labelledby="acessos-opcoes"
+          className="rounded-2xl border border-border bg-surface"
+        >
+          <h2
+            id="acessos-opcoes"
+            className="border-b border-border px-4 py-4 text-lg font-semibold sm:px-5"
+          >
             {porPortal ? "Perfis" : "Portais"}
-          </legend>
-          {selecao.opcoes.length ? (
-            <ul className="divide-y divide-border rounded-xl border border-border bg-surface px-4">
-              {selecao.opcoes.map((opcao) => (
-                <li key={opcao.id} className="flex min-h-12 items-center gap-3">
-                  {podeEditar && (
-                    <Checkbox
-                      id={`acesso-${opcao.id}`}
-                      name="acessos"
-                      value={opcao.id}
-                      checked={opcao.vinculado !== mudancas.has(opcao.id)}
-                      disabled={ocupado || desatualizado}
-                      onCheckedChange={() => {
-                        setErro("");
-                        setAviso("");
-                        setMudancas((anteriores) => {
-                          const proximas = new Set(anteriores);
-                          if (proximas.has(opcao.id)) proximas.delete(opcao.id);
-                          else proximas.add(opcao.id);
-                          return proximas;
-                        });
-                      }}
-                    />
-                  )}
-                  {podeEditar ? (
-                    <label
-                      htmlFor={`acesso-${opcao.id}`}
-                      className="flex min-h-12 min-w-0 grow flex-wrap items-center gap-x-3 py-2"
+          </h2>
+          <fieldset
+            aria-labelledby="acessos-opcoes"
+            className="min-w-0"
+            disabled={ocupado || desatualizado}
+          >
+            {selecao.opcoes.length ? (
+              <ul className="divide-y divide-border px-4 sm:px-5">
+                {selecao.opcoes.map((opcao) => (
+                  <li
+                    key={opcao.id}
+                    className="flex min-h-12 items-center gap-3"
+                  >
+                    {podeEditar && (
+                      <Checkbox
+                        id={`acesso-${opcao.id}`}
+                        name="acessos"
+                        value={opcao.id}
+                        aria-describedby={`acesso-status-${opcao.id}`}
+                        checked={opcao.vinculado !== mudancas.has(opcao.id)}
+                        disabled={ocupado || desatualizado}
+                        onCheckedChange={() => {
+                          setErro("");
+                          setMudancas((anteriores) => {
+                            const proximas = new Set(anteriores);
+                            if (proximas.has(opcao.id))
+                              proximas.delete(opcao.id);
+                            else proximas.add(opcao.id);
+                            return proximas;
+                          });
+                        }}
+                      />
+                    )}
+                    {podeEditar ? (
+                      <label
+                        htmlFor={`acesso-${opcao.id}`}
+                        className="flex min-h-12 min-w-0 grow items-center py-2"
+                      >
+                        <span className="min-w-0 wrap-anywhere font-medium">
+                          {opcao.nome}
+                        </span>
+                      </label>
+                    ) : (
+                      <span className="min-w-0 grow wrap-anywhere py-2 font-medium">
+                        {opcao.nome}
+                      </span>
+                    )}
+                    <Badge
+                      id={`acesso-status-${opcao.id}`}
+                      className="shrink-0"
+                      variant={opcao.ativo ? "success" : "neutral"}
                     >
-                      <span className="min-w-0 break-words">{opcao.nome}</span>
-                      {!opcao.ativo && (
-                        <span className="text-sm text-muted">Inativo</span>
-                      )}
-                    </label>
-                  ) : (
-                    <span className="min-w-0 break-words py-2">
-                      {opcao.nome}
-                      {!opcao.ativo && (
-                        <span className="ml-3 text-sm text-muted">Inativo</span>
-                      )}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted">
-              Nenhum vínculo ou opção disponível.
-            </p>
-          )}
-        </fieldset>
-        {podeEditar && !desatualizado && (
+                      {opcao.ativo ? "Ativo" : "Inativo"}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="space-y-2 px-5 py-8 text-center">
+                <IconeVazio
+                  aria-hidden="true"
+                  className="mx-auto text-muted"
+                  size={28}
+                />
+                <p className="font-medium">{mensagemVazia}</p>
+              </div>
+            )}
+          </fieldset>
+        </section>
+        {podeEditar && selecao.opcoes.length > 0 && !desatualizado && (
           <Button
             ref={revisar}
             type="submit"

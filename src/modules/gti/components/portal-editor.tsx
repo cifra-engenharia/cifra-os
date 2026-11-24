@@ -2,11 +2,22 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { IconArrowLeft, IconPlus } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge";
 import styles from "./portal-editor.module.css";
+import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { toast } from "@/components/ui/toast";
 import {
   Select,
   SelectTrigger,
@@ -53,7 +64,26 @@ type EditorProps = {
 type Confirmacao = {
   versao: number;
   acao: "salvar" | "situacao";
-  mensagem: string;
+};
+type Falha = { acao: Confirmacao["acao"]; mensagem: string };
+
+const rotulos: Record<string, string> = {
+  nome: "Nome do portal",
+  tipo: "Tipo de portal",
+  imagem: "Endereço da imagem",
+  descricaoCurta: "Descrição curta",
+  descricaoCompleta: "Descrição completa",
+  responsavelId: "Responsável",
+  locais: "Locais de exibição",
+  itens: "Itens de acesso",
+};
+const rotulosItem: Record<string, string> = {
+  nome: "Nome do item",
+  urlAcesso: "Endereço de acesso",
+  urlBase: "Endereço da base",
+  horario: "Horário de atualização",
+  descricao: "Descrição do item",
+  responsavelId: "Responsável",
 };
 export function PortalEditor(props: EditorProps) {
   const [confirmacao, confirmar] = useState<Confirmacao>();
@@ -84,8 +114,20 @@ function Formulario({
   const [linhas, definir] = useState<Linha[]>(
     () => portal?.itens.map((item) => ({ chave: item.id, item })) ?? [],
   );
-  const [mensagem, informar] = useState(confirmacao?.mensagem ?? "");
+  const [falha, informarFalha] = useState<Falha>();
+  const [operacao, aguardar] = useState<Confirmacao["acao"] | null>(null);
+  const salvando = operacao !== null;
+  const [dialogoAberto, abrirDialogo] = useState(false);
   const painel = useRef<HTMLElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
+  const cancelarSituacao = useRef<HTMLButtonElement>(null);
+  const botaoSituacao = useRef<HTMLButtonElement>(null);
+  const itens = useRef<HTMLElement>(null);
+  const adicionarItem = useRef<HTMLButtonElement>(null);
+  const focoItem = useRef<{
+    chave?: string;
+    controle?: "subir" | "descer";
+  } | null>(null);
   useEffect(() => {
     if (confirmacao)
       painel.current
@@ -94,14 +136,38 @@ function Formulario({
         )
         ?.focus();
   }, [confirmacao]);
-  const [salvando, aguardar] = useState(false);
+  useEffect(() => {
+    if (falha) feedback.current?.focus();
+  }, [falha]);
+  useEffect(() => {
+    if (!focoItem.current) return;
+    const { chave, controle } = focoItem.current;
+    const destino = chave
+      ? itens.current?.querySelector<HTMLElement>(
+          controle
+            ? `[data-item="${chave}"] [data-mover="${controle}"]`
+            : `input[name="${chave}-nome"]`,
+        )
+      : null;
+    (destino ?? adicionarItem.current)?.focus();
+    focoItem.current = null;
+  }, [linhas]);
+
   function mover(index: number, destino: number) {
+    focoItem.current = {
+      chave: linhas[index].chave,
+      controle:
+        destino === 0 || (destino > index && destino < linhas.length - 1)
+          ? "descer"
+          : "subir",
+    };
     const copia = [...linhas];
     [copia[index], copia[destino]] = [copia[destino], copia[index]];
     definir(copia);
   }
   async function salvar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (salvando || leitura) return;
     const form = new FormData(event.currentTarget);
     const campos = (nomes: string[], prefixo = "") =>
       Object.fromEntries(nomes.map((n) => [n, form.get(prefixo + n) ?? ""]));
@@ -135,23 +201,26 @@ function Formulario({
     };
     const resultado = portalRascunhoSchema.safeParse(dados);
     if (!resultado.success) {
-      informar(
-        resultado.error.issues
-          .map((i) =>
-            i.path[0] === "itens"
-              ? "Item " +
-                (Number(i.path[1]) + 1) +
-                " · " +
-                String(i.path[2]) +
-                ": " +
-                i.message
-              : i.path.join(".") + ": " + i.message,
-          )
+      informarFalha({
+        acao: "salvar",
+        mensagem: resultado.error.issues
+          .map((problema) => {
+            const [campo, posicao, atributo] = problema.path;
+            const rotulo =
+              campo === "itens" && typeof posicao === "number"
+                ? `Item ${posicao + 1} · ${rotulosItem[String(atributo)] ?? "Cadastro"}`
+                : (rotulos[String(campo)] ?? "Cadastro do portal");
+            if (problema.code === "too_small")
+              return `${rotulo}: informe ao menos ${problema.minimum} ${problema.minimum === 1 ? "caractere" : "caracteres"}.`;
+            if (problema.code === "too_big")
+              return `${rotulo}: informe até ${problema.maximum} caracteres.`;
+            return `${rotulo}: ${problema.code === "custom" ? problema.message : "Confira este campo."}`;
+          })
           .join("\n"),
-      );
+      });
       return;
     }
-    aguardar(true);
+    aguardar("salvar");
     try {
       const r = await fetch(
         "/api/gti/portais" + (portal ? "/" + portal.id : ""),
@@ -163,34 +232,88 @@ function Formulario({
       );
       const resposta = await r.json();
       if (!r.ok) {
-        aguardar(false);
-        informar(resposta.mensagem ?? "Falha ao salvar o portal.");
+        aguardar(null);
+        informarFalha({
+          acao: "salvar",
+          mensagem: resposta.mensagem ?? "Falha ao salvar o portal.",
+        });
         return;
       }
+      informarFalha(undefined);
       if (!portal) {
+        toast.success("Portal criado como rascunho.");
         router.push(
-          podeConsultar
-            ? "/gti/portais/" + resposta.id
-            : "/gti/portais?criado=1",
+          podeConsultar ? "/gti/portais/" + resposta.id : "/gti/portais",
         );
         return;
       }
+      toast.success("Portal salvo.");
       confirmar({
         versao: resposta.versao,
         acao: "salvar",
-        mensagem: "Portal salvo.",
       });
       router.refresh();
     } catch {
-      informar("Falha ao salvar. Confira a conexão.");
-      aguardar(false);
+      informarFalha({
+        acao: "salvar",
+        mensagem: "Falha ao salvar. Confira a conexão.",
+      });
+      aguardar(null);
     }
   }
+
+  async function alterarSituacao() {
+    if (!portal || salvando || !podeAlterarStatus) return;
+    abrirDialogo(false);
+    aguardar("situacao");
+    try {
+      const response = await fetch(`/api/gti/portais/${portal.id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ativo: !portal.ativo, versao: portal.versao }),
+      });
+      const dados = await response.json();
+      if (!response.ok) {
+        aguardar(null);
+        informarFalha({
+          acao: "situacao",
+          mensagem: dados.mensagem ?? "Falha ao alterar a situação do portal.",
+        });
+        return;
+      }
+      informarFalha(undefined);
+      toast.success(dados.ativo ? "Portal ativado." : "Portal inativado.");
+      confirmar({ versao: dados.versao, acao: "situacao" });
+      router.refresh();
+    } catch {
+      aguardar(null);
+      informarFalha({
+        acao: "situacao",
+        mensagem: "Falha ao alterar a situação. Confira a conexão.",
+      });
+    }
+  }
+
+  const acaoSituacao = portal?.ativo ? "Inativar portal" : "Ativar portal";
+  const efeitoSituacao = portal?.ativo
+    ? "O portal deixará de aparecer em todos os locais. Os vínculos de acesso serão preservados."
+    : "Os perfis ativos vinculados terão acesso ao portal nos locais cadastrados.";
+  const erroOperacao = falha && (
+    <div ref={feedback} tabIndex={-1} role="alert" className={styles.error}>
+      <strong>
+        {falha.acao === "salvar"
+          ? "O portal não foi salvo"
+          : "A situação do portal não foi alterada"}
+      </strong>
+      <div className="whitespace-pre-line">{falha.mensagem}</div>
+    </div>
+  );
+
   return (
     <div className={styles.workspace}>
       <header className={styles.header}>
         <Link href="/gti/portais" className={styles.back}>
-          ← Gestão de portais
+          <IconArrowLeft aria-hidden="true" size={16} /> Gestão de portais
         </Link>
         <h1>{portal?.nome ?? "Novo portal"}</h1>
       </header>
@@ -230,8 +353,8 @@ function Formulario({
             />
             <label className={styles.field}>
               Descrição completa
-              <textarea
-                className={styles.textarea}
+              <Textarea
+                className="min-h-20"
                 rows={3}
                 name="descricaoCompleta"
                 maxLength={3000}
@@ -279,13 +402,40 @@ function Formulario({
               </div>
             </fieldset>
           </section>
-          <section className={styles.section}>
-            <h2>Itens de acesso</h2>
+          <section ref={itens} className={styles.section}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2>Itens de acesso</h2>
+              {!leitura && (
+                <Button
+                  ref={adicionarItem}
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const chave = crypto.randomUUID();
+                    focoItem.current = { chave };
+                    definir((atuais) => [...atuais, { chave }]);
+                  }}
+                >
+                  <IconPlus aria-hidden="true" size={16} />
+                  Adicionar item
+                </Button>
+              )}
+            </div>
             {!linhas.length && (
-              <p className={styles.empty}>Nenhum item de acesso cadastrado.</p>
-            )}{" "}
+              <div className={styles.empty}>
+                <p className="font-medium text-foreground">
+                  Nenhum item de acesso cadastrado.
+                </p>
+                {!leitura && (
+                  <p className="mt-1">
+                    Adicione um item com o endereço que as pessoas devem
+                    acessar.
+                  </p>
+                )}
+              </div>
+            )}
             {linhas.map(({ chave, item }, index) => (
-              <fieldset className={styles.item} key={chave}>
+              <fieldset className={styles.item} key={chave} data-item={chave}>
                 <legend>Item {index + 1}</legend>
                 <div className={styles.pair}>
                   <Campo
@@ -323,6 +473,7 @@ function Formulario({
                     <Button
                       variant="outline"
                       type="button"
+                      data-mover="subir"
                       disabled={!index}
                       onClick={() => mover(index, index - 1)}
                     >
@@ -331,6 +482,7 @@ function Formulario({
                     <Button
                       variant="outline"
                       type="button"
+                      data-mover="descer"
                       disabled={index === linhas.length - 1}
                       onClick={() => mover(index, index + 1)}
                     >
@@ -339,11 +491,16 @@ function Formulario({
                     <Button
                       variant="outline"
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        focoItem.current = {
+                          chave:
+                            linhas[index + 1]?.chave ??
+                            linhas[index - 1]?.chave,
+                        };
                         definir((atuais) =>
                           atuais.filter((linha) => linha.chave !== chave),
-                        )
-                      }
+                        );
+                      }}
                     >
                       Remover item
                     </Button>
@@ -351,30 +508,18 @@ function Formulario({
                 )}
               </fieldset>
             ))}
-            {!leitura && (
-              <div className="flex gap-3">
-                <Button
-                  type="button"
-                  onClick={() =>
-                    definir([...linhas, { chave: crypto.randomUUID() }])
-                  }
-                >
-                  Adicionar item
-                </Button>
-              </div>
-            )}
           </section>
         </fieldset>
         <aside ref={painel} className={styles.actions}>
           <h2>Publicação</h2>
           <Badge variant={portal?.ativo ? "success" : "neutral"}>
-            {portal?.ativo ? "Ativo" : "Inativo"}
+            {portal ? (portal.ativo ? "Ativo" : "Inativo") : "Rascunho"}
           </Badge>
           {portal && (
             <Link
               prefetch={false}
-              className="text-sm font-medium underline"
-              href={`/gti/portais/${portal.id}/perfis`}
+              className="w-fit rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              href={`/gti/portais/${portal.id}/perfis?origem=portal`}
             >
               Perfis com acesso
             </Link>
@@ -385,6 +530,7 @@ function Formulario({
               locais antes de ativá-lo.
             </p>
           )}
+          {falha?.acao === "salvar" && erroOperacao}
           {!leitura && (
             <Button
               data-acao="salvar"
@@ -392,65 +538,24 @@ function Formulario({
               className="w-full"
               disabled={salvando}
             >
-              {salvando ? "Aguarde…" : "Salvar portal"}
+              {operacao === "salvar" ? "Salvando…" : "Salvar portal"}
             </Button>
-          )}{" "}
+          )}
           {portal && podeAlterarStatus && (
             <section className="space-y-3 border-t border-border pt-4">
-              <p>
-                {portal.ativo
-                  ? "Inativar retira o portal da consulta em todos os locais e preserva os vínculos."
-                  : "Ao ativar, os perfis ativos vinculados terão acesso em todos os locais cadastrados."}
-              </p>
-              {!portal._count.perfis && <p>Nenhum perfil possui acesso</p>}
+              {!portal._count.perfis && <p>Nenhum perfil possui acesso.</p>}
+              {falha?.acao === "situacao" && erroOperacao}
               <Button
+                ref={botaoSituacao}
                 type="button"
                 data-acao="situacao"
                 variant="outline"
                 className="w-full"
                 disabled={salvando}
-                onClick={async () => {
-                  if (
-                    !window.confirm(
-                      "Confirmar a mudança de situação? Alterações de conteúdo ainda não salvas serão descartadas.",
-                    )
-                  )
-                    return;
-                  aguardar(true);
-                  try {
-                    const response = await fetch(
-                      "/api/gti/portais/" + portal.id + "/status",
-                      {
-                        method: "PATCH",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          ativo: !portal.ativo,
-                          versao: portal.versao,
-                        }),
-                      },
-                    );
-                    const dados = await response.json();
-                    if (!response.ok) {
-                      aguardar(false);
-                      informar(dados.mensagem ?? "Falha ao alterar situação.");
-                    } else {
-                      confirmar({
-                        versao: dados.versao,
-                        acao: "situacao",
-                        mensagem: dados.ativo
-                          ? "Portal ativado."
-                          : "Portal inativado.",
-                      });
-                      router.refresh();
-                    }
-                  } catch {
-                    informar("Falha ao alterar situação. Confira a conexão.");
-
-                    aguardar(false);
-                  }
-                }}
+                aria-haspopup="dialog"
+                onClick={() => abrirDialogo(true)}
               >
-                {portal.ativo ? "Inativar portal" : "Ativar portal"}
+                {operacao === "situacao" ? "Alterando situação…" : acaoSituacao}
               </Button>
             </section>
           )}
@@ -460,13 +565,45 @@ function Formulario({
               portal.
             </p>
           )}
-          {mensagem && (
-            <p role="status" className="whitespace-pre-line">
-              {mensagem}
-            </p>
-          )}
         </aside>
       </form>
+      {portal && podeAlterarStatus && (
+        <Dialog open={dialogoAberto} onOpenChange={abrirDialogo}>
+          <DialogContent
+            className="max-w-md"
+            initialFocus={cancelarSituacao}
+            finalFocus={botaoSituacao}
+          >
+            <DialogHeader>
+              <div className="min-w-0 space-y-1.5">
+                <DialogTitle>{acaoSituacao}</DialogTitle>
+                <DialogDescription className="wrap-anywhere">
+                  {portal.nome}
+                </DialogDescription>
+              </div>
+            </DialogHeader>
+            <div className="min-h-0 space-y-3 overflow-y-auto px-5 py-4 text-sm sm:px-7">
+              <p>{efeitoSituacao}</p>
+              {!leitura && (
+                <p>
+                  Alterações de conteúdo ainda não salvas serão descartadas.
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-border p-5 sm:px-7">
+              <DialogClose
+                ref={cancelarSituacao}
+                render={<Button type="button" variant="outline" />}
+              >
+                Cancelar
+              </DialogClose>
+              <Button type="button" onClick={() => void alterarSituacao()}>
+                {acaoSituacao}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

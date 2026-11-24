@@ -8,10 +8,14 @@
   margin-bottom: 1.5rem;
 }
 .back {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   color: var(--secondary);
   font-size: 0.875rem;
+  font-weight: 500;
   margin-bottom: 0.75rem;
+  border-radius: 0.25rem;
 }
 .back:hover {
   text-decoration: underline;
@@ -76,17 +80,8 @@
 .label {
   margin-bottom: 0.4rem;
 }
-.textarea {
-  width: 100%;
-  resize: vertical;
-  min-height: 5rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 0.75rem;
-  background: var(--surface);
-  padding: 0.7rem 0.85rem;
-}
-.textarea:focus-visible,
-.back:focus-visible {
+.back:focus-visible,
+.error:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -159,11 +154,17 @@
   line-height: 1.55;
   color: var(--secondary);
 }
-.actions [role="status"] {
+.error {
+  display: grid;
+  gap: 0.25rem;
   padding: 0.75rem;
   border-radius: 0.5rem;
-  background: var(--surface-muted);
-  color: var(--foreground);
+  border: 1px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger-foreground);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 5rem 1rem;
 }
 @media (min-width: 42rem) {
   .pair {
@@ -173,12 +174,14 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (min-width: 76rem) {
+@media (min-width: 68rem) {
   .layout {
     grid-template-columns: minmax(0, 1fr) 17rem;
   }
   .actions {
     position: sticky;
     top: 4.5rem;
+    max-height: calc(100dvh - 5.5rem);
+    overflow-y: auto;
   }
 }
