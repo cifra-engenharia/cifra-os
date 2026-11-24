@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { GET as lista, POST } from "@/app/api/gti/portais/route";
 import { GET as detalhe, PATCH } from "@/app/api/gti/portais/[id]/route";
+import { PATCH as situacao } from "@/app/api/gti/portais/[id]/status/route";
 import { GET as busca } from "@/app/api/gti/portais/responsaveis/route";
 import { AuthorizationError } from "@/modules/auth/authorization/authorization.errors";
 import { visualizar, gerenciar } from "./portais.service";
@@ -26,6 +27,7 @@ const req = (data: unknown) =>
   });
 beforeEach(() => vi.clearAllMocks());
 it.each([
+  ["portais.administracao.alterar_status", () => situacao(req({}), ctx)],
   [visualizar, () => lista()],
   [visualizar, () => detalhe(req({}), ctx)],
   [gerenciar, () => busca(req({}))],
