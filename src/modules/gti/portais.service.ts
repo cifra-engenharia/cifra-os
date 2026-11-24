@@ -39,3 +39,23 @@ export function novosResponsaveis(dados: Rascunho, anterior?: Vinculos | null) {
   }
   return [...novos].sort();
 }
+
+export const alterarStatus = "portais.administracao.alterar_status";
+export function validarPublicacao(portal: {
+  descricaoCurta?: string | null;
+  responsavelId?: string | null;
+  locais: readonly unknown[];
+  itens: readonly { nome: string; urlAcesso: string }[];
+}) {
+  if (
+    !portal.descricaoCurta?.trim() ||
+    !portal.responsavelId ||
+    !portal.locais.length ||
+    !portal.itens.length ||
+    portal.itens.some((item) => !item.nome.trim() || !item.urlAcesso.trim())
+  )
+    throw new PortalError(
+      "Um portal ativo precisa de descrição curta, responsável, pelo menos um local e um item válido. Para remover um desses requisitos, inative o portal primeiro.",
+      400,
+    );
+}

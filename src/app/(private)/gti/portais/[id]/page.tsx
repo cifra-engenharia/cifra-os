@@ -7,6 +7,7 @@ import {
 } from "@/modules/auth/authorization/authorization.server";
 import {
   gerenciar,
+  alterarStatus,
   visualizar,
   PortalError,
 } from "@/modules/gti/portais.service";
@@ -26,12 +27,10 @@ export default async function PortalPage({
   });
   return (
     <PageContainer>
-      <h1 className="text-2xl font-semibold">{portal.nome}</h1>
-      <p>{portal.ativo ? "Ativo" : "Inativo"}</p>
       <PortalEditor
-        key={portal.versao}
         portal={portal}
-        leitura={portal.ativo || !(await hasPermission(gerenciar))}
+        leitura={!(await hasPermission(gerenciar))}
+        podeAlterarStatus={await hasPermission(alterarStatus)}
       />
     </PageContainer>
   );

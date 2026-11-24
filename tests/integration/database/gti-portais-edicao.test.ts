@@ -55,6 +55,9 @@ it("mantém conteúdo, responsáveis e auditoria consistentes ao editar um rascu
     await expect(
       salvar({ ...base, nome: " " + chave.toUpperCase() + " " }),
     ).rejects.toMatchObject({ code: "P2002" });
+    await expect(
+      repo.alterarStatus(criado.id, criado.versao, true, usuario.id, chave),
+    ).rejects.toMatchObject({ status: 400 });
     const outro = await salvar({ ...base, nome: "Segundo " + chave });
     await db.usuario.update({
       where: { id: usuario.id },
@@ -109,9 +112,58 @@ it("mantém conteúdo, responsáveis e auditoria consistentes ao editar um rascu
         where: { entidadeId: criado.id, modulo: "GTI" },
       }),
     ).toBe(3);
+    const publicar = (versao: number, ativo: boolean) =>
+      repo.alterarStatus(final.id, versao, ativo, usuario.id, chave);
+    const publicado = await publicar(final.versao, true);
+    expect(publicado.aviso).toBe("Nenhum perfil possui acesso");
+    const revisao = { id: final.id, versao: publicado.versao };
+    for (const falta of [
+      { itens: [] },
+      { locais: [] },
+      { responsavelId: null },
+      { descricaoCurta: "" },
+    ]) {
+      await expect(
+        salvar(
+          { ...base, itens, descricaoCurta: "Publicado", ...falta },
+          revisao,
+        ),
+      ).rejects.toMatchObject({ status: 400 });
+    }
+    const atualizado = await salvar(
+      { ...base, itens, descricaoCurta: "Publicado" },
+      revisao,
+    );
+    const perfil = await db.perfil.create({ data: { nome: chave } });
+    await db.portalPerfil.create({
+      data: { portalId: final.id, perfilId: perfil.id },
+    });
+    const retirado = await publicar(atualizado.versao, false);
+    await expect(
+      salvar(base, { id: final.id, versao: atualizado.versao }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect((await repo.obter(final.id)).ativo).toBe(false);
+    expect(await publicar(retirado.versao, true)).toMatchObject({
+      ativo: true,
+      aviso: null,
+    });
+    const versao = retirado.versao + 1;
+    const disputa = await Promise.allSettled([
+      publicar(versao, false),
+      salvar(
+        { ...base, itens, descricaoCurta: "Concorrente" },
+        { id: final.id, versao },
+      ),
+    ]);
+    expect(disputa.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(disputa.find((r) => r.status === "rejected")).toMatchObject({
+      reason: { status: 409 },
+    });
+    expect((await repo.obter(final.id)).versao).toBe(versao + 1);
   } finally {
     await db.auditoria.deleteMany({ where: { requestId: chave } });
     await db.portal.deleteMany({ where: { nome: { contains: chave } } });
+    await db.perfil.deleteMany({ where: { nome: chave } });
     await db.usuario.delete({ where: { id: usuario.id } });
     await db.funcionario.delete({ where: { id: usuario.funcionarioId! } });
   }

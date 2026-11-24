@@ -3,6 +3,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { Prisma } from "@/generated/prisma/client";
 import {
   novosResponsaveis,
+  validarPublicacao,
   PortalError,
   type Rascunho,
 } from "./portais.service";
@@ -14,6 +15,7 @@ const contato = {
   funcionario: { select: { nome: true } },
 } as const;
 const detalhe = {
+  _count: { select: { perfis: true } },
   responsavel: { select: contato },
   locais: {
     select: { uf: true, area: true },
@@ -79,6 +81,51 @@ export class PortalRepository {
       take: 30,
     });
   }
+  async alterarStatus(
+    id: string,
+    versao: number,
+    ativo: boolean,
+    executor: string,
+    requestId: string,
+  ) {
+    return this.db.$transaction(async (tx) => {
+      const mudou = await tx.portal.updateMany({
+        where: { id, versao, ativo: !ativo },
+        data: { ativo, versao: { increment: 1 } },
+      });
+      if (!mudou.count)
+        throw new PortalError(
+          "A situação ou versão mudou. Sua alteração local não foi salva. Recarregue o portal.",
+          409,
+        );
+      const portal = await tx.portal.findUniqueOrThrow({
+        where: { id },
+        include: detalhe,
+      });
+      if (ativo) validarPublicacao(portal);
+      await tx.auditoria.create({
+        data: {
+          modulo: "GTI",
+          entidade: "PORTAL",
+          entidadeId: id,
+          usuarioId: executor,
+          requestId,
+          versaoEntidade: portal.versao,
+          acao: ativo ? "ATIVAR" : "INATIVAR",
+          resumo: ativo ? "Portal publicado" : "Portal retirado da consulta",
+          camposAlterados: ["ativo"],
+          dadosAnteriores: { ativo: !ativo },
+          dadosNovos: { ativo },
+        },
+      });
+      return {
+        ativo,
+        versao: portal.versao,
+        aviso:
+          ativo && !portal._count.perfis ? "Nenhum perfil possui acesso" : null,
+      };
+    });
+  }
   async salvar(
     dados: Rascunho,
     executor: string,
@@ -89,12 +136,12 @@ export class PortalRepository {
       const { itens, locais, ...campos } = dados;
       if (edicao) {
         const atualizados = await tx.portal.updateMany({
-          where: { ...edicao, ativo: false },
+          where: edicao,
           data: { versao: { increment: 1 } },
         });
         if (!atualizados.count)
           throw new PortalError(
-            "O cadastro mudou ou está ativo. Recarregue antes de editar.",
+            "O cadastro mudou. Suas alterações locais não foram salvas. Recarregue o portal.",
             409,
           );
       }
@@ -104,6 +151,7 @@ export class PortalRepository {
             include: detalhe,
           })
         : null;
+      if (anterior?.ativo) validarPublicacao(dados);
       const novos = novosResponsaveis(dados, anterior);
       if (novos.length) {
         const ativos = await tx.$queryRaw<{ id: string }[]>(
