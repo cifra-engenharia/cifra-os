@@ -63,6 +63,10 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 - [Vínculo de cadastro e funcionário](autenticacao/VINCULO_CADASTRO_FUNCIONARIO.md)
 - [Contrato de app metadata](autenticacao/APP_METADATA_FUNCIONARIO.md)
 
+## GTI
+
+- [Gestão de portais](modulos/gti/README.md)
+
 ## Administrador
 
 - [Visão geral](modulos/admin/README.md)

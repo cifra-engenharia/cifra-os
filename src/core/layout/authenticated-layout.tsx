@@ -21,7 +21,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { GTI_PROFILE_PERMISSIONS } from "@/modules/gti/navigation";
+import { GTI_PERMISSIONS } from "@/modules/gti/navigation";
 import { CifraLogo } from "@/components/brand/cifra-logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -175,7 +175,7 @@ function navigationItemsForPermissions(
     ...(rhChildren.length > 0
       ? [{ ...baseNavigationItems[1], children: rhChildren }]
       : []),
-    ...(GTI_PROFILE_PERMISSIONS.some(hasPermission)
+    ...(GTI_PERMISSIONS.some(hasPermission)
       ? [
           {
             label: "GTI",

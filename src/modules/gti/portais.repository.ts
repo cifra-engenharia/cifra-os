@@ -1,0 +1,197 @@
+import "server-only";
+import type { PrismaClient } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
+import {
+  novosResponsaveis,
+  PortalError,
+  type Rascunho,
+} from "./portais.service";
+
+const contato = {
+  id: true,
+  email: true,
+  status: true,
+  funcionario: { select: { nome: true } },
+} as const;
+const detalhe = {
+  responsavel: { select: contato },
+  locais: {
+    select: { uf: true, area: true },
+    orderBy: [{ uf: "asc" }, { area: "asc" }],
+  },
+  itens: {
+    orderBy: { posicao: "asc" },
+    include: { responsavel: { select: contato } },
+  },
+} as const satisfies Prisma.PortalInclude;
+export type PortalDetalhe = Prisma.PortalGetPayload<{
+  include: typeof detalhe;
+}>;
+function snapshot(portal: PortalDetalhe) {
+  return {
+    nome: portal.nome,
+    tipo: portal.tipo,
+    descricaoCurta: portal.descricaoCurta,
+    descricaoCompleta: portal.descricaoCompleta,
+    responsavelId: portal.responsavelId,
+    locais: portal.locais,
+    itens: portal.itens.map(
+      ({ id, nome, descricao, horario, posicao, responsavelId }) => ({
+        descricao,
+        horario,
+        posicao,
+        id,
+        nome,
+        responsavelId,
+      }),
+    ),
+  };
+}
+export class PortalRepository {
+  constructor(private db: PrismaClient) {}
+  listar() {
+    return this.db.portal.findMany({
+      select: { id: true, nome: true, ativo: true },
+      orderBy: { nome: "asc" },
+    });
+  }
+  async obter(id: string) {
+    const portal = await this.db.portal.findUnique({
+      where: { id },
+      include: detalhe,
+    });
+    if (!portal) throw new PortalError("Portal não encontrado.", 404);
+    return portal;
+  }
+  responsaveis(termo: string) {
+    const busca = { contains: termo, mode: "insensitive" } as const;
+    return this.db.usuario.findMany({
+      where: {
+        status: "ATIVO",
+        OR: [{ email: busca }, { funcionario: { nome: busca } }],
+      },
+      select: {
+        id: true,
+        email: true,
+        funcionario: { select: { nome: true } },
+      },
+      orderBy: { email: "asc" },
+      take: 30,
+    });
+  }
+  async salvar(
+    dados: Rascunho,
+    executor: string,
+    requestId: string,
+    edicao?: { id: string; versao: number },
+  ) {
+    return this.db.$transaction(async (tx) => {
+      const { itens, locais, ...campos } = dados;
+      if (edicao) {
+        const atualizados = await tx.portal.updateMany({
+          where: { ...edicao, ativo: false },
+          data: { versao: { increment: 1 } },
+        });
+        if (!atualizados.count)
+          throw new PortalError(
+            "O cadastro mudou ou está ativo. Recarregue antes de editar.",
+            409,
+          );
+      }
+      const anterior = edicao
+        ? await tx.portal.findUniqueOrThrow({
+            where: { id: edicao.id },
+            include: detalhe,
+          })
+        : null;
+      const novos = novosResponsaveis(dados, anterior);
+      if (novos.length) {
+        const ativos = await tx.$queryRaw<{ id: string }[]>(
+          Prisma.sql`SELECT id FROM usuarios WHERE id::text IN (${Prisma.join(novos)}) AND status = 'ATIVO' ORDER BY id FOR SHARE`,
+        );
+        if (ativos.length !== novos.length)
+          throw new PortalError("Selecione um responsável ativo.", 400);
+      }
+      const portal = edicao
+        ? await tx.portal.update({
+            where: { id: edicao.id },
+            data: { ...campos, responsavelId: campos.responsavelId ?? null },
+          })
+        : await tx.portal.create({ data: campos });
+      // Recriar na transação com os mesmos IDs permite trocar simultaneamente nomes e posições únicos.
+      if (anterior) {
+        await tx.portalItem.deleteMany({ where: { portalId: portal.id } });
+        await tx.portalLocal.deleteMany({ where: { portalId: portal.id } });
+      }
+      if (itens.length)
+        await tx.portalItem.createMany({
+          data: itens.map((item, i) => ({
+            ...item,
+            portalId: portal.id,
+            posicao: i + 1,
+          })),
+        });
+      if (locais.length)
+        await tx.portalLocal.createMany({
+          data: locais.map((local) => ({ ...local, portalId: portal.id })),
+        });
+      const depois = await tx.portal.findUniqueOrThrow({
+        where: { id: portal.id },
+        include: detalhe,
+      });
+      const alterados = (Object.keys(campos) as (keyof typeof campos)[]).filter(
+        (k) => !anterior || anterior[k] !== depois[k],
+      );
+      const itemCampos = (p: PortalDetalhe) =>
+        p.itens.map(
+          ({
+            id,
+            nome,
+            descricao,
+            urlAcesso,
+            urlBase,
+            horario,
+            responsavelId,
+          }) => ({
+            id,
+            nome,
+            descricao,
+            urlAcesso,
+            urlBase,
+            horario,
+            responsavelId,
+          }),
+        );
+      const camposAlterados: string[] = [...alterados];
+      if (
+        !anterior ||
+        JSON.stringify(itemCampos(anterior)) !==
+          JSON.stringify(itemCampos(depois))
+      )
+        camposAlterados.push("itens");
+      if (
+        !anterior ||
+        JSON.stringify(anterior.locais) !== JSON.stringify(depois.locais)
+      )
+        camposAlterados.push("locais");
+      await tx.auditoria.create({
+        data: {
+          modulo: "GTI",
+          entidade: "PORTAL",
+          entidadeId: portal.id,
+          acao: edicao ? "ATUALIZAR" : "CRIAR",
+          usuarioId: executor,
+          requestId,
+          versaoEntidade: depois.versao,
+          resumo: edicao
+            ? "Conteúdo do portal atualizado"
+            : "Portal inativo cadastrado",
+          camposAlterados,
+          dadosAnteriores: anterior ? snapshot(anterior) : undefined,
+          dadosNovos: snapshot(depois),
+        },
+      });
+      return depois;
+    });
+  }
+}

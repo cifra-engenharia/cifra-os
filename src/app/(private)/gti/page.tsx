@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { PageContainer } from "@/core/layout/page-container";
 import { createAuthorizationRuntime } from "@/modules/auth/authorization/runtime";
-import { GTI_PROFILE_PERMISSIONS } from "@/modules/gti/navigation";
+import { GTI_PERMISSIONS } from "@/modules/gti/navigation";
 
 export default async function GtiPage({
   searchParams,
@@ -13,9 +13,7 @@ export default async function GtiPage({
   searchParams: Promise<{ usuario?: string }>;
 }) {
   const { authorization } = await createAuthorizationRuntime();
-  const user = await authorization.requireAnyPermission(
-    GTI_PROFILE_PERMISSIONS,
-  );
+  const user = await authorization.requireAnyPermission(GTI_PERMISSIONS);
   const permissions = await authorization.resolveEffectivePermissions(user);
   const can = (code: string) => permissions.has("*") || permissions.has(code);
   const { usuario } = await searchParams;
@@ -28,6 +26,12 @@ export default async function GtiPage({
   return (
     <PageContainer>
       <h1 className="text-2xl font-semibold">GTI</h1>
+      {(can("portais.administracao.visualizar") ||
+        can("portais.administracao.gerenciar")) && (
+        <Link className="block underline" href="/gti/portais">
+          Gestão de portais
+        </Link>
+      )}
       {can("admin.perfis.visualizar") && (
         <Link className="block underline" href="/gti/perfis-permissoes">
           Perfis e Permissões
