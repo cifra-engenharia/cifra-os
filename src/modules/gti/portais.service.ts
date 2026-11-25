@@ -41,6 +41,16 @@ export function novosResponsaveis(dados: Rascunho, anterior?: Vinculos | null) {
 }
 
 export const alterarStatus = "portais.administracao.alterar_status";
+export const permissoesExclusao = [
+  visualizar,
+  gerenciar,
+  alterarStatus,
+] as const;
+export const exclusaoSchema = z.strictObject({
+  versao: z.number().int().positive(),
+  versaoAcessos: z.number().int().nonnegative(),
+});
+
 export function validarPublicacao(portal: {
   descricaoCurta?: string | null;
   responsavelId?: string | null;

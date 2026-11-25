@@ -1,8 +1,5 @@
 import "server-only";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
-import { acquirePerfisLock } from "@/modules/admin/perfis/perfis-lock";
-import { AuthorizationError } from "@/modules/auth/authorization/authorization.errors";
-import { PrismaAuthorizationRepository } from "@/modules/auth/authorization/authorization.repository";
 import {
   conferirAlteracao,
   conflitoAcessos,
@@ -10,6 +7,7 @@ import {
   type AlteracaoAcessos,
   type AlvoAcessos,
 } from "./portal-acessos.service";
+import { autorizarEscritaPortal } from "./portal-write-authorization";
 import { PortalError } from "./portais.service";
 
 const identificacao = { id: true, nome: true, ativo: true } as const;
@@ -125,31 +123,7 @@ export class PortalAcessosRepository {
   ) {
     return this.db.$transaction(
       async (tx) => {
-        await acquirePerfisLock(tx);
-        // A substituição do Admin usa outro bloqueio. A linha do executor
-        // serializa a confirmação com a inativação da conta nesse fluxo.
-        await tx.$queryRaw`SELECT id FROM usuarios WHERE id = ${executor}::uuid FOR SHARE`;
-        const usuario = await tx.usuario.findUnique({
-          where: { id: executor },
-          select: {
-            status: true,
-            tipoUsuario: true,
-            bloqueioTecnicoEmail: true,
-            trocaSenhaObrigatoria: true,
-          },
-        });
-        if (
-          usuario?.status !== "ATIVO" ||
-          usuario.bloqueioTecnicoEmail ||
-          usuario.trocaSenhaObrigatoria ||
-          (usuario.tipoUsuario !== "ADMIN" &&
-            !(
-              await new PrismaAuthorizationRepository(
-                tx,
-              ).findEffectivePermissionCodes(executor)
-            ).includes(gerenciarAcessos))
-        )
-          throw new AuthorizationError("ACCESS_DENIED");
+        await autorizarEscritaPortal(tx, executor, [gerenciarAcessos]);
 
         const { adicionar, remover } = alteracao;
         const mudancas = [...adicionar, ...remover];

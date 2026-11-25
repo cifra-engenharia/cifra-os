@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/core/database/prisma";
 import {
+  requireAllPermissions,
   requireAnyPermission,
   requirePermission,
 } from "@/modules/auth/authorization/authorization.server";
@@ -11,7 +12,7 @@ import { PortalError } from "./portais.service";
 export const portais = new PortalRepository(prisma);
 export async function responder(
   operacao: string,
-  permissao: string | readonly string[],
+  permissao: string | readonly string[] | { todas: readonly string[] },
   executar: (executor: string, requestId: string) => Promise<unknown>,
   status = 200,
 ) {
@@ -20,7 +21,9 @@ export async function responder(
     const user =
       typeof permissao === "string"
         ? await requirePermission(permissao)
-        : await requireAnyPermission(permissao);
+        : "todas" in permissao
+          ? await requireAllPermissions(permissao.todas)
+          : await requireAnyPermission(permissao);
     return c.json(await executar(user.usuarioId, c.correlationId), { status });
   } catch (error) {
     if (error instanceof PortalError)

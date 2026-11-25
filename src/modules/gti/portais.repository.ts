@@ -1,10 +1,12 @@
 import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { Prisma } from "@/generated/prisma/client";
+import { autorizarEscritaPortal } from "./portal-write-authorization";
 import {
   novosResponsaveis,
   validarPublicacao,
   PortalError,
+  permissoesExclusao,
   type Rascunho,
 } from "./portais.service";
 
@@ -53,9 +55,77 @@ export class PortalRepository {
   constructor(private db: PrismaClient) {}
   listar() {
     return this.db.portal.findMany({
-      select: { id: true, nome: true, ativo: true },
+      select: {
+        id: true,
+        nome: true,
+        ativo: true,
+        versao: true,
+        versaoAcessos: true,
+      },
       orderBy: { nome: "asc" },
     });
+  }
+
+  async excluir(
+    id: string,
+    revisoes: { versao: number; versaoAcessos: number },
+    executor: string,
+    requestId: string,
+  ) {
+    return this.db.$transaction(
+      async (tx) => {
+        await autorizarEscritaPortal(tx, executor, permissoesExclusao);
+        const anterior = await tx.portal.findUnique({
+          where: { id },
+          select: {
+            nome: true,
+            ativo: true,
+            perfis: {
+              select: { perfilId: true },
+              orderBy: { perfilId: "asc" },
+            },
+          },
+        });
+        if (!anterior) throw new PortalError("Portal não encontrado.", 404);
+
+        const excluidos = await tx.portal.deleteMany({
+          where: { id, ...revisoes },
+        });
+        if (!excluidos.count)
+          throw new PortalError(
+            "O cadastro ou os acessos mudaram. Feche a confirmação e confira a lista atualizada.",
+            409,
+          );
+
+        // A exclusão em cascata remove os vínculos. Avance a revisão do outro lado.
+        const perfisRemovidos = anterior.perfis.map(({ perfilId }) => perfilId);
+        if (perfisRemovidos.length)
+          await tx.perfil.updateMany({
+            where: { id: { in: perfisRemovidos } },
+            data: { versaoAcessos: { increment: 1 } },
+          });
+
+        await tx.auditoria.create({
+          data: {
+            modulo: "GTI",
+            entidade: "PORTAL",
+            entidadeId: id,
+            acao: "EXCLUIR",
+            resumo: "Portal excluído",
+            usuarioId: executor,
+            requestId,
+            versaoEntidade: revisoes.versao + 1,
+            dadosAnteriores: {
+              nome: anterior.nome,
+              ativo: anterior.ativo,
+              perfisRemovidos,
+            },
+          },
+        });
+        return { id };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
   }
   async obter(id: string) {
     const portal = await this.db.portal.findUnique({

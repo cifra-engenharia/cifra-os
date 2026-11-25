@@ -4,7 +4,9 @@ A barra lateral do GTI oferece **Gestão de portais** e **Perfis e Permissões**
 conforme as permissões da pessoa. O endereço `/gti` encaminha para a primeira
 opção disponível.
 
-Em **GTI → Gestão de portais**, quem possui `portais.administracao.visualizar` consulta cadastros ativos e inativos. A permissão `portais.administracao.gerenciar` permite criar rascunhos e editar o conteúdo de portais ativos e inativos. Na listagem, **Novo portal** abre o formulário de cadastro. Selecione o nome de um portal para editar. O painel **Publicação** reúne o salvamento e as ações de situação disponíveis para o usuário. O rascunho pode começar só com nome e tipo. O nome é único inclusive entre cadastros inativos.
+Em **GTI → Gestão de portais**, quem possui `portais.administracao.visualizar` consulta cadastros ativos e inativos. A lista abre em **Ativos**. Busque pelo nome ou selecione **Todos**, **Ativos** ou **Inativos**. Os totais de cada situação acompanham a busca. A permissão `portais.administracao.gerenciar` permite criar rascunhos e editar o conteúdo de portais ativos e inativos. Na listagem, **Novo portal** abre o formulário de cadastro. O nome abre o cadastro e **Editar** aparece para quem pode alterá-lo. O painel **Publicação** reúne o salvamento e as ações de situação disponíveis para o usuário. O rascunho pode começar só com nome e tipo. O nome é único entre os cadastros existentes, inclusive os inativos.
+
+**Excluir** exige as permissões de visualizar, gerenciar e alterar a situação. O diálogo identifica o portal e confirma a exclusão permanente do cadastro, itens, locais e vínculos de acesso. O servidor confere as versões de conteúdo e acesso da lista e revalida as permissões na transação de exclusão. A exclusão, a atualização da revisão dos perfis afetados e o evento de auditoria `EXCLUIR` são confirmados na mesma transação.
 
 Os itens seguem a ordem exibida. **Remover item** retira a linha do formulário imediatamente. A remoção é gravada ao selecionar **Salvar portal**. Cada um tem nome único no portal e endereço de acesso obrigatório. Imagem, base e acesso aceitam texto livre. Base e horário pertencem aos painéis de BI. Para mudar para Links e formulários, limpe esses campos nos itens indicados.
 
@@ -12,7 +14,7 @@ Os locais disponíveis são as áreas Operacional e Comercial de Alagoas, Sergip
 
 A edição exige a versão do cadastro. Uma versão desatualizada exige recarga. Cada gravação registra um evento GTI na mesma transação, com executor, portal, versão e correlação. O histórico omite endereços de acesso, base, imagem e e-mails de contato.
 
-A gestão com `portais.administracao.alterar_status` pode publicar, retirar e reativar o portal. A publicação exige descrição curta, responsável, local e item válido. Sem concessão, a tela avisa “Nenhum perfil possui acesso”. A retirada preserva os vínculos. Na reativação, os perfis ativos vinculados recuperam o acesso.
+A gestão com `portais.administracao.alterar_status` pode publicar, retirar e reativar o portal. Quem também pode visualizar portais encontra **Ativar** ou **Inativar** ao lado da situação na listagem. A listagem e o cadastro pedem confirmação e seguem as mesmas regras de publicação. A publicação exige descrição curta, responsável, local e item válido. Sem concessão, a tela avisa “Nenhum perfil possui acesso”. A retirada preserva os vínculos. Na reativação, os perfis ativos vinculados recuperam o acesso.
 
 Quem edita pode atualizar o conteúdo publicado, mantendo os requisitos de publicação. A mudança vale imediatamente em todos os locais. Conteúdo e situação usam a mesma versão. Quando outra pessoa salva primeiro, a operação atrasada recebe conflito e o formulário indica a necessidade de recarga.
 
