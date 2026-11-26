@@ -1,4 +1,10 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SelecaoAcessos } from "../portal-acessos.repository";
@@ -45,6 +51,109 @@ async function revisarRevogacao() {
 }
 
 describe("feedback do editor de acessos", () => {
+  it("move portais entre colunas e confirma mudanças ocultas pela busca", async () => {
+    const porPerfil: SelecaoAcessos = {
+      eixo: "perfil",
+      alvo: { id: "operador", nome: "Operador", ativo: true },
+      versao: 4,
+      opcoes: [
+        { ...selecao.alvo, id: "painel", vinculado: true },
+        {
+          ...selecao.alvo,
+          id: "formularios",
+          nome: "Formulários",
+          ativo: false,
+          vinculado: false,
+        },
+      ],
+    };
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ versao: 5 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          selecao: {
+            ...porPerfil,
+            versao: 5,
+            opcoes: porPerfil.opcoes.map((opcao) => ({
+              ...opcao,
+              vinculado: !opcao.vinculado,
+            })),
+          },
+          podeEditar: true,
+        }),
+      );
+    vi.stubGlobal("fetch", fetch);
+    const user = userEvent.setup();
+    render(
+      <PortalAcessosEditor
+        inicial={{ selecao: porPerfil, podeEditar: true }}
+      />,
+    );
+
+    const semVinculo = within(
+      screen.getByRole("region", { name: "Sem vínculo" }),
+    );
+    const comAcesso = within(
+      screen.getByRole("region", { name: "Acesso proposto" }),
+    );
+    const busca = screen.getByRole("searchbox", { name: "Buscar portal" });
+
+    await user.click(busca);
+    await user.tab();
+    expect(
+      semVinculo.getByRole("checkbox", { name: "Formulários" }),
+    ).toHaveFocus();
+    await user.keyboard(" ");
+    const formulario = comAcesso.getByRole("checkbox", { name: "Formulários" });
+    expect(formulario).toHaveFocus();
+    expect(formulario).toBeChecked();
+    expect(formulario).toHaveAccessibleDescription("Inativo A conceder");
+    await user.click(
+      comAcesso.getByRole("checkbox", { name: "Painel de operações" }),
+    );
+    expect(
+      semVinculo.getByRole("checkbox", { name: "Painel de operações" }),
+    ).toHaveAccessibleDescription("Ativo A revogar");
+
+    await user.type(busca, "formularios{Enter}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: "Painel de operações" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("2 alterações pendentes")).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Revisar alterações" }),
+    );
+    const dialogo = within(screen.getByRole("dialog"));
+    expect(dialogo.getByText("Conceder acesso")).toBeVisible();
+    expect(dialogo.getByText("Revogar acesso")).toBeVisible();
+    expect(dialogo.getByText("Painel de operações")).toBeVisible();
+    expect(dialogo.getAllByText("Pernambuco · Operacional")).toHaveLength(2);
+    expect(fetch).not.toHaveBeenCalled();
+
+    await user.click(
+      dialogo.getByRole("button", { name: "Salvar alterações" }),
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/gti/perfis/operador/portais",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({
+          versao: 4,
+          adicionar: ["formularios"],
+          remover: ["painel"],
+          portais: [
+            { id: "painel", versao: 3 },
+            { id: "formularios", versao: 3 },
+          ],
+        }),
+      }),
+    );
+    await waitFor(() => expect(sucesso).toHaveBeenCalledOnce());
+    expect(screen.getByText("0 alterações pendentes")).toBeVisible();
+  });
+
   it("salva a revisão conferida e mostra o sucesso em um toast", async () => {
     const fetch = vi
       .fn()

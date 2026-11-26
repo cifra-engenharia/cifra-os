@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { IconBrowser, IconUsers } from "@tabler/icons-react";
+import { IconBrowser, IconSearch, IconUsers } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { withCorrelationId } from "@/core/http/correlation-message";
 import type { SelecaoAcessos } from "../portal-acessos.repository";
@@ -25,6 +26,10 @@ const estados: Record<string, string> = {
   PE: "Pernambuco",
   SE: "Sergipe",
 };
+
+function normalizarBusca(texto: string) {
+  return texto.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+}
 
 function locaisTexto({ locais }: { locais: { uf: string; area: string }[] }) {
   return (
@@ -78,10 +83,13 @@ export function PortalAcessosEditor({ inicial }: { inicial: Dados }) {
   const [ocupado, setOcupado] = useState(false);
   const [desatualizado, setDesatualizado] = useState(false);
   const [erro, setErro] = useState("");
+  const [busca, setBusca] = useState("");
+  const focoPendente = useRef<string>(null);
   const voltar = useRef<HTMLButtonElement>(null);
   const revisar = useRef<HTMLButtonElement>(null);
   const cabecalho = useRef<HTMLHeadingElement>(null);
   const porPortal = selecao.eixo === "portal";
+  const mostrarColunas = !porPortal && podeEditar && selecao.opcoes.length > 0;
   const IconeVazio = porPortal ? IconUsers : IconBrowser;
   const titulo = porPortal ? "Perfis com acesso" : "Portais do perfil";
   const mensagemVazia = podeEditar
@@ -99,6 +107,24 @@ export function PortalAcessosEditor({ inicial }: { inicial: Dados }) {
   const opcoesAlteradas = selecao.opcoes.filter(({ id }) => mudancas.has(id));
   const adicoes = opcoesAlteradas.filter(({ vinculado }) => !vinculado);
   const remocoes = opcoesAlteradas.filter(({ vinculado }) => vinculado);
+  const termo = normalizarBusca(busca);
+  const portaisVisiveis = mostrarColunas
+    ? selecao.opcoes.filter(({ nome }) => normalizarBusca(nome).includes(termo))
+    : [];
+  const grupos = [
+    {
+      id: "sem-vinculo",
+      titulo: "Sem vínculo",
+      comAcesso: false,
+      vazio: "Nenhum portal sem vínculo.",
+    },
+    {
+      id: "acesso-proposto",
+      titulo: "Acesso proposto",
+      comAcesso: true,
+      vazio: "Nenhum portal com acesso proposto.",
+    },
+  ];
 
   async function recarregar() {
     setOcupado(true);
@@ -167,6 +193,96 @@ export function PortalAcessosEditor({ inicial }: { inicial: Dados }) {
     return "locais" in opcao ? locaisTexto(opcao) : "";
   }
 
+  function renderizarOpcao(opcao: Opcao) {
+    const alterada = mudancas.has(opcao.id);
+    const statusId = `acesso-status-${opcao.id}`;
+    const mudancaId = `acesso-mudanca-${opcao.id}`;
+    const sinalizarMudanca = mostrarColunas && alterada;
+
+    return (
+      <li key={opcao.id} className="flex min-h-12 items-center gap-3">
+        {podeEditar && (
+          <Checkbox
+            ref={(controle) => {
+              if (controle && focoPendente.current === opcao.id) {
+                focoPendente.current = null;
+                controle.focus();
+              }
+            }}
+            id={`acesso-${opcao.id}`}
+            name="acessos"
+            value={opcao.id}
+            data-acesso-opcao={opcao.id}
+            aria-describedby={
+              sinalizarMudanca ? `${statusId} ${mudancaId}` : statusId
+            }
+            checked={opcao.vinculado !== alterada}
+            disabled={ocupado || desatualizado}
+            onCheckedChange={() => {
+              if (
+                mostrarColunas &&
+                document.activeElement?.getAttribute("data-acesso-opcao") ===
+                  opcao.id
+              ) {
+                focoPendente.current = opcao.id;
+              }
+              setErro("");
+              setMudancas((anteriores) => {
+                const proximas = new Set(anteriores);
+                if (proximas.has(opcao.id)) proximas.delete(opcao.id);
+                else proximas.add(opcao.id);
+                return proximas;
+              });
+            }}
+          />
+        )}
+        {podeEditar ? (
+          <label
+            htmlFor={`acesso-${opcao.id}`}
+            className="flex min-h-12 min-w-0 grow items-center py-2"
+          >
+            <span className="min-w-0 wrap-anywhere font-medium">
+              {opcao.nome}
+            </span>
+          </label>
+        ) : (
+          <span className="min-w-0 grow wrap-anywhere py-2 font-medium">
+            {opcao.nome}
+          </span>
+        )}
+        <div className="flex max-w-[45%] shrink-0 flex-wrap justify-end gap-1 py-2">
+          <Badge id={statusId} variant={opcao.ativo ? "success" : "neutral"}>
+            {opcao.ativo ? "Ativo" : "Inativo"}
+          </Badge>
+          {sinalizarMudanca && (
+            <Badge id={mudancaId} variant="accent">
+              {opcao.vinculado ? "A revogar" : "A conceder"}
+            </Badge>
+          )}
+        </div>
+      </li>
+    );
+  }
+
+  const acao = desatualizado ? (
+    <Button
+      ref={revisar}
+      variant="outline"
+      disabled={ocupado}
+      onClick={() => void recarregar()}
+    >
+      {ocupado
+        ? "Carregando…"
+        : mudancas.size
+          ? "Recarregar e descartar seleção"
+          : "Recarregar acessos"}
+    </Button>
+  ) : podeEditar && selecao.opcoes.length > 0 ? (
+    <Button ref={revisar} type="submit" disabled={!mudancas.size || ocupado}>
+      Revisar alterações
+    </Button>
+  ) : null;
+
   return (
     <>
       <header className="space-y-2">
@@ -206,108 +322,122 @@ export function PortalAcessosEditor({ inicial }: { inicial: Dados }) {
           if (podeEditar && !ocupado && !desatualizado && mudancas.size)
             setPrevia(true);
         }}
-        className="max-w-3xl space-y-4"
+        className={mostrarColunas ? "@container" : "max-w-3xl space-y-4"}
       >
-        <section
-          aria-labelledby="acessos-opcoes"
-          className="rounded-2xl border border-border bg-surface"
-        >
-          <h2
-            id="acessos-opcoes"
-            className="border-b border-border px-4 py-4 text-lg font-semibold sm:px-5"
+        {mostrarColunas ? (
+          <section
+            aria-label="Seleção de portais"
+            className="rounded-2xl border border-border bg-surface"
           >
-            {porPortal ? "Perfis" : "Portais"}
-          </h2>
-          <fieldset
-            aria-labelledby="acessos-opcoes"
-            className="min-w-0"
-            disabled={ocupado || desatualizado}
-          >
-            {selecao.opcoes.length ? (
-              <ul className="divide-y divide-border px-4 sm:px-5">
-                {selecao.opcoes.map((opcao) => (
-                  <li
-                    key={opcao.id}
-                    className="flex min-h-12 items-center gap-3"
-                  >
-                    {podeEditar && (
-                      <Checkbox
-                        id={`acesso-${opcao.id}`}
-                        name="acessos"
-                        value={opcao.id}
-                        aria-describedby={`acesso-status-${opcao.id}`}
-                        checked={opcao.vinculado !== mudancas.has(opcao.id)}
-                        disabled={ocupado || desatualizado}
-                        onCheckedChange={() => {
-                          setErro("");
-                          setMudancas((anteriores) => {
-                            const proximas = new Set(anteriores);
-                            if (proximas.has(opcao.id))
-                              proximas.delete(opcao.id);
-                            else proximas.add(opcao.id);
-                            return proximas;
-                          });
-                        }}
-                      />
-                    )}
-                    {podeEditar ? (
-                      <label
-                        htmlFor={`acesso-${opcao.id}`}
-                        className="flex min-h-12 min-w-0 grow items-center py-2"
-                      >
-                        <span className="min-w-0 wrap-anywhere font-medium">
-                          {opcao.nome}
-                        </span>
-                      </label>
-                    ) : (
-                      <span className="min-w-0 grow wrap-anywhere py-2 font-medium">
-                        {opcao.nome}
-                      </span>
-                    )}
-                    <Badge
-                      id={`acesso-status-${opcao.id}`}
-                      className="shrink-0"
-                      variant={opcao.ativo ? "success" : "neutral"}
-                    >
-                      {opcao.ativo ? "Ativo" : "Inativo"}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="space-y-2 px-5 py-8 text-center">
-                <IconeVazio
+            <div className="space-y-4 p-4 sm:p-5">
+              <div className="relative">
+                <IconSearch
                   aria-hidden="true"
-                  className="mx-auto text-muted"
-                  size={28}
+                  size={18}
+                  className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted"
                 />
-                <p className="font-medium">{mensagemVazia}</p>
+                <Input
+                  type="search"
+                  aria-label="Buscar portal"
+                  placeholder="Buscar portal"
+                  className="ps-10"
+                  value={busca}
+                  onChange={(event) => setBusca(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.preventDefault();
+                  }}
+                />
               </div>
-            )}
-          </fieldset>
-        </section>
-        {podeEditar && selecao.opcoes.length > 0 && !desatualizado && (
-          <Button
-            ref={revisar}
-            type="submit"
-            disabled={!mudancas.size || ocupado}
-          >
-            Revisar alterações
-          </Button>
-        )}
-        {desatualizado && (
-          <Button
-            ref={revisar}
-            variant="outline"
-            disabled={ocupado}
-            onClick={() => void recarregar()}
-          >
-            {ocupado
-              ? "Carregando…"
-              : mudancas.size
-                ? "Recarregar e descartar seleção"
-                : "Recarregar acessos"}
-          </Button>
+              {portaisVisiveis.length > 0 ? (
+                <fieldset
+                  aria-label="Portais"
+                  disabled={ocupado || desatualizado}
+                  className="grid min-w-0 gap-4 @min-[50rem]:grid-cols-2"
+                >
+                  {grupos.map(({ id, titulo, comAcesso, vazio }) => {
+                    const opcoes = portaisVisiveis.filter(
+                      (opcao) =>
+                        (opcao.vinculado !== mudancas.has(opcao.id)) ===
+                        comAcesso,
+                    );
+                    return (
+                      <section
+                        key={id}
+                        aria-labelledby={id}
+                        className="min-w-0 rounded-xl border border-border"
+                      >
+                        <h2
+                          id={id}
+                          className="border-b border-border px-4 py-3 text-lg font-semibold"
+                        >
+                          {titulo}
+                        </h2>
+                        {opcoes.length > 0 ? (
+                          <ul className="divide-y divide-border px-4">
+                            {opcoes.map(renderizarOpcao)}
+                          </ul>
+                        ) : (
+                          <p className="px-4 py-5 text-sm text-muted">
+                            {vazio}
+                          </p>
+                        )}
+                      </section>
+                    );
+                  })}
+                </fieldset>
+              ) : (
+                <p
+                  role="status"
+                  className="px-4 py-5 text-center text-sm text-muted"
+                >
+                  Nenhum portal encontrado.
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4 sm:px-5">
+              <p role="status" className="text-sm text-secondary">
+                {mudancas.size === 1
+                  ? "1 alteração pendente"
+                  : `${mudancas.size} alterações pendentes`}
+              </p>
+              {acao}
+            </div>
+          </section>
+        ) : (
+          <>
+            <section
+              aria-labelledby="acessos-opcoes"
+              className="rounded-2xl border border-border bg-surface"
+            >
+              <h2
+                id="acessos-opcoes"
+                className="border-b border-border px-4 py-4 text-lg font-semibold sm:px-5"
+              >
+                {porPortal ? "Perfis" : "Portais"}
+              </h2>
+              <fieldset
+                aria-labelledby="acessos-opcoes"
+                className="min-w-0"
+                disabled={ocupado || desatualizado}
+              >
+                {selecao.opcoes.length ? (
+                  <ul className="divide-y divide-border px-4 sm:px-5">
+                    {selecao.opcoes.map(renderizarOpcao)}
+                  </ul>
+                ) : (
+                  <div className="space-y-2 px-5 py-8 text-center">
+                    <IconeVazio
+                      aria-hidden="true"
+                      className="mx-auto text-muted"
+                      size={28}
+                    />
+                    <p className="font-medium">{mensagemVazia}</p>
+                  </div>
+                )}
+              </fieldset>
+            </section>
+            {acao}
+          </>
         )}
       </form>
       <Dialog

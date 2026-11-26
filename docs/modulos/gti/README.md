@@ -26,6 +26,8 @@ Abra **Perfis com acesso** no cadastro do portal ou **Portais** na linha de um p
 
 Marque ou desmarque as opções e selecione **Revisar alterações**. A prévia lista as concessões, as revogações e os locais de cada portal afetado. Um perfil inativo pode perder um vínculo existente. Conceder um novo acesso exige que o perfil esteja ativo na confirmação.
 
+Na edição por perfil, use **Buscar portal** para filtrar por nome. A lista **Acesso proposto** reúne os portais marcados, e **Sem vínculo** reúne os desmarcados. Os indicadores **A conceder** e **A revogar** identificam mudanças pendentes, que continuam na revisão mesmo quando a busca oculta o portal.
+
 Ao voltar da seleção de acessos, você retorna ao cadastro ou à lista de onde entrou. Quando abre o endereço diretamente, o sistema oferece uma lista disponível para suas permissões. Na lista de usuários da Administração, fechar a atribuição de perfis leva de volta à lista de usuários.
 
 As duas telas gravam a mesma relação. Uma alteração de vínculo atualiza a revisão de acessos do portal e do perfil. A confirmação também confere a versão do portal para garantir que o cadastro exibido na prévia ainda está vigente. Se houver conflito, a tela mantém a seleção local até a pessoa recarregar e revisar os vínculos atuais.
