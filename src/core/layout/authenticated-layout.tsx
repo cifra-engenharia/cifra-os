@@ -15,6 +15,7 @@ import {
   IconSelector,
   IconShieldLock,
   IconUsersGroup,
+  IconWorldWww,
   IconX,
   type Icon,
 } from "@tabler/icons-react";
@@ -165,6 +166,7 @@ function navigationItemsForPermissions(
 
   const navigationItems: NavigationItem[] = [
     baseNavigationItems[0],
+    { label: "Portais", href: "/portais", icon: IconWorldWww },
     ...(licitacoesChildren.length > 0
       ? [
           {

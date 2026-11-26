@@ -31,3 +31,33 @@ Ao voltar da seleção de acessos, você retorna ao cadastro ou à lista de onde
 As duas telas gravam a mesma relação. Uma alteração de vínculo atualiza a revisão de acessos do portal e do perfil. A confirmação também confere a versão do portal para garantir que o cadastro exibido na prévia ainda está vigente. Se houver conflito, a tela mantém a seleção local até a pessoa recarregar e revisar os vínculos atuais.
 
 Cada portal afetado recebe um evento de auditoria com os perfis adicionados ou removidos, os locais e a revisão de acessos resultante. Uma operação por perfil usa a mesma correlação em todos os eventos. A auditoria e os vínculos são confirmados na mesma transação.
+
+## Consulta de portais por estado e área
+
+No menu **Portais**, escolha Alagoas, Sergipe ou Pernambuco no mapa ou na
+lista. A próxima tela destaca o estado escolhido no mapa e oferece as áreas
+**Operacional** e **Comercial** ao lado. Em telas estreitas, as áreas ficam
+abaixo do mapa. Os mapas usam as
+[malhas territoriais do IBGE](https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html).
+As opções de estado e área continuam disponíveis quando a lista está vazia.
+Cada área mostra os portais em cartões que abrem o detalhe. Em telas largas,
+a imagem fica acima do nome e da descrição. Em telas estreitas, ela vira
+uma miniatura lateral. Use o caminho da página para voltar à mesma área ou
+escolher outra localização.
+
+A aplicação consulta a sessão e o banco a cada nova leitura. Lista e detalhe
+exigem um portal ativo no estado e na área solicitados. Um usuário regular
+também precisa de pelo menos um perfil ativo vinculado ao portal. O Admin
+dispensa a concessão por perfil. A permissão de gestão e o vínculo como
+responsável seguem a mesma regra de consulta dos usuários regulares. Depois
+da revogação do último acesso, o cartão desaparece na próxima consulta e o
+endereço direto apresenta a mesma página de um portal inexistente.
+
+No detalhe, os recursos aparecem em cartões na ordem cadastrada, lado a
+lado em telas largas e empilhados em telas estreitas. Nos painéis de BI, o
+cartão mostra base e horário quando cadastrados. Quando houver responsável
+específico pelo recurso, o cartão mostra o contato dele. Nos demais casos,
+mostra o contato do responsável pelo portal. Os endereços HTTP e HTTPS abrem
+em nova aba. Outros valores cadastrados como acesso ou base aparecem em texto.
+Na lista, uma imagem ausente ou que falhe é substituída pelo ícone do tipo
+do portal.
