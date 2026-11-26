@@ -41,6 +41,7 @@ const OPERATIONS = new Set([
   "auditoria.list",
   "auditoria.detail",
   "auditoria.export",
+  "portais.historico",
   "notificacoes.list",
   "notificacoes.count",
   "notificacoes.update",

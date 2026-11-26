@@ -2,12 +2,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { IconArrowLeft, IconPlus } from "@tabler/icons-react";
+import { IconArrowLeft, IconHistory, IconPlus } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge";
 import styles from "./portal-editor.module.css";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -315,7 +315,18 @@ function Formulario({
         <Link href="/gti/portais" className={styles.back}>
           <IconArrowLeft aria-hidden="true" size={16} /> Gestão de portais
         </Link>
-        <h1>{portal?.nome ?? "Novo portal"}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1>{portal?.nome ?? "Novo portal"}</h1>
+          {portal && (
+            <Link
+              href={`/gti/portais/${portal.id}/historico`}
+              className={buttonClassName("outline")}
+            >
+              <IconHistory aria-hidden="true" size={18} />
+              Histórico
+            </Link>
+          )}
+        </div>
       </header>
       <form onSubmit={salvar} className={styles.layout}>
         <fieldset disabled={leitura || salvando} className={styles.editor}>

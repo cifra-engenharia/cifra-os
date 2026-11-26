@@ -87,6 +87,10 @@ automaticamente aos perfis regulares pelo seed.
 
 ## Portais do GTI
 
+Os códigos `admin.perfis.*` e `admin.usuarios.gerenciar_perfis` protegem
+as operações de perfis no GTI. Consulte a
+[decisão de fronteira entre módulos](../../adrs/ADR-028-gestao-de-perfis-no-gti.md).
+
 | Permissão | Perfis que recebem a permissão na primeira carga |
 | --- | --- |
 | `portais.administracao.visualizar` | Consulta de Portais, Editor de Portais, Gestor de Portais |

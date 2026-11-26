@@ -41,9 +41,10 @@ it("remove o portal ativo e seus vínculos, registra auditoria e invalida a revi
     const perfil = await db.perfil.create({
       data: { nome: chave, versaoAcessos: 1 },
     });
+    const nomePortal = chave + " contato@example.test";
     const portal = await db.portal.create({
       data: {
-        nome: chave,
+        nome: nomePortal,
         tipo: "LINKS_FORMULARIOS",
         ativo: true,
         versao: 2,
@@ -143,15 +144,19 @@ it("remove o portal ativo e seus vínculos, registra auditoria e invalida a revi
       usuarioId: usuario.id,
       versaoEntidade: 3,
       dadosAnteriores: {
-        nome: chave,
+        nome: chave + " [oculto]",
         ativo: true,
         perfisRemovidos: [perfil.id],
       },
     });
-    expect(JSON.stringify(eventos[0])).not.toContain("endereço interno");
+    expect(JSON.stringify(eventos[0])).not.toMatch(
+      /endereço interno|example\.test/,
+    );
   } finally {
     await db.auditoria.deleteMany({ where: { requestId: chave } });
-    await db.portal.deleteMany({ where: { nome: chave } });
+    await db.portal.deleteMany({
+      where: { nome: { in: [chave, chave + " contato@example.test"] } },
+    });
     await db.perfil.deleteMany({
       where: { nome: { in: [chave, `${chave} Gestor`] } },
     });

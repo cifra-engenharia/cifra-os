@@ -1,3 +1,4 @@
+import { PortalHistoricoRepository } from "@/modules/gti/portal-historico.repository";
 import { afterAll, expect, it } from "vitest";
 import { prismaTest as db } from "@/core/database/prisma-test";
 import { PortalAcessosRepository } from "@/modules/gti/portal-acessos.repository";
@@ -149,6 +150,21 @@ it("preserva a concessão de outra tela e mantém acessos, versões e auditoria 
       where: { requestId: correlacao },
     });
     expect(eventos).toHaveLength(2);
+    const historico = await new PortalHistoricoRepository(db).consultar(
+      portal.id,
+      1,
+    );
+    expect(
+      historico?.eventos.find((evento) => evento.correlacao === correlacao),
+    ).toMatchObject({
+      titulo: "Acessos atualizados",
+      revisaoAcessos: true,
+      versao: 3,
+      mudancas: expect.arrayContaining([
+        { campo: "Perfis revogados", antes: perfilB.nome },
+        { campo: "Locais na operação", depois: "Pernambuco · Operacional" },
+      ]),
+    });
     expect(eventos).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

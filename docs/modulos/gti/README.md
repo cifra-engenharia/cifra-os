@@ -61,3 +61,32 @@ mostra o contato do responsável pelo portal. Os endereços HTTP e HTTPS abrem
 em nova aba. Outros valores cadastrados como acesso ou base aparecem em texto.
 Na lista, uma imagem ausente ou que falhe é substituída pelo ícone do tipo
 do portal.
+
+## Histórico do portal
+
+No cadastro, abra **Histórico** para conferir as mudanças mais recentes.
+A consulta exige `portais.administracao.visualizar` e mostra somente os
+eventos GTI do portal aberto. Use **Anterior** e **Próxima** para navegar entre
+páginas de 20 eventos.
+
+Cada evento mostra a data, a ação, o executor, a versão do portal ou a revisão
+de acessos e o identificador de correlação. A tela mostra diferenças de nome,
+tipo, situação, responsáveis, locais e itens, além dos perfis concedidos e
+revogados. Os nomes de pessoas e perfis são os atuais. Quando o nome está
+indisponível, aparece o identificador registrado, se ainda estiver disponível.
+A gravação da auditoria mascara trechos de nomes com separadores de endereço
+e guarda somente a indicação de mudança para descrições, horários, imagens,
+endereços de acesso e bases. Em novos eventos, a indicação de descrição,
+horário, acesso e base de um item identifica o item afetado. Uma mudança de
+nome continua indicada quando os dois valores mascarados coincidem. Eventos antigos
+continuam consultáveis e recebem a máscara na leitura. Quando o registro
+antigo traz somente o marcador geral de itens, a tela indica a edição sem
+identificar o endereço específico. Eventos antigos de perfis continuam na
+Auditoria administrativa.
+
+O GET `/api/gti/portais/[id]/historico?pagina=2` usa a mesma consulta da tela.
+A resposta privada contém `portal`, `pagina`, `paginas`, `total` e
+`eventos`. A primeira página é usada quando o parâmetro está ausente,
+repetido ou inválido. Um número acima do total abre a última página. A API
+retorna 401 para sessão ausente, 403 para falta de permissão, 400 para ID
+malformado e 404 para portal inexistente.

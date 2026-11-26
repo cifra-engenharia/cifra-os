@@ -55,13 +55,17 @@ Detalhes:
 ### RH/DP
 `docs/modulos/rh/README.md`
 
+### GTI
+`docs/modulos/gti/README.md`
+
 ### Administrador
 `docs/modulos/admin/README.md`
 
 Fronteiras:
 
 - RH controla funcionários e vínculos;
-- Admin controla usuários, perfis e permissões;
+- Admin controla usuários e sua situação, com atalho para atribuir perfis no GTI;
+- GTI controla portais, perfis, suas permissões e atribuições;
 - Licitações controla clientes, contratos e vigência;
 - módulos não duplicam entidades de outros módulos.
 

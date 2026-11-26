@@ -1,6 +1,7 @@
 import { createFuncionarioPessoaData } from "../funcionario-fixtures";
 import { afterAll, expect, it } from "vitest";
 import { prismaTest as db } from "@/core/database/prisma-test";
+import { PortalHistoricoRepository } from "@/modules/gti/portal-historico.repository";
 import { PortalRepository } from "@/modules/gti/portais.repository";
 import { portalRascunhoSchema } from "@/modules/gti/portal-rascunho";
 
@@ -25,13 +26,14 @@ it("mantém conteúdo, responsáveis e auditoria consistentes ao editar um rascu
     },
   });
   const base = {
-    nome: chave,
+    nome: chave + " https:intranet/privado",
     tipo: "PAINEIS_BI",
     responsavelId: usuario.id,
     locais: [{ uf: "PE", area: "OPERACIONAL" }],
-    itens: ["Painel A", "Painel B"].map((nome) => ({
+    itens: ["Painel A", "Painel B outro@example.test"].map((nome) => ({
       nome,
-      urlAcesso: "endereço interno",
+      urlAcesso: "https://acesso.example.test/privado",
+      descricao: "Contato contato@example.test",
       responsavelId: usuario.id,
     })),
   };
@@ -53,7 +55,7 @@ it("mantém conteúdo, responsáveis e auditoria consistentes ao editar um rascu
       },
     ]);
     await expect(
-      salvar({ ...base, nome: " " + chave.toUpperCase() + " " }),
+      salvar({ ...base, nome: " " + base.nome.toUpperCase() + " " }),
     ).rejects.toMatchObject({ code: "P2002" });
     await expect(
       repo.alterarStatus(criado.id, criado.versao, true, usuario.id, chave),
@@ -91,21 +93,59 @@ it("mantém conteúdo, responsáveis e auditoria consistentes ao editar um rascu
       salvar({ ...base, itens: [] }, atual, crypto.randomUUID()),
     ).rejects.toMatchObject({ code: "P2003" });
     const final = await salvar(
-      { ...base, itens, descricaoCurta: "Ajuste" },
+      {
+        ...base,
+        itens: itens.map((item) => ({
+          ...item,
+          nome: item.nome.replace("outro@example.test", "novo@example.test"),
+          horario: "https:/intranet/horarios",
+          descricao: "Novo contato novo@example.test",
+          urlBase: "https://base.example.test/dados",
+        })),
+        descricaoCurta: "Ajuste acesso@example.test",
+        nome: chave + " https:intranet/alterado",
+      },
       atual,
     );
     const evento = await db.auditoria.findFirstOrThrow({
       where: { entidadeId: final.id, versaoEntidade: final.versao },
     });
-    expect(evento.dadosAnteriores).toMatchObject({ descricaoCurta: null });
+    expect(evento.camposAlterados).toEqual(
+      expect.arrayContaining(["descricaoCurta", "itens"]),
+    );
     expect(evento.dadosNovos).toMatchObject({
-      descricaoCurta: "Ajuste",
-      itens: [
-        { posicao: 1, horario: null },
-        { posicao: 2, horario: null },
-      ],
+      nome: chave + " [oculto]",
+      itens: [{ posicao: 1 }, { posicao: 2 }],
     });
-    expect(JSON.stringify(evento.dadosNovos)).not.toContain("endereço interno");
+    const eventos = await db.auditoria.findMany({
+      where: { modulo: "GTI", entidade: "PORTAL", entidadeId: final.id },
+    });
+    expect(JSON.stringify(eventos)).not.toMatch(
+      /intranet|example\.test|descricaoCurta":\s*"Ajuste/,
+    );
+    expect(final.descricaoCurta).toBe("Ajuste acesso@example.test");
+    expect(final.itens[0].horario).toBe("https:/intranet/horarios");
+    expect(evento.dadosNovos).toMatchObject({
+      itensCamposAlterados: expect.arrayContaining([
+        {
+          id: final.itens[0].id,
+          campos: ["descricao", "horario", "urlBase", "nome"],
+        },
+      ]),
+    });
+    const consulta = await new PortalHistoricoRepository(db).consultar(
+      final.id,
+      1,
+    );
+    expect(consulta?.eventos[0]?.mudancas).toEqual(
+      expect.arrayContaining([
+        { campo: "Descrição curta" },
+        { campo: "Nome" },
+        { campo: "Nome de Painel B [oculto]" },
+        { campo: "Horário de Painel B [oculto]" },
+        { campo: "Endereço da base de Painel B [oculto]" },
+      ]),
+    );
     expect(final.itens.map((i) => i.id)).toEqual(itens.map((i) => i.id));
     expect(
       await db.auditoria.count({

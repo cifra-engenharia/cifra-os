@@ -1,6 +1,7 @@
 import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { Prisma } from "@/generated/prisma/client";
+import { camposReservadosItem, nomeNoHistorico } from "./portal-auditoria";
 import { autorizarEscritaPortal } from "./portal-write-authorization";
 import {
   novosResponsaveis,
@@ -33,23 +34,35 @@ export type PortalDetalhe = Prisma.PortalGetPayload<{
 }>;
 function snapshot(portal: PortalDetalhe) {
   return {
-    nome: portal.nome,
+    nome: nomeNoHistorico(portal.nome),
     tipo: portal.tipo,
-    descricaoCurta: portal.descricaoCurta,
-    descricaoCompleta: portal.descricaoCompleta,
     responsavelId: portal.responsavelId,
     locais: portal.locais,
-    itens: portal.itens.map(
-      ({ id, nome, descricao, horario, posicao, responsavelId }) => ({
-        descricao,
-        horario,
-        posicao,
-        id,
-        nome,
-        responsavelId,
-      }),
-    ),
+    itens: portal.itens.map(({ id, nome, posicao, responsavelId }) => ({
+      id,
+      nome: nomeNoHistorico(nome),
+      posicao,
+      responsavelId,
+    })),
   };
+}
+
+function mudancasReservadas(
+  anterior: PortalDetalhe | null,
+  depois: PortalDetalhe,
+) {
+  const anteriores = new Map(anterior?.itens.map((item) => [item.id, item]));
+  return depois.itens.flatMap((item) => {
+    const antes = anteriores.get(item.id);
+    if (!antes) return [];
+    const campos = camposReservadosItem.filter(
+      (campo) =>
+        antes[campo] !== item[campo] &&
+        (campo !== "nome" ||
+          nomeNoHistorico(antes.nome) === nomeNoHistorico(item.nome)),
+    );
+    return campos.length ? [{ id: item.id, campos }] : [];
+  });
 }
 export class PortalRepository {
   constructor(private db: PrismaClient) {}
@@ -116,7 +129,7 @@ export class PortalRepository {
             requestId,
             versaoEntidade: revisoes.versao + 1,
             dadosAnteriores: {
-              nome: anterior.nome,
+              nome: nomeNoHistorico(anterior.nome),
               ativo: anterior.ativo,
               perfisRemovidos,
             },
@@ -258,7 +271,7 @@ export class PortalRepository {
         include: detalhe,
       });
       const alterados = (Object.keys(campos) as (keyof typeof campos)[]).filter(
-        (k) => !anterior || anterior[k] !== depois[k],
+        (k) => (anterior ? anterior[k] !== depois[k] : depois[k] != null),
       );
       const itemCampos = (p: PortalDetalhe) =>
         p.itens.map(
@@ -306,7 +319,10 @@ export class PortalRepository {
             : "Portal inativo cadastrado",
           camposAlterados,
           dadosAnteriores: anterior ? snapshot(anterior) : undefined,
-          dadosNovos: snapshot(depois),
+          dadosNovos: {
+            ...snapshot(depois),
+            itensCamposAlterados: mudancasReservadas(anterior, depois),
+          },
         },
       });
       return depois;
