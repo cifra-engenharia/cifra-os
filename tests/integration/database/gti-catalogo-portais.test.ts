@@ -1,0 +1,168 @@
+import { randomInt } from "node:crypto";
+import { afterAll, expect, it } from "vitest";
+import { createFuncionarioPessoaData } from "../funcionario-fixtures";
+import { prismaTest as db } from "@/core/database/prisma-test";
+import { CatalogoPortaisRepository } from "@/modules/gti/catalogo-portais.repository";
+import { PortalAcessosRepository } from "@/modules/gti/portal-acessos.repository";
+import { gerenciarAcessos } from "@/modules/gti/portal-acessos.service";
+
+const catalogo = new CatalogoPortaisRepository(db);
+const acessos = new PortalAcessosRepository(db);
+afterAll(() => db.$disconnect());
+
+it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura após revogação", async () => {
+  const chave = crypto.randomUUID();
+  const responsavelItem = crypto.randomUUID();
+  await db.$transaction(
+    [
+      [chave, "@example.test"],
+      [responsavelItem, "@contato.test"],
+    ].map(([id, dominio]) =>
+      db.usuario.create({
+        data: {
+          id,
+          authUserId: id,
+          email: chave + dominio,
+          status: "ATIVO",
+          funcionario: {
+            create: {
+              ...createFuncionarioPessoaData(),
+              id,
+              cpf: String(randomInt(100_000_000_000)).padStart(11, "0"),
+            },
+          },
+        },
+      }),
+    ),
+  );
+  const leitor = { usuarioId: chave, tipoUsuario: "REGULAR" } as const;
+  const admin = { ...leitor, tipoUsuario: "ADMIN" } as const;
+  const pe = { uf: "PE", area: "OPERACIONAL" } as const;
+  const al = { uf: "AL", area: "OPERACIONAL" } as const;
+  const comercial = { uf: "PE", area: "COMERCIAL" } as const;
+
+  try {
+    const gestor = await db.perfil.create({
+      data: {
+        nome: chave + " gestor",
+        usuarios: { create: { usuarioId: chave } },
+        permissoes: {
+          create: { permissao: { connect: { codigo: gerenciarAcessos } } },
+        },
+      },
+    });
+    const acesso = await db.perfil.create({
+      data: {
+        nome: chave + " acesso",
+        usuarios: { create: { usuarioId: chave } },
+      },
+    });
+    const portal = await db.portal.create({
+      data: {
+        nome: chave,
+        tipo: "PAINEIS_BI",
+        ativo: true,
+        descricaoCurta: "Consulta local",
+        responsavelId: chave,
+        locais: { create: [pe, al] },
+        itens: {
+          create: [
+            {
+              posicao: 2,
+              nome: "Segundo",
+              urlAcesso: "https://example.test/segundo",
+            },
+            {
+              posicao: 1,
+              nome: "Primeiro",
+              urlAcesso: "https://example.test/primeiro",
+              responsavelId: responsavelItem,
+            },
+          ],
+        },
+      },
+    });
+    const id = portal.id;
+    const naLista = async (
+      local: { uf: string; area: "OPERACIONAL" | "COMERCIAL" } = pe,
+    ) =>
+      (await catalogo.listar(leitor, local)).filter((item) => item.id === id);
+
+    expect(await naLista()).toEqual([]);
+    expect(await catalogo.obter(leitor, pe, id)).toBeNull();
+    expect(await catalogo.obter(leitor, pe, crypto.randomUUID())).toBeNull();
+    expect(await catalogo.obter(admin, pe, id)).toMatchObject({ id });
+    expect(await catalogo.obter(admin, comercial, id)).toBeNull();
+
+    const alterar = (versao: number, adicionar: string[], remover: string[]) =>
+      acessos.salvar(
+        { eixo: "portal", id },
+        {
+          versao,
+          adicionar,
+          remover,
+          portais: [{ id, versao: portal.versao }],
+        },
+        chave,
+        chave,
+      );
+    await alterar(0, [gestor.id, acesso.id], []);
+    expect(await naLista()).toEqual([
+      {
+        id,
+        nome: chave,
+        descricaoCurta: "Consulta local",
+        imagem: null,
+        tipo: "PAINEIS_BI",
+      },
+    ]);
+    expect(await naLista(al)).toHaveLength(1);
+    expect(await naLista(comercial)).toEqual([]);
+    expect(await catalogo.obter(leitor, comercial, id)).toBeNull();
+
+    await db.usuario.update({
+      where: { id: responsavelItem },
+      data: { email: chave + "@atual.test" },
+    });
+    const detalhe = await catalogo.obter(leitor, pe, id);
+    expect(detalhe?.itens.map((item) => item.nome)).toEqual([
+      "Primeiro",
+      "Segundo",
+    ]);
+    expect(detalhe?.itens[0].responsavel).toEqual({
+      nome: "Funcionário de Integração",
+      email: chave + "@atual.test",
+    });
+    expect(detalhe?.itens[1].responsavel).toEqual(detalhe?.responsavel);
+
+    await db.portal.update({ where: { id }, data: { ativo: false } });
+    expect(await catalogo.obter(admin, pe, id)).toBeNull();
+    expect(await naLista()).toHaveLength(0);
+    await db.portal.update({ where: { id }, data: { ativo: true } });
+
+    await db.perfil.update({
+      where: { id: acesso.id },
+      data: { ativo: false },
+    });
+    expect(await catalogo.obter(leitor, pe, id)).toMatchObject({ id });
+    await alterar(2, [], [gestor.id]);
+    expect(await catalogo.obter(leitor, pe, id)).toBeNull();
+    await db.perfil.update({ where: { id: acesso.id }, data: { ativo: true } });
+    expect(await catalogo.obter(leitor, pe, id)).toMatchObject({ id });
+
+    await alterar(3, [], [acesso.id]);
+    expect(await naLista()).toEqual([]);
+    expect(await catalogo.obter(leitor, pe, id)).toBeNull();
+    expect(await catalogo.obter(admin, pe, id)).toMatchObject({ id });
+  } finally {
+    await db.auditoria.deleteMany({ where: { requestId: chave } });
+    await db.portal.deleteMany({ where: { nome: chave } });
+    await db.perfil.deleteMany({ where: { nome: { startsWith: chave } } });
+    await db.usuario.deleteMany({
+      where: { id: { in: [chave, responsavelItem] } },
+    });
+    await db.funcionario.deleteMany({
+      where: { id: { in: [chave, responsavelItem] } },
+    });
+  }
+});
