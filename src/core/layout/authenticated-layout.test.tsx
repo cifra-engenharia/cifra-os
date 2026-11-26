@@ -766,6 +766,7 @@ describe("AuthenticatedLayout", () => {
       "pr-3",
     );
     expect(screen.getByTestId("authenticated-content-scroll")).toHaveClass(
+      "relative",
       "overflow-y-auto",
     );
     expect(header).toHaveClass("h-12");

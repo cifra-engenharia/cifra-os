@@ -918,7 +918,7 @@ export function AuthenticatedLayout({
 
           <div
             data-testid="authenticated-content-scroll"
-            className="min-w-0 flex-1 overflow-y-auto"
+            className="relative min-w-0 flex-1 overflow-y-auto"
           >
             <main className="min-w-0 overflow-x-hidden">{children}</main>
           </div>
