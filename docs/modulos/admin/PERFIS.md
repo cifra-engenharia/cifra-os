@@ -71,8 +71,14 @@ confirmação e autorização após a alteração.
 
 A seleção segue módulo → funcionalidade → ação e usa somente códigos oficiais
 de `prisma/seed-core.ts` já persistidos. Não existe edição de definições do catálogo.
-Os códigos legados de auditoria com dois segmentos são agrupados em Auditoria,
-sem renomeá-los. A navegação e a listagem mantêm suas autorizações existentes.
+O GTI reúne **Portais**, **Perfis e Permissões** e **Usuários**. A recuperação
+da conta Admin aparece em **Administração**. As auditorias de Licitações e RH/DP
+aparecem em seus módulos, com os códigos legados preservados.
+
+O switch ao lado do módulo marca todas as permissões do grupo quando a seleção
+está vazia ou parcial. Desligá-lo limpa a seleção daquele módulo. A contagem mostra
+quantas permissões estão selecionadas e as alterações passam por **Conferir impacto**
+antes da confirmação.
 
 `GET /api/gti/perfis/[id]/permissoes` consulta a seleção;
 `POST /api/gti/perfis/[id]/permissoes/impacto` calcula a prévia;
