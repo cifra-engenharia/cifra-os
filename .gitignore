@@ -46,3 +46,8 @@ next-env.d.ts
 /docs/plan
 /docs/plan/validacao-manual-ADM028/
 /docs/modulos/admin/PENDENCIAS.md
+
+# local Codex artifacts
+/.codex/mockups/gti-portais-do-perfil/
+/.codex/plans/2026-11-17-investigacao-portais-intranet.md
+/.codex/plans/2026-11-19-gti-portais-e-perfis-etapas.md
