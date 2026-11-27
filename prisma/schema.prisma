@@ -943,6 +943,7 @@ model Portal {
   imagem            String?
   tipo              TipoPortal
   ativo             Boolean        @default(false)
+  responsavelEmail  String?        @map("responsavel_email") @db.VarChar(254)
   responsavelId     String?        @map("responsavel_id") @db.Uuid
   responsavel       Usuario?       @relation(fields: [responsavelId], references: [id], onDelete: Restrict)
   versao            Int            @default(1)

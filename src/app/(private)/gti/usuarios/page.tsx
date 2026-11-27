@@ -1,7 +1,10 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { QueryPageLoading } from "@/core/query/query-page-state";
+import { UsuariosQueryPage } from "@/modules/admin/usuarios/components/usuarios-query-page";
 import { PageContainer } from "@/core/layout/page-container";
 import { ADMIN_NAVIGATION_PERMISSIONS } from "@/modules/admin/navigation/admin-navigation.permissions";
 import { requireAdminPagePermission } from "@/modules/admin/page-correlation";
@@ -13,18 +16,27 @@ export default async function SelecionarUsuarioPage({
 }: {
   searchParams: Promise<{ usuario?: string | string[] }>;
 }) {
+  const { usuario } = await searchParams;
+  const id = z.uuid().safeParse(usuario);
+  if (id.success) {
+    await requireAdminPagePermission(
+      atribuirPerfis,
+      "gti.atribuicoes.selecionar",
+    );
+    redirect(`/gti/usuarios/${id.data}/perfis`);
+  }
+
+  if (await hasPermission(ADMIN_NAVIGATION_PERMISSIONS.usuariosVisualizar)) {
+    return (
+      <Suspense fallback={<QueryPageLoading label="Carregando usuários" />}>
+        <UsuariosQueryPage origem="gti" />
+      </Suspense>
+    );
+  }
   await requireAdminPagePermission(
     atribuirPerfis,
     "gti.atribuicoes.selecionar",
   );
-  const { usuario } = await searchParams;
-  const id = z.uuid().safeParse(usuario);
-  if (id.success) {
-    redirect(`/gti/usuarios/${id.data}/perfis`);
-  }
-  if (await hasPermission(ADMIN_NAVIGATION_PERMISSIONS.usuariosVisualizar)) {
-    redirect("/administracao/usuarios");
-  }
 
   return (
     <PageContainer>

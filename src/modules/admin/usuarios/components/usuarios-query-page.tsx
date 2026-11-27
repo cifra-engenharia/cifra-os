@@ -12,7 +12,11 @@ import { usuariosQueryOptions } from "../usuarios.queries";
 import type { UsuarioListInput } from "../usuarios.schemas";
 import { UsuariosPageContent } from "./usuarios-page-content";
 
-export function UsuariosQueryPage() {
+export function UsuariosQueryPage({
+  origem = "administracao",
+}: {
+  origem?: "administracao" | "gti";
+}) {
   const params = useSearchParams();
   const query = useQuery(usuariosQueryOptions(filtersFrom(params)));
   if (query.isPending) return <QueryPageLoading label="Carregando usuários" />;
@@ -27,6 +31,7 @@ export function UsuariosQueryPage() {
     <UsuariosPageContent
       key={params.get("acao") ?? "lista"}
       {...query.data}
+      origem={origem}
       abrirCriacao={params.get("acao") === "criar"}
     />
   );

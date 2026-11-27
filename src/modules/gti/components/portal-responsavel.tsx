@@ -1,21 +1,29 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Combobox } from "@/components/ui/combobox";
+import { Input } from "@/components/ui/input";
 import type { PortalDetalhe } from "../portais.repository";
 
 type Pessoa = Pick<
   NonNullable<PortalDetalhe["responsavel"]>,
   "id" | "email" | "funcionario"
 >;
+export const RESPONSAVEL_NAO_CONSTA = "nao-consta";
+
 export function PortalResponsavel({
   nome,
   inicial,
+  emailInicial,
   leitura,
 }: {
   nome: string;
   inicial?: PortalDetalhe["responsavel"];
+  emailInicial?: string | null;
   leitura: boolean;
 }) {
+  const idEmail = useId();
+  const [emailAvulso, escolherEmail] = useState(Boolean(emailInicial));
+  const [emailDigitado, definirEmail] = useState(emailInicial ?? "");
   const [aberto, abrir] = useState(false);
   const [termo, buscar] = useState("");
   const [pessoas, listar] = useState<Pessoa[]>([]);
@@ -64,23 +72,47 @@ export function PortalResponsavel({
       {!leitura && (
         <Combobox
           name={nome}
-          defaultValue={atual?.id}
+          defaultValue={emailAvulso ? RESPONSAVEL_NAO_CONSTA : atual?.id}
           ariaLabel="Responsável"
           placeholder="Selecionar responsável"
-          options={[{ value: "", label: "Sem responsável" }, ...opcoes]}
+          options={[
+            { value: "", label: "Sem responsável" },
+            ...(emailInicial !== undefined
+              ? [{ value: RESPONSAVEL_NAO_CONSTA, label: "Não consta" }]
+              : []),
+            ...opcoes,
+          ]}
           onOpenChange={(valor) => {
             abrir(valor);
             if (!valor) buscar("");
           }}
           onSearch={buscar}
-          onChange={(id) =>
+          onChange={(id) => {
+            escolherEmail(id === RESPONSAVEL_NAO_CONSTA);
             selecionar(
               pessoas.find((p) => p.id === id) ??
                 (atual?.id === id ? atual : null),
-            )
-          }
+            );
+          }}
         />
       )}
+      {emailAvulso &&
+        (leitura ? (
+          <p>{emailInicial}</p>
+        ) : (
+          <div className="mt-3 space-y-1.5">
+            <label htmlFor={idEmail}>E-mail do responsável (obrigatório)</label>
+            <Input
+              id={idEmail}
+              name="responsavelEmail"
+              type="email"
+              required
+              maxLength={254}
+              value={emailDigitado}
+              onChange={(event) => definirEmail(event.target.value)}
+            />
+          </div>
+        ))}
       {atual && (
         <p>
           {atual.funcionario?.nome} {atual.email}

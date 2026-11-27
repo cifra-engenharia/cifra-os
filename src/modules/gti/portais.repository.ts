@@ -216,7 +216,7 @@ export class PortalRepository {
     edicao?: { id: string; versao: number },
   ) {
     return this.db.$transaction(async (tx) => {
-      const { itens, locais, ...campos } = dados;
+      const { itens, locais, responsavelEmail, ...conteudo } = dados;
       if (edicao) {
         const atualizados = await tx.portal.updateMany({
           where: edicao,
@@ -234,7 +234,14 @@ export class PortalRepository {
             include: detalhe,
           })
         : null;
-      if (anterior?.ativo) validarPublicacao(dados);
+      const campos = {
+        ...conteudo,
+        responsavelEmail:
+          responsavelEmail === undefined && !conteudo.responsavelId
+            ? (anterior?.responsavelEmail ?? null)
+            : (responsavelEmail ?? null),
+      };
+      if (anterior?.ativo) validarPublicacao({ ...campos, itens, locais });
       const novos = novosResponsaveis(dados, anterior);
       if (novos.length) {
         const ativos = await tx.$queryRaw<{ id: string }[]>(

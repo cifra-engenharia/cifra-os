@@ -1,6 +1,7 @@
 import { createFuncionarioPessoaData } from "../funcionario-fixtures";
 import { afterAll, expect, it } from "vitest";
 import { prismaTest as db } from "@/core/database/prisma-test";
+import { CatalogoPortaisRepository } from "@/modules/gti/catalogo-portais.repository";
 import { PortalHistoricoRepository } from "@/modules/gti/portal-historico.repository";
 import { PortalRepository } from "@/modules/gti/portais.repository";
 import { portalRascunhoSchema } from "@/modules/gti/portal-rascunho";
@@ -174,13 +175,68 @@ it("mantém conteúdo, responsáveis e auditoria consistentes ao editar um rascu
       { ...base, itens, descricaoCurta: "Publicado" },
       revisao,
     );
+    const emailAvulso = "responsavel-externo@example.test";
+    const comEmail = await salvar(
+      {
+        ...base,
+        itens,
+        descricaoCurta: "Publicado",
+        responsavelId: null,
+        responsavelEmail: emailAvulso,
+      },
+      { id: final.id, versao: atualizado.versao },
+    );
+    expect(comEmail.responsavelId).toBeNull();
+    expect((await repo.obter(final.id)).responsavelEmail).toBe(emailAvulso);
+    const detalhe = await new CatalogoPortaisRepository(db).obter(
+      { usuarioId: usuario.id, tipoUsuario: "ADMIN" },
+      { uf: "PE", area: "OPERACIONAL" },
+      final.id,
+    );
+    expect(detalhe?.responsavel?.email).toBe(emailAvulso);
+    const auditoria = await new PortalHistoricoRepository(db).consultar(
+      final.id,
+      1,
+    );
+    expect(auditoria?.eventos[0]?.mudancas).toContainEqual({
+      campo: "E-mail do responsável",
+    });
+    expect(
+      JSON.stringify(
+        await db.auditoria.findMany({ where: { entidadeId: final.id } }),
+      ),
+    ).not.toContain(emailAvulso);
+
+    const edicaoLegada = await salvar(
+      {
+        ...base,
+        itens,
+        descricaoCurta: "Atualizado sem o campo novo",
+        responsavelId: null,
+      },
+      { id: final.id, versao: comEmail.versao },
+    );
+    expect(edicaoLegada.responsavelEmail).toBe(emailAvulso);
+    await expect(
+      salvar(
+        {
+          ...base,
+          itens,
+          descricaoCurta: "Publicado",
+          responsavelId: null,
+          responsavelEmail: null,
+        },
+        { id: final.id, versao: edicaoLegada.versao },
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+
     const perfil = await db.perfil.create({ data: { nome: chave } });
     await db.portalPerfil.create({
       data: { portalId: final.id, perfilId: perfil.id },
     });
-    const retirado = await publicar(atualizado.versao, false);
+    const retirado = await publicar(edicaoLegada.versao, false);
     await expect(
-      salvar(base, { id: final.id, versao: atualizado.versao }),
+      salvar(base, { id: final.id, versao: edicaoLegada.versao }),
     ).rejects.toMatchObject({ status: 409 });
     expect((await repo.obter(final.id)).ativo).toBe(false);
     expect(await publicar(retirado.versao, true)).toMatchObject({
@@ -191,7 +247,13 @@ it("mantém conteúdo, responsáveis e auditoria consistentes ao editar um rascu
     const disputa = await Promise.allSettled([
       publicar(versao, false),
       salvar(
-        { ...base, itens, descricaoCurta: "Concorrente" },
+        {
+          ...base,
+          itens,
+          descricaoCurta: "Concorrente",
+          responsavelId: null,
+          responsavelEmail: emailAvulso,
+        },
         { id: final.id, versao },
       ),
     ]);

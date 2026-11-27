@@ -5,16 +5,12 @@ busca por nome, filtro de status e páginas de 20 registros. Perfis novos começ
 ativos, sem permissões associadas. A ADM-011 permite gerenciar suas permissões
 na ação **Permissões** da mesma listagem.
 
-O endereço anterior redireciona para o cadastro protegido. A lista de usuários
-da Administração abre as atribuições em
-`/gti/usuarios/[id]/perfis?origem=administracao`. Ao salvar ou cancelar,
-você volta à lista com os mesmos filtros e a mesma página.
-Quem pode consultar e atribuir perfis encontra **Atribuir perfis** no menu
-**GTI**. O link abre a lista de usuários para quem pode consultá-la e o
-formulário por ID para os demais. A atribuição exige
-`admin.usuarios.gerenciar_perfis`.
-Para quem tem apenas essa permissão no GTI, **Perfis e Permissões** abre direto
-a seleção de usuário. Ao concluir pelo formulário, você volta à seleção por ID.
+O endereço anterior de perfis redireciona para o cadastro protegido.
+Em **GTI → Usuários**, quem pode consultar usuários abre a lista e quem possui
+apenas permissão de atribuição seleciona por ID. Na lista, **Gerenciar perfis**
+abre as atribuições em `/gti/usuarios/[id]/perfis`. Ao salvar ou cancelar, você
+volta à lista com os mesmos filtros e a mesma página ou à seleção por ID.
+A atribuição exige `admin.usuarios.gerenciar_perfis`.
 O cadastro manual mantém seu fluxo de perfil inicial. Os endereços anteriores
 da API delegam aos mesmos serviços.
 

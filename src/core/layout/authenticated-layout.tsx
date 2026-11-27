@@ -127,9 +127,6 @@ function navigationItemsForPermissions(
     hasPermission(ADMIN_NAVIGATION_PERMISSIONS.dashboardVisualizar)
       ? { label: "Dashboard", href: "/administracao" }
       : null,
-    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.usuariosVisualizar)
-      ? { label: "Usuários", href: "/administracao/usuarios" }
-      : null,
     hasPermission(ADMIN_NAVIGATION_PERMISSIONS.auditoriaGerenciar)
       ? { label: "Auditoria", href: "/administracao/auditoria" }
       : null,
