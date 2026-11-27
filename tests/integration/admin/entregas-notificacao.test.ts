@@ -10,6 +10,7 @@ import { EventoNotificacaoService } from "@/modules/admin/notificacoes/eventos.s
 import { PrismaEntregaRepository } from "@/modules/admin/notificacoes/entregas.repository";
 import { PrismaReenvioRepository } from "@/modules/admin/notificacoes/reenvios.repository";
 import { ReenvioService } from "@/modules/admin/notificacoes/reenvios.service";
+import { getAdminDiagnosticCode } from "@/modules/admin/logging";
 import {
   EntregaNotificacaoService,
   type ResultadoSMTP,
@@ -606,6 +607,33 @@ describe("entregas SMTP no Docker / test", () => {
 
   it("falha de auditoria após aceitação desfaz resultado e recupera como incerta", async () => {
     const { delivery, repository } = await fixture();
+    // Keep timing/known codes for the intermittent recovery failure, never raw
+    // Prisma errors, query arguments or SMTP payloads. Do not change deadlines.
+    const recover = repository.recuperar.bind(repository);
+    const recovery = vi
+      .spyOn(repository, "recuperar")
+      .mockImplementation(async (...args) => {
+        const started = performance.now();
+        let code: string | undefined;
+        let failed = false;
+        try {
+          return await recover(...args);
+        } catch (error) {
+          failed = true;
+          code = getAdminDiagnosticCode(error);
+          throw error;
+        } finally {
+          console.info(
+            JSON.stringify({
+              diagnostic: "DAN-62",
+              stage: "recuperar",
+              failed,
+              durationMs: Math.round(performance.now() - started),
+              code,
+            }),
+          );
+        }
+      });
     const broken = db.$extends({
       query: {
         auditoria: {
@@ -628,6 +656,7 @@ describe("entregas SMTP no Docker / test", () => {
     ).toMatchObject({ status: "PROCESSANDO", tentativas: 1 });
     await expire(delivery.id);
     await new EntregaNotificacaoService(repository, { enviar }).processar();
+    expect(recovery).toHaveBeenCalledOnce();
     expect(enviar).toHaveBeenCalledOnce();
     expect(
       await db.entregaNotificacao.findUnique({ where: { id: delivery.id } }),

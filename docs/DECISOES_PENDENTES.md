@@ -17,6 +17,12 @@ de contrato, acesso a produção ou implementação fora de uma tarefa aprovada.
 
 ## Trabalho operacional pendente
 
+- Concluir a entrega DAN-62 após testes locais aprovados e commits autorizados;
+  acompanhar eventual recorrência das falhas históricas e riscos residuais, conforme
+  [relatório](relatorios/DAN-62-regressao-admin.md). O produtor RH e a DAN-48
+  arquivada estão fora dessa rodada por decisão do usuário; exclusão não
+  transforma essas capacidades em implementadas.
+
 - Atribuir e implementar a integração do produtor de desligamento do RH com o
   [alerta de vínculo encerrado](modulos/admin/ALERTA_FUNCIONARIO_INATIVO.md).
   Política, persistência de pendências, SMTP, retry e reenvio já existem.
