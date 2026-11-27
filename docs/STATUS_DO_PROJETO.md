@@ -9,6 +9,63 @@ O Linear é a fonte operacional para revisão, aprovações, integração e publ
 Este documento resume capacidades e limitações; as regras vigentes ficam nos
 contratos dos módulos. Decisões abertas estão em [Decisões pendentes](DECISOES_PENDENTES.md).
 
+## GTI — validação local (26/11/2026)
+
+A branch de trabalho `codex/gti-etapa-7`, baseada em `feat/portals`, reúne
+gestão de portais, perfis e atribuições, catálogo por localização e histórico.
+Consulte o [contrato do módulo](modulos/gti/README.md) e a
+[decisão de fronteira](adrs/ADR-028-gestao-de-perfis-no-gti.md).
+
+- **Docker.** PostgreSQL 17 e Supabase Auth locais. Os schemas `dev` e `test`
+  estão em dia com 32 migrations. A assinatura da `0032_gti_portais` no banco
+  corresponde ao SQL versionado. A conferência encontrou as quatro tabelas com
+  segurança por linha, as quatro permissões e os três perfis iniciais em ambos
+  os schemas, com 1, 2 e 4 permissões, respectivamente.
+- **Fluxos.** No Edge e no schema `dev`, a matriz sintética conferiu criação,
+  edição, publicação, retirada e reativação, concessão pelas duas telas e
+  conflito de versão `409`. Em 1920×1080 e 390×844, o catálogo abriu o detalhe
+  autorizado. Após a última revogação, o cartão sumiu e a URL direta retornou
+  `404`. A validação também confirmou a paginação por teclado e o retorno do
+  histórico, o redirecionamento legado de perfis, o atalho da Administração para
+  atribuições, as capacidades isoladas e a sessão ausente.
+- **Checagens estáticas e de interface.** `lint`, `typecheck` e `build:dev`
+  passaram. A suíte geral de unidade e interface teve 1.325 aprovados de 1.327.
+  Os dois casos que falharam em RH/DP e Licitações passaram na repetição isolada
+  dos dois arquivos, com 12 testes aprovados.
+- **Integrações.** A suíte geral no schema `test` teve 360 aprovadas de 361.
+  As 11 integrações direcionadas de GTI e auditoria administrativa passaram.
+  O teste geral da carga de referência falhou novamente isolado. As contagens
+  permaneceram iguais entre duas aplicações, mas a contagem absoluta encontrou
+  17 perfis e 61 vínculos, diante dos 13 perfis e 60 vínculos do catálogo inicial.
+  Os registros extras do schema `test` foram preservados. Os 19 testes de
+  configuração local passaram.
+- **Revisão independente.** A revisão conferiu o filtro do catálogo, a autorização
+  do histórico, as rotas legadas de perfis, a migration 0032 e a carga. Apontou
+  que URLs e e-mails colados em campos livres podem ser persistidos na auditoria
+  e que o plano original previa um GET próprio do histórico. A página com
+  leitura no servidor foi exercitada. A revisão classificou a entrega como
+  precisa de correção pela persistência desses dados.
+- **Limite dos registros antigos.** O marcador agregado de itens pode omitir
+  a indicação do endereço específico que mudou numa edição combinada.
+
+### Correções da etapa 8 (26/11/2026)
+
+As novas gravações de auditoria mascaram trechos de nomes com separadores de
+endereço e guardam indicações de mudança para descrições, horários, bases e
+endereços. Criação, edição e exclusão foram conferidas no PostgreSQL local.
+A leitura de eventos existentes passa pela mesma máscara.
+
+O endpoint `GET /api/gti/portais/[id]/historico` usa a consulta paginada da
+página, exige permissão de consulta e responde com `private, no-store`.
+No Edge, em 1920×1080 e 390×844, o GET retornou páginas de 20 e 1 eventos
+de um histórico com 21 registros. A verificação também cobriu 401 e 403 e
+confirmou, no JSON persistido após uma edição autenticada, a ausência das
+URLs e dos e-mails da massa sintética. A revalidação direcionada passou com
+178 testes e 11 integrações em Docker/`test`. O lint, o typecheck e o
+`build:dev` passaram. A revisão independente aprovou as duas correções e
+a indicação de alteração quando os nomes mascarados coincidem. O plano
+temporário específico da etapa 8 foi removido após a revalidação.
+
 ## DAN-62 — testes locais aprovados (16/11/2026)
 
 Base `main` `0e42e3d`, incluindo DAN-65. Regressão limitada ao módulo entregue:

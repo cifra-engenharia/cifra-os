@@ -15,12 +15,14 @@ import {
   IconSelector,
   IconShieldLock,
   IconUsersGroup,
+  IconWorldWww,
   IconX,
   type Icon,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { gtiNavigationItems } from "@/modules/gti/navigation";
 import { CifraLogo } from "@/components/brand/cifra-logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -61,6 +63,7 @@ type NavigationItem = {
   label: string;
   icon: Icon;
   href?: string;
+  sectionPath?: string;
   children?: Array<{ label: string; href?: string }>;
 };
 
@@ -112,6 +115,7 @@ function navigationItemsForPermissions(
       ? { label: "Auditoria", href: "/licitacoes/auditoria" }
       : null,
   ].filter((item): item is { label: string; href: string } => item !== null);
+  const gtiChildren = gtiNavigationItems(hasPermission);
 
   const adminChildren = [
     !isAdmin && hasPermission(ADMIN_NAVIGATION_PERMISSIONS.adminRecuperar)
@@ -125,12 +129,6 @@ function navigationItemsForPermissions(
       : null,
     hasPermission(ADMIN_NAVIGATION_PERMISSIONS.usuariosVisualizar)
       ? { label: "Usuários", href: "/administracao/usuarios" }
-      : null,
-    hasPermission(ADMIN_NAVIGATION_PERMISSIONS.perfisVisualizar)
-      ? {
-          label: "Perfis e Permissões",
-          href: "/administracao/perfis-permissoes",
-        }
       : null,
     hasPermission(ADMIN_NAVIGATION_PERMISSIONS.auditoriaGerenciar)
       ? { label: "Auditoria", href: "/administracao/auditoria" }
@@ -168,6 +166,7 @@ function navigationItemsForPermissions(
 
   const navigationItems: NavigationItem[] = [
     baseNavigationItems[0],
+    { label: "Portais", href: "/portais", icon: IconWorldWww },
     ...(licitacoesChildren.length > 0
       ? [
           {
@@ -180,10 +179,31 @@ function navigationItemsForPermissions(
     ...(rhChildren.length > 0
       ? [{ ...baseNavigationItems[1], children: rhChildren }]
       : []),
+    ...(gtiChildren.length > 0
+      ? [
+          {
+            label: "GTI",
+            icon: IconShieldLock,
+            sectionPath: "/gti",
+            children: gtiChildren,
+          },
+        ]
+      : []),
     ...(administrationItem ? [administrationItem] : []),
   ];
 
   return navigationItems;
+}
+
+function hasActiveSubitem(item: NavigationItem, pathname: string) {
+  if (item.sectionPath) {
+    return (
+      pathname === item.sectionPath ||
+      pathname.startsWith(`${item.sectionPath}/`)
+    );
+  }
+
+  return item.children?.some((child) => child.href === pathname);
 }
 
 function accessLabel(type: AuthenticatedUserPresentation["tipoUsuario"]) {
@@ -376,9 +396,7 @@ function Navigation({
     () =>
       new Set(
         navigationItems
-          .filter((item) =>
-            item.children?.some((child) => child.href === pathname),
-          )
+          .filter((item) => hasActiveSubitem(item, pathname))
           .map((item) => item.label),
       ),
   );
@@ -470,7 +488,7 @@ function Navigation({
           const ItemIcon = item.icon;
           const itemIsActive = item.href
             ? pathname === item.href || pathname.startsWith(`${item.href}/`)
-            : item.children?.some((child) => child.href === pathname);
+            : hasActiveSubitem(item, pathname);
           const itemIsExpanded = expandedItems.has(item.label);
           const submenuId = `${submenuIdPrefix}-${item.label
             .toLowerCase()
@@ -544,7 +562,7 @@ function Navigation({
                       aria-hidden="true"
                       size={16}
                       stroke={2}
-                      className={`ml-auto shrink-0 transition-transform duration-200 ease-out ${
+                      className={`ml-auto shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out ${
                         itemIsExpanded ? "rotate-90" : "rotate-0"
                       }`}
                     />
@@ -558,43 +576,57 @@ function Navigation({
                   )}
                 </button>
               )}
-              {!compact && item.children && itemIsExpanded ? (
-                <ul
+              {!compact && item.children ? (
+                <div
                   id={submenuId}
-                  data-testid={`navigation-submenu-${item.label.toLowerCase()}`}
-                  className="ml-8 mt-1 grid gap-1"
+                  inert={!itemIsExpanded}
+                  aria-hidden={!itemIsExpanded}
+                  className={`grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 motion-safe:ease-out ${
+                    itemIsExpanded
+                      ? "grid-rows-[1fr] opacity-100"
+                      : "grid-rows-[0fr] opacity-0"
+                  }`}
                 >
-                  {item.children.map((child) => (
-                    <li key={child.label}>
-                      {child.href ? (
-                        <Link
-                          href={child.href}
-                          aria-current={
-                            pathname === child.href ? "page" : undefined
-                          }
-                          onClick={onNavigate}
-                          className={`group/subitem flex min-h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors hover:text-accent-foreground ${
-                            pathname === child.href
-                              ? "bg-accent-soft font-semibold text-foreground"
-                              : "text-secondary"
-                          }`}
-                        >
-                          <ActiveRouteIndicator
-                            active={pathname === child.href}
-                          />
-                          <SubitemHoverLabel>{child.label}</SubitemHoverLabel>
-                        </Link>
-                      ) : (
-                        <span className="flex min-h-9 cursor-not-allowed items-center justify-between rounded-lg px-3 text-sm text-muted">
-                          {child.label}
-                          <span className="text-[9px] font-semibold uppercase tracking-wide">
-                            Em breve
-                          </span>
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                  <div className="min-h-0 overflow-clip">
+                    <ul
+                      data-testid={`navigation-submenu-${item.label.toLowerCase()}`}
+                      className="ml-8 mt-1 grid gap-1"
+                    >
+                      {item.children.map((child) => (
+                        <li key={child.label}>
+                          {child.href ? (
+                            <Link
+                              href={child.href}
+                              aria-current={
+                                pathname === child.href ? "page" : undefined
+                              }
+                              onClick={onNavigate}
+                              className={`group/subitem flex min-h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors hover:text-accent-foreground ${
+                                pathname === child.href
+                                  ? "bg-accent-soft font-semibold text-foreground"
+                                  : "text-secondary"
+                              }`}
+                            >
+                              <ActiveRouteIndicator
+                                active={pathname === child.href}
+                              />
+                              <SubitemHoverLabel>
+                                {child.label}
+                              </SubitemHoverLabel>
+                            </Link>
+                          ) : (
+                            <span className="flex min-h-9 cursor-not-allowed items-center justify-between rounded-lg px-3 text-sm text-muted">
+                              {child.label}
+                              <span className="text-[9px] font-semibold uppercase tracking-wide">
+                                Em breve
+                              </span>
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               ) : null}
               {compact ? (
                 <CompactItemDetails
@@ -900,7 +932,7 @@ export function AuthenticatedLayout({
 
           <div
             data-testid="authenticated-content-scroll"
-            className="min-w-0 flex-1 overflow-y-auto"
+            className="relative min-w-0 flex-1 overflow-y-auto"
           >
             <main className="min-w-0 overflow-x-hidden">{children}</main>
           </div>

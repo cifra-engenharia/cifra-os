@@ -28,6 +28,9 @@ export function Combobox({
   emptyMessage = "Nenhuma opção encontrada.",
   ariaLabel,
   required = false,
+  onSearch,
+  onOpenChange,
+  onChange,
 }: {
   name: string;
   options: ComboboxOption[];
@@ -37,6 +40,9 @@ export function Combobox({
   emptyMessage?: string;
   ariaLabel: string;
   required?: boolean;
+  onOpenChange?: (aberto: boolean) => void;
+  onSearch?: (value: string) => void;
+  onChange?: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(defaultValue);
@@ -50,7 +56,13 @@ export function Combobox({
   return (
     <>
       <input type="hidden" name={name} value={value} />
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover
+        open={open}
+        onOpenChange={(aberto) => {
+          setOpen(aberto);
+          onOpenChange?.(aberto);
+        }}
+      >
         <PopoverTrigger asChild>
           <button
             type="button"
@@ -79,10 +91,14 @@ export function Combobox({
           aria-label={`${ariaLabel}: opções`}
           className="w-[var(--radix-popover-trigger-width)] min-w-64"
         >
-          <Command label={ariaLabel}>
+          <Command
+            label={ariaLabel}
+            shouldFilter={onSearch ? false : undefined}
+          >
             <CommandInput
               aria-label={`Buscar em ${ariaLabel.toLocaleLowerCase("pt-BR")}`}
               placeholder={searchPlaceholder}
+              onValueChange={onSearch}
             />
             <CommandList id={listboxId}>
               <CommandEmpty>{emptyMessage}</CommandEmpty>
@@ -93,7 +109,9 @@ export function Combobox({
                   keywords={[option.label, ...(option.keywords ?? [])]}
                   onSelect={() => {
                     setValue(option.value);
+                    onChange?.(option.value);
                     setOpen(false);
+                    onOpenChange?.(false);
                   }}
                 >
                   <IconCheck

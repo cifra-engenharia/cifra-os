@@ -58,6 +58,76 @@ const licitacoesPermissions = [
 ];
 
 describe("AuthenticatedLayout", () => {
+  it("mantém o GTI ativo com apenas a permissão de atribuição", () => {
+    navigationMocks.pathname = "/gti/usuarios/selecionado/perfis";
+    render(
+      <AuthenticatedLayout
+        user={{ ...user, tipoUsuario: "REGULAR" }}
+        permissions={["admin.usuarios.gerenciar_perfis"]}
+        logoutAction={vi.fn()}
+      >
+        <p>Atribuições</p>
+      </AuthenticatedLayout>,
+    );
+    const sidebar = within(screen.getByTestId("desktop-sidebar"));
+    expect(sidebar.getByRole("button", { name: "GTI" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(
+      sidebar.getByRole("link", { name: "Perfis e Permissões" }),
+    ).toHaveAttribute("href", "/gti/usuarios");
+    expect(
+      sidebar.queryByRole("link", { name: "Gestão de portais" }),
+    ).toBeNull();
+    expect(sidebar.queryByRole("button", { name: "Administração" })).toBeNull();
+  });
+  it.each([
+    {
+      permissions: ["*"],
+      destinations: ["/gti/portais", "/gti/perfis-permissoes", "/gti/usuarios"],
+    },
+    {
+      permissions: [
+        "admin.perfis.visualizar",
+        "admin.usuarios.gerenciar_perfis",
+      ],
+      destinations: ["/gti/perfis-permissoes", "/gti/usuarios"],
+    },
+    {
+      permissions: ["portais.acessos.gerenciar"],
+      destinations: ["/gti/portais", "/gti/perfis-permissoes/portais"],
+    },
+    {
+      permissions: ["portais.administracao.visualizar"],
+      destinations: ["/gti/portais"],
+    },
+    {
+      permissions: ["admin.perfis.visualizar"],
+      destinations: ["/gti/perfis-permissoes"],
+    },
+  ])(
+    "exibe só os destinos disponíveis para $permissions",
+    ({ permissions, destinations }) => {
+      navigationMocks.pathname = destinations[0];
+      render(
+        <AuthenticatedLayout
+          user={{ ...user, tipoUsuario: "REGULAR" }}
+          permissions={permissions}
+          logoutAction={vi.fn()}
+        >
+          <p>GTI</p>
+        </AuthenticatedLayout>,
+      );
+      const submenu = within(screen.getByTestId("navigation-submenu-gti"));
+      const links = submenu.getAllByRole("link");
+      expect(links.map((link) => link.getAttribute("href"))).toEqual(
+        destinations,
+      );
+      expect(links[0]).toHaveAttribute("aria-current", "page");
+      expect(submenu.queryByRole("link", { name: "Painel do GTI" })).toBeNull();
+    },
+  );
   it("oferece recuperação sem dashboard ou visualização de usuários somente ao regular autorizado", async () => {
     const browserUser = userEvent.setup();
     const view = render(
@@ -334,6 +404,8 @@ describe("AuthenticatedLayout", () => {
     expect(
       screen.queryByRole("link", { name: "Funcionários" }),
     ).not.toBeInTheDocument();
+    const submenu = screen.getByTestId("navigation-submenu-rh/dp");
+    expect(submenu.closest("[inert]")).not.toBeNull();
 
     await browserUser.click(screen.getByRole("button", { name: "RH/DP" }));
 
@@ -349,6 +421,11 @@ describe("AuthenticatedLayout", () => {
       "href",
       "/rh-dp/funcionarios",
     );
+    expect(submenu.closest("[inert]")).toBeNull();
+
+    await browserUser.click(screen.getByRole("button", { name: "RH/DP" }));
+    expect(submenu.closest("[inert]")).not.toBeNull();
+    expect(screen.queryByRole("link", { name: "Cargos" })).toBeNull();
 
     const administrationButton = screen.getByRole("button", {
       name: "Administração",
@@ -647,7 +724,7 @@ describe("AuthenticatedLayout", () => {
       within(sidebar).getByRole("link", { name: "Cargos" }),
     ).toBeInTheDocument();
     await browserUser.click(
-      within(sidebar).getByRole("button", { name: "Administração" }),
+      within(sidebar).getByRole("button", { name: "GTI" }),
     );
     expect(
       within(sidebar).getByRole("link", { name: "Perfis e Permissões" }),
@@ -703,6 +780,7 @@ describe("AuthenticatedLayout", () => {
       "pr-3",
     );
     expect(screen.getByTestId("authenticated-content-scroll")).toHaveClass(
+      "relative",
       "overflow-y-auto",
     );
     expect(header).toHaveClass("h-12");

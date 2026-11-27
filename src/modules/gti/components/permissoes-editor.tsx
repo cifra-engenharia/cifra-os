@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -8,15 +10,15 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import type { PerfilService } from "../perfis.service";
+import type { PerfilService } from "@/modules/admin/perfis/perfis.service";
 
 type Data = Awaited<ReturnType<PerfilService["permissions"]>>;
 type Preview = Awaited<ReturnType<PerfilService["previewPermissions"]>>;
-const button =
-  "min-h-11 cursor-pointer rounded-xl border border-border px-5 py-2 text-sm font-semibold hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35 disabled:cursor-not-allowed disabled:opacity-50";
-const primary = `${button} bg-accent text-accent-contrast hover:opacity-90`;
 const names: Record<string, string> = {
   admin: "Administração",
+  administracao: "Administração",
+  portais: "Portais",
+  acessos: "Acessos",
   rh: "RH/DP",
   licitacoes: "Licitações",
   auditoria: "Auditoria",
@@ -37,11 +39,13 @@ const label = (key: string) =>
 export function PermissoesEditor({
   perfil,
   request,
+  finalFocus,
   onClose,
   onSaved,
 }: {
   perfil: { id: string; nome: string };
   request: (path: string, method?: string, body?: unknown) => Promise<unknown>;
+  finalFocus?: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -51,6 +55,8 @@ export function PermissoesEditor({
   const [pending, setPending] = useState(true);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
+  const title = useRef<HTMLHeadingElement>(null);
+  const feedback = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     let active = true;
     request(`/${perfil.id}/permissoes`)
@@ -75,6 +81,9 @@ export function PermissoesEditor({
       active = false;
     };
   }, [perfil.id, request, reload]);
+  useEffect(() => {
+    if (preview || error) feedback.current?.focus();
+  }, [preview, error]);
 
   async function submit() {
     if (!data || pending) return;
@@ -129,10 +138,10 @@ export function PermissoesEditor({
         if (!open && !pending) onClose();
       }}
     >
-      <DialogContent>
+      <DialogContent initialFocus={title} finalFocus={finalFocus}>
         <DialogHeader>
           <div className="min-w-0 space-y-1">
-            <DialogTitle className="break-words">
+            <DialogTitle ref={title} tabIndex={-1} className="break-words">
               Permissões de {perfil.nome}
             </DialogTitle>
             <DialogDescription>
@@ -151,7 +160,12 @@ export function PermissoesEditor({
         >
           <div className="min-h-0 space-y-5 overflow-y-auto p-5 sm:p-7">
             {error && (
-              <p role="alert" className="text-sm text-destructive">
+              <p
+                ref={feedback}
+                tabIndex={-1}
+                role="alert"
+                className="text-sm text-danger-foreground"
+              >
                 {error}
               </p>
             )}
@@ -184,19 +198,21 @@ export function PermissoesEditor({
                         {label(feature)}
                       </legend>
                       {items.map((item) => (
-                        <label
+                        <div
                           key={item.codigo}
-                          className="flex min-h-12 cursor-pointer items-start gap-3 py-2 text-sm"
+                          className="flex items-start gap-3 text-sm"
                         >
-                          <input
-                            type="checkbox"
+                          <Checkbox
+                            id={`permissao-${item.id}`}
+                            aria-labelledby={`permissao-label-${item.id}`}
                             name="permissoes"
                             value={item.codigo}
                             checked={selected.includes(item.codigo)}
-                            className="mt-1 size-4 shrink-0 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                            onChange={(event) =>
+                            disabled={pending}
+                            className="mt-2"
+                            onCheckedChange={(checked) =>
                               setSelected((current) =>
-                                event.target.checked
+                                checked
                                   ? [...current, item.codigo]
                                   : current.filter(
                                       (code) => code !== item.codigo,
@@ -204,14 +220,18 @@ export function PermissoesEditor({
                               )
                             }
                           />
-                          <span className="min-w-0 break-words">
+                          <label
+                            id={`permissao-label-${item.id}`}
+                            htmlFor={`permissao-${item.id}`}
+                            className={`min-h-12 min-w-0 flex-1 break-words py-2 ${pending ? "cursor-not-allowed" : "cursor-pointer"}`}
+                          >
                             {item.descricao ??
                               label(item.codigo.split(".").at(-1)!)}
                             <span className="block break-all text-xs text-muted">
                               {item.codigo}
                             </span>
-                          </span>
-                        </label>
+                          </label>
+                        </div>
                       ))}
                     </fieldset>
                   ))}
@@ -225,7 +245,7 @@ export function PermissoesEditor({
             {preview && (
               <>
                 <div className="space-y-2 break-words text-sm">
-                  <p>
+                  <p ref={feedback} tabIndex={-1}>
                     Adicionar: {preview.adicionadas.join(", ") || "Nenhuma"}
                   </p>
                   <p>Remover: {preview.removidas.join(", ") || "Nenhuma"}</p>
@@ -277,28 +297,24 @@ export function PermissoesEditor({
             )}
           </div>
           <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border p-5 sm:px-7">
-            <button
-              type="button"
-              className={button}
-              disabled={pending}
-              onClick={onClose}
-            >
+            <Button variant="outline" disabled={pending} onClick={onClose}>
               Cancelar
-            </button>
+            </Button>
             {preview && (
-              <button
-                type="button"
-                className={button}
+              <Button
+                variant="outline"
                 disabled={pending}
-                onClick={() => setPreview(null)}
+                onClick={() => {
+                  setPreview(null);
+                  title.current?.focus();
+                }}
               >
                 Voltar à seleção
-              </button>
+              </Button>
             )}
             {error && (
-              <button
-                type="button"
-                className={button}
+              <Button
+                variant="outline"
                 disabled={pending}
                 onClick={() => {
                   setData(null);
@@ -309,15 +325,11 @@ export function PermissoesEditor({
                 }}
               >
                 Recarregar permissões
-              </button>
+              </Button>
             )}
-            <button
-              type="submit"
-              className={primary}
-              disabled={pending || !changed}
-            >
+            <Button type="submit" disabled={pending || !changed}>
               {preview ? "Confirmar permissões" : "Conferir impacto"}
-            </button>
+            </Button>
           </div>
         </form>
       </DialogContent>

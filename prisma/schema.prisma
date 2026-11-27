@@ -147,6 +147,7 @@ enum ResultadoTentativaCadastroPublico {
 }
 
 model Estado {
+  portalLocais PortalLocal[]
   id         String     @id @default(uuid()) @db.Uuid
   uf         String     @unique @db.VarChar(2)
   nome       String     @db.VarChar(50)
@@ -309,6 +310,8 @@ model ContratoGarantia {
 }
 
 model Usuario {
+  portaisResponsavel Portal[]
+  itensResponsavel PortalItem[]
   reenviosNotificacao ReenvioNotificacao[]
   reconciliacoes TentativaReconciliacao[]
   secretsGerenciados SecretGestao[]
@@ -378,6 +381,8 @@ model AlteracaoEmailUsuario {
 }
 
 model Perfil {
+  portais PortalPerfil[]
+  versaoAcessos Int @default(0) @map("versao_acessos")
   id        String   @id @default(uuid()) @db.Uuid
   nome      String   @unique @db.VarChar(100)
   descricao String?  @db.VarChar(500)
@@ -918,4 +923,75 @@ model SessaoCandidaturaAdmin {
   @@unique([operacaoId, geracao])
   @@index([operacaoId])
   @@map("sessoes_candidatura_admin")
+}
+
+enum TipoPortal {
+  LINKS_FORMULARIOS
+  PAINEIS_BI
+}
+
+enum AreaPortal {
+  OPERACIONAL
+  COMERCIAL
+}
+
+model Portal {
+  id                String         @id @default(uuid()) @db.Uuid
+  nome              String         @db.VarChar(100)
+  descricaoCurta    String?        @map("descricao_curta") @db.VarChar(200)
+  descricaoCompleta String?        @map("descricao_completa") @db.VarChar(3000)
+  imagem            String?
+  tipo              TipoPortal
+  ativo             Boolean        @default(false)
+  responsavelId     String?        @map("responsavel_id") @db.Uuid
+  responsavel       Usuario?       @relation(fields: [responsavelId], references: [id], onDelete: Restrict)
+  versao            Int            @default(1)
+  versaoAcessos     Int            @default(0) @map("versao_acessos")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  itens             PortalItem[]
+  locais            PortalLocal[]
+  perfis            PortalPerfil[]
+
+  @@map("portais")
+}
+
+model PortalItem {
+  id            String   @id @default(uuid()) @db.Uuid
+  portalId      String   @map("portal_id") @db.Uuid
+  portal        Portal   @relation(fields: [portalId], references: [id], onDelete: Cascade)
+  nome          String   @db.VarChar(100)
+  urlAcesso     String   @map("url_acesso")
+  descricao     String?  @db.VarChar(300)
+  urlBase       String?  @map("url_base")
+  horario       String?  @db.VarChar(200)
+  responsavelId String?  @map("responsavel_id") @db.Uuid
+  responsavel   Usuario? @relation(fields: [responsavelId], references: [id], onDelete: Restrict)
+  posicao       Int
+
+  @@unique([portalId, posicao])
+  @@map("portal_itens")
+}
+
+model PortalLocal {
+  portalId String     @map("portal_id") @db.Uuid
+  portal   Portal     @relation(fields: [portalId], references: [id], onDelete: Cascade)
+  uf       String     @db.VarChar(2)
+  estado   Estado     @relation(fields: [uf], references: [uf], onDelete: Restrict)
+  area     AreaPortal
+
+  @@id([portalId, uf, area])
+  @@index([uf, area, portalId])
+  @@map("portal_locais")
+}
+
+model PortalPerfil {
+  portalId String @map("portal_id") @db.Uuid
+  portal   Portal @relation(fields: [portalId], references: [id], onDelete: Cascade)
+  perfilId String @map("perfil_id") @db.Uuid
+  perfil   Perfil @relation(fields: [perfilId], references: [id], onDelete: Restrict)
+
+  @@id([portalId, perfilId])
+  @@index([perfilId, portalId])
+  @@map("portal_perfis")
 }

@@ -115,10 +115,17 @@ permissão:
 
 - Administração → Dashboard (`admin.dashboard.visualizar`);
 - Administração → Usuários (`admin.usuarios.visualizar`);
-- Administração → Perfis e Permissões (`admin.perfis.visualizar`);
 - Administração → Auditoria (`admin.auditoria.gerenciar`);
 - Administração → Pendências Administrativas (`admin.pendencias.visualizar`);
 - Administração → Configurações (`admin.configuracoes.visualizar`).
+
+O menu **Portais** leva ao catálogo do usuário autenticado. O grupo **GTI**
+mostra **Gestão de portais** para consulta, edição ou concessão de acesso.
+**Perfis e Permissões** leva, pela primeira capacidade disponível, ao cadastro
+de perfis, ao seletor de acessos por perfil ou à seleção de usuário para
+atribuição. O menu também oferece **Atribuir perfis** a quem pode consultar e
+atribuir perfis. As permissões de cada entrada estão no
+[contrato de perfis e permissões](modulos/admin/PERFIS.md).
 
 Não existem rotas vazias nem links quebrados para esses módulos. Ocultar ou
 desabilitar um item visual não substitui autorização de rota e de service.
@@ -127,6 +134,8 @@ Na sidebar expandida, os módulos com subdivisões iniciam recolhidos, exceto o
 módulo que contém a rota atual. A seta posicionada no extremo direito abre ou
 fecha somente aquele módulo, permitindo manter vários grupos abertos ao mesmo tempo.
 As subdivisões aparecem abaixo do item principal, sem linha vertical de conexão.
+Na sidebar expandida e no menu móvel, elas abrem e fecham com uma transição
+breve que respeita a preferência por movimento reduzido.
 O módulo da rota atual é identificado por uma faixa amarela de 6 px na borda
 esquerda da sidebar, sem fundo persistente no botão. O Dashboard principal usa
 a mesma faixa quando está ativo. Abrir ou recolher um grupo não altera essa
@@ -151,8 +160,10 @@ privadas. As subdivisões são:
 
 - Licitações: Contratos, Clientes e Auditoria, conforme as permissões;
 - RH/DP: Funcionários e Cargos;
-- Administração: Usuários, Perfis e Permissões, Auditoria, Pendências
-  Administrativas e Configurações, conforme as permissões.
+- Administração: Usuários, Auditoria, Pendências Administrativas e Configurações,
+  conforme as permissões;
+- GTI: Gestão de portais, Perfis e Permissões e Atribuir perfis, conforme as
+  permissões.
 
 A marca e o controle não ocupam espaço dentro da sidebar. Por isso, o título
 `Módulos` e os links começam no topo útil da navegação.

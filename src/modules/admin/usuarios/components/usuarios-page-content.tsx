@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { parametrosListaUsuarios } from "../usuarios-lista-parametros";
 import { useRouter } from "next/navigation";
 import { IconSearch } from "@tabler/icons-react";
 
@@ -18,7 +19,6 @@ import type { UsuarioPresentation } from "../usuarios.presentation";
 import { UsuarioDetailDrawer } from "./usuario-detail-drawer";
 import { UltimoLogin } from "./ultimo-login";
 import { CriarUsuarioDialog } from "./criar-usuario-dialog";
-import { UsuarioPerfisAction } from "./usuario-perfis-editor";
 import { UsuarioStatusAction } from "./usuario-status-dialog";
 import { UsuarioEmailAction } from "./usuario-email-dialog";
 
@@ -57,6 +57,8 @@ export function UsuariosPageContent({
   abrirCriacao = false,
 }: UsuariosPageData & { abrirCriacao?: boolean }) {
   const router = useRouter();
+  const contextoAtribuicao = parametrosListaUsuarios({ ...filters, pagina: pagina > 1 ? pagina : undefined });
+  contextoAtribuicao.set("origem", "administracao");
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -222,7 +224,12 @@ export function UsuariosPageContent({
                           label={item.nome ?? item.email}
                         />
                         {capabilities.gerenciarPerfis && (
-                          <UsuarioPerfisAction id={item.id} />
+                          <Link
+                            className="rounded-lg px-2.5 py-2 text-xs font-semibold text-secondary hover:bg-surface-strong"
+                            href={`/gti/usuarios/${item.id}/perfis?${contextoAtribuicao}`}
+                          >
+                            Gerenciar perfis
+                          </Link>
                         )}
                         {capabilities.alterarStatus &&
                           item.tipo === "REGULAR" && (
@@ -326,14 +333,7 @@ function Pagination({
   filters: UsuariosPageData["filters"];
 }) {
   const href = (next: number) => {
-    const params = new URLSearchParams();
-    if (filters.busca) params.set("busca", filters.busca);
-    if (filters.status !== "TODOS") params.set("status", filters.status);
-    if (filters.tipo !== "TODOS") params.set("tipo", filters.tipo);
-    if (filters.perfilId) params.set("perfilId", filters.perfilId);
-    if (filters.funcionarioId)
-      params.set("funcionarioId", filters.funcionarioId);
-    params.set("pagina", String(next));
+    const params = parametrosListaUsuarios({ ...filters, pagina: next });
     return `/administracao/usuarios?${params}`;
   };
   return (

@@ -2,6 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -9,9 +12,10 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { toast } from "@/components/ui/toast";
 import { withCorrelationId } from "@/core/http/correlation-message";
-import { usuarioQueryKeys } from "../usuarios.queries";
-import type { UsuarioPerfisService } from "../usuario-perfis.service";
+import { usuarioQueryKeys } from "@/modules/admin/usuarios/usuarios.queries";
+import type { UsuarioPerfisService } from "@/modules/admin/usuarios/usuario-perfis.service";
 
 type Data = Awaited<ReturnType<UsuarioPerfisService["read"]>>;
 type Preview = Awaited<ReturnType<UsuarioPerfisService["preview"]>>;
@@ -20,15 +24,14 @@ type RequestFn = (
   method?: string,
   body?: unknown,
 ) => Promise<unknown>;
-const button =
-  "min-h-11 cursor-pointer rounded-xl border border-border px-5 py-2 text-sm font-semibold hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35 disabled:cursor-not-allowed disabled:opacity-50";
+type OrigemAtribuicoes = "administracao" | "gti";
 const statuses = {
   ATIVO: "Ativo",
   INATIVO: "Inativo",
   AGUARDANDO_ACESSO: "Aguardando acesso",
 };
 async function request(path: string, method = "GET", body?: unknown) {
-  const response = await fetch(`/api/administracao/usuarios${path}`, {
+  const response = await fetch(`/api/gti/usuarios${path}`, {
     method,
     credentials: "same-origin",
     cache: "no-store",
@@ -45,48 +48,35 @@ async function request(path: string, method = "GET", body?: unknown) {
     );
   return result;
 }
-export function UsuarioPerfisAction({ id }: { id: string }) {
-  const [open, setOpen] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+export function AtribuicoesUsuario({
+  id,
+  origem,
+  filtros,
+}: {
+  id: string;
+  origem: OrigemAtribuicoes;
+  filtros: string;
+}) {
   const client = useQueryClient();
   const router = useRouter();
-  function close() {
-    setOpen(false);
-    trigger.current?.focus();
-  }
+  const close = () =>
+    router.replace(
+      origem === "administracao"
+        ? `/administracao/usuarios${filtros ? "?" + filtros : ""}`
+        : "/gti/usuarios",
+    );
   return (
-    <>
-      <button
-        ref={trigger}
-        type="button"
-        onClick={() => {
-          setSaved(false);
-          setOpen(true);
-        }}
-        className="inline-flex min-h-8 cursor-pointer items-center rounded-lg px-2.5 text-xs font-semibold text-secondary hover:bg-surface-strong focus-visible:outline-2 focus-visible:outline-focus"
-      >
-        Gerenciar perfis
-      </button>
-      {saved && (
-        <span role="status" className="sr-only">
-          Perfis atualizados.
-        </span>
-      )}
-      {open && (
-        <UsuarioPerfisEditor
-          id={id}
-          request={request}
-          onClose={close}
-          onSaved={() => {
-            close();
-            setSaved(true);
-            void client.invalidateQueries({ queryKey: usuarioQueryKeys.all });
-            router.refresh();
-          }}
-        />
-      )}
-    </>
+    <UsuarioPerfisEditor
+      id={id}
+      request={request}
+      onClose={close}
+      onSaved={() => {
+        toast.success("Perfis do usuário atualizados.");
+        void client.invalidateQueries({ queryKey: usuarioQueryKeys.all });
+        close();
+        router.refresh();
+      }}
+    />
   );
 }
 export function UsuarioPerfisEditor({
@@ -106,6 +96,7 @@ export function UsuarioPerfisEditor({
   const [pending, setPending] = useState(true);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
+  const title = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     let active = true;
@@ -176,10 +167,12 @@ export function UsuarioPerfisEditor({
         if (!open && !pending) onClose();
       }}
     >
-      <DialogContent>
+      <DialogContent initialFocus={title}>
         <DialogHeader>
           <div className="min-w-0 space-y-1">
-            <DialogTitle>Gerenciar perfis</DialogTitle>
+            <DialogTitle ref={title} tabIndex={-1}>
+              Gerenciar perfis
+            </DialogTitle>
             <DialogDescription className="break-words">
               {data?.usuario.email ?? "Carregando usuário…"} —{" "}
               {preview
@@ -201,7 +194,7 @@ export function UsuarioPerfisEditor({
                 ref={feedback}
                 tabIndex={-1}
                 role="alert"
-                className="text-sm text-destructive"
+                className="text-sm text-danger-foreground"
               >
                 {error}
               </p>
@@ -234,39 +227,53 @@ export function UsuarioPerfisEditor({
                     perfis e permissões.
                   </p>
                 )}
-                {data.catalogo.map((p) => (
-                  <label
-                    key={p.id}
-                    className="flex min-h-12 cursor-pointer items-start gap-3 py-2 text-sm"
-                  >
-                    <input
-                      type="checkbox"
-                      name="perfilIds"
-                      value={p.id}
-                      checked={selected.includes(p.id)}
-                      disabled={
-                        data.usuario.status === "INATIVO" &&
-                        !data.usuario.perfilIds.includes(p.id)
-                      }
-                      className="mt-1 size-4 shrink-0 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                      onChange={(event) =>
-                        setSelected((current) =>
-                          event.target.checked
-                            ? [...new Set([...current, p.id])]
-                            : current.filter((id) => id !== p.id),
-                        )
-                      }
-                    />
-                    <span className="min-w-0 break-words">
-                      {p.nome}
-                      {!p.ativo && (
-                        <span className="block text-xs text-muted">
-                          Inativo — não concede acesso
+                {data.catalogo.map((perfil) => {
+                  const disabled =
+                    pending ||
+                    (data.usuario.status === "INATIVO" &&
+                      !data.usuario.perfilIds.includes(perfil.id));
+                  const checkboxId = `atribuicao-${perfil.id}`;
+                  return (
+                    <div
+                      key={perfil.id}
+                      className="flex items-start gap-3 text-sm"
+                    >
+                      <Checkbox
+                        id={checkboxId}
+                        aria-labelledby={`${checkboxId}-label`}
+                        name="perfilIds"
+                        value={perfil.id}
+                        checked={selected.includes(perfil.id)}
+                        disabled={disabled}
+                        className="mt-2"
+                        onCheckedChange={(checked) =>
+                          setSelected((current) =>
+                            checked
+                              ? [...new Set([...current, perfil.id])]
+                              : current.filter((id) => id !== perfil.id),
+                          )
+                        }
+                      />
+                      <label
+                        id={`${checkboxId}-label`}
+                        htmlFor={checkboxId}
+                        className={`flex min-h-12 min-w-0 flex-1 flex-wrap items-start gap-x-2 py-2 ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
+                      >
+                        <span className="min-w-0 [overflow-wrap:anywhere]">
+                          {perfil.nome}
                         </span>
-                      )}
-                    </span>
-                  </label>
-                ))}
+                        {!perfil.ativo && (
+                          <>
+                            <Badge>Inativo</Badge>
+                            <span className="basis-full text-xs text-muted">
+                              Não concede acesso
+                            </span>
+                          </>
+                        )}
+                      </label>
+                    </div>
+                  );
+                })}
               </fieldset>
             )}
             {preview && (
@@ -299,28 +306,24 @@ export function UsuarioPerfisEditor({
             )}
           </div>
           <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border p-5 sm:px-7">
-            <button
-              type="button"
-              className={button}
-              disabled={pending}
-              onClick={onClose}
-            >
+            <Button variant="outline" disabled={pending} onClick={onClose}>
               Cancelar
-            </button>
+            </Button>
             {preview && (
-              <button
-                type="button"
-                className={button}
+              <Button
+                variant="outline"
                 disabled={pending}
-                onClick={() => setPreview(null)}
+                onClick={() => {
+                  setPreview(null);
+                  title.current?.focus();
+                }}
               >
                 Voltar à seleção
-              </button>
+              </Button>
             )}
             {error && (
-              <button
-                type="button"
-                className={button}
+              <Button
+                variant="outline"
                 disabled={pending}
                 onClick={() => {
                   setData(null);
@@ -331,15 +334,11 @@ export function UsuarioPerfisEditor({
                 }}
               >
                 Recarregar perfis
-              </button>
+              </Button>
             )}
-            <button
-              type="submit"
-              className={`${button} bg-accent text-accent-contrast hover:opacity-90`}
-              disabled={pending || !changed}
-            >
+            <Button type="submit" disabled={pending || !changed}>
               {preview ? "Confirmar alteração" : "Conferir alteração"}
-            </button>
+            </Button>
           </div>
         </form>
       </DialogContent>

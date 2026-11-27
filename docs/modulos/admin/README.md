@@ -15,9 +15,8 @@ Responsabilidades:
 
 - visualizar usuários;
 - ativar e inativar usuários;
-- atribuir e remover perfis;
-- criar e manter perfis;
-- associar permissões;
+- encaminhar o gerenciamento de perfis do usuário ao GTI;
+- selecionar o perfil inicial no cadastro administrativo;
 - configurar destinatários de alertas;
 - visualizar auditoria administrativa;
 - tratar alertas de vínculo empregatício encerrado com usuário ativo.
@@ -78,7 +77,8 @@ seguem o [checklist operacional](../../modelos/CHECKLIST_APLICACAO_MIGRATIONS.md
 
 O gerenciamento da ADM-010 permite consultar, criar, editar, inativar e reativar
 perfis, com confirmação do impacto nos usuários, versões e auditoria transacional.
-Consulte [Gerenciamento de perfis](PERFIS.md) para permissões, unicidade e concorrência.
+A interface de gestão fica em **GTI → Perfis e Permissões**. Consulte
+[Gerenciamento de perfis](PERFIS.md) para permissões, unicidade e concorrência.
 
 ## Usuários
 

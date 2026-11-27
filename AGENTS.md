@@ -55,13 +55,17 @@ Detalhes:
 ### RH/DP
 `docs/modulos/rh/README.md`
 
+### GTI
+`docs/modulos/gti/README.md`
+
 ### Administrador
 `docs/modulos/admin/README.md`
 
 Fronteiras:
 
 - RH controla funcionários e vínculos;
-- Admin controla usuários, perfis e permissões;
+- Admin controla usuários e sua situação, com atalho para atribuir perfis no GTI;
+- GTI controla portais, perfis, suas permissões e atribuições;
 - Licitações controla clientes, contratos e vigência;
 - módulos não duplicam entidades de outros módulos.
 
@@ -117,7 +121,7 @@ Preparação e comandos: `docs/DOCKER_LOCAL.md` e `docs/AMBIENTES.md`.
 
 ## TDD
 
-O projeto utiliza TDD:
+Para regras de negócio, APIs, autenticação, autorização e persistência, use testes unitários ou de integração e siga o ciclo de TDD (desenvolvimento guiado por testes):
 
 1. teste falha;
 2. implementar o mínimo;
@@ -128,6 +132,8 @@ O projeto utiliza TDD:
 Detalhes:
 - `docs/TESTES_E_TDD.md`
 - `docs/TESTES_DE_INTEGRACAO.md`
+
+Mudanças puramente visuais dispensam a etapa inicial de teste falhando. Execute typecheck, lint e build e valide o fluxo afetado no navegador em larguras estreita e larga, quando disponível.
 
 ## Controle de escopo
 
@@ -161,7 +167,7 @@ Não duplicar informação já documentada.
 
 ## Ciclo de vida dos planos
 
-- Todo plano finalizado deve ser salvo em `docs/plan/`, em Markdown, antes da implementação.
+- Todo plano finalizado deve ser salvo em `.codex/plan/`, em Markdown, antes da implementação.
 - Nomear o arquivo como `<ID-DA-ISSUE>-<descricao-curta>.md`. Para tarefas sem issue, usar `<AAAA-MM-DD>-<descricao-curta>.md`.
 - Revisões do mesmo plano devem atualizar o arquivo existente.
 - Manter o plano enquanto houver implementação, testes obrigatórios ou correções pendentes.
@@ -220,7 +226,7 @@ Sem decisão aprovada, não:
 
 Utilize um tom nordestino nas respostas que irá registrar no Linear. Gírias de Pernambuco. Mas aja naturalmente
 
-Quando o projeto utilizar Linear, ele é a fonte operacional do trabalho em andamento.
+Consulte o Linear apenas quando o usuário indicar o ID ou link da issue na conversa. Nesse caso, movimente o card indicado conforme o andamento real e os critérios de cada estado. Publique comentários apenas a pedido explícito do usuário. Tarefas avulsas sem issue seguem o fluxo local.
 
 A Issue deve representar o contrato da implementação.
 
@@ -356,8 +362,6 @@ implementar
 testar
 ↓
 revisar diff
-↓
-publicar comentário de Ready for Review
 ↓
 Ready for Review
 ```

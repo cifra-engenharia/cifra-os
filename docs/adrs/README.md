@@ -6,6 +6,7 @@
 - [Autocadastro público](ADR-004-autocadastro-publico.md)
 - [Usuário sem perfil](ADR-005-usuario-sem-perfil.md)
 - [Perfis aditivos](ADR-006-perfis-aditivos.md)
+- [Gestão de perfis no GTI](ADR-028-gestao-de-perfis-no-gti.md)
 - [Admin excepcional](ADR-007-admin-excepcional.md)
 - [Isolamento de módulos](ADR-008-isolamento-modulos.md)
 - [Perfis de auditoria](ADR-009-auditoria-complementar.md)

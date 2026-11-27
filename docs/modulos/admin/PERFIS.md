@@ -1,9 +1,22 @@
 # Gerenciamento de perfis
 
-A ADM-010 disponibiliza o cadastro em `/administracao/perfis-permissoes`, com
+O GTI disponibiliza o cadastro em `/gti/perfis-permissoes`, com
 busca por nome, filtro de status e páginas de 20 registros. Perfis novos começam
 ativos, sem permissões associadas. A ADM-011 permite gerenciar suas permissões
 na ação **Permissões** da mesma listagem.
+
+O endereço anterior redireciona para o cadastro protegido. A lista de usuários
+da Administração abre as atribuições em
+`/gti/usuarios/[id]/perfis?origem=administracao`. Ao salvar ou cancelar,
+você volta à lista com os mesmos filtros e a mesma página.
+Quem pode consultar e atribuir perfis encontra **Atribuir perfis** no menu
+**GTI**. O link abre a lista de usuários para quem pode consultá-la e o
+formulário por ID para os demais. A atribuição exige
+`admin.usuarios.gerenciar_perfis`.
+Para quem tem apenas essa permissão no GTI, **Perfis e Permissões** abre direto
+a seleção de usuário. Ao concluir pelo formulário, você volta à seleção por ID.
+O cadastro manual mantém seu fluxo de perfil inicial. Os endereços anteriores
+da API delegam aos mesmos serviços.
 
 ## Autorizações
 
@@ -65,9 +78,9 @@ de `prisma/seed-core.ts` já persistidos. Não existe edição de definições d
 Os códigos legados de auditoria com dois segmentos são agrupados em Auditoria,
 sem renomeá-los. A navegação e a listagem mantêm suas autorizações existentes.
 
-`GET /api/administracao/perfis/[id]/permissoes` consulta a seleção;
-`POST /api/administracao/perfis/[id]/permissoes/impacto` calcula a prévia;
-`PATCH /api/administracao/perfis/[id]/permissoes` grava após confirmação.
+`GET /api/gti/perfis/[id]/permissoes` consulta a seleção;
+`POST /api/gti/perfis/[id]/permissoes/impacto` calcula a prévia;
+`PATCH /api/gti/perfis/[id]/permissoes` grava após confirmação.
 Todos exigem `admin.perfis.gerenciar_permissoes` no service e retornam respostas
 privadas, sem cache. Entrada desconhecida, código inválido e duplicidade na
 seleção são rejeitados. O executor e a correlação são obtidos no servidor.

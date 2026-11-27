@@ -109,7 +109,10 @@ describe("editor de perfis do usuário", () => {
     expect(
       await screen.findByRole("checkbox", { name: /^Operador/ }),
     ).toBeEnabled();
-    expect(screen.getByRole("checkbox", { name: /^Legado/ })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: /^Legado/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(screen.getByText(/Não é permitido adicionar perfis/)).toBeVisible();
   });
   it("explica que Admin tem acesso independente de perfis", async () => {
