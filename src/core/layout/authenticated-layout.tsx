@@ -562,7 +562,7 @@ function Navigation({
                       aria-hidden="true"
                       size={16}
                       stroke={2}
-                      className={`ml-auto shrink-0 transition-transform duration-200 ease-out ${
+                      className={`ml-auto shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out ${
                         itemIsExpanded ? "rotate-90" : "rotate-0"
                       }`}
                     />
@@ -576,43 +576,57 @@ function Navigation({
                   )}
                 </button>
               )}
-              {!compact && item.children && itemIsExpanded ? (
-                <ul
+              {!compact && item.children ? (
+                <div
                   id={submenuId}
-                  data-testid={`navigation-submenu-${item.label.toLowerCase()}`}
-                  className="ml-8 mt-1 grid gap-1"
+                  inert={!itemIsExpanded}
+                  aria-hidden={!itemIsExpanded}
+                  className={`grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 motion-safe:ease-out ${
+                    itemIsExpanded
+                      ? "grid-rows-[1fr] opacity-100"
+                      : "grid-rows-[0fr] opacity-0"
+                  }`}
                 >
-                  {item.children.map((child) => (
-                    <li key={child.label}>
-                      {child.href ? (
-                        <Link
-                          href={child.href}
-                          aria-current={
-                            pathname === child.href ? "page" : undefined
-                          }
-                          onClick={onNavigate}
-                          className={`group/subitem flex min-h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors hover:text-accent-foreground ${
-                            pathname === child.href
-                              ? "bg-accent-soft font-semibold text-foreground"
-                              : "text-secondary"
-                          }`}
-                        >
-                          <ActiveRouteIndicator
-                            active={pathname === child.href}
-                          />
-                          <SubitemHoverLabel>{child.label}</SubitemHoverLabel>
-                        </Link>
-                      ) : (
-                        <span className="flex min-h-9 cursor-not-allowed items-center justify-between rounded-lg px-3 text-sm text-muted">
-                          {child.label}
-                          <span className="text-[9px] font-semibold uppercase tracking-wide">
-                            Em breve
-                          </span>
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                  <div className="min-h-0 overflow-clip">
+                    <ul
+                      data-testid={`navigation-submenu-${item.label.toLowerCase()}`}
+                      className="ml-8 mt-1 grid gap-1"
+                    >
+                      {item.children.map((child) => (
+                        <li key={child.label}>
+                          {child.href ? (
+                            <Link
+                              href={child.href}
+                              aria-current={
+                                pathname === child.href ? "page" : undefined
+                              }
+                              onClick={onNavigate}
+                              className={`group/subitem flex min-h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors hover:text-accent-foreground ${
+                                pathname === child.href
+                                  ? "bg-accent-soft font-semibold text-foreground"
+                                  : "text-secondary"
+                              }`}
+                            >
+                              <ActiveRouteIndicator
+                                active={pathname === child.href}
+                              />
+                              <SubitemHoverLabel>
+                                {child.label}
+                              </SubitemHoverLabel>
+                            </Link>
+                          ) : (
+                            <span className="flex min-h-9 cursor-not-allowed items-center justify-between rounded-lg px-3 text-sm text-muted">
+                              {child.label}
+                              <span className="text-[9px] font-semibold uppercase tracking-wide">
+                                Em breve
+                              </span>
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               ) : null}
               {compact ? (
                 <CompactItemDetails

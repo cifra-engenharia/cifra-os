@@ -29,6 +29,9 @@ export function gtiNavigationItems(can: (permission: string) => boolean) {
   if (perfilHref) {
     items.push({ label: "Perfis e Permissões", href: perfilHref });
   }
+  if (can(perfisVisualizar) && can(atribuirPerfis)) {
+    items.push({ label: "Atribuir perfis", href: "/gti/usuarios" });
+  }
 
   return items;
 }

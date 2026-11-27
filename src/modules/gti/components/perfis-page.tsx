@@ -109,10 +109,8 @@ const statusLabel = {
 
 export function PerfisPage({
   podeConsultarAcessos = false,
-  podeAtribuirPerfis = false,
 }: {
   podeConsultarAcessos?: boolean;
-  podeAtribuirPerfis?: boolean;
 }) {
   const client = useQueryClient();
   const [filters, setFilters] = useState({
@@ -235,22 +233,12 @@ export function PerfisPage({
   }
 
   if (query.isPending) return <QueryPageLoading label="Carregando perfis" />;
-  const linkAtribuicao = podeAtribuirPerfis && (
-    <Link className={buttonClassName("outline")} href="/gti/usuarios">
-      Atribuir perfis a um usuário
-    </Link>
-  );
   if (query.isError)
     return (
-      <>
-        {linkAtribuicao && (
-          <PageContainer className="pb-0">{linkAtribuicao}</PageContainer>
-        )}
-        <QueryPageError
-          message={query.error.message}
-          retry={() => void query.refetch()}
-        />
-      </>
+      <QueryPageError
+        message={query.error.message}
+        retry={() => void query.refetch()}
+      />
     );
   const data = query.data;
   const { capabilities } = data;
@@ -320,21 +308,17 @@ export function PerfisPage({
             acesso.
           </p>
         </div>
-        {(podeAtribuirPerfis || data.capabilities.gerenciar) && (
-          <div className="flex flex-wrap gap-2">
-            {linkAtribuicao}
-            {data.capabilities.gerenciar && (
-              <Button
-                onClick={(event) => {
-                  dialogTrigger.current = event.currentTarget;
-                  startEdit("novo");
-                }}
-              >
-                <IconPlus aria-hidden="true" size={18} />
-                Criar perfil
-              </Button>
-            )}
-          </div>
+        {capabilities.gerenciar && (
+          <Button
+            className="self-start sm:self-end"
+            onClick={(event) => {
+              dialogTrigger.current = event.currentTarget;
+              startEdit("novo");
+            }}
+          >
+            <IconPlus aria-hidden="true" size={18} />
+            Criar perfil
+          </Button>
         )}
       </header>
 

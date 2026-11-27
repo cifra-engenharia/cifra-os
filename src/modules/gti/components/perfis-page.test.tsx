@@ -54,28 +54,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("gerenciamento de perfis", () => {
-  it("mantém o atalho de atribuição quando a consulta de perfis falha", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn()
-        .mockImplementation(() =>
-          response({ mensagem: "Falha na consulta" }, 500),
-        ),
-    );
+  it("oferece nova tentativa quando a consulta de perfis falha", async () => {
+    const browserUser = userEvent.setup();
+    const fetch = vi
+      .fn()
+      .mockImplementation(() =>
+        response({ mensagem: "Falha na consulta" }, 500),
+      );
+    vi.stubGlobal("fetch", fetch);
     render(
       <QueryClientProvider
         client={
           new QueryClient({ defaultOptions: { queries: { retry: false } } })
         }
       >
-        <PerfisPage podeAtribuirPerfis />
+        <PerfisPage />
       </QueryClientProvider>,
     );
-    await screen.findByRole("button", { name: "Tentar novamente" });
+    await browserUser.click(
+      await screen.findByRole("button", { name: "Tentar novamente" }),
+    );
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     expect(
-      screen.getByRole("link", { name: "Atribuir perfis a um usuário" }),
-    ).toHaveAttribute("href", "/gti/usuarios");
+      screen.queryByRole("link", { name: "Atribuir perfis a um usuário" }),
+    ).toBeNull();
   });
   it("oferece permissões independentemente de editar cadastro e status", async () => {
     setup(false, false, true);

@@ -85,7 +85,14 @@ describe("AuthenticatedLayout", () => {
   it.each([
     {
       permissions: ["*"],
-      destinations: ["/gti/portais", "/gti/perfis-permissoes"],
+      destinations: ["/gti/portais", "/gti/perfis-permissoes", "/gti/usuarios"],
+    },
+    {
+      permissions: [
+        "admin.perfis.visualizar",
+        "admin.usuarios.gerenciar_perfis",
+      ],
+      destinations: ["/gti/perfis-permissoes", "/gti/usuarios"],
     },
     {
       permissions: ["portais.acessos.gerenciar"],
@@ -397,6 +404,8 @@ describe("AuthenticatedLayout", () => {
     expect(
       screen.queryByRole("link", { name: "Funcionários" }),
     ).not.toBeInTheDocument();
+    const submenu = screen.getByTestId("navigation-submenu-rh/dp");
+    expect(submenu.closest("[inert]")).not.toBeNull();
 
     await browserUser.click(screen.getByRole("button", { name: "RH/DP" }));
 
@@ -412,6 +421,11 @@ describe("AuthenticatedLayout", () => {
       "href",
       "/rh-dp/funcionarios",
     );
+    expect(submenu.closest("[inert]")).toBeNull();
+
+    await browserUser.click(screen.getByRole("button", { name: "RH/DP" }));
+    expect(submenu.closest("[inert]")).not.toBeNull();
+    expect(screen.queryByRole("link", { name: "Cargos" })).toBeNull();
 
     const administrationButton = screen.getByRole("button", {
       name: "Administração",

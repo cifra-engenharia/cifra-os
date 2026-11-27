@@ -1,8 +1,8 @@
 # GTI · Gestão de portais
 
-A barra lateral do GTI oferece **Gestão de portais** e **Perfis e Permissões**
-conforme as permissões da pessoa. O endereço `/gti` encaminha para a primeira
-opção disponível.
+A barra lateral do GTI oferece **Gestão de portais**, **Perfis e Permissões** e
+**Atribuir perfis** conforme as permissões da pessoa. O endereço `/gti`
+encaminha para a primeira opção disponível.
 
 Em **GTI → Gestão de portais**, quem possui `portais.administracao.visualizar` consulta cadastros ativos e inativos. A lista abre em **Ativos**. Busque pelo nome ou selecione **Todos**, **Ativos** ou **Inativos**. Os totais de cada situação acompanham a busca. A permissão `portais.administracao.gerenciar` permite criar rascunhos e editar o conteúdo de portais ativos e inativos. Na listagem, **Novo portal** abre o formulário de cadastro. O nome abre o cadastro e **Editar** aparece para quem pode alterá-lo. O painel **Publicação** reúne o salvamento e as ações de situação disponíveis para o usuário. O rascunho pode começar só com nome e tipo. O nome é único entre os cadastros existentes, inclusive os inativos.
 

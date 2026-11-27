@@ -9,9 +9,10 @@ O endereço anterior redireciona para o cadastro protegido. A lista de usuários
 da Administração abre as atribuições em
 `/gti/usuarios/[id]/perfis?origem=administracao`. Ao salvar ou cancelar,
 você volta à lista com os mesmos filtros e a mesma página.
-No GTI, abra **Perfis e Permissões** e selecione **Atribuir perfis a um usuário**.
-Esse atalho abre a lista de usuários para quem pode consultá-la e o formulário
-por ID para os demais. A atribuição exige `admin.usuarios.gerenciar_perfis`.
+Quem pode consultar e atribuir perfis encontra **Atribuir perfis** no menu
+**GTI**. O link abre a lista de usuários para quem pode consultá-la e o
+formulário por ID para os demais. A atribuição exige
+`admin.usuarios.gerenciar_perfis`.
 Para quem tem apenas essa permissão no GTI, **Perfis e Permissões** abre direto
 a seleção de usuário. Ao concluir pelo formulário, você volta à seleção por ID.
 O cadastro manual mantém seu fluxo de perfil inicial. Os endereços anteriores
