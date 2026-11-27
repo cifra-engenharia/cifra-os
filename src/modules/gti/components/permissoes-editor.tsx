@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -16,13 +17,12 @@ type Data = Awaited<ReturnType<PerfilService["permissions"]>>;
 type Preview = Awaited<ReturnType<PerfilService["previewPermissions"]>>;
 const names: Record<string, string> = {
   admin: "Administração",
-  administracao: "Administração",
+  gti: "GTI",
   portais: "Portais",
-  acessos: "Acessos",
   rh: "RH/DP",
   licitacoes: "Licitações",
   auditoria: "Auditoria",
-  perfis: "Perfis",
+  perfis: "Perfis e Permissões",
   usuarios: "Usuários",
   configuracoes: "Configurações",
   pendencias: "Pendências",
@@ -32,9 +32,32 @@ const names: Record<string, string> = {
   cargos: "Cargos",
   secrets: "Secrets",
   dashboard: "Dashboard",
+  notificacoes: "Notificações",
+  recuperar_admin: "Recuperar Admin",
 };
 const label = (key: string) =>
   names[key] ?? key.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
+
+const moduleOrder = ["gti", "licitacoes", "rh", "admin"];
+const gtiFeatureOrder = ["portais", "perfis", "usuarios"];
+
+function orderOf(key: string, keys: string[]) {
+  const rank = keys.indexOf(key);
+  return rank === -1 ? keys.length : rank;
+}
+
+function areaDaPermissao(codigo: string) {
+  const [module, feature, action] = codigo.split(".");
+  if (module === "portais") return ["gti", "portais"];
+  if (codigo === "admin.usuarios.redefinir_senha_admin")
+    return ["admin", "recuperar_admin"];
+  if (module === "admin" && (feature === "perfis" || feature === "usuarios"))
+    return ["gti", feature];
+  if (codigo === "auditoria.visualizar_licitacoes")
+    return ["licitacoes", "auditoria"];
+  if (codigo === "auditoria.visualizar_rh") return ["rh", "auditoria"];
+  return [module, action ? feature : "auditoria"];
+}
 
 export function PermissoesEditor({
   perfil,
@@ -49,6 +72,7 @@ export function PermissoesEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const sectionId = useId();
   const [data, setData] = useState<Data | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -119,14 +143,13 @@ export function PermissoesEditor({
   }
   const groups = new Map<string, Map<string, Data["catalogo"]>>();
   for (const item of data?.catalogo ?? []) {
-    const [module, feature, action] = item.codigo.split(".");
-    // Older audit codes have two segments; they remain unchanged in the catalog.
-    const group = action ? feature : "auditoria";
+    const [module, group] = areaDaPermissao(item.codigo);
     if (!groups.has(module)) groups.set(module, new Map());
     const features = groups.get(module)!;
     if (!features.has(group)) features.set(group, []);
     features.get(group)!.push(item);
   }
+  const selectedCodes = new Set(selected);
   const changed =
     data &&
     (selected.length !== data.codigos.length ||
@@ -181,62 +204,117 @@ export function PermissoesEditor({
               </p>
             )}
             {!preview &&
-              [...groups].map(([module, features]) => (
-                <section
-                  key={module}
-                  aria-label={label(module)}
-                  className="space-y-4"
-                >
-                  <h2 className="text-lg font-semibold">{label(module)}</h2>
-                  {[...features].map(([feature, items]) => (
-                    <fieldset
-                      key={feature}
-                      disabled={pending}
-                      className="space-y-1"
+              [...groups]
+                .sort(
+                  ([a], [b]) =>
+                    orderOf(a, moduleOrder) - orderOf(b, moduleOrder),
+                )
+                .map(([module, features]) => {
+                  const titleId = `${sectionId}-${module}-titulo`;
+                  const countId = `${sectionId}-${module}-selecionadas`;
+                  const orderedFeatures = [...features];
+                  if (module === "gti") {
+                    orderedFeatures.sort(
+                      ([a], [b]) =>
+                        orderOf(a, gtiFeatureOrder) -
+                        orderOf(b, gtiFeatureOrder),
+                    );
+                  }
+                  const moduleCodes = new Set(
+                    orderedFeatures.flatMap(([, items]) =>
+                      items.map(({ codigo }) => codigo),
+                    ),
+                  );
+                  const count = [...moduleCodes].filter((code) =>
+                    selectedCodes.has(code),
+                  ).length;
+                  return (
+                    <section
+                      key={module}
+                      aria-labelledby={titleId}
+                      className="space-y-4 border-t border-border pt-5 first:border-t-0 first:pt-0"
                     >
-                      <legend className="mb-1 font-medium">
-                        {label(feature)}
-                      </legend>
-                      {items.map((item) => (
-                        <div
-                          key={item.codigo}
-                          className="flex items-start gap-3 text-sm"
+                      <div className="flex items-center justify-between gap-3">
+                        <h3
+                          id={titleId}
+                          className="min-w-0 break-words text-lg font-semibold"
                         >
-                          <Checkbox
-                            id={`permissao-${item.id}`}
-                            aria-labelledby={`permissao-label-${item.id}`}
-                            name="permissoes"
-                            value={item.codigo}
-                            checked={selected.includes(item.codigo)}
+                          {label(module)}
+                        </h3>
+                        <div className="flex shrink-0 items-center gap-2.5">
+                          <span
+                            id={countId}
+                            className="text-xs text-muted tabular-nums"
+                          >
+                            {count} de {moduleCodes.size} selecionadas
+                          </span>
+                          <Switch
+                            aria-label={`Todas as permissões de ${label(module)}`}
+                            aria-describedby={countId}
+                            checked={count === moduleCodes.size}
                             disabled={pending}
-                            className="mt-2"
                             onCheckedChange={(checked) =>
                               setSelected((current) =>
                                 checked
-                                  ? [...current, item.codigo]
+                                  ? [...new Set([...current, ...moduleCodes])]
                                   : current.filter(
-                                      (code) => code !== item.codigo,
+                                      (code) => !moduleCodes.has(code),
                                     ),
                               )
                             }
                           />
-                          <label
-                            id={`permissao-label-${item.id}`}
-                            htmlFor={`permissao-${item.id}`}
-                            className={`min-h-12 min-w-0 flex-1 break-words py-2 ${pending ? "cursor-not-allowed" : "cursor-pointer"}`}
-                          >
-                            {item.descricao ??
-                              label(item.codigo.split(".").at(-1)!)}
-                            <span className="block break-all text-xs text-muted">
-                              {item.codigo}
-                            </span>
-                          </label>
                         </div>
+                      </div>
+                      {orderedFeatures.map(([feature, items]) => (
+                        <fieldset
+                          key={feature}
+                          disabled={pending}
+                          className="space-y-1"
+                        >
+                          <legend className="mb-1 font-medium">
+                            {label(feature)}
+                          </legend>
+                          {items.map((item) => (
+                            <div
+                              key={item.codigo}
+                              className="flex items-start gap-3 text-sm"
+                            >
+                              <Checkbox
+                                id={`permissao-${item.id}`}
+                                aria-labelledby={`permissao-label-${item.id}`}
+                                name="permissoes"
+                                value={item.codigo}
+                                checked={selectedCodes.has(item.codigo)}
+                                disabled={pending}
+                                className="mt-2"
+                                onCheckedChange={(checked) =>
+                                  setSelected((current) =>
+                                    checked
+                                      ? [...current, item.codigo]
+                                      : current.filter(
+                                          (code) => code !== item.codigo,
+                                        ),
+                                  )
+                                }
+                              />
+                              <label
+                                id={`permissao-label-${item.id}`}
+                                htmlFor={`permissao-${item.id}`}
+                                className={`min-h-12 min-w-0 flex-1 break-words py-2 ${pending ? "cursor-not-allowed" : "cursor-pointer"}`}
+                              >
+                                {item.descricao ??
+                                  label(item.codigo.split(".").at(-1)!)}
+                                <span className="block break-all text-xs text-muted">
+                                  {item.codigo}
+                                </span>
+                              </label>
+                            </div>
+                          ))}
+                        </fieldset>
                       ))}
-                    </fieldset>
-                  ))}
-                </section>
-              ))}
+                    </section>
+                  );
+                })}
             {data && !data.catalogo.length && (
               <p className="text-sm text-muted">
                 Nenhuma permissão disponível no catálogo.

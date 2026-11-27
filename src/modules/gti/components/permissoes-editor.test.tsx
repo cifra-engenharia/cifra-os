@@ -1,16 +1,26 @@
-import { render, screen, waitFor, cleanup } from "@testing-library/react";
+import {
+  render,
+  screen,
+  waitFor,
+  cleanup,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PermissoesEditor } from "./permissoes-editor";
 const codigo = "admin.perfis.visualizar";
 const perfil = { id: "perfil", nome: "Operador", ativo: true, versao: 1 };
-function setup(usuarios: unknown[] = []) {
+function setup(
+  usuarios: unknown[] = [],
+  catalogo = [{ id: "p", codigo, descricao: "Visualizar perfis" }],
+  codigos = [codigo],
+) {
   const request = vi.fn(async (_path: string, method = "GET") =>
     method === "GET"
       ? {
           perfil,
-          catalogo: [{ id: "p", codigo, descricao: "Visualizar perfis" }],
-          codigos: [codigo],
+          catalogo,
+          codigos,
         }
       : {
           perfil,
@@ -72,7 +82,9 @@ describe("editor de permissões", () => {
     await user.click(
       await screen.findByRole("checkbox", { name: /Visualizar perfis/ }),
     );
-    expect(screen.getByRole("group", { name: "Perfis" })).toBeVisible();
+    expect(
+      screen.getByRole("group", { name: "Perfis e Permissões" }),
+    ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Conferir impacto" }));
     expect(
       await screen.findByText("Não há usuários associados a este perfil."),
@@ -120,4 +132,92 @@ describe("editor de permissões", () => {
       false,
     );
   });
+});
+
+it("organiza os códigos nas áreas da interface, incluindo as auditorias legadas", async () => {
+  const itens = [
+    ["portais.administracao.visualizar", "Consultar portais"],
+    [codigo, "Visualizar perfis"],
+    ["admin.usuarios.visualizar", "Visualizar usuários"],
+    ["admin.usuarios.redefinir_senha_admin", "Recuperar senha do Admin"],
+    ["auditoria.visualizar_licitacoes", "Auditoria de Licitações"],
+    ["auditoria.visualizar_rh", "Auditoria de RH"],
+  ].map(([codigo, descricao]) => ({ id: codigo, codigo, descricao }));
+  setup([], itens);
+
+  const gti = within(await screen.findByRole("region", { name: "GTI" }));
+  for (const [name, permissao] of [
+    ["Portais", "Consultar portais"],
+    ["Perfis e Permissões", "Visualizar perfis"],
+    ["Usuários", "Visualizar usuários"],
+  ]) {
+    expect(
+      within(gti.getByRole("group", { name })).getByRole("checkbox", {
+        name: new RegExp(permissao),
+      }),
+    ).toBeVisible();
+  }
+  for (const [modulo, funcionalidade, permissao] of [
+    ["Licitações", "Auditoria", "Auditoria de Licitações"],
+    ["RH/DP", "Auditoria", "Auditoria de RH"],
+    ["Administração", "Recuperar Admin", "Recuperar senha do Admin"],
+  ]) {
+    const regiao = within(screen.getByRole("region", { name: modulo }));
+    expect(
+      within(regiao.getByRole("group", { name: funcionalidade })).getByRole(
+        "checkbox",
+        { name: new RegExp(permissao) },
+      ),
+    ).toBeVisible();
+  }
+});
+
+it("alterna as permissões de um módulo, preserva as demais e envia a seleção para a prévia", async () => {
+  const portal = "portais.acessos.gerenciar";
+  const acessoRH = "rh.cargos.visualizar";
+  const itens = [
+    [codigo, "Visualizar perfis"],
+    [portal, "Gerenciar acessos aos portais"],
+    [acessoRH, "Visualizar cargos"],
+  ].map(([codigo, descricao]) => ({ id: codigo, codigo, descricao }));
+  const { request } = setup([], itens, [codigo, acessoRH]);
+  const user = userEvent.setup();
+  const gti = within(await screen.findByRole("region", { name: "GTI" }));
+  const rh = within(screen.getByRole("region", { name: "RH/DP" }));
+  const toggle = gti.getByRole("switch", {
+    name: /todas as permissões de GTI/i,
+  });
+  const perfis = gti.getByRole("checkbox", { name: /visualizar perfis/i });
+  const portais = gti.getByRole("checkbox", { name: /gerenciar acessos/i });
+
+  expect(toggle).not.toBeChecked();
+  expect(toggle).toHaveAccessibleDescription("1 de 2 selecionadas");
+  toggle.focus();
+  await user.keyboard(" ");
+  expect(toggle).toBeChecked();
+  expect(perfis).toBeChecked();
+  expect(portais).toBeChecked();
+  expect(request).toHaveBeenCalledTimes(1);
+
+  await user.click(portais);
+  expect(toggle).not.toBeChecked();
+  await user.click(toggle);
+  expect(toggle).toBeChecked();
+  await user.keyboard(" ");
+  expect(toggle).not.toBeChecked();
+  expect(perfis).not.toBeChecked();
+  expect(portais).not.toBeChecked();
+  expect(
+    rh.getByRole("checkbox", { name: /visualizar cargos/i }),
+  ).toBeChecked();
+
+  await user.click(screen.getByRole("button", { name: "Conferir impacto" }));
+  await screen.findByRole("button", { name: "Confirmar permissões" });
+  expect(request).toHaveBeenCalledWith("/perfil/permissoes/impacto", "POST", {
+    codigos: [acessoRH],
+    versao: 1,
+  });
+  expect(request.mock.calls.some(([, method]) => method === "PATCH")).toBe(
+    false,
+  );
 });
