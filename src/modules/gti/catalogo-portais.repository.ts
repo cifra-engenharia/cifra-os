@@ -83,6 +83,7 @@ export class CatalogoPortaisRepository {
             descricaoCompleta: true,
             tipo: true,
             responsavel: { select: responsavel },
+            responsavelEmail: true,
             itens: {
               orderBy: { posicao: "asc" },
               select: {
@@ -101,9 +102,14 @@ export class CatalogoPortaisRepository {
     );
     if (!portal) return null;
 
-    const contatoPortal = contato(portal.responsavel);
+    const { responsavelEmail, ...dados } = portal;
+    const contatoPortal =
+      contato(portal.responsavel) ??
+      (responsavelEmail
+        ? { nome: responsavelEmail, email: responsavelEmail }
+        : null);
     return {
-      ...portal,
+      ...dados,
       responsavel: contatoPortal,
       itens: portal.itens.map((item) => ({
         ...item,

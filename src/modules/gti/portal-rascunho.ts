@@ -30,10 +30,18 @@ export const portalRascunhoSchema = z
     descricaoCurta: opcional(z.string().trim().max(200)),
     descricaoCompleta: opcional(z.string().trim().max(3000)),
     responsavelId: responsavel,
+    responsavelEmail: z.string().trim().max(254).pipe(z.email()).nullish(),
     itens: z.array(item).default([]),
     locais: z.array(local).default([]),
   })
   .superRefine((portal, ctx) => {
+    if (portal.responsavelId && portal.responsavelEmail) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["responsavelEmail"],
+        message: "Escolha um usuário ou informe um e-mail avulso.",
+      });
+    }
     const nomes = new Set<string>();
     const ids = new Set<string>();
     portal.itens.forEach((item, index) => {

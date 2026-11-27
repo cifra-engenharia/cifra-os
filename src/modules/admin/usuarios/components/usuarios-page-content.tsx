@@ -55,10 +55,15 @@ export function UsuariosPageContent({
   filters,
   capabilities,
   abrirCriacao = false,
-}: UsuariosPageData & { abrirCriacao?: boolean }) {
+  origem = "administracao",
+}: UsuariosPageData & {
+  abrirCriacao?: boolean;
+  origem?: "administracao" | "gti";
+}) {
   const router = useRouter();
   const contextoAtribuicao = parametrosListaUsuarios({ ...filters, pagina: pagina > 1 ? pagina : undefined });
-  contextoAtribuicao.set("origem", "administracao");
+  contextoAtribuicao.set("origem", origem);
+  const caminhoLista = `/${origem}/usuarios`;
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -73,7 +78,7 @@ export function UsuariosPageContent({
       const value = String(data.get(name) ?? "").trim();
       if (value && value !== "TODOS") params.set(name, value);
     }
-    router.push(`/administracao/usuarios${params.size ? `?${params}` : ""}`);
+    router.push(`${caminhoLista}${params.size ? `?${params}` : ""}`);
   }
   return (
     <PageContainer>
@@ -249,6 +254,7 @@ export function UsuariosPageContent({
         )}
         {totalPages > 1 ? (
           <Pagination
+            caminhoLista={caminhoLista}
             pagina={pagina}
             totalPages={totalPages}
             filters={filters}
@@ -324,17 +330,19 @@ function Actions({
   );
 }
 function Pagination({
+  caminhoLista,
   pagina,
   totalPages,
   filters,
 }: {
   pagina: number;
   totalPages: number;
+  caminhoLista: string;
   filters: UsuariosPageData["filters"];
 }) {
   const href = (next: number) => {
     const params = parametrosListaUsuarios({ ...filters, pagina: next });
-    return `/administracao/usuarios?${params}`;
+    return `${caminhoLista}?${params}`;
   };
   return (
     <div className="flex items-center justify-between border-t border-border px-5 py-4 text-sm">

@@ -54,12 +54,13 @@ export const exclusaoSchema = z.strictObject({
 export function validarPublicacao(portal: {
   descricaoCurta?: string | null;
   responsavelId?: string | null;
+  responsavelEmail?: string | null;
   locais: readonly unknown[];
   itens: readonly { nome: string; urlAcesso: string }[];
 }) {
   if (
     !portal.descricaoCurta?.trim() ||
-    !portal.responsavelId ||
+    (!portal.responsavelId && !portal.responsavelEmail) ||
     !portal.locais.length ||
     !portal.itens.length ||
     portal.itens.some((item) => !item.nome.trim() || !item.urlAcesso.trim())

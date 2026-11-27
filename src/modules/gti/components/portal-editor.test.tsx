@@ -31,6 +31,7 @@ const portal = {
   descricaoCurta: null,
   descricaoCompleta: null,
   responsavelId: null,
+  responsavelEmail: null,
   responsavel: null,
   createdAt: new Date(),
   updatedAt: new Date(),
@@ -123,4 +124,38 @@ it("mantém a edição após uma falha de publicação e anuncia o sucesso de um
   expect(await screen.findByText("Portal ativado.")).toBeVisible();
   expect(refresh).toHaveBeenCalledOnce();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("envia o e-mail avulso sem ID de usuário ao criar o portal", async () => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  const requisicao = vi.fn(async (_url: string, options?: RequestInit) =>
+    options?.method === "POST"
+      ? Response.json(portal, { status: 201 })
+      : Response.json([]),
+  );
+  vi.stubGlobal("fetch", requisicao);
+  const usuario = userEvent.setup();
+  render(<PortalEditor podeConsultar={false} />);
+  await usuario.type(screen.getByLabelText("Nome do portal"), portal.nome);
+  await usuario.click(screen.getByRole("combobox", { name: "Responsável" }));
+  await usuario.click(screen.getByRole("option", { name: "Não consta" }));
+  await usuario.type(
+    screen.getByRole("textbox", { name: /e-mail do responsável/i }),
+    "contato@example.test",
+  );
+  await usuario.click(screen.getByRole("button", { name: "Salvar portal" }));
+  const gravacao = requisicao.mock.calls.find(
+    ([, options]) => options?.method === "POST",
+  );
+  expect(JSON.parse(String(gravacao?.[1]?.body))).toMatchObject({
+    responsavelId: null,
+    responsavelEmail: "contato@example.test",
+  });
 });

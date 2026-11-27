@@ -60,11 +60,7 @@ export function AtribuicoesUsuario({
   const client = useQueryClient();
   const router = useRouter();
   const close = () =>
-    router.replace(
-      origem === "administracao"
-        ? `/administracao/usuarios${filtros ? "?" + filtros : ""}`
-        : "/gti/usuarios",
-    );
+    router.replace(`/${origem}/usuarios${filtros ? "?" + filtros : ""}`);
   return (
     <UsuarioPerfisEditor
       id={id}

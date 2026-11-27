@@ -38,3 +38,24 @@ it.each([
     false,
   );
 });
+
+it("aceita e-mail avulso como contato do portal e remove espaços externos", () => {
+  expect(
+    portalRascunhoSchema.parse({
+      ...portal,
+      responsavelEmail: "  contato@example.test  ",
+    }).responsavelEmail,
+  ).toBe("contato@example.test");
+});
+
+it.each([
+  { responsavelEmail: "invalido" },
+  {
+    responsavelId: "c1c7eec1-615e-4619-8b49-9244235e4cca",
+    responsavelEmail: "contato@example.test",
+  },
+])("recusa contato avulso inválido ou junto a um usuário", (campos) => {
+  expect(portalRascunhoSchema.safeParse({ ...portal, ...campos }).success).toBe(
+    false,
+  );
+});

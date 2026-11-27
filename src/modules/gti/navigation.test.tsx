@@ -79,6 +79,7 @@ describe("entrada de atribuições do GTI", () => {
     [["*"], "/gti/portais"],
     [["admin.perfis.visualizar"], "/gti/perfis-permissoes"],
     [["admin.usuarios.gerenciar_perfis"], "/gti/usuarios"],
+    [["admin.usuarios.visualizar"], "/gti/usuarios"],
   ])(
     "redireciona a entrada antiga de %j para %s",
     async (permissions, href) => {
@@ -88,14 +89,21 @@ describe("entrada de atribuições do GTI", () => {
       ).rejects.toThrow(href);
     },
   );
-  it("preserva a seleção de usuário pela listagem autorizada", async () => {
+  it("abre no GTI a lista para quem pode consultar usuários sem permissão de atribuição", async () => {
+    const page = await SelecionarUsuarioPage({
+      searchParams: Promise.resolve({}),
+    });
+    expect(podeVerUsuarios).toHaveBeenCalledWith("admin.usuarios.visualizar");
+    expect(page.props.children.props.origem).toBe("gti");
+    expect(requirePage).not.toHaveBeenCalled();
+  });
+
+  it("nega acesso à lista quando as duas permissões estão ausentes", async () => {
+    podeVerUsuarios.mockResolvedValue(false);
+    requirePage.mockRejectedValueOnce(new Error("acesso recusado"));
     await expect(
       SelecionarUsuarioPage({ searchParams: Promise.resolve({}) }),
-    ).rejects.toThrow("/administracao/usuarios");
-    expect(requirePage).toHaveBeenCalledWith(
-      "admin.usuarios.gerenciar_perfis",
-      expect.any(String),
-    );
+    ).rejects.toThrow("acesso recusado");
   });
   it("preserva a mensagem de ID inválido quando o endereço antigo é usado", async () => {
     const usuario = "ID & inválido";

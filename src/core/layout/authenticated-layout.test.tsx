@@ -75,7 +75,7 @@ describe("AuthenticatedLayout", () => {
       "true",
     );
     expect(
-      sidebar.getByRole("link", { name: "Perfis e Permissões" }),
+      sidebar.getByRole("link", { name: "Usuários" }),
     ).toHaveAttribute("href", "/gti/usuarios");
     expect(
       sidebar.queryByRole("link", { name: "Gestão de portais" }),
@@ -442,10 +442,14 @@ describe("AuthenticatedLayout", () => {
         { name: "Dashboard" },
       ),
     ).toHaveAttribute("href", "/administracao");
+    expect(screen.queryByRole("link", { name: "Usuários" })).toBeNull();
+
+    await browserUser.click(screen.getByRole("button", { name: "GTI" }));
     expect(screen.getByRole("link", { name: "Usuários" })).toHaveAttribute(
       "href",
-      "/administracao/usuarios",
+      "/gti/usuarios",
     );
+    expect(screen.queryByRole("link", { name: "Atribuir perfis" })).toBeNull();
   });
 
   it("usa linha animada no hover dos subitens sem fundo persistente", async () => {

@@ -27,7 +27,10 @@ import {
 } from "@/components/ui/select";
 import { portalRascunhoSchema } from "../portal-rascunho";
 import type { PortalDetalhe } from "../portais.repository";
-import { PortalResponsavel } from "./portal-responsavel";
+import {
+  PortalResponsavel,
+  RESPONSAVEL_NAO_CONSTA,
+} from "./portal-responsavel";
 
 type Linha = { chave: string; item?: PortalDetalhe["itens"][number] };
 function Campo({
@@ -74,6 +77,7 @@ const rotulos: Record<string, string> = {
   descricaoCurta: "Descrição curta",
   descricaoCompleta: "Descrição completa",
   responsavelId: "Responsável",
+  responsavelEmail: "E-mail do responsável",
   locais: "Locais de exibição",
   itens: "Itens de acesso",
 };
@@ -171,14 +175,14 @@ function Formulario({
     const form = new FormData(event.currentTarget);
     const campos = (nomes: string[], prefixo = "") =>
       Object.fromEntries(nomes.map((n) => [n, form.get(prefixo + n) ?? ""]));
+    const responsavelId = form.get("responsavelId");
+    const emailAvulso = responsavelId === RESPONSAVEL_NAO_CONSTA;
     const dados = {
-      ...campos([
-        "nome",
-        "imagem",
-        "descricaoCurta",
-        "descricaoCompleta",
-        "responsavelId",
-      ]),
+      ...campos(["nome", "imagem", "descricaoCurta", "descricaoCompleta"]),
+      responsavelId: emailAvulso ? null : responsavelId,
+      responsavelEmail: emailAvulso
+        ? (form.get("responsavelEmail") ?? "")
+        : null,
       tipo,
       locais: form.getAll("local").map((valor) => {
         const [uf, area] = String(valor).split("/");
@@ -383,6 +387,7 @@ function Formulario({
             <PortalResponsavel
               nome="responsavelId"
               inicial={portal?.responsavel}
+              emailInicial={portal?.responsavelEmail ?? null}
               leitura={leitura}
             />
             <fieldset className={styles.locations}>

@@ -1,7 +1,7 @@
 # GTI · Gestão de portais
 
 A barra lateral do GTI oferece **Gestão de portais**, **Perfis e Permissões** e
-**Atribuir perfis** conforme as permissões da pessoa. O endereço `/gti`
+**Usuários** conforme as permissões da pessoa. O endereço `/gti`
 encaminha para a primeira opção disponível.
 
 Em **GTI → Gestão de portais**, quem possui `portais.administracao.visualizar` consulta cadastros ativos e inativos. A lista abre em **Ativos**. Busque pelo nome ou selecione **Todos**, **Ativos** ou **Inativos**. Os totais de cada situação acompanham a busca. A permissão `portais.administracao.gerenciar` permite criar rascunhos e editar o conteúdo de portais ativos e inativos. Na listagem, **Novo portal** abre o formulário de cadastro. O nome abre o cadastro e **Editar** aparece para quem pode alterá-lo. O painel **Publicação** reúne o salvamento e as ações de situação disponíveis para o usuário. O rascunho pode começar só com nome e tipo. O nome é único entre os cadastros existentes, inclusive os inativos.
@@ -10,7 +10,7 @@ Em **GTI → Gestão de portais**, quem possui `portais.administracao.visualizar
 
 Os itens seguem a ordem exibida. **Remover item** retira a linha do formulário imediatamente. A remoção é gravada ao selecionar **Salvar portal**. Cada um tem nome único no portal e endereço de acesso obrigatório. Imagem, base e acesso aceitam texto livre. Base e horário pertencem aos painéis de BI. Para mudar para Links e formulários, limpe esses campos nos itens indicados.
 
-Os locais disponíveis são as áreas Operacional e Comercial de Alagoas, Sergipe e Pernambuco. Portal e itens aceitam responsáveis ativos. O formulário exibe o contato atual e avisa quando um responsável vinculado precisa de substituição. Alterar outro campo preserva esse vínculo.
+Os locais disponíveis são as áreas Operacional e Comercial de Alagoas, Sergipe e Pernambuco. Portal e itens aceitam responsáveis ativos. No responsável geral do portal, selecione **Não consta** para cadastrar um e-mail de contato avulso. O e-mail é obrigatório nessa opção e também atende ao requisito de publicação. O formulário exibe o contato atual e avisa quando um responsável vinculado precisa de substituição. Alterar outro campo preserva esse vínculo.
 
 A edição exige a versão do cadastro. Uma versão desatualizada exige recarga. Cada gravação registra um evento GTI na mesma transação, com executor, portal, versão e correlação. O histórico omite endereços de acesso, base, imagem e e-mails de contato.
 
@@ -28,7 +28,7 @@ Marque ou desmarque as opções e selecione **Revisar alterações**. A prévia 
 
 Na edição por perfil, use **Buscar portal** para filtrar por nome. A lista **Acesso proposto** reúne os portais marcados, e **Sem vínculo** reúne os desmarcados. Os indicadores **A conceder** e **A revogar** identificam mudanças pendentes, que continuam na revisão mesmo quando a busca oculta o portal.
 
-Ao voltar da seleção de acessos, você retorna ao cadastro ou à lista de onde entrou. Quando abre o endereço diretamente, o sistema oferece uma lista disponível para suas permissões. Na lista de usuários da Administração, fechar a atribuição de perfis leva de volta à lista de usuários.
+Ao voltar da seleção de acessos, você retorna ao cadastro ou à lista de onde entrou. Quando abre o endereço diretamente, o sistema oferece uma lista disponível para suas permissões. Em **GTI → Usuários**, a ação **Gerenciar perfis** abre a atribuição para o usuário selecionado. Ao fechar, a busca e a página da lista são restauradas.
 
 As duas telas gravam a mesma relação. Uma alteração de vínculo atualiza a revisão de acessos do portal e do perfil. A confirmação também confere a versão do portal para garantir que o cadastro exibido na prévia ainda está vigente. Se houver conflito, a tela mantém a seleção local até a pessoa recarregar e revisar os vínculos atuais.
 
@@ -76,7 +76,7 @@ de acessos e o identificador de correlação. A tela mostra diferenças de nome,
 tipo, situação, responsáveis, locais e itens, além dos perfis concedidos e
 revogados. Os nomes de pessoas e perfis são os atuais. Quando o nome está
 indisponível, aparece o identificador registrado, se ainda estiver disponível.
-A gravação da auditoria mascara trechos de nomes com separadores de endereço
+Uma alteração no e-mail avulso aparece no histórico sem o endereço. A gravação da auditoria mascara trechos de nomes com separadores de endereço
 e guarda somente a indicação de mudança para descrições, horários, imagens,
 endereços de acesso e bases. Em novos eventos, a indicação de descrição,
 horário, acesso e base de um item identifica o item afetado. Uma mudança de

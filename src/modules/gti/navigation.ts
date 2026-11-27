@@ -3,6 +3,7 @@ import { gerenciarAcessos } from "./portal-acessos.service";
 import { gerenciar, visualizar } from "./portais.service";
 
 export const atribuirPerfis = "admin.usuarios.gerenciar_perfis";
+const usuariosVisualizar = ADMIN_NAVIGATION_PERMISSIONS.usuariosVisualizar;
 const perfisVisualizar = ADMIN_NAVIGATION_PERMISSIONS.perfisVisualizar;
 const portaisPermissions = [visualizar, gerenciar, gerenciarAcessos] as const;
 
@@ -10,6 +11,7 @@ export const GTI_PERMISSIONS = [
   ...portaisPermissions,
   perfisVisualizar,
   atribuirPerfis,
+  usuariosVisualizar,
 ] as const;
 
 export function gtiNavigationItems(can: (permission: string) => boolean) {
@@ -23,14 +25,12 @@ export function gtiNavigationItems(can: (permission: string) => boolean) {
     ? "/gti/perfis-permissoes"
     : can(gerenciarAcessos)
       ? "/gti/perfis-permissoes/portais"
-      : can(atribuirPerfis)
-        ? "/gti/usuarios"
-        : null;
+      : null;
   if (perfilHref) {
     items.push({ label: "Perfis e Permissões", href: perfilHref });
   }
-  if (can(perfisVisualizar) && can(atribuirPerfis)) {
-    items.push({ label: "Atribuir perfis", href: "/gti/usuarios" });
+  if (can(usuariosVisualizar) || can(atribuirPerfis)) {
+    items.push({ label: "Usuários", href: "/gti/usuarios" });
   }
 
   return items;

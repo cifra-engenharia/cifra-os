@@ -133,6 +133,9 @@ export function detalharEvento(
     depois.responsavelId ?? undefined,
   );
 
+  if (campos.has("responsavelEmail"))
+    mudancas.push({ campo: "E-mail do responsável" });
+
   for (const [chave, campo] of [
     ["descricaoCurta", "Descrição curta"],
     ["descricaoCompleta", "Descrição completa"],
