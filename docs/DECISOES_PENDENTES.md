@@ -26,15 +26,12 @@ de contrato, acesso a produção ou implementação fora de uma tarefa aprovada.
 - Atribuir e implementar a integração do produtor de desligamento do RH com o
   [alerta de vínculo encerrado](modulos/admin/ALERTA_FUNCIONARIO_INATIVO.md).
   Política, persistência de pendências, SMTP, retry e reenvio já existem.
-- Consolidar a validação completa do autocadastro com Auth local, pessoa
-  sintética com CPF e vínculo ativo, confirmação de e-mail e bootstrap. RH já
-  possui o cadastro necessário; falta comprovar o fluxo, não criar o módulo.
 - Conferir Site URL, Redirect URLs e template **Confirm signup** no ambiente
   autorizado, conforme [Cadastro e login](autenticacao/CADASTRO_E_LOGIN.md).
   O template previsto permanece:
 
 ```text
-{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
+{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=email
 ```
 
 - Consolidar evidência da alteração administrativa de e-mail e novo login com

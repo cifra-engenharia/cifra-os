@@ -36,7 +36,6 @@ export type ConsultaFuncionarioOutput =
     };
 
 export type GerenciarPendenciaInput = {
-  funcionarioId: string;
   email: string;
   requestId: string;
 };
@@ -49,6 +48,7 @@ export type ReservaReenvioSnapshot = {
 };
 
 export type GerenciarPendenciaOutput =
+  | { acao: "SEM_ALTERACAO" }
   | {
       cadastroPendenteId: string;
       versao: number;
@@ -58,6 +58,7 @@ export type GerenciarPendenciaOutput =
       cadastroPendenteId: string;
       versao: number;
       acao: "REENVIAR_CONFIRMAR_EMAIL";
+      cadastroPorEmail: boolean;
       reservaAnterior: ReservaReenvioSnapshot;
     };
 
@@ -85,7 +86,7 @@ export type FalharCadastroInput = TransicionarCadastroInput & {
 
 export type CadastroPendenteRecord = {
   id: string;
-  funcionarioId: string;
+  funcionarioId: string | null;
   authUserId: string | null;
   email: string;
   status: StatusCadastroPendente;
@@ -103,7 +104,6 @@ export type CadastroPendenteRecord = {
 };
 
 export type OrquestrarCadastroPublicoInput = {
-  funcionarioId: string;
   email: string;
   senha: string;
   requestId: string;
@@ -111,11 +111,14 @@ export type OrquestrarCadastroPublicoInput = {
 
 export type OrquestrarCadastroPublicoOutput = {
   status: "AGUARDANDO_CONFIRMACAO_EMAIL";
+  cadastroCriadoId?: string;
 };
 
 export type ConfirmarCadastroPendenteInput = {
+  cadastroPendenteId?: string;
   authUserId: string;
-  funcionarioId: string;
+  funcionarioId: string | null;
+  email: string;
   requestId: string;
 };
 
@@ -125,9 +128,7 @@ export type ConfirmarCadastroPendenteOutput = {
   reutilizada: boolean;
 };
 
-export type BootstrapUsuarioLocalInput = ConfirmarCadastroPendenteInput & {
-  email: string;
-};
+export type BootstrapUsuarioLocalInput = ConfirmarCadastroPendenteInput;
 
 export type BootstrapUsuarioLocalOutput = {
   usuarioId: string;

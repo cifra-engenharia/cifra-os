@@ -114,13 +114,20 @@ async function createLocalUser(
   return user;
 }
 
-async function createManagedPending(employeeId: string, email = createEmail()) {
+async function createManagedPending(email = createEmail(), bind = false) {
   const result = await gerenciarPendenciaService.execute({
-    funcionarioId: employeeId,
     email,
     requestId: createRequestId(),
   });
+  if (result.acao !== "CRIAR_USUARIO_AUTH")
+    throw new Error("Esperava uma pendência nova.");
   trackedPendingIds.add(result.cadastroPendenteId);
+  if (bind) {
+    await prismaTest.cadastroPendente.update({
+      where: { id: result.cadastroPendenteId },
+      data: { authUserId: randomUUID() },
+    });
+  }
 
   return {
     result,
@@ -436,8 +443,7 @@ describe("consulta pública do funcionário", () => {
 
 describe("gestão da pendência", () => {
   it("cria a pendência e a auditoria na mesma transação", async () => {
-    const employee = await createEmployee();
-    const { result } = await createManagedPending(employee.id);
+    const { result } = await createManagedPending();
 
     const pending = await prismaTest.cadastroPendente.findUniqueOrThrow({
       where: { id: result.cadastroPendenteId },
@@ -468,11 +474,12 @@ describe("gestão da pendência", () => {
   });
 
   it("renova a mesma pendência com o mesmo e-mail sem gerar nova auditoria", async () => {
-    const employee = await createEmployee();
-    const { result: created, email } = await createManagedPending(employee.id);
+    const { result: created, email } = await createManagedPending(
+      createEmail(),
+      true,
+    );
 
     const renewed = await gerenciarPendenciaService.execute({
-      funcionarioId: employee.id,
       email: email.toUpperCase(),
       requestId: createRequestId(),
     });
@@ -497,19 +504,15 @@ describe("gestão da pendência", () => {
     ).resolves.toBe(1);
   });
 
-  it("bloqueia outro e-mail para o mesmo funcionário sem alterar a pendência", async () => {
-    const employee = await createEmployee();
-    const { result: created } = await createManagedPending(employee.id);
+  it("preserva a versão da pendência quando o cadastro inicial ainda está em andamento", async () => {
+    const { result: created, email } = await createManagedPending();
 
     await expect(
       gerenciarPendenciaService.execute({
-        funcionarioId: employee.id,
-        email: createEmail(),
+        email,
         requestId: createRequestId(),
       }),
-    ).rejects.toMatchObject({
-      code: "PENDENCIA_EMAIL_CONFLITANTE",
-    });
+    ).resolves.toEqual({ acao: "SEM_ALTERACAO" });
 
     await expect(
       prismaTest.cadastroPendente.findUnique({
@@ -523,12 +526,13 @@ describe("gestão da pendência", () => {
   });
 
   it("permite três reenvios e bloqueia o quarto sem modificar datas ou versão", async () => {
-    const employee = await createEmployee();
-    const { result: created, email } = await createManagedPending(employee.id);
+    const { result: created, email } = await createManagedPending(
+      createEmail(),
+      true,
+    );
 
     for (let index = 0; index < 3; index += 1) {
       await gerenciarPendenciaService.execute({
-        funcionarioId: employee.id,
         email,
         requestId: createRequestId(),
       });
@@ -540,7 +544,6 @@ describe("gestão da pendência", () => {
 
     await expect(
       gerenciarPendenciaService.execute({
-        funcionarioId: employee.id,
         email,
         requestId: createRequestId(),
       }),
@@ -553,8 +556,10 @@ describe("gestão da pendência", () => {
   });
 
   it("reinicia a contagem depois de vinte e quatro horas", async () => {
-    const employee = await createEmployee();
-    const { result: created, email } = await createManagedPending(employee.id);
+    const { result: created, email } = await createManagedPending(
+      createEmail(),
+      true,
+    );
     const oldWindow = new Date(Date.now() - 25 * 60 * 60 * 1_000);
 
     await prismaTest.cadastroPendente.update({
@@ -567,7 +572,6 @@ describe("gestão da pendência", () => {
     });
 
     await gerenciarPendenciaService.execute({
-      funcionarioId: employee.id,
       email,
       requestId: createRequestId(),
     });
@@ -582,8 +586,7 @@ describe("gestão da pendência", () => {
   });
 
   it("expira sob demanda e preserva o registro histórico antes de criar outro", async () => {
-    const employee = await createEmployee();
-    const { result: original, email } = await createManagedPending(employee.id);
+    const { result: original, email } = await createManagedPending();
     const createdAt = new Date(Date.now() - 26 * 60 * 60 * 1_000);
     const expiredAt = new Date(Date.now() - 60 * 60 * 1_000);
 
@@ -597,14 +600,15 @@ describe("gestão da pendência", () => {
     });
 
     const replacement = await gerenciarPendenciaService.execute({
-      funcionarioId: employee.id,
       email,
       requestId: createRequestId(),
     });
+    if (replacement.acao !== "CRIAR_USUARIO_AUTH")
+      throw new Error("Esperava uma nova pendência.");
     trackedPendingIds.add(replacement.cadastroPendenteId);
 
     const records = await prismaTest.cadastroPendente.findMany({
-      where: { funcionarioId: employee.id },
+      where: { email },
       orderBy: { createdAt: "asc" },
     });
     expect(records).toHaveLength(2);
@@ -617,23 +621,21 @@ describe("gestão da pendência", () => {
     "bloqueia a criação quando já existe usuário local %s",
     async (status) => {
       const employee = await createEmployee();
-      await createLocalUser(employee.id, status);
+      const user = await createLocalUser(employee.id, status);
 
       await expect(
         gerenciarPendenciaService.execute({
-          funcionarioId: employee.id,
-          email: createEmail(),
+          email: user.email,
           requestId: createRequestId(),
         }),
-      ).rejects.toMatchObject({ code: "FUNCIONARIO_NAO_ELEGIVEL" });
+      ).resolves.toEqual({ acao: "SEM_ALTERACAO" });
     },
   );
 });
 
 describe("transições e concorrência da pendência", () => {
   it("vincula auth_user_id e confirma a pendência com auditoria", async () => {
-    const employee = await createEmployee();
-    const { result: created } = await createManagedPending(employee.id);
+    const { result: created } = await createManagedPending();
 
     const bound = await transicionarCadastroService.vincularAuthUser({
       cadastroPendenteId: created.cadastroPendenteId,
@@ -656,10 +658,8 @@ describe("transições e concorrência da pendência", () => {
   });
 
   it("aceita as transições PENDENTE para EXPIRADO e FALHA", async () => {
-    const firstEmployee = await createEmployee();
-    const secondEmployee = await createEmployee();
-    const { result: expiring } = await createManagedPending(firstEmployee.id);
-    const { result: failing } = await createManagedPending(secondEmployee.id);
+    const { result: expiring } = await createManagedPending();
+    const { result: failing } = await createManagedPending();
 
     const expired = await transicionarCadastroService.expirar({
       cadastroPendenteId: expiring.cadastroPendenteId,
@@ -687,8 +687,7 @@ describe("transições e concorrência da pendência", () => {
   });
 
   it("rejeita confirmação sem auth_user_id, falha sem código e transição terminal", async () => {
-    const employee = await createEmployee();
-    const { result: created } = await createManagedPending(employee.id);
+    const { result: created } = await createManagedPending();
 
     await expect(
       transicionarCadastroService.confirmar({
@@ -723,8 +722,7 @@ describe("transições e concorrência da pendência", () => {
   });
 
   it("usa a versão para impedir duas vinculações concorrentes", async () => {
-    const employee = await createEmployee();
-    const { result: created } = await createManagedPending(employee.id);
+    const { result: created } = await createManagedPending();
 
     const outcomes = await Promise.allSettled([
       transicionarCadastroService.vincularAuthUser({
@@ -753,7 +751,10 @@ describe("transições e concorrência da pendência", () => {
 describe("auditoria e limites de persistência", () => {
   it("não audita consultas, rate limit ou reenvios", async () => {
     const employee = await createEmployee();
-    const { result: created, email } = await createManagedPending(employee.id);
+    const { result: created, email } = await createManagedPending(
+      createEmail(),
+      true,
+    );
 
     await consultarFuncionarioService.execute({
       requestId: createRequestId(),
@@ -761,7 +762,6 @@ describe("auditoria e limites de persistência", () => {
       cpf: employee.cpf,
     });
     await gerenciarPendenciaService.execute({
-      funcionarioId: employee.id,
       email,
       requestId: createRequestId(),
     });
@@ -778,7 +778,7 @@ describe("auditoria e limites de persistência", () => {
     const ip = createIp();
     const email = createEmail();
     await consumirConsulta(employee.cpf, ip);
-    const { result: created } = await createManagedPending(employee.id, email);
+    const { result: created } = await createManagedPending(email);
 
     await transicionarCadastroService.expirar({
       cadastroPendenteId: created.cadastroPendenteId,
@@ -803,7 +803,7 @@ describe("auditoria e limites de persistência", () => {
   it("não cria usuário local nem conta Admin", async () => {
     const employee = await createEmployee();
     await consumirConsulta(employee.cpf, createIp());
-    await createManagedPending(employee.id);
+    await createManagedPending();
 
     await expect(prismaTest.usuario.count()).resolves.toBe(initialUsers);
     await expect(

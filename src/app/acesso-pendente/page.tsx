@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { StatusUsuario } from "@/generated/prisma/client";
@@ -7,12 +8,18 @@ import {
   type CodigoInconsistenciaVinculoAuth,
   InconsistenciaVinculoAuthError,
 } from "@/modules/auth/cadastro-publico/domain/errors";
+import {
+  confirmationReceiptCookie,
+  readConfirmationReceipt,
+} from "@/modules/auth/cadastro-publico/security/browser-proof";
+import type { BootstrapUsuarioLocalInput } from "@/modules/auth/cadastro-publico/domain/types";
 import { extractAuthenticatedCadastroIdentity } from "@/modules/auth/cadastro-publico/services/auth-identity";
 
 type Claims = {
   sub?: unknown;
   email?: unknown;
   app_metadata?: unknown;
+  session_id?: unknown;
 };
 
 type AccessPendingSupabaseClient = {
@@ -27,17 +34,18 @@ type AccessPendingSupabaseClient = {
 
 type AccessPendingDependencies = {
   createSupabaseClient(): Promise<AccessPendingSupabaseClient>;
-  bootstrap(input: {
-    authUserId: string;
-    funcionarioId: string;
-    email: string;
-    requestId: string;
-  }): Promise<{ status: StatusUsuario }>;
+  bootstrap(
+    input: BootstrapUsuarioLocalInput,
+  ): Promise<{ status: StatusUsuario }>;
   registrarInconsistencia(input: {
     requestId: string;
     codigo: CodigoInconsistenciaVinculoAuth;
   }): Promise<void>;
   requestIdFactory(): string;
+  recuperarConfirmacao?(
+    authUserId: string,
+    sessionId: unknown,
+  ): Promise<string | undefined>;
 };
 
 export type AccessPendingResolution =
@@ -87,9 +95,14 @@ export async function resolveAccessPending(
     const identity = extractAuthenticatedCadastroIdentity(
       claimsResult.data.claims,
     );
+    const cadastroPendenteId = await dependencies.recuperarConfirmacao?.(
+      identity.authUserId,
+      claimsResult.data.claims.session_id,
+    );
     const result = await dependencies.bootstrap({
       ...identity,
       requestId,
+      ...(cadastroPendenteId ? { cadastroPendenteId } : {}),
     });
 
     if (result.status === StatusUsuario.ATIVO) {
@@ -130,6 +143,13 @@ async function createDefaultDependencies(): Promise<AccessPendingDependencies> {
     createSupabaseClient:
       createSupabaseServerClient as () => Promise<AccessPendingSupabaseClient>,
     bootstrap: (input) => runtime.bootstrapUsuarioLocal.execute(input),
+    async recuperarConfirmacao(authUserId, sessionId) {
+      return readConfirmationReceipt(
+        (await cookies()).get(confirmationReceiptCookie)?.value,
+        authUserId,
+        sessionId,
+      );
+    },
     registrarInconsistencia: (input) =>
       runtime.registrarInconsistenciaAuth.execute(input),
     requestIdFactory: randomUUID,

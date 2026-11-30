@@ -7,6 +7,14 @@ import {
   type CodigoInconsistenciaVinculoAuth,
   InconsistenciaVinculoAuthError,
 } from "@/modules/auth/cadastro-publico/domain/errors";
+import {
+  browserProofCookie,
+  confirmationReceiptCookie,
+  confirmationReceiptTtlSeconds,
+  readBrowserProof,
+  signConfirmationReceipt,
+} from "@/modules/auth/cadastro-publico/security/browser-proof";
+import type { ConfirmarCadastroPendenteInput } from "@/modules/auth/cadastro-publico/domain/types";
 import { extractAuthenticatedCadastroIdentity } from "@/modules/auth/cadastro-publico/services/auth-identity";
 
 type VerifiedUser = {
@@ -20,7 +28,7 @@ type ConfirmationSupabaseClient = {
     verifyOtp(input: { token_hash: string; type: "email" }): Promise<{
       data: {
         user: VerifiedUser | null;
-        session: unknown | null;
+        session: { access_token?: string } | null;
       };
       error: unknown;
     }>;
@@ -30,16 +38,13 @@ type ConfirmationSupabaseClient = {
 
 type ConfirmationDependencies = {
   createSupabaseClient(): Promise<ConfirmationSupabaseClient>;
-  confirmar(input: {
-    authUserId: string;
-    funcionarioId: string;
-    requestId: string;
-  }): Promise<unknown>;
+  confirmar(input: ConfirmarCadastroPendenteInput): Promise<unknown>;
   registrarInconsistencia(input: {
     requestId: string;
     codigo: CodigoInconsistenciaVinculoAuth;
   }): Promise<void>;
   appUrl: string;
+  lerProvaNavegador?(value: string | undefined): string | undefined;
   requestIdFactory(): string;
 };
 
@@ -75,10 +80,20 @@ export async function handleEmailConfirmation(
 ): Promise<NextResponse> {
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
   const type = request.nextUrl.searchParams.get("type");
+  const cadastroPendenteId = request.nextUrl.searchParams.get("cadastro");
   const invalidRedirect = () =>
     redirectTo(dependencies.appUrl, "/auth/confirmacao-invalida");
 
   if (!tokenHash?.trim() || type !== "email") {
+    return invalidRedirect();
+  }
+
+  if (
+    cadastroPendenteId &&
+    dependencies.lerProvaNavegador?.(
+      request.cookies.get(browserProofCookie)?.value,
+    ) !== cadastroPendenteId
+  ) {
     return invalidRedirect();
   }
 
@@ -103,6 +118,7 @@ export async function handleEmailConfirmation(
   }
 
   const requestId = dependencies.requestIdFactory();
+  let confirmationReceipt: string | undefined;
 
   try {
     const identity = extractAuthenticatedCadastroIdentity({
@@ -111,10 +127,18 @@ export async function handleEmailConfirmation(
       app_metadata: verification.data.user.app_metadata,
     });
 
+    if (cadastroPendenteId && identity.funcionarioId === null) {
+      confirmationReceipt = signConfirmationReceipt(
+        cadastroPendenteId,
+        identity.authUserId,
+        verification.data.session.access_token,
+      );
+    }
+
     await dependencies.confirmar({
-      authUserId: identity.authUserId,
-      funcionarioId: identity.funcionarioId,
+      ...identity,
       requestId,
+      ...(cadastroPendenteId ? { cadastroPendenteId } : {}),
     });
 
     return redirectTo(dependencies.appUrl, "/acesso-pendente");
@@ -125,7 +149,17 @@ export async function handleEmailConfirmation(
       return invalidRedirect();
     }
 
-    return redirectTo(dependencies.appUrl, "/acesso-pendente");
+    const response = redirectTo(dependencies.appUrl, "/acesso-pendente");
+    if (confirmationReceipt) {
+      response.cookies.set(confirmationReceiptCookie, confirmationReceipt, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: new URL(dependencies.appUrl).protocol === "https:",
+        path: "/acesso-pendente",
+        maxAge: confirmationReceiptTtlSeconds,
+      });
+    }
+    return response;
   }
 }
 
@@ -144,6 +178,7 @@ async function createDefaultDependencies(): Promise<ConfirmationDependencies> {
     registrarInconsistencia: (input) =>
       runtime.registrarInconsistenciaAuth.execute(input),
     appUrl: getAppUrl(),
+    lerProvaNavegador: readBrowserProof,
     requestIdFactory: randomUUID,
   };
 }

@@ -10,7 +10,6 @@ import type {
   CadastroPublicoRepository,
   CadastroPublicoTransaction,
 } from "../repositories/cadastro-publico.repository";
-import { normalizeCorporateEmail } from "../security/normalization";
 import { ConfirmarCadastroPendenteService } from "./confirmar-cadastro-pendente.service";
 
 type ResultadoBootstrapTransacional = {
@@ -43,7 +42,6 @@ export class BootstrapUsuarioLocalService {
     input: BootstrapUsuarioLocalInput,
   ): Promise<BootstrapUsuarioLocalOutput> {
     const identity = this.confirmationService.validateInput(input);
-    const email = normalizeCorporateEmail(input.email);
 
     try {
       const result = await this.repository.withTransaction(
@@ -57,7 +55,10 @@ export class BootstrapUsuarioLocalService {
             );
 
           if (confirmation.status === "INCONSISTENTE") {
-            if (confirmation.codigo === "PENDENCIA_NAO_ENCONTRADA") {
+            if (
+              confirmation.codigo === "PENDENCIA_NAO_ENCONTRADA" &&
+              identity.funcionarioId !== null
+            ) {
               const funcionario = await transaction.findFuncionarioById(
                 identity.funcionarioId,
               );
@@ -65,19 +66,12 @@ export class BootstrapUsuarioLocalService {
                 throw new InconsistenciaVinculoAuthError("FUNCIONARIO_INATIVO");
               }
               // Manual accounts already exist locally and have no public registration.
-              return this.bootstrapInTransaction(
-                transaction,
-                { ...identity, email },
-                false,
-              );
+              return this.bootstrapInTransaction(transaction, identity, false);
             }
             return confirmation;
           }
 
-          return this.bootstrapInTransaction(transaction, {
-            ...identity,
-            email,
-          });
+          return this.bootstrapInTransaction(transaction, identity);
         },
       );
 
@@ -102,12 +96,15 @@ export class BootstrapUsuarioLocalService {
   ): Promise<ResultadoBootstrapTransacional> {
     const [byAuthUser, byFuncionario] = await Promise.all([
       transaction.findLocalUserByAuthUserId(input.authUserId),
-      transaction.findLocalUserByFuncionarioId(input.funcionarioId),
+      input.funcionarioId === null
+        ? null
+        : transaction.findLocalUserByFuncionarioId(input.funcionarioId),
     ]);
 
     if (byAuthUser || byFuncionario) {
       if (
-        !isSameUser(byAuthUser, byFuncionario) ||
+        (input.funcionarioId !== null &&
+          !isSameUser(byAuthUser, byFuncionario)) ||
         byAuthUser?.authUserId !== input.authUserId ||
         byAuthUser.funcionarioId !== input.funcionarioId ||
         byAuthUser.email !== input.email ||

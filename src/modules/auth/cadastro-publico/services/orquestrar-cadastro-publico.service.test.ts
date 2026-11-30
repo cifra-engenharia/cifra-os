@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CadastroPublicoAuthGateway } from "../gateways/cadastro-publico-auth.gateway";
 import { OrquestrarCadastroPublicoService } from "./orquestrar-cadastro-publico.service";
 
-const funcionarioId = "11111111-1111-4111-8111-111111111111";
 const cadastroPendenteId = "22222222-2222-4222-8222-222222222222";
 const authUserId = "33333333-3333-4333-8333-333333333333";
 const requestId = "44444444-4444-4444-8444-444444444444";
@@ -53,7 +52,6 @@ function createService(nonceFactory: () => string = () => fixedNonce) {
 
 function creationInput() {
   return {
-    funcionarioId,
     email,
     senha,
     requestId,
@@ -73,6 +71,7 @@ function mockRenewedPending() {
     cadastroPendenteId,
     versao: 2,
     acao: "REENVIAR_CONFIRMAR_EMAIL",
+    cadastroPorEmail: true,
     reservaAnterior: renewalSnapshot,
   });
 }
@@ -149,13 +148,14 @@ describe("OrquestrarCadastroPublicoService — criação", () => {
 
     await expect(service.execute(creationInput())).resolves.toEqual({
       status: "AGUARDANDO_CONFIRMACAO_EMAIL",
+      cadastroCriadoId: cadastroPendenteId,
     });
 
     const signupInput = authGateway.cadastrarUsuario.mock.calls[0][0];
     expect(signupInput).toMatchObject({
       email,
       senha,
-      emailRedirectTo: confirmationUrl,
+      emailRedirectTo: confirmationUrl + "?cadastro=" + cadastroPendenteId,
     });
     expect(signupInput.signupNonce).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
@@ -199,20 +199,14 @@ describe("OrquestrarCadastroPublicoService — criação", () => {
     },
   );
 
-  it("preserva metadados, remove signup_nonce e grava funcionario_id confiável", async () => {
+  it("preserva metadados, remove signup_nonce e marca o cadastro por e-mail em app_metadata", async () => {
     const service = createService();
 
     await service.execute(creationInput());
 
     expect(authGateway.atualizarMetadata).toHaveBeenCalledWith(authUserId, {
-      userMetadata: {
-        preferencia: "preservada",
-      },
-      appMetadata: {
-        provider: "email",
-        campo_existente: "preservado",
-        funcionario_id: funcionarioId,
-      },
+      userMetadata: { signup_nonce: null },
+      appMetadata: { cadastro_publico_email: true },
     });
   });
 
@@ -247,7 +241,7 @@ describe("OrquestrarCadastroPublicoService — criação", () => {
     expect(pendingTransition.falhar).toHaveBeenCalledWith({
       cadastroPendenteId,
       requestId,
-      versao: 2,
+      versao: 1,
       codigoFalha: CodigoFalhaCadastroPendente.APP_METADATA_FALHOU,
     });
   });
@@ -335,7 +329,7 @@ describe("OrquestrarCadastroPublicoService — reenvio", () => {
 
     expect(authGateway.reenviarConfirmacao).toHaveBeenCalledWith({
       email,
-      emailRedirectTo: confirmationUrl,
+      emailRedirectTo: confirmationUrl + "?cadastro=" + cadastroPendenteId,
     });
     expect(authGateway.cadastrarUsuario).not.toHaveBeenCalled();
   });

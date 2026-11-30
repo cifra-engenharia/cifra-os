@@ -682,7 +682,7 @@ model TentativaSenhaTemporaria {
 
 model CadastroPendente {
   id                       String                       @id @default(uuid()) @db.Uuid
-  funcionarioId            String                       @map("funcionario_id") @db.Uuid
+  funcionarioId            String?                      @map("funcionario_id") @db.Uuid
   authUserId               String?                      @unique @map("auth_user_id") @db.Uuid
   email                    String                       @db.VarChar(320)
   status                   StatusCadastroPendente       @default(PENDENTE)
@@ -698,7 +698,7 @@ model CadastroPendente {
   createdAt                DateTime                     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  funcionario Funcionario @relation(fields: [funcionarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  funcionario Funcionario? @relation(fields: [funcionarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([funcionarioId, status])
   @@index([email, status])

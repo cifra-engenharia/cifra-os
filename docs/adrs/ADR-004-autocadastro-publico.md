@@ -2,7 +2,7 @@
 
 ## Status
 
-Aceito.
+Substituído pela [ADR-024](ADR-024-autocadastro-por-email.md).
 
 ## Decisão
 

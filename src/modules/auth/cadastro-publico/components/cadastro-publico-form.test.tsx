@@ -5,232 +5,100 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CadastroPublicoForm } from "./cadastro-publico-form";
 
 const push = vi.fn();
+const email = "pessoa@cifraengenharia.com.br";
+const senha = "senha-de-teste";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
 }));
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
-afterEach(() => {
-  cleanup();
-});
+beforeEach(() => vi.clearAllMocks());
+afterEach(cleanup);
 
 describe("CadastroPublicoForm", () => {
-  it("começa pela consulta de CPF e aplica a máscara visual", async () => {
+  it("abre diretamente com os três campos e valida o domínio", async () => {
+    const criarAction = vi.fn();
     const user = userEvent.setup();
-    render(
-      <CadastroPublicoForm consultarAction={vi.fn()} criarAction={vi.fn()} />,
-    );
+    render(<CadastroPublicoForm criarAction={criarAction} />);
 
-    const cpf = screen.getByLabelText("CPF");
-    expect(cpf).toBeVisible();
-    expect(
-      screen.queryByLabelText("E-mail corporativo"),
-    ).not.toBeInTheDocument();
-
-    await user.type(cpf, "12345678901");
-    expect(cpf).toHaveValue("123.456.789-01");
-
-    await user.clear(cpf);
-    await user.click(screen.getByRole("button", { name: "Continuar" }));
-
-    expect(cpf).toHaveFocus();
-    expect(
-      screen.getByText("Informe um CPF válido com 11 dígitos."),
-    ).toBeVisible();
-  });
-
-  it("mantém falha pública na identificação", async () => {
-    const user = userEvent.setup();
-    render(
-      <CadastroPublicoForm
-        consultarAction={vi.fn().mockResolvedValue({
-          status: "ERRO",
-          mensagem:
-            "Não foi possível continuar o cadastro. Confira os dados ou procure o setor responsável.",
-        })}
-        criarAction={vi.fn()}
-      />,
-    );
-
-    await user.type(screen.getByLabelText("CPF"), "12345678901");
-    await user.click(screen.getByRole("button", { name: "Continuar" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Não foi possível continuar o cadastro",
-    );
-    expect(
-      screen.queryByLabelText("E-mail corporativo"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("avança para credenciais e mostra somente o nome mascarado", async () => {
-    const user = userEvent.setup();
-    render(
-      <CadastroPublicoForm
-        consultarAction={vi.fn().mockResolvedValue({
-          status: "ELEGIVEL",
-          nomeMascarado: "Danilo S. B.",
-          vinculoTemporario: "token-opaco",
-        })}
-        criarAction={vi.fn()}
-      />,
-    );
-
-    await user.type(screen.getByLabelText("CPF"), "12345678901");
-    await user.click(screen.getByRole("button", { name: "Continuar" }));
-
-    expect(await screen.findByText("Danilo S. B.")).toBeVisible();
-    expect(screen.getByLabelText("E-mail corporativo")).toBeVisible();
     expect(screen.queryByLabelText("CPF")).not.toBeInTheDocument();
-  });
-
-  it("exige senha, confirmação e igualdade entre os campos", async () => {
-    const user = userEvent.setup();
-    render(
-      <CadastroPublicoForm
-        consultarAction={vi.fn().mockResolvedValue({
-          status: "ELEGIVEL",
-          nomeMascarado: "Danilo S. B.",
-          vinculoTemporario: "token-opaco",
-        })}
-        criarAction={vi.fn()}
-      />,
+    expect(screen.getByLabelText("Senha")).toHaveAttribute(
+      "autocomplete",
+      "new-password",
     );
+    expect(screen.getByLabelText("Confirmar senha")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Voltar ao login" }),
+    ).toHaveAttribute("href", "/login");
 
-    await user.type(screen.getByLabelText("CPF"), "12345678901");
-    await user.click(screen.getByRole("button", { name: "Continuar" }));
-    await user.type(
-      await screen.findByLabelText("E-mail corporativo"),
-      "danilo@cifraengenharia.com.br",
-    );
-    await user.type(screen.getByLabelText("Senha"), "senha-secreta");
+    const emailField = screen.getByLabelText("E-mail corporativo");
+    await user.type(emailField, "pessoa@example.com");
     await user.click(screen.getByRole("button", { name: "Criar cadastro" }));
 
-    expect(await screen.findByText("Confirme a senha.")).toBeVisible();
-    expect(screen.getByLabelText("Confirmar senha")).toHaveFocus();
-
-    await user.type(screen.getByLabelText("Confirmar senha"), "outra-senha");
-    await user.click(screen.getByRole("button", { name: "Criar cadastro" }));
-
-    expect(
-      await screen.findByText("As senhas devem ser iguais."),
-    ).toBeVisible();
+    expect(criarAction).not.toHaveBeenCalled();
+    expect(emailField).toHaveFocus();
+    expect(emailField).toHaveAccessibleDescription(
+      "Informe seu e-mail @cifraengenharia.com.br.",
+    );
   });
 
-  it("desabilita o botão e informa o carregamento", async () => {
+  it("exige senhas iguais e direciona depois da resposta", async () => {
+    const criarAction = vi.fn().mockResolvedValue({ status: "SUCESSO" });
     const user = userEvent.setup();
-    let release:
-      | ((value: {
-          status: "ELEGIVEL";
-          nomeMascarado: string;
-          vinculoTemporario: string;
-        }) => void)
-      | undefined;
-    const consultarAction = vi.fn(
-      () =>
-        new Promise<{
-          status: "ELEGIVEL";
-          nomeMascarado: string;
-          vinculoTemporario: string;
-        }>((resolve) => {
-          release = resolve;
-        }),
-    );
-    render(
-      <CadastroPublicoForm
-        consultarAction={consultarAction}
-        criarAction={vi.fn()}
-      />,
+    render(<CadastroPublicoForm criarAction={criarAction} />);
+
+    await user.type(screen.getByLabelText("E-mail corporativo"), email);
+    await user.type(screen.getByLabelText("Senha"), senha);
+    const confirmation = screen.getByLabelText("Confirmar senha");
+    await user.type(confirmation, "outra-senha");
+    const submit = screen.getByRole("button", { name: "Criar cadastro" });
+    await user.click(submit);
+
+    expect(criarAction).not.toHaveBeenCalled();
+    expect(confirmation).toHaveFocus();
+    expect(confirmation).toHaveAccessibleDescription(
+      "As senhas devem ser iguais.",
     );
 
-    await user.type(screen.getByLabelText("CPF"), "12345678901");
-    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await user.clear(confirmation);
+    await user.type(confirmation, senha);
+    await user.click(submit);
 
+    expect(criarAction).toHaveBeenCalledExactlyOnceWith({
+      email,
+      senha,
+      confirmarSenha: senha,
+    });
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/cadastro/verifique-seu-email"),
+    );
+  });
+
+  it("bloqueia envio simultâneo e limpa senhas após falha", async () => {
+    const result = Promise.withResolvers<{
+      status: "ERRO";
+      mensagem: string;
+    }>();
+    const user = userEvent.setup();
+    render(<CadastroPublicoForm criarAction={() => result.promise} />);
+
+    await user.type(screen.getByLabelText("E-mail corporativo"), email);
+    await user.type(screen.getByLabelText("Senha"), senha);
+    await user.type(screen.getByLabelText("Confirmar senha"), senha);
+    await user.click(screen.getByRole("button", { name: "Criar cadastro" }));
     expect(
-      screen.getByRole("button", { name: "Consultando..." }),
+      screen.getByRole("button", { name: "Criando cadastro..." }),
     ).toBeDisabled();
 
-    release?.({
-      status: "ELEGIVEL",
-      nomeMascarado: "Danilo S. B.",
-      vinculoTemporario: "token-opaco",
+    result.resolve({
+      status: "ERRO",
+      mensagem: "Não foi possível continuar o cadastro.",
     });
-    await screen.findByLabelText("E-mail corporativo");
-  });
-
-  it("permite voltar e informar outro CPF", async () => {
-    const user = userEvent.setup();
-    render(
-      <CadastroPublicoForm
-        consultarAction={vi.fn().mockResolvedValue({
-          status: "ELEGIVEL",
-          nomeMascarado: "Danilo S. B.",
-          vinculoTemporario: "token-opaco",
-        })}
-        criarAction={vi.fn()}
-      />,
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível continuar o cadastro.",
     );
-
-    await user.type(screen.getByLabelText("CPF"), "12345678901");
-    await user.click(screen.getByRole("button", { name: "Continuar" }));
-    await user.click(
-      await screen.findByRole("button", {
-        name: "Informar outro CPF",
-      }),
-    );
-
-    expect(screen.getByLabelText("CPF")).toBeVisible();
-    expect(
-      screen.queryByLabelText("E-mail corporativo"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("limpa senhas após falha e direciona após sucesso", async () => {
-    const user = userEvent.setup();
-    const criarAction = vi
-      .fn()
-      .mockResolvedValueOnce({
-        status: "ERRO",
-        mensagem:
-          "Não foi possível continuar o cadastro. Confira os dados ou procure o setor responsável.",
-      })
-      .mockResolvedValueOnce({ status: "SUCESSO" });
-    render(
-      <CadastroPublicoForm
-        consultarAction={vi.fn().mockResolvedValue({
-          status: "ELEGIVEL",
-          nomeMascarado: "Danilo S. B.",
-          vinculoTemporario: "token-opaco",
-        })}
-        criarAction={criarAction}
-      />,
-    );
-
-    await user.type(screen.getByLabelText("CPF"), "12345678901");
-    await user.click(screen.getByRole("button", { name: "Continuar" }));
-    await user.type(
-      await screen.findByLabelText("E-mail corporativo"),
-      "danilo@cifraengenharia.com.br",
-    );
-    await user.type(screen.getByLabelText("Senha"), "senha-secreta");
-    await user.type(screen.getByLabelText("Confirmar senha"), "senha-secreta");
-    await user.click(screen.getByRole("button", { name: "Criar cadastro" }));
-
-    await waitFor(() => {
-      expect(screen.getByLabelText("Senha")).toHaveValue("");
-      expect(screen.getByLabelText("Confirmar senha")).toHaveValue("");
-    });
-
-    await user.type(screen.getByLabelText("Senha"), "senha-secreta");
-    await user.type(screen.getByLabelText("Confirmar senha"), "senha-secreta");
-    await user.click(screen.getByRole("button", { name: "Criar cadastro" }));
-
-    await waitFor(() => {
-      expect(push).toHaveBeenCalledWith("/cadastro/verifique-seu-email");
-    });
+    expect(screen.getByLabelText("Senha")).toHaveValue("");
+    expect(screen.getByLabelText("Confirmar senha")).toHaveValue("");
+    expect(screen.getByLabelText("E-mail corporativo")).toHaveValue(email);
   });
 });

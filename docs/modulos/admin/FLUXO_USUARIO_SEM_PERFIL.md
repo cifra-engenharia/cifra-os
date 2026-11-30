@@ -27,7 +27,8 @@ login
 
 ## Liberação
 
-O Admin atribui um ou mais perfis.
+O Admin atribui um ou mais perfis. Contas do autocadastro por e-mail podem
+receber perfis sem vínculo com o RH.
 
 O usuário passa a receber a união das permissões.
 

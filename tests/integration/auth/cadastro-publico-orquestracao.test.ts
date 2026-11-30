@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 import {
   CodigoFalhaCadastroPendente,
@@ -25,10 +25,6 @@ beforeEach(async () => {
     where: { tipoUsuario: "ADMIN" },
   });
 });
-import {
-  createFuncionarioPessoaData,
-  createVinculoFuncionarioData,
-} from "../funcionario-fixtures";
 
 const repository = new PrismaCadastroPublicoRepository(prismaTest);
 const pendingManager = new GerenciarPendenciaCadastroPublicoService(repository);
@@ -36,7 +32,6 @@ const pendingTransition = new TransicionarCadastroPendenteService(repository);
 const confirmationUrl = "https://erp.cifraengenharia.com.br/auth/confirm";
 
 const trackedPendingIds = new Set<string>();
-const trackedEmployeeIds = new Set<string>();
 
 class FakeAuthGateway implements CadastroPublicoAuthGateway {
   readonly users = new Map<string, AuthUserCadastroPublico>();
@@ -97,10 +92,12 @@ class FakeAuthGateway implements CadastroPublicoAuthGateway {
       throw new Error("usuário simulado não encontrado");
     }
 
+    const userMetadata = { ...current.userMetadata, ...input.userMetadata };
+    if (userMetadata.signup_nonce === null) delete userMetadata.signup_nonce;
     this.users.set(authUserId, {
       ...current,
-      userMetadata: input.userMetadata,
-      appMetadata: input.appMetadata,
+      userMetadata,
+      appMetadata: { ...current.appMetadata, ...input.appMetadata },
     });
   }
 
@@ -114,26 +111,8 @@ class FakeAuthGateway implements CadastroPublicoAuthGateway {
   }
 }
 
-function createCpf(): string {
-  return randomInt(10_000_000_000, 99_999_999_999).toString();
-}
-
 function createEmail(): string {
   return `it-orquestracao-${randomUUID()}@cifraengenharia.com.br`;
-}
-
-async function createEmployee() {
-  const employee = await prismaTest.funcionario.create({
-    data: {
-      ...createFuncionarioPessoaData(),
-      nome: "Danilo Souza Brun",
-      cpf: createCpf(),
-      vinculos: { create: createVinculoFuncionarioData() },
-    },
-  });
-  trackedEmployeeIds.add(employee.id);
-
-  return employee;
 }
 
 function createOrchestrator(gateway: CadastroPublicoAuthGateway) {
@@ -148,17 +127,15 @@ function createOrchestrator(gateway: CadastroPublicoAuthGateway) {
 
 async function executeRegistration(
   gateway: FakeAuthGateway,
-  employeeId: string,
   email = createEmail(),
 ) {
   const result = await createOrchestrator(gateway).execute({
-    funcionarioId: employeeId,
     email,
     senha: "senha-secreta-de-teste",
     requestId: randomUUID(),
   });
   const pending = await prismaTest.cadastroPendente.findFirstOrThrow({
-    where: { funcionarioId: employeeId },
+    where: { email },
     orderBy: { createdAt: "desc" },
   });
   trackedPendingIds.add(pending.id);
@@ -166,22 +143,23 @@ async function executeRegistration(
   return { result, pending, email };
 }
 
-async function createPendingForResend(employeeId: string, email: string) {
+async function createPendingForResend(email: string) {
   const created = await pendingManager.execute({
-    funcionarioId: employeeId,
     email,
     requestId: randomUUID(),
   });
+  if (created.acao !== "CRIAR_USUARIO_AUTH")
+    throw new Error("Esperava uma pendência nova.");
   trackedPendingIds.add(created.cadastroPendenteId);
 
-  return prismaTest.cadastroPendente.findUniqueOrThrow({
+  return prismaTest.cadastroPendente.update({
     where: { id: created.cadastroPendenteId },
+    data: { authUserId: randomUUID() },
   });
 }
 
 async function cleanupOwnRecords() {
   const pendingIds = [...trackedPendingIds];
-  const employeeIds = [...trackedEmployeeIds];
 
   if (pendingIds.length > 0) {
     await prismaTest.auditoria.deleteMany({
@@ -195,17 +173,7 @@ async function cleanupOwnRecords() {
     });
   }
 
-  if (employeeIds.length > 0) {
-    await prismaTest.vinculoFuncionario.deleteMany({
-      where: { funcionarioId: { in: employeeIds } },
-    });
-    await prismaTest.funcionario.deleteMany({
-      where: { id: { in: employeeIds } },
-    });
-  }
-
   trackedPendingIds.clear();
-  trackedEmployeeIds.clear();
 }
 
 afterEach(async () => {
@@ -218,13 +186,14 @@ afterAll(async () => {
 
 describe("orquestração do cadastro público no schema test", () => {
   it("cria a conta simulada, vincula auth_user_id e mantém a pendência PENDENTE", async () => {
-    const employee = await createEmployee();
+    const email = createEmail();
     const gateway = new FakeAuthGateway();
 
-    const { result, pending } = await executeRegistration(gateway, employee.id);
+    const { result, pending } = await executeRegistration(gateway, email);
 
     expect(result).toEqual({
       status: "AGUARDANDO_CONFIRMACAO_EMAIL",
+      cadastroCriadoId: pending.id,
     });
     expect(pending.status).toBe(StatusCadastroPendente.PENDENTE);
     expect(pending.authUserId).not.toBeNull();
@@ -235,7 +204,7 @@ describe("orquestração do cadastro público no schema test", () => {
       },
       appMetadata: {
         provider: "email",
-        funcionario_id: employee.id,
+        cadastro_publico_email: true,
       },
     });
     expect(
@@ -243,22 +212,22 @@ describe("orquestração do cadastro público no schema test", () => {
     ).not.toHaveProperty("signup_nonce");
     await expect(
       prismaTest.usuario.count({
-        where: { funcionarioId: employee.id },
+        where: { email },
       }),
     ).resolves.toBe(0);
   });
 
   it("falha de metadata marca FALHA e remove a conta simulada", async () => {
-    const employee = await createEmployee();
+    const email = createEmail();
     const gateway = new FakeAuthGateway();
     gateway.failMetadata = true;
 
-    await expect(
-      executeRegistration(gateway, employee.id),
-    ).rejects.toMatchObject({ code: "CADASTRO_NAO_CONCLUIDO" });
+    await expect(executeRegistration(gateway, email)).rejects.toMatchObject({
+      code: "CADASTRO_NAO_CONCLUIDO",
+    });
 
     const pending = await prismaTest.cadastroPendente.findFirstOrThrow({
-      where: { funcionarioId: employee.id },
+      where: { email },
     });
     trackedPendingIds.add(pending.id);
     expect(pending).toMatchObject({
@@ -270,17 +239,17 @@ describe("orquestração do cadastro público no schema test", () => {
   });
 
   it("falha da exclusão compensatória usa o código específico", async () => {
-    const employee = await createEmployee();
+    const email = createEmail();
     const gateway = new FakeAuthGateway();
     gateway.failMetadata = true;
     gateway.failDelete = true;
 
-    await expect(
-      executeRegistration(gateway, employee.id),
-    ).rejects.toMatchObject({ code: "CADASTRO_NAO_CONCLUIDO" });
+    await expect(executeRegistration(gateway, email)).rejects.toMatchObject({
+      code: "CADASTRO_NAO_CONCLUIDO",
+    });
 
     const pending = await prismaTest.cadastroPendente.findFirstOrThrow({
-      where: { funcionarioId: employee.id },
+      where: { email },
     });
     trackedPendingIds.add(pending.id);
     expect(pending).toMatchObject({
@@ -291,14 +260,12 @@ describe("orquestração do cadastro público no schema test", () => {
   });
 
   it("reenvio bem-sucedido mantém a pendência e reserva um reenvio", async () => {
-    const employee = await createEmployee();
     const email = createEmail();
-    const original = await createPendingForResend(employee.id, email);
+    const original = await createPendingForResend(email);
     const gateway = new FakeAuthGateway();
 
     await expect(
       createOrchestrator(gateway).execute({
-        funcionarioId: employee.id,
         email,
         senha: "senha-secreta-de-teste",
         requestId: randomUUID(),
@@ -318,21 +285,19 @@ describe("orquestração do cadastro público no schema test", () => {
     expect(gateway.resends).toEqual([
       {
         email,
-        emailRedirectTo: confirmationUrl,
+        emailRedirectTo: confirmationUrl + "?cadastro=" + original.id,
       },
     ]);
   });
 
   it("falha de reenvio restaura contador, janela e validade", async () => {
-    const employee = await createEmployee();
     const email = createEmail();
-    const original = await createPendingForResend(employee.id, email);
+    const original = await createPendingForResend(email);
     const gateway = new FakeAuthGateway();
     gateway.failResend = true;
 
     await expect(
       createOrchestrator(gateway).execute({
-        funcionarioId: employee.id,
         email,
         senha: "senha-secreta-de-teste",
         requestId: randomUUID(),
@@ -358,9 +323,8 @@ describe("orquestração do cadastro público no schema test", () => {
   });
 
   it("conflito otimista na restauração mantém a tentativa consumida", async () => {
-    const employee = await createEmployee();
     const email = createEmail();
-    const original = await createPendingForResend(employee.id, email);
+    const original = await createPendingForResend(email);
     const gateway = new FakeAuthGateway();
     gateway.failResend = true;
     gateway.beforeResendFailure = async () => {
@@ -372,7 +336,6 @@ describe("orquestração do cadastro público no schema test", () => {
 
     await expect(
       createOrchestrator(gateway).execute({
-        funcionarioId: employee.id,
         email,
         senha: "senha-secreta-de-teste",
         requestId: randomUUID(),
@@ -390,15 +353,13 @@ describe("orquestração do cadastro público no schema test", () => {
   });
 
   it("auditorias não contêm senha, nonce, e-mail ou metadata", async () => {
-    const employee = await createEmployee();
+    const email = createEmail();
     const gateway = new FakeAuthGateway();
     gateway.failMetadata = true;
-    const email = createEmail();
     const senha = "senha-super-secreta";
 
     await expect(
       createOrchestrator(gateway).execute({
-        funcionarioId: employee.id,
         email,
         senha,
         requestId: randomUUID(),
@@ -406,7 +367,7 @@ describe("orquestração do cadastro público no schema test", () => {
     ).rejects.toMatchObject({ code: "CADASTRO_NAO_CONCLUIDO" });
 
     const pending = await prismaTest.cadastroPendente.findFirstOrThrow({
-      where: { funcionarioId: employee.id },
+      where: { email },
     });
     trackedPendingIds.add(pending.id);
     const audits = await prismaTest.auditoria.findMany({

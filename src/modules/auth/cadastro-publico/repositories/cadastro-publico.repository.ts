@@ -85,9 +85,6 @@ export interface CadastroPublicoTransaction {
     funcionarioId: string,
   ): Promise<FuncionarioCadastroRecord | null>;
 
-  findPendingByFuncionarioId(
-    funcionarioId: string,
-  ): Promise<CadastroPendenteRecord | null>;
   findPendingByEmail(email: string): Promise<CadastroPendenteRecord | null>;
   findPendingById(
     cadastroPendenteId: string,
@@ -96,7 +93,6 @@ export interface CadastroPublicoTransaction {
     authUserId: string,
   ): Promise<CadastroPendenteRecord | null>;
   createPending(input: {
-    funcionarioId: string;
     email: string;
     expiraEm: Date;
     now: Date;
@@ -138,10 +134,11 @@ export interface CadastroPublicoTransaction {
   findLocalUserByFuncionarioId(
     funcionarioId: string,
   ): Promise<UsuarioLocalRecord | null>;
+  hasLocalUserByEmail(email: string): Promise<boolean>;
   countActiveProfiles(usuarioId: string): Promise<number>;
   createLocalUser(input: {
     authUserId: string;
-    funcionarioId: string;
+    funcionarioId: string | null;
     email: string;
     status: StatusUsuario;
     now: Date;
@@ -352,19 +349,6 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
       : null;
   }
 
-  async findPendingByFuncionarioId(
-    funcionarioId: string,
-  ): Promise<CadastroPendenteRecord | null> {
-    const record = await this.transaction.cadastroPendente.findFirst({
-      where: {
-        funcionarioId,
-        status: StatusCadastroPendente.PENDENTE,
-      },
-    });
-
-    return record ? toPendingRecord(record) : null;
-  }
-
   async findPendingByEmail(
     email: string,
   ): Promise<CadastroPendenteRecord | null> {
@@ -399,14 +383,12 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
   }
 
   async createPending(input: {
-    funcionarioId: string;
     email: string;
     expiraEm: Date;
     now: Date;
   }): Promise<CadastroPendenteRecord> {
     const record = await this.transaction.cadastroPendente.create({
       data: {
-        funcionarioId: input.funcionarioId,
         email: input.email,
         expiraEm: input.expiraEm,
         createdAt: input.now,
@@ -592,6 +574,10 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
     return record ? toLocalUserRecord(record) : null;
   }
 
+  async hasLocalUserByEmail(email: string): Promise<boolean> {
+    return (await this.transaction.usuario.count({ where: { email } })) > 0;
+  }
+
   async countActiveProfiles(usuarioId: string): Promise<number> {
     return this.transaction.usuarioPerfil.count({
       where: {
@@ -603,7 +589,7 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
 
   async createLocalUser(input: {
     authUserId: string;
-    funcionarioId: string;
+    funcionarioId: string | null;
     email: string;
     status: StatusUsuario;
     now: Date;

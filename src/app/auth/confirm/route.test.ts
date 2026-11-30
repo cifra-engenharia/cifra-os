@@ -128,6 +128,56 @@ describe("GET /auth/confirm", () => {
     expect(signOut).not.toHaveBeenCalled();
   });
 
+  it("confirma identidade corporativa sem vínculo de funcionário", async () => {
+    verifyOtp.mockResolvedValue({
+      data: {
+        user: {
+          id: authUserId,
+          email,
+          app_metadata: { cadastro_publico_email: true },
+        },
+        session: {},
+      },
+      error: null,
+    });
+
+    const pendencia = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const dependencies = {
+      ...createDependencies(),
+      lerProvaNavegador: () => pendencia,
+    };
+
+    const response = await handleEmailConfirmation(
+      createRequest(
+        `?token_hash=${tokenHash}&type=email&cadastro=${pendencia}`,
+      ),
+      dependencies,
+    );
+
+    expect(confirmar).toHaveBeenCalledWith({
+      authUserId,
+      funcionarioId: null,
+      cadastroPendenteId: pendencia,
+      email,
+      requestId,
+    });
+    expect(response.headers.get("location")).toContain("/acesso-pendente");
+  });
+
+  it("recusa confirmação em outro navegador sem consumir o link", async () => {
+    const response = await handleEmailConfirmation(
+      createRequest(
+        "?token_hash=token-simulado&type=email&cadastro=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      ),
+      createDependencies(),
+    );
+
+    expect(verifyOtp).not.toHaveBeenCalled();
+    expect(response.headers.get("location")).toContain(
+      "/auth/confirmacao-invalida",
+    );
+  });
+
   it("falha de forma fechada quando app_metadata é inválida", async () => {
     verifyOtp.mockResolvedValue({
       data: {
