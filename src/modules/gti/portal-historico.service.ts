@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { estadosLotacao, ufsLotacao } from "@/core/lotacao/estados";
 import { camposReservadosItem, nomeNoHistorico } from "./portal-auditoria";
 
 export { nomeNoHistorico };
@@ -13,7 +14,7 @@ export function paginaHistorico(valor: string | string[] | undefined) {
 
 const ids = z.array(z.uuid()).catch([]);
 const local = z.object({
-  uf: z.enum(["AL", "SE", "PE"]),
+  uf: z.enum(ufsLotacao),
   area: z.enum(["OPERACIONAL", "COMERCIAL"]),
 });
 const itemHistorico = z.object({
@@ -65,12 +66,11 @@ export function perfisDoEvento(evento: Evento) {
   ];
 }
 
-const estados = { AL: "Alagoas", PE: "Pernambuco", SE: "Sergipe" };
 function locaisDoSnapshot(locais: z.infer<typeof local>[] | undefined) {
   return locais
     ?.map(
       ({ uf, area }) =>
-        estados[uf] +
+        estadosLotacao[uf].nome +
         (area === "OPERACIONAL" ? " · Operacional" : " · Comercial"),
     )
     .join(", ");

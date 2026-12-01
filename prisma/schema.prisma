@@ -321,6 +321,7 @@ model Usuario {
   id                    String        @id @default(uuid()) @db.Uuid
   authUserId            String        @unique @map("auth_user_id") @db.Uuid
   funcionarioId         String?       @unique @map("funcionario_id") @db.Uuid
+  ufLotacao             String?       @map("uf_lotacao") @db.VarChar(2)
   email                 String        @unique @db.VarChar(320)
   tipoUsuario           TipoUsuario   @default(REGULAR) @map("tipo_usuario")
   status                StatusUsuario @default(AGUARDANDO_ACESSO)
@@ -683,6 +684,7 @@ model TentativaSenhaTemporaria {
 model CadastroPendente {
   id                       String                       @id @default(uuid()) @db.Uuid
   funcionarioId            String?                      @map("funcionario_id") @db.Uuid
+  ufLotacao                String?                      @map("uf_lotacao") @db.VarChar(2)
   authUserId               String?                      @unique @map("auth_user_id") @db.Uuid
   email                    String                       @db.VarChar(320)
   status                   StatusCadastroPendente       @default(PENDENTE)

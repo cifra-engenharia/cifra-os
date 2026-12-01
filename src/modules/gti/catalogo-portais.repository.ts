@@ -27,7 +27,12 @@ function portaisVisiveis(
             some: {
               perfil: {
                 ativo: true,
-                usuarios: { some: { usuarioId: leitor.usuarioId } },
+                usuarios: {
+                  some: {
+                    usuarioId: leitor.usuarioId,
+                    usuario: { ufLotacao: local.uf },
+                  },
+                },
               },
             },
           },

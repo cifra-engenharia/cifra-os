@@ -1,4 +1,6 @@
 "use client";
+
+import { estadosLotacao } from "@/core/lotacao/estados";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -426,11 +428,7 @@ function Formulario({
                 </span>
               </legend>
               <div>
-                {[
-                  ["AL", "Alagoas"],
-                  ["SE", "Sergipe"],
-                  ["PE", "Pernambuco"],
-                ].map(([uf, estado]) => (
+                {Object.values(estadosLotacao).map(({ uf, nome: estado }) => (
                   <fieldset key={uf}>
                     <legend>{estado}</legend>
                     {["OPERACIONAL", "COMERCIAL"].map((area) => (

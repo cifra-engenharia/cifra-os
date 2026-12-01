@@ -7,6 +7,7 @@ const credentials = {
   email: " pessoa@CIFRAENGENHARIA.COM.BR ",
   senha: "senha-de-teste",
   confirmarSenha: "senha-de-teste",
+  ufLotacao: "PI",
 };
 
 function setup() {
@@ -17,7 +18,7 @@ function setup() {
 }
 
 describe("cadastro público por e-mail", () => {
-  it("envia somente e-mail normalizado, senha e id da tentativa", async () => {
+  it("envia o e-mail normalizado, senha, lotação e id da tentativa", async () => {
     const dependencies = setup();
     await expect(
       executarCriacaoCadastroPublico(credentials, dependencies),
@@ -25,6 +26,7 @@ describe("cadastro público por e-mail", () => {
     expect(dependencies.orquestrar).toHaveBeenCalledExactlyOnceWith({
       email: "pessoa@cifraengenharia.com.br",
       senha: credentials.senha,
+      ufLotacao: "PI",
       requestId,
     });
   });
@@ -35,6 +37,8 @@ describe("cadastro público por e-mail", () => {
     { confirmarSenha: "senha-diferente" },
     { senha: "curta", confirmarSenha: "curta" },
     { funcionarioId: "vinculo-forjado" },
+    { ufLotacao: undefined },
+    { ufLotacao: "BA" },
   ])("rejeita entrada inválida sem chamar o serviço (%o)", async (override) => {
     const dependencies = setup();
     await expect(

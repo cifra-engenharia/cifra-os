@@ -30,6 +30,7 @@ function createPending(
 ): CadastroPendenteRecord {
   return {
     id: pendingId,
+    ufLotacao: null,
     funcionarioId,
     authUserId,
     email,

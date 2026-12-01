@@ -1,0 +1,18 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { redirect } from "next/navigation";
+import { isUfLotacao } from "@/core/lotacao/estados";
+import { requirePrivateRouteAccess } from "../session/private-route.server";
+import { lotacao } from "./lotacao.server";
+
+export async function informarLotacao(_: string | null, dados: FormData) {
+  const access = await requirePrivateRouteAccess();
+  if (access.tipoUsuario === "ADMIN") redirect("/");
+
+  const uf = dados.get("ufLotacao");
+  if (!isUfLotacao(uf)) return "Selecione seu estado de lotação.";
+
+  await lotacao.registrarInicial(access.usuarioId, uf, randomUUID());
+  redirect("/");
+}

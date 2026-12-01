@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ufsLotacao } from "@/core/lotacao/estados";
 
 import type {
   OrquestrarCadastroPublicoInput,
@@ -17,6 +18,7 @@ const credentialsSchema = z
       .pipe(z.email().max(320).endsWith("@cifraengenharia.com.br")),
     senha: z.string().min(8),
     confirmarSenha: z.string().min(8),
+    ufLotacao: z.enum(ufsLotacao),
   })
   .refine((value) => value.senha === value.confirmarSenha, {
     path: ["confirmarSenha"],
@@ -38,10 +40,11 @@ export async function executarCriacaoCadastroPublico(
   dependencies: CadastroDependencies,
 ): Promise<CriarCadastroPublicoActionState> {
   try {
-    const { email, senha } = credentialsSchema.parse(input);
+    const { email, senha, ufLotacao } = credentialsSchema.parse(input);
     const result = await dependencies.orquestrar({
       email,
       senha,
+      ufLotacao,
       requestId: dependencies.requestIdFactory(),
     });
     if (result.cadastroCriadoId) {

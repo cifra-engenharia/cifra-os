@@ -74,10 +74,12 @@ export class BootstrapUsuarioLocalService {
             return confirmation;
           }
 
-          return this.bootstrapInTransaction(transaction, {
-            ...identity,
-            sessaoConfirmada: input.sessaoConfirmada,
-          });
+          return this.bootstrapInTransaction(
+            transaction,
+            { ...identity, sessaoConfirmada: input.sessaoConfirmada },
+            true,
+            confirmation.ufLotacao,
+          );
         },
       );
 
@@ -99,6 +101,7 @@ export class BootstrapUsuarioLocalService {
     transaction: CadastroPublicoTransaction,
     input: BootstrapUsuarioLocalInput,
     allowCreation = true,
+    ufLotacao: string | null = null,
   ): Promise<ResultadoBootstrapTransacional> {
     const [byAuthUser, byFuncionario] = await Promise.all([
       transaction.findLocalUserByAuthUserId(input.authUserId),
@@ -148,6 +151,7 @@ export class BootstrapUsuarioLocalService {
     const created = await transaction.createLocalUser({
       authUserId: input.authUserId,
       funcionarioId: input.funcionarioId,
+      ...(ufLotacao && { ufLotacao }),
       email: input.email,
       status,
       ...(perfilId && { perfilId }),
@@ -165,11 +169,13 @@ export class BootstrapUsuarioLocalService {
       dadosNovos: {
         tipo_usuario: TipoUsuario.REGULAR,
         status: created.status,
+        ...(ufLotacao && { uf_lotacao: ufLotacao }),
         ...(perfilId && { perfilIds: [perfilId] }),
       },
       camposAlterados: [
         "tipo_usuario",
         "status",
+        ...(ufLotacao ? ["uf_lotacao"] : []),
         ...(perfilId ? ["perfilIds"] : []),
       ],
     });

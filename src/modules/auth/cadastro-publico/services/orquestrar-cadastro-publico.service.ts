@@ -64,6 +64,7 @@ export class OrquestrarCadastroPublicoService {
     const email = normalizeCorporateEmail(input.email);
     const pending = await this.pendingManager.execute({
       email,
+      ...(input.ufLotacao && { ufLotacao: input.ufLotacao }),
       requestId: input.requestId,
     });
 
