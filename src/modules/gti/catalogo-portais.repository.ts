@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { SessionAccessResult } from "@/modules/auth/session/session-access.service";
+import { NOME_PERFIL_PORTAIS_BASICOS } from "./navigation";
 
 type Leitor = Pick<
   Extract<SessionAccessResult, { status: "AUTORIZADO" }>,
@@ -62,6 +63,28 @@ function contato(
 
 export class CatalogoPortaisRepository {
   constructor(private readonly db: PrismaClient) {}
+
+  async possuiApenasPortaisBasicos(usuarioId: string): Promise<boolean> {
+    const usuario = await this.db.usuario.findUnique({
+      where: {
+        id: usuarioId,
+        perfis: {
+          some: {
+            perfil: {
+              nome: NOME_PERFIL_PORTAIS_BASICOS,
+              ativo: true,
+              permissoes: { none: {} },
+            },
+          },
+          none: {
+            perfil: { ativo: true, nome: { not: NOME_PERFIL_PORTAIS_BASICOS } },
+          },
+        },
+      },
+      select: { id: true },
+    });
+    return usuario !== null;
+  }
 
   listar(leitor: Leitor, local: Local) {
     return this.db.portal.findMany({

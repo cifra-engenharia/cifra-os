@@ -5,6 +5,7 @@ import type {
   StatusUsuario,
   TipoUsuario,
 } from "@/generated/prisma/client";
+import type { InitialApplicationSession } from "@/modules/auth/session/session-policy.repository";
 
 export type RateLimitInput = {
   requestId: string;
@@ -128,7 +129,9 @@ export type ConfirmarCadastroPendenteOutput = {
   reutilizada: boolean;
 };
 
-export type BootstrapUsuarioLocalInput = ConfirmarCadastroPendenteInput;
+export type BootstrapUsuarioLocalInput = ConfirmarCadastroPendenteInput & {
+  sessaoConfirmada?: InitialApplicationSession;
+};
 
 export type BootstrapUsuarioLocalOutput = {
   usuarioId: string;

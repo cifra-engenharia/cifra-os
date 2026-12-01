@@ -10,6 +10,51 @@ const catalogo = new CatalogoPortaisRepository(db);
 const acessos = new PortalAcessosRepository(db);
 afterAll(() => db.$disconnect());
 
+it("reserva a entrada de Portais para o perfil básico ativo sem permissões de módulos", async () => {
+  const id = crypto.randomUUID();
+  try {
+    await db.usuario.create({
+      data: {
+        id,
+        authUserId: id,
+        email: `${id}@example.test`,
+        status: "ATIVO",
+      },
+    });
+    expect(await catalogo.possuiApenasPortaisBasicos(id)).toBe(false);
+    const basico = await db.perfil.create({
+      data: {
+        nome: "Portais básicos",
+        usuarios: { create: { usuarioId: id } },
+      },
+    });
+    const outro = await db.perfil.create({
+      data: { nome: id, ativo: false, usuarios: { create: { usuarioId: id } } },
+    });
+    expect(await catalogo.possuiApenasPortaisBasicos(id)).toBe(true);
+    await db.perfil.update({ where: { id: outro.id }, data: { ativo: true } });
+    expect(await catalogo.possuiApenasPortaisBasicos(id)).toBe(false);
+    await db.perfil.update({ where: { id: outro.id }, data: { ativo: false } });
+    await db.perfil.update({
+      where: { id: basico.id },
+      data: {
+        permissoes: {
+          create: { permissao: { connect: { codigo: gerenciarAcessos } } },
+        },
+      },
+    });
+    expect(await catalogo.possuiApenasPortaisBasicos(id)).toBe(false);
+  } finally {
+    await db.perfil.deleteMany({
+      where: {
+        nome: { in: ["Portais básicos", id] },
+        usuarios: { some: { usuarioId: id } },
+      },
+    });
+    await db.usuario.deleteMany({ where: { id } });
+  }
+});
+
 it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura após revogação", async () => {
   const chave = crypto.randomUUID();
   const responsavelItem = crypto.randomUUID();

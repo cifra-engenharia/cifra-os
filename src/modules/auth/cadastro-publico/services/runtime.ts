@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isBasicPortalsSignupEnabled } from "@/core/config/env-server";
 import { prisma } from "@/core/database/prisma";
 import { createConfiguracaoRuntime } from "@/modules/admin/configuracoes/runtime";
 
@@ -23,7 +24,10 @@ export function createCadastroPublicoRuntime() {
   const seguranca = createConfiguracaoRuntime().seguranca;
 
   return {
-    bootstrapUsuarioLocal: new BootstrapUsuarioLocalService(repository),
+    bootstrapUsuarioLocal: new BootstrapUsuarioLocalService(
+      repository,
+      isBasicPortalsSignupEnabled(),
+    ),
     confirmarCadastroPendente: new ConfirmarCadastroPendenteService(repository),
     orquestrarCadastro: new OrquestrarCadastroPublicoService(
       gerenciarPendencia,

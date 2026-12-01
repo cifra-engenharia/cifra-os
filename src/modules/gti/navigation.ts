@@ -3,6 +3,7 @@ import { gerenciarAcessos } from "./portal-acessos.service";
 import { gerenciar, visualizar } from "./portais.service";
 
 export const atribuirPerfis = "admin.usuarios.gerenciar_perfis";
+export const NOME_PERFIL_PORTAIS_BASICOS = "Portais básicos";
 const usuariosVisualizar = ADMIN_NAVIGATION_PERMISSIONS.usuariosVisualizar;
 const perfisVisualizar = ADMIN_NAVIGATION_PERMISSIONS.perfisVisualizar;
 const portaisPermissions = [visualizar, gerenciar, gerenciarAcessos] as const;

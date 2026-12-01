@@ -8,8 +8,10 @@ Aceito em 30/11/2026. Substitui a
 ## Decisão
 
 O visitante informa e-mail corporativo, senha e confirmação. A confirmação do
-endereço no Supabase Auth comprova acesso à caixa de entrada. O administrador
-libera o acesso ao atribuir o primeiro perfil ativo.
+endereço no Supabase Auth comprova acesso à caixa de entrada. A conta pode
+receber o perfil **Portais básicos** na confirmação, conforme a configuração
+do ambiente e a elegibilidade do perfil. As demais contas aguardam a atribuição
+do primeiro perfil ativo por um administrador.
 
 As novas pendências e contas regulares do autocadastro dispensam o vínculo com
 o RH. A migração torna opcional o funcionário na pendência e ajusta a restrição

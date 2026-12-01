@@ -58,6 +58,41 @@ const licitacoesPermissions = [
 ];
 
 describe("AuthenticatedLayout", () => {
+  it("leva a marca ao catálogo e exibe apenas Portais também no menu móvel", async () => {
+    navigationMocks.pathname = "/portais/pernambuco/operacional";
+    const browserUser = userEvent.setup();
+    render(
+      <AuthenticatedLayout
+        user={{ ...user, tipoUsuario: "REGULAR", inicio: "/portais" }}
+        logoutAction={vi.fn()}
+      >
+        <p>Operacional</p>
+      </AuthenticatedLayout>,
+    );
+    const desktop = within(screen.getByTestId("desktop-sidebar"));
+    const nav = within(
+      desktop.getByRole("navigation", { name: "Navegação principal" }),
+    );
+    expect(nav.getAllByRole("link")).toEqual([
+      nav.getByRole("link", { name: "Portais" }),
+    ]);
+    expect(nav.getByRole("link", { name: "Portais" })).toHaveAttribute(
+      "aria-current",
+      "location",
+    );
+    expect(screen.getByRole("link", { name: "CIFRA OS" })).toHaveAttribute(
+      "href",
+      "/portais",
+    );
+    await browserUser.click(screen.getByRole("button", { name: "Abrir menu" }));
+    const mobile = within(
+      await screen.findByRole("dialog", { name: "Navegação principal" }),
+    );
+    expect(mobile.getAllByRole("link")).toEqual([
+      mobile.getByRole("link", { name: "Portais" }),
+    ]);
+  });
+
   it("mantém o GTI ativo com apenas a permissão de atribuição", () => {
     navigationMocks.pathname = "/gti/usuarios/selecionado/perfis";
     render(

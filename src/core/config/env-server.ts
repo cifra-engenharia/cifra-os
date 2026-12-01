@@ -83,6 +83,15 @@ export function getServerEnv() {
   };
 }
 
+export function isBasicPortalsSignupEnabled(): boolean {
+  const schema = process.env.DATABASE_SCHEMA ?? "public";
+  return (
+    schema === "dev" ||
+    (schema === "public" &&
+      process.env.AUTH_CADASTRO_PORTAIS_BASICOS === "true")
+  );
+}
+
 export function getAuthRateLimitHmacSecret(): Buffer {
   const result = base64SecretSchema.safeParse(
     process.env.AUTH_RATE_LIMIT_HMAC_SECRET,

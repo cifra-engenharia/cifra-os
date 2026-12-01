@@ -9,6 +9,11 @@ export type ApplicationSessionRecord = {
   duracaoMaximaHoras: number;
 };
 
+export type InitialApplicationSession = Omit<
+  ApplicationSessionRecord,
+  "usuarioId"
+>;
+
 export interface SessionPolicyRepository {
   find(sessionId: string): Promise<ApplicationSessionRecord | null>;
   create(

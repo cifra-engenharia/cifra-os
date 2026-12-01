@@ -22,6 +22,7 @@ export async function createSessionRuntime() {
 
   return {
     authGateway,
+    sessionPolicy,
     resolveAccess: new ResolveSessionAccessService(
       repository,
       authGateway,

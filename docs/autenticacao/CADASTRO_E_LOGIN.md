@@ -45,8 +45,13 @@ Links legados emitidos sem esse parâmetro continuam válidos para pendências
 com funcionário.
 
 A interface direciona para `/cadastro/verifique-seu-email` após o envio.
-A confirmação leva a `/acesso-pendente` e o primeiro acesso autenticado cria
-o usuário local regular com `AGUARDANDO_ACESSO`, sem perfil automático.
+A confirmação passa por `/acesso-pendente` para criar o usuário local regular.
+Com a concessão automática habilitada, um novo autocadastro por e-mail recebe
+**Portais básicos** se o perfil estiver ativo e sem permissões de módulos. A
+conta entra direto no catálogo, com acesso aos portais ativos vinculados ao
+perfil. Sem perfil elegível ou com a concessão desligada, a conta fica em
+`AGUARDANDO_ACESSO`. Veja o [roteiro de implantação](../modulos/gti/IMPLANTACAO_PORTAIS_BASICOS.md)
+para habilitar a concessão em produção.
 Uma inconsistência leva a `/auth/confirmacao-invalida` e encerra a sessão atual.
 Mais detalhes em [Bootstrap e sessão](BOOTSTRAP_E_SESSAO.md).
 

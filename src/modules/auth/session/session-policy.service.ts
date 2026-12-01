@@ -2,6 +2,7 @@ import { validateUuid } from "../cadastro-publico/services/validation";
 import type { SessionClaims } from "./session-auth.gateway";
 import type {
   ApplicationSessionRecord,
+  InitialApplicationSession,
   SessionPolicyRepository,
 } from "./session-policy.repository";
 
@@ -39,13 +40,9 @@ export class EnforceSessionPolicyService {
 
     if (!session) {
       if (!input.iniciarSessao) throw new SessionPolicyError();
-      const policy = await this.policyProvider.getSessionPolicy();
       const newSession: ApplicationSessionRecord = {
-        sessionId,
+        ...(await this.initialSession(sessionId, issuedAt, currentTime)),
         usuarioId: input.usuarioId,
-        iniciadaEm: issuedAt,
-        ultimaAtividadeEm: currentTime,
-        ...policy,
       };
       try {
         session = input.email
@@ -65,6 +62,25 @@ export class EnforceSessionPolicyService {
     }
 
     await this.repository.touch(sessionId, currentTime);
+  }
+
+  prepareInitialSession(
+    claims: SessionClaims,
+  ): Promise<InitialApplicationSession> {
+    return this.initialSession(
+      this.sessionId(claims.session_id),
+      this.issuedAt(claims.iat),
+      this.now(),
+    );
+  }
+
+  private async initialSession(
+    sessionId: string,
+    iniciadaEm: Date,
+    ultimaAtividadeEm: Date,
+  ): Promise<InitialApplicationSession> {
+    const policy = await this.policyProvider.getSessionPolicy();
+    return { sessionId, iniciadaEm, ultimaAtividadeEm, ...policy };
   }
 
   private sessionId(value: unknown): string {

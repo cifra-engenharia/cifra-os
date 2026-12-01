@@ -69,7 +69,15 @@ const repository = new PrismaCadastroPublicoRepository(prismaTest);
 const senha = "senha-de-teste-do-cadastro";
 
 describe("cadastro com e-mail corporativo no schema test", () => {
-  it("confirma uma conta sem funcionário e cria um único usuário aguardando perfil", async () => {
+  const cenarios = [
+    "ativo",
+    "inativo",
+    "ausente",
+    "com permissões",
+    "fora de dev",
+  ];
+
+  it.each(cenarios)("confirma com perfil inicial %s", async (situacao) => {
     const email = `it-cadastro-${randomUUID()}@cifraengenharia.com.br`;
     const gateway = new InterfaceFlowAuthGateway();
     const service = new OrquestrarCadastroPublicoService(
@@ -79,7 +87,29 @@ describe("cadastro com e-mail corporativo no schema test", () => {
       randomUUID,
       () => "http://127.0.0.1:3100/auth/confirm",
     );
-    const bootstrap = new BootstrapUsuarioLocalService(repository);
+    const bootstrap = new BootstrapUsuarioLocalService(
+      repository,
+      situacao !== "fora de dev",
+    );
+    const perfil =
+      situacao === "ausente"
+        ? null
+        : await prismaTest.perfil.create({
+            data: {
+              nome: "Portais básicos",
+              ativo: situacao !== "inativo",
+              ...(situacao === "com permissões" && {
+                permissoes: {
+                  create: {
+                    permissao: {
+                      connect: { codigo: "admin.usuarios.gerenciar_perfis" },
+                    },
+                  },
+                },
+              }),
+            },
+          });
+    const perfilId = situacao === "ativo" ? perfil!.id : null;
 
     try {
       await expect(
@@ -121,15 +151,42 @@ describe("cadastro com e-mail corporativo no schema test", () => {
       await expect(
         bootstrap.execute({ ...identity, requestId: randomUUID() }),
       ).rejects.toMatchObject({ code: "PROVA_NAVEGADOR_INVALIDA" });
-      const created = await bootstrap.execute({
+      const agora = new Date();
+      const sessaoConfirmada = {
+        sessionId: randomUUID(),
+        iniciadaEm: agora,
+        ultimaAtividadeEm: agora,
+        timeoutInatividadeMinutos: 240,
+        duracaoMaximaHoras: 8,
+      };
+      const input = {
         ...identity,
         cadastroPendenteId: pending.id,
-        requestId: randomUUID(),
-      });
+        sessaoConfirmada,
+      };
+      const resultados = await Promise.all([
+        bootstrap.execute({ ...input, requestId: randomUUID() }),
+        bootstrap.execute({ ...input, requestId: randomUUID() }),
+      ]);
+      expect(resultados.filter((resultado) => resultado.criado)).toHaveLength(
+        1,
+      );
+      const created = resultados.find((resultado) => resultado.criado)!;
       expect(created).toMatchObject({
-        status: "AGUARDANDO_ACESSO",
+        status: perfilId ? "ATIVO" : "AGUARDANDO_ACESSO",
         criado: true,
       });
+      expect(resultados.find((resultado) => !resultado.criado)).toEqual({
+        ...created,
+        criado: false,
+      });
+      await expect(
+        bootstrap.execute({
+          ...input,
+          cadastroPendenteId: randomUUID(),
+          requestId: randomUUID(),
+        }),
+      ).rejects.toMatchObject({ code: "PROVA_NAVEGADOR_INVALIDA" });
       await expect(
         bootstrap.execute({ ...identity, requestId: randomUUID() }),
       ).resolves.toEqual({
@@ -139,18 +196,57 @@ describe("cadastro com e-mail corporativo no schema test", () => {
       await expect(
         prismaTest.usuario.findUnique({
           where: { email },
-          include: { perfis: true },
+          include: { perfis: true, sessoesAplicacao: true },
         }),
       ).resolves.toMatchObject({
         funcionarioId: null,
         tipoUsuario: "REGULAR",
-        perfis: [],
+        perfis: perfilId ? [{ perfilId }] : [],
+        sessoesAplicacao: perfilId ? [sessaoConfirmada] : [],
       });
 
       const audit = await prismaTest.auditoria.findMany({
         where: { entidadeId: { in: [pending.id, created.usuarioId] } },
       });
       const serialized = JSON.stringify(audit);
+      const criacoes = audit.filter(
+        (evento) => evento.entidadeId === created.usuarioId,
+      );
+      expect(criacoes).toHaveLength(1);
+      if (perfilId) {
+        expect(criacoes[0]).toMatchObject({
+          dadosNovos: { status: "ATIVO", perfilIds: [perfilId] },
+          camposAlterados: ["tipo_usuario", "status", "perfilIds"],
+        });
+        await prismaTest.sessaoAplicacao.delete({
+          where: { sessionId: sessaoConfirmada.sessionId },
+        });
+        await expect(
+          bootstrap.execute({ ...input, requestId: randomUUID() }),
+        ).resolves.toEqual({ ...created, criado: false });
+        expect(
+          await prismaTest.sessaoAplicacao.count({
+            where: { usuarioId: created.usuarioId },
+          }),
+        ).toBe(0);
+        await prismaTest.usuarioPerfil.delete({
+          where: {
+            usuarioId_perfilId: { usuarioId: created.usuarioId, perfilId },
+          },
+        });
+        await expect(
+          bootstrap.execute({ ...identity, requestId: randomUUID() }),
+        ).resolves.toEqual({
+          usuarioId: created.usuarioId,
+          status: "AGUARDANDO_ACESSO",
+          criado: false,
+        });
+        expect(
+          await prismaTest.usuarioPerfil.count({
+            where: { usuarioId: created.usuarioId },
+          }),
+        ).toBe(0);
+      }
       expect(serialized).not.toContain(email);
       expect(serialized).not.toContain(senha);
       expect(serialized).not.toContain("signup_nonce");
@@ -172,6 +268,7 @@ describe("cadastro com e-mail corporativo no schema test", () => {
       });
       await prismaTest.cadastroPendente.deleteMany({ where: { email } });
       await prismaTest.usuario.deleteMany({ where: { email } });
+      if (perfil) await prismaTest.perfil.delete({ where: { id: perfil.id } });
     }
   });
 

@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 
 import { NextRequest, NextResponse } from "next/server";
 
-import { getAppUrl } from "@/core/config/env-server";
+import {
+  getAppUrl,
+  isBasicPortalsSignupEnabled,
+} from "@/core/config/env-server";
 import {
   type CodigoInconsistenciaVinculoAuth,
   InconsistenciaVinculoAuthError,
@@ -45,6 +48,7 @@ type ConfirmationDependencies = {
   }): Promise<void>;
   appUrl: string;
   lerProvaNavegador?(value: string | undefined): string | undefined;
+  emitirReciboNaConfirmacao?: boolean;
   requestIdFactory(): string;
 };
 
@@ -119,6 +123,7 @@ export async function handleEmailConfirmation(
 
   const requestId = dependencies.requestIdFactory();
   let confirmationReceipt: string | undefined;
+  let preservarRecibo = dependencies.emitirReciboNaConfirmacao === true;
 
   try {
     const identity = extractAuthenticatedCadastroIdentity({
@@ -140,8 +145,6 @@ export async function handleEmailConfirmation(
       requestId,
       ...(cadastroPendenteId ? { cadastroPendenteId } : {}),
     });
-
-    return redirectTo(dependencies.appUrl, "/acesso-pendente");
   } catch (error) {
     if (error instanceof InconsistenciaVinculoAuthError) {
       await auditInconsistency(dependencies, requestId, error.code);
@@ -149,18 +152,20 @@ export async function handleEmailConfirmation(
       return invalidRedirect();
     }
 
-    const response = redirectTo(dependencies.appUrl, "/acesso-pendente");
-    if (confirmationReceipt) {
-      response.cookies.set(confirmationReceiptCookie, confirmationReceipt, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: new URL(dependencies.appUrl).protocol === "https:",
-        path: "/acesso-pendente",
-        maxAge: confirmationReceiptTtlSeconds,
-      });
-    }
-    return response;
+    preservarRecibo = true;
   }
+
+  const response = redirectTo(dependencies.appUrl, "/acesso-pendente");
+  if (confirmationReceipt && preservarRecibo) {
+    response.cookies.set(confirmationReceiptCookie, confirmationReceipt, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: new URL(dependencies.appUrl).protocol === "https:",
+      path: "/acesso-pendente",
+      maxAge: confirmationReceiptTtlSeconds,
+    });
+  }
+  return response;
 }
 
 async function createDefaultDependencies(): Promise<ConfirmationDependencies> {
@@ -179,6 +184,7 @@ async function createDefaultDependencies(): Promise<ConfirmationDependencies> {
       runtime.registrarInconsistenciaAuth.execute(input),
     appUrl: getAppUrl(),
     lerProvaNavegador: readBrowserProof,
+    emitirReciboNaConfirmacao: isBasicPortalsSignupEnabled(),
     requestIdFactory: randomUUID,
   };
 }

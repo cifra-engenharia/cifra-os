@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { writeAdminAudit } from "@/core/audit/admin-audit";
+import { acquirePerfisLock } from "@/modules/admin/perfis/perfis-lock";
+import type { InitialApplicationSession } from "@/modules/auth/session/session-policy.repository";
+import { NOME_PERFIL_PORTAIS_BASICOS } from "@/modules/gti/navigation";
 
 import {
   type CadastroPendente,
@@ -136,11 +139,14 @@ export interface CadastroPublicoTransaction {
   ): Promise<UsuarioLocalRecord | null>;
   hasLocalUserByEmail(email: string): Promise<boolean>;
   countActiveProfiles(usuarioId: string): Promise<number>;
+  findBasicPortalsProfileId(): Promise<string | null>;
   createLocalUser(input: {
     authUserId: string;
     funcionarioId: string | null;
     email: string;
     status: StatusUsuario;
+    perfilId?: string;
+    sessaoConfirmada?: InitialApplicationSession;
     now: Date;
   }): Promise<UsuarioLocalRecord>;
   updateLocalUserStatus(input: {
@@ -587,11 +593,26 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
     });
   }
 
+  async findBasicPortalsProfileId(): Promise<string | null> {
+    await acquirePerfisLock(this.transaction);
+    const perfil = await this.transaction.perfil.findUnique({
+      where: {
+        nome: NOME_PERFIL_PORTAIS_BASICOS,
+        ativo: true,
+        permissoes: { none: {} },
+      },
+      select: { id: true },
+    });
+    return perfil?.id ?? null;
+  }
+
   async createLocalUser(input: {
     authUserId: string;
     funcionarioId: string | null;
     email: string;
     status: StatusUsuario;
+    perfilId?: string;
+    sessaoConfirmada?: InitialApplicationSession;
     now: Date;
   }): Promise<UsuarioLocalRecord> {
     const record = await this.transaction.usuario.create({
@@ -601,6 +622,14 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
         email: input.email,
         tipoUsuario: "REGULAR",
         status: input.status,
+        ...(input.perfilId && {
+          perfis: {
+            create: { perfilId: input.perfilId, createdAt: input.now },
+          },
+        }),
+        ...(input.sessaoConfirmada && {
+          sessoesAplicacao: { create: input.sessaoConfirmada },
+        }),
         createdAt: input.now,
         updatedAt: input.now,
       },

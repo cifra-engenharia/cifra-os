@@ -2,7 +2,8 @@
 
 ## Estado inicial
 
-Após o autocadastro e a confirmação do e-mail:
+Após o autocadastro e a confirmação do e-mail, quando não há atribuição
+automática de [Portais básicos](../../autenticacao/BOOTSTRAP_E_SESSAO.md):
 
 - o usuário local é criado na primeira requisição autenticada;
 - seu status inicial é `AGUARDANDO_ACESSO`;

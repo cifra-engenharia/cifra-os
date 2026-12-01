@@ -5,9 +5,10 @@
 - O navegador que iniciou o cadastro recebe uma prova assinada, com validade
   de 24 horas. O servidor valida a prova antes de consumir o link e exige a
   pendência correspondente antes de criar a conta local.
-- O cadastro cria uma conta regular que aguarda a atribuição de perfil. As
-  permissões são verificadas no backend. O cadastro usa o e-mail sem consultar
-  a base de funcionários.
+- O cadastro cria uma conta regular. Com a concessão automática habilitada e
+  o perfil **Portais básicos** ativo e elegível, a confirmação do e-mail atribui
+  esse perfil. Nos demais casos, a conta aguarda atribuição manual. O backend
+  verifica as permissões. O cadastro usa o e-mail sem consultar funcionários.
 - Respostas do formulário evitam expor se o endereço já tem usuário local.
   Há uma pendência aberta por e-mail e até três reenvios por janela de 24 horas.
   O envio de e-mail também está sujeito aos limites do Supabase.

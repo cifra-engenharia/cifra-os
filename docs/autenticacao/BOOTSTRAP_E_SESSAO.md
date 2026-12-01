@@ -22,11 +22,24 @@ Na primeira requisição autenticada após a confirmação:
    vínculo empregatício ativo;
 6. rejeitar conflitos com registros existentes;
 7. reutilizar uma conta local consistente sem duplicar registros;
-8. criar o usuário regular com `AGUARDANDO_ACESSO`, sem perfil automático;
-9. registrar criação e auditoria na mesma transação;
-10. redirecionar para `/acesso-pendente`.
+8. para um novo autocadastro por e-mail, quando a concessão automática estiver
+   habilitada, procurar o perfil ativo **Portais básicos**, sem permissões de
+   módulos do ERP;
+9. criar o usuário regular como `ATIVO` quando o perfil for atribuído ou como
+   `AGUARDANDO_ACESSO` quando não houver atribuição;
+10. registrar criação, vínculo e auditoria na mesma transação. Quando a nova
+    conta estiver ativa e tiver o recibo da confirmação, gravar também a sessão;
+11. entrar em `/` com a sessão registrada. Quem aguarda acesso permanece em
+    `/acesso-pendente`.
 
-A operação deve ser idempotente e protegida contra concorrência.
+A atribuição automática usa o perfil já cadastrado no GTI e só ocorre na criação
+da conta. O recibo de curta duração vincula a entrada à sessão
+emitida pelo Supabase na confirmação. Repetir a confirmação ou entrar novamente
+não restaura um perfil revogado nem recria uma sessão encerrada. Se a conta
+já estiver ativa e a inicialização da sessão falhar, o usuário pode entrar com
+e-mail e senha. Em `dev`, a concessão automática está habilitada. Em
+`public`, ela depende de `AUTH_CADASTRO_PORTAIS_BASICOS=true`, conforme o
+[roteiro de implantação](../modulos/gti/IMPLANTACAO_PORTAIS_BASICOS.md).
 
 Contas criadas manualmente pelo Administrador já possuem usuário local e não
 possuem pendência de autocadastro. Nesse caso, o bootstrap reutiliza somente uma

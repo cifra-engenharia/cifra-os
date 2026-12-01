@@ -66,6 +66,7 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 ## GTI
 
 - [Gestão de portais](modulos/gti/README.md)
+- [Implantação de Portais básicos](modulos/gti/IMPLANTACAO_PORTAIS_BASICOS.md)
 - [Perfis e permissões no GTI](modulos/admin/PERFIS.md)
 
 ## Administrador

@@ -34,7 +34,10 @@ function isSameUser(
 export class BootstrapUsuarioLocalService {
   private readonly confirmationService: ConfirmarCadastroPendenteService;
 
-  constructor(private readonly repository: CadastroPublicoRepository) {
+  constructor(
+    private readonly repository: CadastroPublicoRepository,
+    private readonly habilitarPerfilBasico = false,
+  ) {
     this.confirmationService = new ConfirmarCadastroPendenteService(repository);
   }
 
@@ -71,7 +74,10 @@ export class BootstrapUsuarioLocalService {
             return confirmation;
           }
 
-          return this.bootstrapInTransaction(transaction, identity);
+          return this.bootstrapInTransaction(transaction, {
+            ...identity,
+            sessaoConfirmada: input.sessaoConfirmada,
+          });
         },
       );
 
@@ -131,12 +137,23 @@ export class BootstrapUsuarioLocalService {
       throw new InconsistenciaVinculoAuthError("PENDENCIA_NAO_ENCONTRADA");
     }
 
+    const perfilId =
+      this.habilitarPerfilBasico && input.funcionarioId === null
+        ? await transaction.findBasicPortalsProfileId()
+        : null;
+    const status = perfilId
+      ? StatusUsuario.ATIVO
+      : StatusUsuario.AGUARDANDO_ACESSO;
     const now = await transaction.getDatabaseNow();
     const created = await transaction.createLocalUser({
       authUserId: input.authUserId,
       funcionarioId: input.funcionarioId,
       email: input.email,
-      status: StatusUsuario.AGUARDANDO_ACESSO,
+      status,
+      ...(perfilId && { perfilId }),
+      ...(perfilId &&
+        input.cadastroPendenteId &&
+        input.sessaoConfirmada && { sessaoConfirmada: input.sessaoConfirmada }),
       now,
     });
 
@@ -147,9 +164,14 @@ export class BootstrapUsuarioLocalService {
       versaoEntidade: created.versao,
       dadosNovos: {
         tipo_usuario: TipoUsuario.REGULAR,
-        status: StatusUsuario.AGUARDANDO_ACESSO,
+        status: created.status,
+        ...(perfilId && { perfilIds: [perfilId] }),
       },
-      camposAlterados: ["tipo_usuario", "status"],
+      camposAlterados: [
+        "tipo_usuario",
+        "status",
+        ...(perfilId ? ["perfilIds"] : []),
+      ],
     });
 
     return {

@@ -136,6 +136,14 @@ export class ConfirmarCadastroPendenteService {
       }
     }
 
+    if (
+      pending.funcionarioId === null &&
+      input.cadastroPendenteId !== undefined &&
+      pending.id !== input.cadastroPendenteId
+    ) {
+      return { status: "INCONSISTENTE", codigo: "PROVA_NAVEGADOR_INVALIDA" };
+    }
+
     if (pending.status === StatusCadastroPendente.CONFIRMADO) {
       return {
         status: "CONFIRMADO",
@@ -158,7 +166,7 @@ export class ConfirmarCadastroPendenteService {
 
     if (
       pending.funcionarioId === null &&
-      pending.id !== input.cadastroPendenteId
+      input.cadastroPendenteId === undefined
     ) {
       return { status: "INCONSISTENTE", codigo: "PROVA_NAVEGADOR_INVALIDA" };
     }
