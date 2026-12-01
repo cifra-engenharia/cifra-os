@@ -59,7 +59,10 @@ it("confirma a criação por toast mesmo ao navegar para a lista restrita", asyn
       <Toaster />
     </>,
   );
-  await usuario.type(screen.getByLabelText("Nome do portal"), portal.nome);
+  await usuario.type(
+    screen.getByRole("textbox", { name: "Nome do portal" }),
+    portal.nome,
+  );
   await usuario.click(screen.getByRole("button", { name: "Salvar portal" }));
   expect(push).toHaveBeenCalledWith("/gti/portais");
   rerender(
@@ -91,7 +94,7 @@ it("mantém a edição após uma falha de publicação e anuncia o sucesso de um
       <Toaster />
     </>,
   );
-  const nome = screen.getByLabelText("Nome do portal");
+  const nome = screen.getByRole("textbox", { name: "Nome do portal" });
   await usuario.type(nome, " local");
   const abrir = screen.getByRole("button", { name: "Ativar portal" });
   await usuario.click(abrir);
@@ -143,7 +146,10 @@ it("envia o e-mail avulso sem ID de usuário ao criar o portal", async () => {
   vi.stubGlobal("fetch", requisicao);
   const usuario = userEvent.setup();
   render(<PortalEditor podeConsultar={false} />);
-  await usuario.type(screen.getByLabelText("Nome do portal"), portal.nome);
+  await usuario.type(
+    screen.getByRole("textbox", { name: "Nome do portal" }),
+    portal.nome,
+  );
   await usuario.click(screen.getByRole("combobox", { name: "Responsável" }));
   await usuario.click(screen.getByRole("option", { name: "Não consta" }));
   await usuario.type(
@@ -158,4 +164,34 @@ it("envia o e-mail avulso sem ID de usuário ao criar o portal", async () => {
     responsavelId: null,
     responsavelEmail: "contato@example.test",
   });
+});
+
+it("marca os campos obrigatórios para salvar e para publicar", async () => {
+  const usuario = userEvent.setup();
+  render(<PortalEditor />);
+
+  const nome = screen.getByRole("textbox", { name: "Nome do portal" });
+  expect(nome).toBeRequired();
+  expect(nome.closest("label")).toHaveTextContent("Nome do portal *");
+  expect(
+    screen.getByRole("combobox", { name: "Tipo de portal" }),
+  ).toBeRequired();
+  const descricao = screen.getByRole("textbox", { name: /Descrição curta/ });
+  expect(descricao).not.toBeRequired();
+  expect(descricao.closest("label")).toHaveTextContent(
+    "Descrição curta * para publicar",
+  );
+  expect(
+    screen.getByRole("group", { name: /Locais de exibição/ }),
+  ).toHaveAccessibleName("Locais de exibição para publicar");
+  expect(
+    screen.getByRole("combobox", { name: "Responsável" }),
+  ).not.toBeRequired();
+
+  await usuario.click(screen.getByRole("button", { name: "Adicionar item" }));
+  for (const name of ["Nome do item", "Endereço de acesso"]) {
+    const campo = screen.getByRole("textbox", { name });
+    expect(campo).toBeRequired();
+    expect(campo.closest("label")).toHaveTextContent(`${name} *`);
+  }
 });

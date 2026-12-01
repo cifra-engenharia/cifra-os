@@ -53,20 +53,20 @@ export const exclusaoSchema = z.strictObject({
 
 export function validarPublicacao(portal: {
   descricaoCurta?: string | null;
-  responsavelId?: string | null;
-  responsavelEmail?: string | null;
   locais: readonly unknown[];
   itens: readonly { nome: string; urlAcesso: string }[];
 }) {
+  const pendencias: string[] = [];
+  if (!portal.descricaoCurta?.trim())
+    pendencias.push("Preencha a descrição curta.");
+  if (!portal.locais.length)
+    pendencias.push("Selecione pelo menos um local de exibição.");
   if (
-    !portal.descricaoCurta?.trim() ||
-    (!portal.responsavelId && !portal.responsavelEmail) ||
-    !portal.locais.length ||
     !portal.itens.length ||
     portal.itens.some((item) => !item.nome.trim() || !item.urlAcesso.trim())
   )
-    throw new PortalError(
-      "Um portal ativo precisa de descrição curta, responsável, pelo menos um local e um item válido. Para remover um desses requisitos, inative o portal primeiro.",
-      400,
+    pendencias.push(
+      "Cadastre pelo menos um item de acesso e preencha o nome e o endereço de todos os itens.",
     );
+  if (pendencias.length) throw new PortalError(pendencias.join("\n"), 400);
 }
