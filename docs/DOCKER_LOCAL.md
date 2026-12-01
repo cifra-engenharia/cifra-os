@@ -15,6 +15,8 @@ O Compose em `infra/local/compose.yaml` mantém PostgreSQL 17, Supabase Auth
 atende o navegador na porta 3100 e Auth na 55321; PostgreSQL usa 55322 e Mailpit
 55324. Todas as portas Docker publicadas estão vinculadas a 127.0.0.1.
 Studio, Storage, Realtime e PostgREST não fazem parte da infraestrutura atual.
+O modelo de confirmação do cadastro local é servido pelo gateway para o Auth.
+O e-mail aparece no Mailpit e seu link abre `/auth/confirm` na aplicação local.
 
 ## Configuração única
 

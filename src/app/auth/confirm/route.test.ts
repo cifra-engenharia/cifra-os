@@ -1,7 +1,11 @@
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { InconsistenciaVinculoAuthError } from "@/modules/auth/cadastro-publico/domain/errors";
+import {
+  confirmationReceiptCookie,
+  readConfirmationReceipt,
+} from "@/modules/auth/cadastro-publico/security/browser-proof";
 
 import { handleEmailConfirmation } from "./route";
 
@@ -55,6 +59,8 @@ beforeEach(() => {
     error: null,
   });
 });
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("GET /auth/confirm", () => {
   it("rejeita token_hash ausente sem chamar o Supabase", async () => {
@@ -127,6 +133,107 @@ describe("GET /auth/confirm", () => {
     expect(location).not.toContain(authUserId);
     expect(signOut).not.toHaveBeenCalled();
   });
+
+  it("confirma identidade corporativa sem vínculo de funcionário", async () => {
+    verifyOtp.mockResolvedValue({
+      data: {
+        user: {
+          id: authUserId,
+          email,
+          app_metadata: { cadastro_publico_email: true },
+        },
+        session: {},
+      },
+      error: null,
+    });
+
+    const pendencia = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const dependencies = {
+      ...createDependencies(),
+      lerProvaNavegador: () => pendencia,
+    };
+
+    const response = await handleEmailConfirmation(
+      createRequest(
+        `?token_hash=${tokenHash}&type=email&cadastro=${pendencia}`,
+      ),
+      dependencies,
+    );
+
+    expect(confirmar).toHaveBeenCalledWith({
+      authUserId,
+      funcionarioId: null,
+      cadastroPendenteId: pendencia,
+      email,
+      requestId,
+    });
+    expect(response.headers.get("location")).toContain("/acesso-pendente");
+  });
+
+  it("recusa confirmação em outro navegador sem consumir o link", async () => {
+    const response = await handleEmailConfirmation(
+      createRequest(
+        "?token_hash=token-simulado&type=email&cadastro=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      ),
+      createDependencies(),
+    );
+
+    expect(verifyOtp).not.toHaveBeenCalled();
+    expect(response.headers.get("location")).toContain(
+      "/auth/confirmacao-invalida",
+    );
+  });
+
+  it.each([true, false])(
+    "emite recibo em confirmação bem-sucedida só quando habilitado (%s)",
+    async (emitirReciboNaConfirmacao) => {
+      vi.stubEnv(
+        "AUTH_REGISTRATION_STEP_SECRET",
+        Buffer.alloc(32, 1).toString("base64"),
+      );
+      const pendencia = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+      const sessionId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+      const payload = Buffer.from(
+        JSON.stringify({ sub: authUserId, session_id: sessionId }),
+      ).toString("base64url");
+      verifyOtp.mockResolvedValue({
+        data: {
+          user: {
+            id: authUserId,
+            email,
+            app_metadata: { cadastro_publico_email: true },
+          },
+          session: { access_token: `header.${payload}.signature` },
+        },
+        error: null,
+      });
+      const response = await handleEmailConfirmation(
+        createRequest(
+          `?token_hash=${tokenHash}&type=email&cadastro=${pendencia}`,
+        ),
+        {
+          ...createDependencies(),
+          lerProvaNavegador: () => pendencia,
+          emitirReciboNaConfirmacao,
+        },
+      );
+      const cookie = response.cookies.get(confirmationReceiptCookie);
+      if (emitirReciboNaConfirmacao) {
+        expect(cookie).toMatchObject({
+          httpOnly: true,
+          secure: true,
+          sameSite: "lax",
+          path: "/acesso-pendente",
+        });
+        expect(
+          readConfirmationReceipt(cookie?.value, authUserId, sessionId),
+        ).toBe(pendencia);
+        expect(
+          readConfirmationReceipt(cookie?.value, authUserId, requestId),
+        ).toBeUndefined();
+      } else expect(cookie).toBeUndefined();
+    },
+  );
 
   it("falha de forma fechada quando app_metadata é inválida", async () => {
     verifyOtp.mockResolvedValue({

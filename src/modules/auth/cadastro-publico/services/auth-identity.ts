@@ -11,7 +11,7 @@ type AuthIdentitySource = {
 
 export type AuthenticatedCadastroIdentity = {
   authUserId: string;
-  funcionarioId: string;
+  funcionarioId: string | null;
   email: string;
 };
 
@@ -19,12 +19,18 @@ function invalid(code: CodigoInconsistenciaVinculoAuth): never {
   throw new InconsistenciaVinculoAuthError(code);
 }
 
-function readFuncionarioId(appMetadata: unknown): string {
-  if (
-    !appMetadata ||
-    typeof appMetadata !== "object" ||
-    !("funcionario_id" in appMetadata)
-  ) {
+function readFuncionarioId(appMetadata: unknown): string | null {
+  if (!appMetadata || typeof appMetadata !== "object") {
+    return invalid("METADATA_FUNCIONARIO_INVALIDA");
+  }
+
+  if (!("funcionario_id" in appMetadata)) {
+    if (
+      "cadastro_publico_email" in appMetadata &&
+      appMetadata.cadastro_publico_email === true
+    ) {
+      return null;
+    }
     return invalid("METADATA_FUNCIONARIO_INVALIDA");
   }
 

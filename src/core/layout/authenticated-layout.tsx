@@ -50,6 +50,7 @@ import { FUNCIONARIO_PERMISSIONS } from "@/modules/rh/funcionarios/funcionarios.
 export type AuthenticatedUserPresentation = {
   identificacao: string;
   tipoUsuario: "ADMIN" | "REGULAR";
+  inicio?: "/" | "/portais";
 };
 
 type AuthenticatedLayoutProps = {
@@ -88,11 +89,18 @@ const baseNavigationItems: NavigationItem[] = [
     icon: IconShieldLock,
   },
 ];
+const portaisNavigationItem = {
+  label: "Portais",
+  href: "/portais",
+  icon: IconWorldWww,
+};
 
 function navigationItemsForPermissions(
   permissions: readonly string[],
   isAdmin: boolean,
+  somentePortais: boolean,
 ): NavigationItem[] {
+  if (somentePortais) return [portaisNavigationItem];
   const permissionSet = new Set(permissions);
   const hasPermission = (permission: string) =>
     permissionSet.has("*") || permissionSet.has(permission);
@@ -163,7 +171,7 @@ function navigationItemsForPermissions(
 
   const navigationItems: NavigationItem[] = [
     baseNavigationItems[0],
-    { label: "Portais", href: "/portais", icon: IconWorldWww },
+    portaisNavigationItem,
     ...(licitacoesChildren.length > 0
       ? [
           {
@@ -211,10 +219,10 @@ function accessInitials(type: AuthenticatedUserPresentation["tipoUsuario"]) {
   return type === "ADMIN" ? "AD" : "UR";
 }
 
-function ApplicationBrand() {
+function ApplicationBrand({ inicio }: { inicio: "/" | "/portais" }) {
   return (
     <Link
-      href="/"
+      href={inicio}
       aria-label="CIFRA OS"
       className="inline-flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
@@ -376,14 +384,20 @@ function Navigation({
   compact = false,
   permissions = [],
   isAdmin = false,
+  somentePortais = false,
 }: {
   onNavigate?: () => void;
   compact?: boolean;
   permissions?: readonly string[];
   isAdmin?: boolean;
+  somentePortais?: boolean;
 }) {
   const pathname = usePathname() || "/";
-  const navigationItems = navigationItemsForPermissions(permissions, isAdmin);
+  const navigationItems = navigationItemsForPermissions(
+    permissions,
+    isAdmin,
+    somentePortais,
+  );
   const submenuIdPrefix = useId();
   const compactButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const [compactFlyout, setCompactFlyout] = useState<CompactFlyoutState | null>(
@@ -503,7 +517,13 @@ function Navigation({
               {item.href ? (
                 <Link
                   href={item.href}
-                  aria-current={itemIsActive ? "page" : undefined}
+                  aria-current={
+                    itemIsActive
+                      ? pathname === item.href
+                        ? "page"
+                        : "location"
+                      : undefined
+                  }
                   onClick={onNavigate}
                   className={`flex min-h-11 items-center rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                     itemIsActive
@@ -789,6 +809,7 @@ function SidebarContent({
       >
         <Navigation
           isAdmin={user.tipoUsuario === "ADMIN"}
+          somentePortais={user.inicio === "/portais"}
           onNavigate={onNavigate}
           compact={compact}
           permissions={permissions}
@@ -809,10 +830,12 @@ function SidebarContent({
 }
 
 function ApplicationBar({
+  inicio,
   isSidebarExpanded,
   onOpenMenu,
   onToggleSidebar,
 }: {
+  inicio: "/" | "/portais";
   isSidebarExpanded: boolean;
   onOpenMenu: () => void;
   onToggleSidebar: () => void;
@@ -846,7 +869,7 @@ function ApplicationBar({
           <SidebarToggleIcon expanded={isSidebarExpanded} />
         </button>
 
-        <ApplicationBrand />
+        <ApplicationBrand inicio={inicio} />
       </div>
 
       <div
@@ -890,6 +913,7 @@ export function AuthenticatedLayout({
     <QueryProvider>
       <div className="flex h-[100dvh] flex-col overflow-hidden bg-background text-foreground">
         <ApplicationBar
+          inicio={user.inicio ?? "/"}
           isSidebarExpanded={isSidebarExpanded}
           onOpenMenu={() => setIsMenuOpen(true)}
           onToggleSidebar={() =>

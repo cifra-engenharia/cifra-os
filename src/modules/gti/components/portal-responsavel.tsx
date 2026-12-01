@@ -101,7 +101,9 @@ export function PortalResponsavel({
           <p>{emailInicial}</p>
         ) : (
           <div className="mt-3 space-y-1.5">
-            <label htmlFor={idEmail}>E-mail do responsável (obrigatório)</label>
+            <label htmlFor={idEmail}>
+              E-mail do responsável<span aria-hidden="true"> *</span>
+            </label>
             <Input
               id={idEmail}
               name="responsavelEmail"
@@ -119,7 +121,10 @@ export function PortalResponsavel({
         </p>
       )}
       {atual && inicial?.id === atual.id && inicial.status !== "ATIVO" && (
-        <p role="status">Responsável inativo. Selecione um substituto.</p>
+        <p role="status">
+          Responsável inativo. Selecione um substituto ou escolha Sem
+          responsável.
+        </p>
       )}
       {erro && <p role="alert">Falha ao buscar responsáveis.</p>}
     </div>

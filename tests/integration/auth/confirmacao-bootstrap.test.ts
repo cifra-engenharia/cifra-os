@@ -212,6 +212,7 @@ describe("confirmação e bootstrap do cadastro público", () => {
       confirmationService.execute({
         authUserId: pending.authUserId!,
         funcionarioId: employee.id,
+        email: pending.email,
         requestId,
       }),
     ).resolves.toMatchObject({
@@ -247,6 +248,7 @@ describe("confirmação e bootstrap do cadastro público", () => {
     const input = {
       authUserId: pending.authUserId!,
       funcionarioId: employee.id,
+      email: pending.email,
       requestId: createRequestId(),
     };
 
@@ -296,6 +298,7 @@ describe("confirmação e bootstrap do cadastro público", () => {
       firstConfirmation.execute({
         authUserId: verifiedIdentity.authUserId,
         funcionarioId: verifiedIdentity.funcionarioId,
+        email: verifiedIdentity.email,
         requestId: createRequestId(),
       }),
     ).rejects.toThrow("timeout simulado");
@@ -353,6 +356,7 @@ describe("confirmação e bootstrap do cadastro público", () => {
         where: {
           authUserId: pending.authUserId!,
           funcionarioId: employee.id,
+          email: pending.email,
         },
       }),
     ).resolves.toBe(1);

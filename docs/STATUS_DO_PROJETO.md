@@ -278,28 +278,23 @@ mantém estados vazios onde ainda não há métricas reais.
 Implementado:
 
 - camada de serviço e persistência;
-- HMAC-SHA-256 e rate limit;
 - pendência operacional e auditoria;
 - orquestração e gateway do Supabase Auth;
 - rota `/auth/confirm` com `verifyOtp`;
 - confirmação e recuperação idempotentes;
 - bootstrap do usuário local por `getClaims`;
-- formulário público em duas etapas com TanStack Form;
-- Server Actions para consulta de CPF e envio final;
-- token opaco autenticado entre as etapas, com validade de 15 minutos;
-- resolução fechada do IP de origem para o rate limit;
+- formulário público de uma etapa com e-mail corporativo, senha e confirmação;
+- pendência e conta regular sem vínculo obrigatório com o RH;
 - página genérica `/cadastro/verifique-seu-email`;
 - páginas de acesso pendente, confirmação inválida e login funcional;
 - testes unitários e de integração no schema `test`.
 
-Os testes automatizados de orquestração do cadastro usam Auth simulado. Isso
-não descreve os ensaios manuais de outros fluxos, como recuperação e substituição
-do Admin, que possuem registros próprios de validação com Auth local.
+Em 30/11/2026, o cadastro por e-mail foi validado no Docker local. O Supabase
+Auth enviou o link ao Mailpit, a aplicação confirmou o endereço e a conta
+regular entrou em `AGUARDANDO_ACESSO` com o campo de funcionário vazio.
 
-Sem evidência consolidada de validação completa do cadastro neste snapshot:
-
-- fluxo completo contra o Supabase Auth;
-- configuração de Site URL, Redirect URLs, SMTP e template **Confirm signup**.
+A checagem de Site URL, Redirect URLs, SMTP e template **Confirm signup**
+no ambiente compartilhado segue no fluxo de aprovação.
 
 ## Bootstrap do primeiro Admin
 
@@ -313,8 +308,6 @@ Concluído em 31/07/2026:
   dentro do sistema.
 
 O dashboard, o layout e o cadastro de funcionários estão implementados.
-A validação do autocadastro requer uma pessoa sintética com CPF e vínculo ativo
-no ambiente local; não depende de uma implementação futura do RH.
 
 ## Autorização server-side
 

@@ -27,7 +27,6 @@ export class GerenciarPendenciaCadastroPublicoService {
   async execute(
     input: GerenciarPendenciaInput,
   ): Promise<GerenciarPendenciaOutput> {
-    const funcionarioId = validateUuid(input.funcionarioId);
     const requestId = validateUuid(input.requestId);
     const email = normalizeCorporateEmail(input.email);
 
@@ -35,54 +34,27 @@ export class GerenciarPendenciaCadastroPublicoService {
       return await this.repository.withTransaction(async (transaction) => {
         await transaction.acquireAdvisoryLocks([
           `cadastro-publico:email:${email}`,
-          `cadastro-publico:funcionario:${funcionarioId}`,
         ]);
 
+        if (await transaction.hasLocalUserByEmail(email)) {
+          return { acao: "SEM_ALTERACAO" };
+        }
+
         const now = await transaction.getDatabaseNow();
-        const funcionario =
-          await transaction.findFuncionarioById(funcionarioId);
-
-        if (
-          !funcionario ||
-          !funcionario.possuiVinculoAtivo ||
-          funcionario.possuiUsuario
-        ) {
-          throw new CadastroPublicoError("FUNCIONARIO_NAO_ELEGIVEL");
-        }
-
-        let pending =
-          await transaction.findPendingByFuncionarioId(funcionarioId);
-
-        if (pending && pending.expiraEm <= now) {
-          await this.expireWithAudit(transaction, pending, requestId, now);
-          pending = null;
-        }
+        const pending = await transaction.findPendingByEmail(email);
 
         if (pending) {
-          if (pending.email !== email) {
-            throw new CadastroPublicoError("PENDENCIA_EMAIL_CONFLITANTE");
-          }
-
-          return this.renew(transaction, pending, now);
-        }
-
-        const pendingByEmail = await transaction.findPendingByEmail(email);
-
-        if (pendingByEmail) {
-          if (pendingByEmail.expiraEm <= now) {
-            await this.expireWithAudit(
-              transaction,
-              pendingByEmail,
-              requestId,
-              now,
-            );
+          if (pending.expiraEm <= now) {
+            await this.expireWithAudit(transaction, pending, requestId, now);
+          } else if (pending.authUserId) {
+            return this.renew(transaction, pending, now);
           } else {
-            throw new CadastroPublicoError("PENDENCIA_EMAIL_CONFLITANTE");
+            // O cadastro inicial ainda pode estar vinculando a conta do Auth.
+            return { acao: "SEM_ALTERACAO" };
           }
         }
 
         const created = await transaction.createPending({
-          funcionarioId,
           email,
           now,
           expiraEm: addHours(now, 24),
@@ -95,10 +67,9 @@ export class GerenciarPendenciaCadastroPublicoService {
           versaoEntidade: created.versao,
           dadosNovos: {
             status: created.status,
-            funcionario_id: created.funcionarioId,
             expira_em: created.expiraEm.toISOString(),
           },
-          camposAlterados: ["status", "funcionario_id", "expira_em"],
+          camposAlterados: ["status", "expira_em"],
         });
 
         return {
@@ -168,6 +139,7 @@ export class GerenciarPendenciaCadastroPublicoService {
       cadastroPendenteId: renewed.id,
       versao: renewed.versao,
       acao: "REENVIAR_CONFIRMAR_EMAIL",
+      cadastroPorEmail: pending.funcionarioId === null,
       reservaAnterior: {
         expiraEm: pending.expiraEm,
         reenviosNaJanela: pending.reenviosNaJanela,

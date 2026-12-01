@@ -30,11 +30,12 @@ function service(client: PrismaClient = db) {
 async function user(
   status: StatusUsuario = "AGUARDANDO_ACESSO",
   tipoUsuario: TipoUsuario = "REGULAR",
+  comFuncionario = tipoUsuario === "REGULAR",
 ) {
   const id = randomUUID();
   users.push(id);
   let funcionarioId: string | null = null;
-  if (tipoUsuario === "REGULAR") {
+  if (comFuncionario) {
     const f = await db.funcionario.create({
       data: {
         ...createFuncionarioPessoaData(),
@@ -100,7 +101,9 @@ function authorization(u: Awaited<ReturnType<typeof user>>) {
       getClaims: async () => ({
         sub: u.authUserId,
         email: u.email,
-        app_metadata: { funcionario_id: u.funcionarioId },
+        app_metadata: u.funcionarioId
+          ? { funcionario_id: u.funcionarioId }
+          : { cadastro_publico_email: true },
       }),
     }),
     new PrismaAuthorizationRepository(db),
@@ -129,6 +132,20 @@ afterEach(async () => {
 afterAll(() => db.$disconnect());
 
 describe("ADM-009 no schema test", () => {
+  it("libera e revoga o acesso da conta corporativa sem funcionário", async () => {
+    const s = await fixture();
+    const u = await user("AGUARDANDO_ACESSO", "REGULAR", false);
+    const p = await profile();
+    await permission(p.id, "rh.cargos.visualizar");
+    const auth = authorization(u);
+
+    expect(await auth.hasPermission("rh.cargos.visualizar")).toBe(false);
+    expect((await change(s, u.id, [p.id])).saved.status).toBe("ATIVO");
+    expect(await auth.hasPermission("rh.cargos.visualizar")).toBe(true);
+    expect((await change(s, u.id, [])).saved.status).toBe("AGUARDANDO_ACESSO");
+    expect(await auth.hasPermission("rh.cargos.visualizar")).toBe(false);
+  });
+
   it("libera primeiro perfil, deduplica, preserva sobreposição e revoga na próxima requisição", async () => {
     const s = await fixture(),
       u = await user(),

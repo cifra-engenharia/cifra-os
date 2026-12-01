@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 
 import { AuthenticatedLayout } from "@/core/layout/authenticated-layout";
 import { createAuthorizationRuntime } from "@/modules/auth/authorization/runtime";
-import { requirePrivateRouteAccess } from "@/modules/auth/session/private-route.server";
+import { resolverEntradaAutenticada } from "@/modules/gti/catalogo-portais.service";
 
 export default async function PrivateLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  const access = await requirePrivateRouteAccess();
+  const { access, inicio } = await resolverEntradaAutenticada();
   const { authorization } = await createAuthorizationRuntime();
   const permissions = await authorization.resolveEffectivePermissions(access);
 
@@ -18,6 +18,7 @@ export default async function PrivateLayout({
       user={{
         identificacao: access.identificacao,
         tipoUsuario: access.tipoUsuario,
+        inicio,
       }}
       permissions={[...permissions]}
     >

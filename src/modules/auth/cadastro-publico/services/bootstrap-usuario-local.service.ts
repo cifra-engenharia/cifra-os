@@ -10,7 +10,6 @@ import type {
   CadastroPublicoRepository,
   CadastroPublicoTransaction,
 } from "../repositories/cadastro-publico.repository";
-import { normalizeCorporateEmail } from "../security/normalization";
 import { ConfirmarCadastroPendenteService } from "./confirmar-cadastro-pendente.service";
 
 type ResultadoBootstrapTransacional = {
@@ -35,7 +34,10 @@ function isSameUser(
 export class BootstrapUsuarioLocalService {
   private readonly confirmationService: ConfirmarCadastroPendenteService;
 
-  constructor(private readonly repository: CadastroPublicoRepository) {
+  constructor(
+    private readonly repository: CadastroPublicoRepository,
+    private readonly habilitarPerfilBasico = false,
+  ) {
     this.confirmationService = new ConfirmarCadastroPendenteService(repository);
   }
 
@@ -43,7 +45,6 @@ export class BootstrapUsuarioLocalService {
     input: BootstrapUsuarioLocalInput,
   ): Promise<BootstrapUsuarioLocalOutput> {
     const identity = this.confirmationService.validateInput(input);
-    const email = normalizeCorporateEmail(input.email);
 
     try {
       const result = await this.repository.withTransaction(
@@ -57,7 +58,10 @@ export class BootstrapUsuarioLocalService {
             );
 
           if (confirmation.status === "INCONSISTENTE") {
-            if (confirmation.codigo === "PENDENCIA_NAO_ENCONTRADA") {
+            if (
+              confirmation.codigo === "PENDENCIA_NAO_ENCONTRADA" &&
+              identity.funcionarioId !== null
+            ) {
               const funcionario = await transaction.findFuncionarioById(
                 identity.funcionarioId,
               );
@@ -65,18 +69,14 @@ export class BootstrapUsuarioLocalService {
                 throw new InconsistenciaVinculoAuthError("FUNCIONARIO_INATIVO");
               }
               // Manual accounts already exist locally and have no public registration.
-              return this.bootstrapInTransaction(
-                transaction,
-                { ...identity, email },
-                false,
-              );
+              return this.bootstrapInTransaction(transaction, identity, false);
             }
             return confirmation;
           }
 
           return this.bootstrapInTransaction(transaction, {
             ...identity,
-            email,
+            sessaoConfirmada: input.sessaoConfirmada,
           });
         },
       );
@@ -102,12 +102,15 @@ export class BootstrapUsuarioLocalService {
   ): Promise<ResultadoBootstrapTransacional> {
     const [byAuthUser, byFuncionario] = await Promise.all([
       transaction.findLocalUserByAuthUserId(input.authUserId),
-      transaction.findLocalUserByFuncionarioId(input.funcionarioId),
+      input.funcionarioId === null
+        ? null
+        : transaction.findLocalUserByFuncionarioId(input.funcionarioId),
     ]);
 
     if (byAuthUser || byFuncionario) {
       if (
-        !isSameUser(byAuthUser, byFuncionario) ||
+        (input.funcionarioId !== null &&
+          !isSameUser(byAuthUser, byFuncionario)) ||
         byAuthUser?.authUserId !== input.authUserId ||
         byAuthUser.funcionarioId !== input.funcionarioId ||
         byAuthUser.email !== input.email ||
@@ -134,12 +137,23 @@ export class BootstrapUsuarioLocalService {
       throw new InconsistenciaVinculoAuthError("PENDENCIA_NAO_ENCONTRADA");
     }
 
+    const perfilId =
+      this.habilitarPerfilBasico && input.funcionarioId === null
+        ? await transaction.findBasicPortalsProfileId()
+        : null;
+    const status = perfilId
+      ? StatusUsuario.ATIVO
+      : StatusUsuario.AGUARDANDO_ACESSO;
     const now = await transaction.getDatabaseNow();
     const created = await transaction.createLocalUser({
       authUserId: input.authUserId,
       funcionarioId: input.funcionarioId,
       email: input.email,
-      status: StatusUsuario.AGUARDANDO_ACESSO,
+      status,
+      ...(perfilId && { perfilId }),
+      ...(perfilId &&
+        input.cadastroPendenteId &&
+        input.sessaoConfirmada && { sessaoConfirmada: input.sessaoConfirmada }),
       now,
     });
 
@@ -150,9 +164,14 @@ export class BootstrapUsuarioLocalService {
       versaoEntidade: created.versao,
       dadosNovos: {
         tipo_usuario: TipoUsuario.REGULAR,
-        status: StatusUsuario.AGUARDANDO_ACESSO,
+        status: created.status,
+        ...(perfilId && { perfilIds: [perfilId] }),
       },
-      camposAlterados: ["tipo_usuario", "status"],
+      camposAlterados: [
+        "tipo_usuario",
+        "status",
+        ...(perfilId ? ["perfilIds"] : []),
+      ],
     });
 
     return {

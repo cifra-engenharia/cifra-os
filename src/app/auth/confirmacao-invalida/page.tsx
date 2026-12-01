@@ -9,8 +9,8 @@ export default function InvalidConfirmationPage() {
           Não foi possível confirmar o acesso
         </h1>
         <p className="mt-4 text-base leading-7 text-foreground/70">
-          O link de confirmação não pôde ser validado. Volte ao login para
-          continuar.
+          Abra o link no mesmo navegador que você usou para se cadastrar. Se o
+          problema continuar, procure o setor responsável.
         </p>
         <a
           className="mt-7 inline-flex rounded-md bg-foreground px-5 py-3 text-sm font-medium text-background"

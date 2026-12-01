@@ -1,7 +1,16 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import {
   getAppUrl,
+  isBasicPortalsSignupEnabled,
   getAuthRateLimitHmacSecret,
   getAuthRegistrationStepSecret,
   getAuthTemporaryPasswordHmacSecret,
@@ -20,6 +29,27 @@ beforeEach(() => {
   delete process.env[registrationVariableName];
   delete process.env[temporaryVariableName];
   delete process.env.APP_URL;
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("isBasicPortalsSignupEnabled", () => {
+  it.each([
+    ["dev", undefined, true],
+    ["public", undefined, false],
+    ["public", "false", false],
+    ["public", "TRUE", false],
+    ["public", "true", true],
+    [undefined, "true", true],
+    ["test", "true", false],
+  ] as const)(
+    "interpreta schema %s e configuração %s",
+    (schema, value, expected) => {
+      vi.stubEnv("DATABASE_SCHEMA", schema);
+      vi.stubEnv("AUTH_CADASTRO_PORTAIS_BASICOS", value);
+      expect(isBasicPortalsSignupEnabled()).toBe(expected);
+    },
+  );
 });
 
 afterAll(() => {

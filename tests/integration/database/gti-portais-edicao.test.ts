@@ -161,7 +161,6 @@ it("mantém conteúdo, responsáveis e auditoria consistentes ao editar um rascu
     for (const falta of [
       { itens: [] },
       { locais: [] },
-      { responsavelId: null },
       { descricaoCurta: "" },
     ]) {
       await expect(
@@ -172,9 +171,11 @@ it("mantém conteúdo, responsáveis e auditoria consistentes ao editar um rascu
       ).rejects.toMatchObject({ status: 400 });
     }
     const atualizado = await salvar(
-      { ...base, itens, descricaoCurta: "Publicado" },
+      { ...base, itens, descricaoCurta: "Publicado", responsavelId: null },
       revisao,
     );
+    expect(atualizado.ativo).toBe(true);
+    expect(atualizado.responsavelId).toBeNull();
     const emailAvulso = "responsavel-externo@example.test";
     const comEmail = await salvar(
       {
@@ -217,24 +218,24 @@ it("mantém conteúdo, responsáveis e auditoria consistentes ao editar um rascu
       { id: final.id, versao: comEmail.versao },
     );
     expect(edicaoLegada.responsavelEmail).toBe(emailAvulso);
-    await expect(
-      salvar(
-        {
-          ...base,
-          itens,
-          descricaoCurta: "Publicado",
-          responsavelId: null,
-          responsavelEmail: null,
-        },
-        { id: final.id, versao: edicaoLegada.versao },
-      ),
-    ).rejects.toMatchObject({ status: 400 });
+    const semContato = await salvar(
+      {
+        ...base,
+        itens,
+        descricaoCurta: "Publicado",
+        responsavelId: null,
+        responsavelEmail: null,
+      },
+      { id: final.id, versao: edicaoLegada.versao },
+    );
+    expect(semContato.ativo).toBe(true);
+    expect(semContato.responsavelEmail).toBeNull();
 
     const perfil = await db.perfil.create({ data: { nome: chave } });
     await db.portalPerfil.create({
       data: { portalId: final.id, perfilId: perfil.id },
     });
-    const retirado = await publicar(edicaoLegada.versao, false);
+    const retirado = await publicar(semContato.versao, false);
     await expect(
       salvar(base, { id: final.id, versao: edicaoLegada.versao }),
     ).rejects.toMatchObject({ status: 409 });

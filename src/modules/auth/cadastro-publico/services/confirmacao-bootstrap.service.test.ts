@@ -93,6 +93,7 @@ function createRepository(transaction: CadastroPublicoTransaction) {
 const confirmationInput = {
   authUserId,
   funcionarioId,
+  email,
   requestId,
 };
 

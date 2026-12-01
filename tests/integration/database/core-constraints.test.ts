@@ -239,25 +239,21 @@ describe("constraints centrais do banco", () => {
     );
   });
 
-  it("rejeita usuário REGULAR sem funcionário", async () => {
-    const usuarioId = randomUUID();
+  it("admite usuário REGULAR sem funcionário", async () => {
+    const id = randomUUID();
+    trackedIds.usuarios.add(id);
 
-    trackedIds.usuarios.add(usuarioId);
-
-    await expectPrismaError(
-      () =>
-        prismaTest.usuario.create({
-          data: {
-            id: usuarioId,
-            authUserId: randomUUID(),
-            email: uniqueEmail("regular-sem-funcionario"),
-            tipoUsuario: TipoUsuario.REGULAR,
-            status: StatusUsuario.AGUARDANDO_ACESSO,
-          },
-        }),
-      "P2039",
-      ["Code: `23514`", "ck_usuarios_tipo_funcionario"],
-    );
+    await expect(
+      prismaTest.usuario.create({
+        data: {
+          id,
+          authUserId: randomUUID(),
+          email: uniqueEmail("regular-sem-funcionario"),
+          tipoUsuario: TipoUsuario.REGULAR,
+          status: StatusUsuario.AGUARDANDO_ACESSO,
+        },
+      }),
+    ).resolves.toMatchObject({ funcionarioId: null });
   });
 
   it("rejeita uma segunda conta ADMIN com status ATIVO", async () => {

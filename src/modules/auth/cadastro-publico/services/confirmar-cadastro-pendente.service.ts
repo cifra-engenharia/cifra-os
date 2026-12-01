@@ -13,6 +13,7 @@ import type {
   CadastroPublicoRepository,
   CadastroPublicoTransaction,
 } from "../repositories/cadastro-publico.repository";
+import { normalizeCorporateEmail } from "../security/normalization";
 import { validateUuid } from "./validation";
 
 export type ResultadoConfirmacaoTransacional =
@@ -65,11 +66,16 @@ export class ConfirmarCadastroPendenteService {
         input.authUserId,
         "AUTH_USER_DIVERGENTE",
       ),
-      funcionarioId: validateIdentityUuid(
-        input.funcionarioId,
-        "METADATA_FUNCIONARIO_INVALIDA",
-      ),
+      funcionarioId:
+        input.funcionarioId === null
+          ? null
+          : validateIdentityUuid(
+              input.funcionarioId,
+              "METADATA_FUNCIONARIO_INVALIDA",
+            ),
+      email: normalizeCorporateEmail(input.email),
       requestId: validateUuid(input.requestId),
+      cadastroPendenteId: input.cadastroPendenteId,
     };
   }
 
@@ -77,10 +83,11 @@ export class ConfirmarCadastroPendenteService {
     transaction: CadastroPublicoTransaction,
     input: ConfirmarCadastroPendenteInput,
   ): Promise<void> {
-    await transaction.acquireAdvisoryLocks([
-      `cadastro-publico:auth-user:${input.authUserId}`,
-      `cadastro-publico:funcionario:${input.funcionarioId}`,
-    ]);
+    const keys = [`cadastro-publico:auth-user:${input.authUserId}`];
+    if (input.funcionarioId !== null) {
+      keys.push(`cadastro-publico:funcionario:${input.funcionarioId}`);
+    }
+    await transaction.acquireAdvisoryLocks(keys);
   }
 
   async executeInTransaction(
@@ -110,15 +117,31 @@ export class ConfirmarCadastroPendenteService {
       };
     }
 
-    const funcionario = await transaction.findFuncionarioById(
-      input.funcionarioId,
-    );
+    if (input.funcionarioId !== null) {
+      const funcionario = await transaction.findFuncionarioById(
+        input.funcionarioId,
+      );
+      if (!funcionario?.possuiVinculoAtivo) {
+        return { status: "INCONSISTENTE", codigo: "FUNCIONARIO_INATIVO" };
+      }
+    }
 
-    if (!funcionario?.possuiVinculoAtivo) {
-      return {
-        status: "INCONSISTENTE",
-        codigo: "FUNCIONARIO_INATIVO",
-      };
+    if (pending.funcionarioId === null && pending.email !== input.email) {
+      const localUser =
+        pending.status === StatusCadastroPendente.CONFIRMADO
+          ? await transaction.findLocalUserByAuthUserId(input.authUserId)
+          : null;
+      if (localUser?.email !== input.email) {
+        return { status: "INCONSISTENTE", codigo: "EMAIL_DIVERGENTE" };
+      }
+    }
+
+    if (
+      pending.funcionarioId === null &&
+      input.cadastroPendenteId !== undefined &&
+      pending.id !== input.cadastroPendenteId
+    ) {
+      return { status: "INCONSISTENTE", codigo: "PROVA_NAVEGADOR_INVALIDA" };
     }
 
     if (pending.status === StatusCadastroPendente.CONFIRMADO) {
@@ -140,6 +163,13 @@ export class ConfirmarCadastroPendenteService {
     }
 
     const now = await transaction.getDatabaseNow();
+
+    if (
+      pending.funcionarioId === null &&
+      input.cadastroPendenteId === undefined
+    ) {
+      return { status: "INCONSISTENTE", codigo: "PROVA_NAVEGADOR_INVALIDA" };
+    }
 
     if (pending.expiraEm <= now) {
       const expired = await transaction.transitionPending({

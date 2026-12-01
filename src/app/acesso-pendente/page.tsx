@@ -1,24 +1,30 @@
 import { randomUUID } from "node:crypto";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { isBasicPortalsSignupEnabled } from "@/core/config/env-server";
 import { StatusUsuario } from "@/generated/prisma/client";
 import {
   type CodigoInconsistenciaVinculoAuth,
   InconsistenciaVinculoAuthError,
 } from "@/modules/auth/cadastro-publico/domain/errors";
+import {
+  confirmationReceiptCookie,
+  readConfirmationReceipt,
+} from "@/modules/auth/cadastro-publico/security/browser-proof";
+import type {
+  BootstrapUsuarioLocalInput,
+  BootstrapUsuarioLocalOutput,
+} from "@/modules/auth/cadastro-publico/domain/types";
 import { extractAuthenticatedCadastroIdentity } from "@/modules/auth/cadastro-publico/services/auth-identity";
-
-type Claims = {
-  sub?: unknown;
-  email?: unknown;
-  app_metadata?: unknown;
-};
+import type { SessionClaims } from "@/modules/auth/session/session-auth.gateway";
+import type { InitialApplicationSession } from "@/modules/auth/session/session-policy.repository";
 
 type AccessPendingSupabaseClient = {
   auth: {
     getClaims(): Promise<{
-      data: { claims: Claims } | null;
+      data: { claims: SessionClaims } | null;
       error: unknown;
     }>;
     signOut(options: { scope: "local" }): Promise<{ error: unknown }>;
@@ -27,17 +33,21 @@ type AccessPendingSupabaseClient = {
 
 type AccessPendingDependencies = {
   createSupabaseClient(): Promise<AccessPendingSupabaseClient>;
-  bootstrap(input: {
-    authUserId: string;
-    funcionarioId: string;
-    email: string;
-    requestId: string;
-  }): Promise<{ status: StatusUsuario }>;
+  bootstrap(
+    input: BootstrapUsuarioLocalInput,
+  ): Promise<BootstrapUsuarioLocalOutput>;
+  prepararSessaoConfirmada?(
+    claims: SessionClaims,
+  ): Promise<InitialApplicationSession>;
   registrarInconsistencia(input: {
     requestId: string;
     codigo: CodigoInconsistenciaVinculoAuth;
   }): Promise<void>;
   requestIdFactory(): string;
+  recuperarConfirmacao?(
+    authUserId: string,
+    sessionId: unknown,
+  ): Promise<string | undefined>;
 };
 
 export type AccessPendingResolution =
@@ -87,13 +97,22 @@ export async function resolveAccessPending(
     const identity = extractAuthenticatedCadastroIdentity(
       claimsResult.data.claims,
     );
+    const cadastroPendenteId = await dependencies.recuperarConfirmacao?.(
+      identity.authUserId,
+      claimsResult.data.claims.session_id,
+    );
+    const sessaoConfirmada = cadastroPendenteId
+      ? await dependencies.prepararSessaoConfirmada?.(claimsResult.data.claims)
+      : undefined;
     const result = await dependencies.bootstrap({
       ...identity,
       requestId,
+      ...(cadastroPendenteId ? { cadastroPendenteId } : {}),
+      ...(sessaoConfirmada ? { sessaoConfirmada } : {}),
     });
 
     if (result.status === StatusUsuario.ATIVO) {
-      return "ATIVO";
+      return result.criado && !sessaoConfirmada ? "LOGIN" : "ATIVO";
     }
 
     if (result.status === StatusUsuario.INATIVO) {
@@ -130,6 +149,21 @@ async function createDefaultDependencies(): Promise<AccessPendingDependencies> {
     createSupabaseClient:
       createSupabaseServerClient as () => Promise<AccessPendingSupabaseClient>,
     bootstrap: (input) => runtime.bootstrapUsuarioLocal.execute(input),
+    ...(isBasicPortalsSignupEnabled() && {
+      async prepararSessaoConfirmada(claims: SessionClaims) {
+        const { createSessionRuntime } =
+          await import("@/modules/auth/session/runtime");
+        const { sessionPolicy } = await createSessionRuntime();
+        return sessionPolicy.prepareInitialSession(claims);
+      },
+    }),
+    async recuperarConfirmacao(authUserId, sessionId) {
+      return readConfirmationReceipt(
+        (await cookies()).get(confirmationReceiptCookie)?.value,
+        authUserId,
+        sessionId,
+      );
+    },
     registrarInconsistencia: (input) =>
       runtime.registrarInconsistenciaAuth.execute(input),
     requestIdFactory: randomUUID,

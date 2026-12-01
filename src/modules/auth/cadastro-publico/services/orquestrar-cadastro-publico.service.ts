@@ -62,12 +62,23 @@ export class OrquestrarCadastroPublicoService {
     await this.passwordPolicy.validatePassword(input.senha);
 
     const email = normalizeCorporateEmail(input.email);
-    const emailRedirectTo = this.confirmationUrlFactory();
     const pending = await this.pendingManager.execute({
-      funcionarioId: input.funcionarioId,
       email,
       requestId: input.requestId,
     });
+
+    if (pending.acao === "SEM_ALTERACAO") {
+      return GENERIC_RESULT;
+    }
+
+    const confirmationUrl = new URL(this.confirmationUrlFactory());
+    const cadastroPorEmail =
+      pending.acao === "CRIAR_USUARIO_AUTH" || pending.cadastroPorEmail;
+    confirmationUrl.searchParams.set(
+      "cadastro",
+      cadastroPorEmail ? pending.cadastroPendenteId : "",
+    );
+    const emailRedirectTo = confirmationUrl.toString();
 
     if (pending.acao === "REENVIAR_CONFIRMAR_EMAIL") {
       try {
@@ -93,7 +104,6 @@ export class OrquestrarCadastroPublicoService {
     }
 
     return this.createAuthUser({
-      funcionarioId: input.funcionarioId,
       email,
       senha: input.senha,
       requestId: input.requestId,
@@ -104,7 +114,6 @@ export class OrquestrarCadastroPublicoService {
   }
 
   private async createAuthUser(input: {
-    funcionarioId: string;
     email: string;
     senha: string;
     requestId: string;
@@ -172,10 +181,21 @@ export class OrquestrarCadastroPublicoService {
       return this.failPending(input, failureCode);
     }
 
-    let boundPending;
+    try {
+      await this.authGateway.atualizarMetadata(verifiedUser.id, {
+        userMetadata: { signup_nonce: null },
+        appMetadata: { cadastro_publico_email: true },
+      });
+    } catch {
+      const failureCode = await this.compensateCreatedAuthUser(
+        verifiedUser.id,
+        CodigoFalhaCadastroPendente.APP_METADATA_FALHOU,
+      );
+      return this.failPending(input, failureCode);
+    }
 
     try {
-      boundPending = await this.pendingTransition.vincularAuthUser({
+      await this.pendingTransition.vincularAuthUser({
         cadastroPendenteId: input.cadastroPendenteId,
         authUserId: verifiedUser.id,
         versao: input.versao,
@@ -188,32 +208,7 @@ export class OrquestrarCadastroPublicoService {
       return this.failPending(input, failureCode);
     }
 
-    const userMetadata = { ...verifiedUser.userMetadata };
-    delete userMetadata.signup_nonce;
-
-    try {
-      await this.authGateway.atualizarMetadata(verifiedUser.id, {
-        userMetadata,
-        appMetadata: {
-          ...verifiedUser.appMetadata,
-          funcionario_id: input.funcionarioId,
-        },
-      });
-    } catch {
-      const failureCode = await this.compensateCreatedAuthUser(
-        verifiedUser.id,
-        CodigoFalhaCadastroPendente.APP_METADATA_FALHOU,
-      );
-      return this.failPending(
-        {
-          ...input,
-          versao: boundPending.versao,
-        },
-        failureCode,
-      );
-    }
-
-    return GENERIC_RESULT;
+    return { ...GENERIC_RESULT, cadastroCriadoId: input.cadastroPendenteId };
   }
 
   private async compensateCreatedAuthUser(

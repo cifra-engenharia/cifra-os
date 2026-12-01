@@ -1,6 +1,7 @@
 import "server-only";
 
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { z } from "zod";
 
 import { prisma } from "@/core/database/prisma";
@@ -27,6 +28,17 @@ function areaCatalogo(slug: string) {
 }
 
 const catalogo = new CatalogoPortaisRepository(prisma);
+
+export const resolverEntradaAutenticada = cache(async () => {
+  const access = await requirePrivateRouteAccess();
+  const somentePortais =
+    access.tipoUsuario === "REGULAR" &&
+    (await catalogo.possuiApenasPortaisBasicos(access.usuarioId));
+  return {
+    access,
+    inicio: somentePortais ? ("/portais" as const) : ("/" as const),
+  };
+});
 
 export async function listarPortaisCatalogo(
   estadoSlug: string,

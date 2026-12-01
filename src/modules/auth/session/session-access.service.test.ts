@@ -158,6 +158,39 @@ describe("ResolveSessionAccessService", () => {
       expect(gateway.signOutCurrent).toHaveBeenCalledOnce();
     },
   );
+  it.each([
+    [StatusUsuario.AGUARDANDO_ACESSO, "AGUARDANDO_ACESSO"],
+    [StatusUsuario.ATIVO, "AUTORIZADO"],
+    [StatusUsuario.INATIVO, "BLOQUEADO"],
+  ])(
+    "resolve a conta corporativa sem vínculo com status %s",
+    async (status, expected) => {
+      gateway.getClaims.mockResolvedValue(
+        claims({ app_metadata: { cadastro_publico_email: true } }),
+      );
+      repository.findByAuthUserId.mockResolvedValue(
+        localUser({ tipoUsuario: TipoUsuario.REGULAR, status }),
+      );
+
+      await expect(createService().execute()).resolves.toMatchObject({
+        status: expected,
+      });
+    },
+  );
+
+  it("recusa marca de cadastro informada em user_metadata", async () => {
+    gateway.getClaims.mockResolvedValue(
+      claims({ user_metadata: { cadastro_publico_email: true } }),
+    );
+    repository.findByAuthUserId.mockResolvedValue(
+      localUser({ tipoUsuario: TipoUsuario.REGULAR }),
+    );
+
+    await expect(createService().execute()).resolves.toEqual({
+      status: "BLOQUEADO",
+    });
+  });
+
   it("não reutiliza vínculo antigo de regular", async () => {
     const initial = localUser({
       tipoUsuario: TipoUsuario.REGULAR,

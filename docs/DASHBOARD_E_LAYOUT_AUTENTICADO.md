@@ -87,6 +87,12 @@ tipo.
 
 ## Navegação
 
+Quando **Portais básicos** é o único perfil ativo de uma conta regular e está
+sem permissões de módulos, a navegação principal oferece apenas **Portais**.
+A entrada em `/` e o link da marca levam ao catálogo. Essa regra vale na
+sidebar expandida, compacta e no menu móvel. A visibilidade de cada portal
+continua vinculada aos perfis e locais cadastrados.
+
 Os itens navegáveis neste marco são:
 
 - Dashboard;

@@ -1,11 +1,8 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { describe, expect, it } from "vitest";
 
-import { StatusCadastroPendente, TipoUsuario } from "@/generated/prisma/client";
 import { prismaTest } from "@/core/database/prisma-test";
-import {
-  executarConsultaCadastroPublico,
-  executarCriacaoCadastroPublico,
-} from "@/modules/auth/cadastro-publico/actions/cadastro-publico.actions";
+import { executarCriacaoCadastroPublico } from "@/modules/auth/cadastro-publico/actions/cadastro-publico.submission";
 import type {
   AuthUserCadastroPublico,
   AtualizarMetadataAuthInput,
@@ -13,44 +10,11 @@ import type {
   CadastrarUsuarioAuthInput,
 } from "@/modules/auth/cadastro-publico/gateways/cadastro-publico-auth.gateway";
 import { PrismaCadastroPublicoRepository } from "@/modules/auth/cadastro-publico/repositories/cadastro-publico.repository";
-import { CadastroPublicoHmac } from "@/modules/auth/cadastro-publico/security/hmac";
-import { CadastroPublicoStepToken } from "@/modules/auth/cadastro-publico/security/registration-step-token";
-import { ConsultarFuncionarioCadastroPublicoService } from "@/modules/auth/cadastro-publico/services/consultar-funcionario.service";
+import { extractAuthenticatedCadastroIdentity } from "@/modules/auth/cadastro-publico/services/auth-identity";
+import { BootstrapUsuarioLocalService } from "@/modules/auth/cadastro-publico/services/bootstrap-usuario-local.service";
 import { GerenciarPendenciaCadastroPublicoService } from "@/modules/auth/cadastro-publico/services/gerenciar-pendencia.service";
 import { OrquestrarCadastroPublicoService } from "@/modules/auth/cadastro-publico/services/orquestrar-cadastro-publico.service";
-import { ConsumirRateLimitCadastroPublicoService } from "@/modules/auth/cadastro-publico/services/rate-limit.service";
 import { TransicionarCadastroPendenteService } from "@/modules/auth/cadastro-publico/services/transicionar-cadastro.service";
-import { beforeEach, afterAll, afterEach, describe, expect, it } from "vitest";
-
-let initialAdmins = 0;
-beforeEach(async () => {
-  initialAdmins = await prismaTest.usuario.count({
-    where: { tipoUsuario: "ADMIN" },
-  });
-});
-import {
-  createFuncionarioPessoaData,
-  createVinculoFuncionarioData,
-} from "../funcionario-fixtures";
-
-const repository = new PrismaCadastroPublicoRepository(prismaTest);
-const rateLimit = new ConsumirRateLimitCadastroPublicoService(
-  repository,
-  new CadastroPublicoHmac(() => Buffer.alloc(32, 41)),
-);
-const consultation = new ConsultarFuncionarioCadastroPublicoService(
-  repository,
-  rateLimit,
-);
-const pendingManager = new GerenciarPendenciaCadastroPublicoService(repository);
-const pendingTransition = new TransicionarCadastroPendenteService(repository);
-const stepToken = new CadastroPublicoStepToken(() => Buffer.alloc(32, 43));
-const confirmationUrl = "https://erp.cifraengenharia.com.br/auth/confirm";
-
-const trackedEmployeeIds = new Set<string>();
-const trackedUserIds = new Set<string>();
-const trackedPendingIds = new Set<string>();
-const trackedAttemptRequestIds = new Set<string>();
 
 class InterfaceFlowAuthGateway implements CadastroPublicoAuthGateway {
   readonly users = new Map<string, AuthUserCadastroPublico>();
@@ -87,10 +51,12 @@ class InterfaceFlowAuthGateway implements CadastroPublicoAuthGateway {
       throw new Error("Usuário simulado ausente.");
     }
 
+    const userMetadata = { ...current.userMetadata, ...input.userMetadata };
+    if (userMetadata.signup_nonce === null) delete userMetadata.signup_nonce;
     this.users.set(authUserId, {
       ...current,
-      userMetadata: input.userMetadata,
-      appMetadata: input.appMetadata,
+      userMetadata,
+      appMetadata: { ...current.appMetadata, ...input.appMetadata },
     });
   }
 
@@ -99,299 +65,221 @@ class InterfaceFlowAuthGateway implements CadastroPublicoAuthGateway {
   }
 }
 
-function createCpf(): string {
-  return randomInt(10_000_000_000, 99_999_999_999).toString();
-}
+const repository = new PrismaCadastroPublicoRepository(prismaTest);
+const senha = "senha-de-teste-do-cadastro";
 
-function createIp(): string {
-  return `198.51.${randomInt(1, 254)}.${randomInt(1, 254)}`;
-}
+describe("cadastro com e-mail corporativo no schema test", () => {
+  const cenarios = [
+    "ativo",
+    "inativo",
+    "ausente",
+    "com permissões",
+    "fora de dev",
+  ];
 
-function createEmail(): string {
-  return `it-interface-${randomUUID()}@cifraengenharia.com.br`;
-}
+  it.each(cenarios)("confirma com perfil inicial %s", async (situacao) => {
+    const email = `it-cadastro-${randomUUID()}@cifraengenharia.com.br`;
+    const gateway = new InterfaceFlowAuthGateway();
+    const service = new OrquestrarCadastroPublicoService(
+      new GerenciarPendenciaCadastroPublicoService(repository),
+      new TransicionarCadastroPendenteService(repository),
+      gateway,
+      randomUUID,
+      () => "http://127.0.0.1:3100/auth/confirm",
+    );
+    const bootstrap = new BootstrapUsuarioLocalService(
+      repository,
+      situacao !== "fora de dev",
+    );
+    const perfil =
+      situacao === "ausente"
+        ? null
+        : await prismaTest.perfil.create({
+            data: {
+              nome: "Portais básicos",
+              ativo: situacao !== "inativo",
+              ...(situacao === "com permissões" && {
+                permissoes: {
+                  create: {
+                    permissao: {
+                      connect: { codigo: "admin.usuarios.gerenciar_perfis" },
+                    },
+                  },
+                },
+              }),
+            },
+          });
+    const perfilId = situacao === "ativo" ? perfil!.id : null;
 
-async function createEmployee(active = true) {
-  const employee = await prismaTest.funcionario.create({
-    data: {
-      ...createFuncionarioPessoaData(),
-      nome: "Danilo Souza Brun",
-      cpf: createCpf(),
-      vinculos: {
-        create: {
-          ...createVinculoFuncionarioData(),
-          dataDesligamento: active
-            ? null
-            : new Date("2026-01-31T00:00:00.000Z"),
+    try {
+      await expect(
+        executarCriacaoCadastroPublico(
+          { email, senha, confirmarSenha: senha },
+          {
+            orquestrar: (input) => service.execute(input),
+            requestIdFactory: randomUUID,
+          },
+        ),
+      ).resolves.toEqual({ status: "SUCESSO" });
+
+      const pending = await prismaTest.cadastroPendente.findFirstOrThrow({
+        where: { email },
+      });
+      expect(pending).toMatchObject({
+        funcionarioId: null,
+        status: "PENDENTE",
+      });
+      expect(
+        await prismaTest.usuario.findUnique({ where: { email } }),
+      ).toBeNull();
+
+      const authUser = gateway.users.get(pending.authUserId ?? "");
+      if (!authUser) throw new Error("Cadastro ausente no Auth.");
+      const identity = extractAuthenticatedCadastroIdentity({
+        sub: authUser.id,
+        email,
+        app_metadata: authUser.appMetadata,
+      });
+      await expect(
+        bootstrap.execute({
+          ...identity,
+          email: "divergente@cifraengenharia.com.br",
+          requestId: randomUUID(),
+        }),
+      ).rejects.toMatchObject({ code: "EMAIL_DIVERGENTE" });
+
+      await expect(
+        bootstrap.execute({ ...identity, requestId: randomUUID() }),
+      ).rejects.toMatchObject({ code: "PROVA_NAVEGADOR_INVALIDA" });
+      const agora = new Date();
+      const sessaoConfirmada = {
+        sessionId: randomUUID(),
+        iniciadaEm: agora,
+        ultimaAtividadeEm: agora,
+        timeoutInatividadeMinutos: 240,
+        duracaoMaximaHoras: 8,
+      };
+      const input = {
+        ...identity,
+        cadastroPendenteId: pending.id,
+        sessaoConfirmada,
+      };
+      const resultados = await Promise.all([
+        bootstrap.execute({ ...input, requestId: randomUUID() }),
+        bootstrap.execute({ ...input, requestId: randomUUID() }),
+      ]);
+      expect(resultados.filter((resultado) => resultado.criado)).toHaveLength(
+        1,
+      );
+      const created = resultados.find((resultado) => resultado.criado)!;
+      expect(created).toMatchObject({
+        status: perfilId ? "ATIVO" : "AGUARDANDO_ACESSO",
+        criado: true,
+      });
+      expect(resultados.find((resultado) => !resultado.criado)).toEqual({
+        ...created,
+        criado: false,
+      });
+      await expect(
+        bootstrap.execute({
+          ...input,
+          cadastroPendenteId: randomUUID(),
+          requestId: randomUUID(),
+        }),
+      ).rejects.toMatchObject({ code: "PROVA_NAVEGADOR_INVALIDA" });
+      await expect(
+        bootstrap.execute({ ...identity, requestId: randomUUID() }),
+      ).resolves.toEqual({
+        ...created,
+        criado: false,
+      });
+      await expect(
+        prismaTest.usuario.findUnique({
+          where: { email },
+          include: { perfis: true, sessoesAplicacao: true },
+        }),
+      ).resolves.toMatchObject({
+        funcionarioId: null,
+        tipoUsuario: "REGULAR",
+        perfis: perfilId ? [{ perfilId }] : [],
+        sessoesAplicacao: perfilId ? [sessaoConfirmada] : [],
+      });
+
+      const audit = await prismaTest.auditoria.findMany({
+        where: { entidadeId: { in: [pending.id, created.usuarioId] } },
+      });
+      const serialized = JSON.stringify(audit);
+      const criacoes = audit.filter(
+        (evento) => evento.entidadeId === created.usuarioId,
+      );
+      expect(criacoes).toHaveLength(1);
+      if (perfilId) {
+        expect(criacoes[0]).toMatchObject({
+          dadosNovos: { status: "ATIVO", perfilIds: [perfilId] },
+          camposAlterados: ["tipo_usuario", "status", "perfilIds"],
+        });
+        await prismaTest.sessaoAplicacao.delete({
+          where: { sessionId: sessaoConfirmada.sessionId },
+        });
+        await expect(
+          bootstrap.execute({ ...input, requestId: randomUUID() }),
+        ).resolves.toEqual({ ...created, criado: false });
+        expect(
+          await prismaTest.sessaoAplicacao.count({
+            where: { usuarioId: created.usuarioId },
+          }),
+        ).toBe(0);
+        await prismaTest.usuarioPerfil.delete({
+          where: {
+            usuarioId_perfilId: { usuarioId: created.usuarioId, perfilId },
+          },
+        });
+        await expect(
+          bootstrap.execute({ ...identity, requestId: randomUUID() }),
+        ).resolves.toEqual({
+          usuarioId: created.usuarioId,
+          status: "AGUARDANDO_ACESSO",
+          criado: false,
+        });
+        expect(
+          await prismaTest.usuarioPerfil.count({
+            where: { usuarioId: created.usuarioId },
+          }),
+        ).toBe(0);
+      }
+      expect(serialized).not.toContain(email);
+      expect(serialized).not.toContain(senha);
+      expect(serialized).not.toContain("signup_nonce");
+    } finally {
+      const pending = await prismaTest.cadastroPendente.findMany({
+        where: { email },
+        select: { id: true },
+      });
+      const user = await prismaTest.usuario.findUnique({
+        where: { email },
+        select: { id: true },
+      });
+      await prismaTest.auditoria.deleteMany({
+        where: {
+          entidadeId: {
+            in: [...pending.map(({ id }) => id), ...(user ? [user.id] : [])],
+          },
         },
-      },
-    },
-  });
-  trackedEmployeeIds.add(employee.id);
-  return employee;
-}
-
-function createOrchestrator(gateway: CadastroPublicoAuthGateway) {
-  return new OrquestrarCadastroPublicoService(
-    pendingManager,
-    pendingTransition,
-    gateway,
-    randomUUID,
-    () => confirmationUrl,
-  );
-}
-
-async function consultEmployee(employee: { id: string; cpf: string }) {
-  const requestId = randomUUID();
-  trackedAttemptRequestIds.add(requestId);
-
-  return executarConsultaCadastroPublico(
-    { cpf: employee.cpf },
-    {
-      headers: new Headers({ "x-forwarded-for": createIp() }),
-      consultar: (input) => consultation.execute(input),
-      stepToken,
-      requestIdFactory: () => requestId,
-    },
-  );
-}
-
-async function finishRegistration(
-  temporaryLink: string,
-  gateway: InterfaceFlowAuthGateway,
-  email = createEmail(),
-) {
-  return executarCriacaoCadastroPublico(
-    {
-      vinculoTemporario: temporaryLink,
-      email,
-      senha: "senha-secreta-de-teste",
-      confirmarSenha: "senha-secreta-de-teste",
-    },
-    {
-      orquestrar: (input) => createOrchestrator(gateway).execute(input),
-      stepToken,
-      requestIdFactory: randomUUID,
-    },
-  );
-}
-
-async function cleanupOwnRecords() {
-  const pendingIds = [...trackedPendingIds];
-  const employeeIds = [...trackedEmployeeIds];
-  const userIds = [...trackedUserIds];
-  const attemptRequestIds = [...trackedAttemptRequestIds];
-
-  if (pendingIds.length > 0) {
-    await prismaTest.auditoria.deleteMany({
-      where: {
-        entidade: "CADASTRO_PENDENTE",
-        entidadeId: { in: pendingIds },
-      },
-    });
-  }
-
-  if (userIds.length > 0) {
-    await prismaTest.usuarioPerfil.deleteMany({
-      where: { usuarioId: { in: userIds } },
-    });
-    await prismaTest.auditoria.deleteMany({
-      where: { entidade: "USUARIO", entidadeId: { in: userIds } },
-    });
-    await prismaTest.usuario.deleteMany({
-      where: { id: { in: userIds } },
-    });
-  }
-
-  if (pendingIds.length > 0) {
-    await prismaTest.cadastroPendente.deleteMany({
-      where: { id: { in: pendingIds } },
-    });
-  }
-
-  if (attemptRequestIds.length > 0) {
-    await prismaTest.tentativaCadastroPublico.deleteMany({
-      where: { requestId: { in: attemptRequestIds } },
-    });
-  }
-
-  if (employeeIds.length > 0) {
-    await prismaTest.vinculoFuncionario.deleteMany({
-      where: { funcionarioId: { in: employeeIds } },
-    });
-    await prismaTest.funcionario.deleteMany({
-      where: { id: { in: employeeIds } },
-    });
-  }
-
-  trackedPendingIds.clear();
-  trackedEmployeeIds.clear();
-  trackedUserIds.clear();
-  trackedAttemptRequestIds.clear();
-}
-
-afterEach(async () => {
-  await cleanupOwnRecords();
-});
-
-afterAll(async () => {
-  await prismaTest.$disconnect();
-});
-
-describe("fluxo de interface do cadastro público no schema test", () => {
-  it("consulta aprovada emite vínculo opaco válido", async () => {
-    const employee = await createEmployee();
-    const result = await consultEmployee(employee);
-
-    expect(result).toMatchObject({
-      status: "ELEGIVEL",
-      nomeMascarado: "Danilo S. B.",
-    });
-
-    if (result.status !== "ELEGIVEL") {
-      throw new Error("A consulta deveria ser elegível.");
+      });
+      await prismaTest.cadastroPendente.deleteMany({ where: { email } });
+      await prismaTest.usuario.deleteMany({ where: { email } });
+      if (perfil) await prismaTest.perfil.delete({ where: { id: perfil.id } });
     }
-
-    expect(stepToken.verificar(result.vinculoTemporario)).toMatchObject({
-      funcionarioId: employee.id,
-    });
-    expect(JSON.stringify(result)).not.toContain(employee.id);
-    expect(JSON.stringify(result)).not.toContain(employee.cpf);
   });
 
-  it("identificador adulterado é rejeitado sem criar pendência", async () => {
-    const employee = await createEmployee();
-    const consultationResult = await consultEmployee(employee);
-
-    if (consultationResult.status !== "ELEGIVEL") {
-      throw new Error("A consulta deveria ser elegível.");
-    }
-
-    const lastCharacter = consultationResult.vinculoTemporario.endsWith("A")
-      ? "B"
-      : "A";
-    const tampered = `${consultationResult.vinculoTemporario.slice(0, -1)}${lastCharacter}`;
-    const gateway = new InterfaceFlowAuthGateway();
-    const result = await finishRegistration(tampered, gateway);
-
-    expect(result).toMatchObject({ status: "ERRO" });
-    expect(gateway.users.size).toBe(0);
+  it("recusa uma identidade sem vínculo que não passou pelo cadastro público", async () => {
     await expect(
-      prismaTest.cadastroPendente.count({
-        where: { funcionarioId: employee.id },
-      }),
-    ).resolves.toBe(0);
-  });
-
-  it("etapa final revalida vínculo empregatício ativo", async () => {
-    const employee = await createEmployee();
-    const consultationResult = await consultEmployee(employee);
-
-    if (consultationResult.status !== "ELEGIVEL") {
-      throw new Error("A consulta deveria ser elegível.");
-    }
-
-    await prismaTest.vinculoFuncionario.updateMany({
-      where: { funcionarioId: employee.id, dataDesligamento: null },
-      data: { dataDesligamento: new Date("2026-08-05T00:00:00.000Z") },
-    });
-    const gateway = new InterfaceFlowAuthGateway();
-    const result = await finishRegistration(
-      consultationResult.vinculoTemporario,
-      gateway,
-    );
-
-    expect(result).toMatchObject({ status: "ERRO" });
-    expect(gateway.users.size).toBe(0);
-    expect(JSON.stringify(result)).not.toContain("FUNCIONARIO_NAO_ELEGIVEL");
-  });
-
-  it("usuário local existente bloqueia o fluxo com resposta genérica", async () => {
-    const employee = await createEmployee();
-    const localUser = await prismaTest.usuario.create({
-      data: {
+      new BootstrapUsuarioLocalService(repository).execute({
         authUserId: randomUUID(),
-        funcionarioId: employee.id,
-        email: createEmail(),
-        tipoUsuario: TipoUsuario.REGULAR,
-        status: "AGUARDANDO_ACESSO",
-      },
-    });
-    trackedUserIds.add(localUser.id);
-    const result = await consultEmployee(employee);
-
-    expect(result).toEqual({
-      status: "ERRO",
-      mensagem:
-        "Não foi possível continuar o cadastro. Confira os dados ou procure o setor responsável.",
-    });
-  });
-
-  it("cria e vincula pendência sem criar usuário local ou Admin", async () => {
-    const employee = await createEmployee();
-    const consultationResult = await consultEmployee(employee);
-
-    if (consultationResult.status !== "ELEGIVEL") {
-      throw new Error("A consulta deveria ser elegível.");
-    }
-
-    const gateway = new InterfaceFlowAuthGateway();
-    const result = await finishRegistration(
-      consultationResult.vinculoTemporario,
-      gateway,
-    );
-    const pending = await prismaTest.cadastroPendente.findFirstOrThrow({
-      where: { funcionarioId: employee.id },
-    });
-    trackedPendingIds.add(pending.id);
-
-    expect(result).toEqual({ status: "SUCESSO" });
-    expect(pending.status).toBe(StatusCadastroPendente.PENDENTE);
-    expect(pending.authUserId).not.toBeNull();
-    expect(gateway.users.get(pending.authUserId!)).toMatchObject({
-      appMetadata: { funcionario_id: employee.id },
-    });
-    await expect(
-      prismaTest.usuario.count({
-        where: { funcionarioId: employee.id },
+        funcionarioId: null,
+        email: "sem-pendencia@cifraengenharia.com.br",
+        requestId: randomUUID(),
       }),
-    ).resolves.toBe(0);
-    await expect(
-      prismaTest.usuario.count({
-        where: { tipoUsuario: TipoUsuario.ADMIN },
-      }),
-    ).resolves.toBe(initialAdmins);
-  });
-
-  it("mantém auditoria sanitizada no fluxo concluído", async () => {
-    const employee = await createEmployee();
-    const consultationResult = await consultEmployee(employee);
-
-    if (consultationResult.status !== "ELEGIVEL") {
-      throw new Error("A consulta deveria ser elegível.");
-    }
-
-    const gateway = new InterfaceFlowAuthGateway();
-    const email = createEmail();
-    const result = await finishRegistration(
-      consultationResult.vinculoTemporario,
-      gateway,
-      email,
-    );
-    const pending = await prismaTest.cadastroPendente.findFirstOrThrow({
-      where: { funcionarioId: employee.id },
-    });
-    trackedPendingIds.add(pending.id);
-    const audits = await prismaTest.auditoria.findMany({
-      where: { entidadeId: pending.id },
-    });
-    const serialized = JSON.stringify(audits);
-
-    expect(result).toEqual({ status: "SUCESSO" });
-    expect(serialized).not.toContain(employee.cpf);
-    expect(serialized).not.toContain(email);
-    expect(serialized).not.toContain("senha-secreta-de-teste");
-    expect(serialized).not.toContain(consultationResult.vinculoTemporario);
-    expect(serialized).not.toContain("signup_nonce");
+    ).rejects.toMatchObject({ code: "PENDENCIA_NAO_ENCONTRADA" });
   });
 });

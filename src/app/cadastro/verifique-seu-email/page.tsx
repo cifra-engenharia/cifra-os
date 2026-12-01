@@ -16,12 +16,12 @@ export default function VerifiqueSeuEmailPage() {
           Verifique seu e-mail
         </h1>
         <p className="mt-4 text-base leading-7 text-secondary">
-          Seu cadastro foi recebido e enviamos uma mensagem de confirmação para
-          o e-mail corporativo informado.
+          Confira se chegou uma mensagem de confirmação no e-mail corporativo
+          informado.
         </p>
         <p className="mt-3 text-base leading-7 text-secondary">
-          Verifique também a caixa de spam. O acesso ao ERP será solicitado
-          depois que o endereço for confirmado.
+          Abra o link no mesmo navegador que você usou para se cadastrar. Se a
+          mensagem não aparecer, verifique a caixa de spam.
         </p>
         <Link
           href="/login"

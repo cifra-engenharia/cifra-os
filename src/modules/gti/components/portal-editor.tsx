@@ -39,16 +39,27 @@ function Campo({
   valor,
   limite,
   obrigatorio,
+  paraPublicar,
 }: {
   nome: string;
   label: string;
   valor?: string | null;
   limite?: number;
   obrigatorio?: boolean;
+  paraPublicar?: boolean;
 }) {
   return (
     <label className={styles.field}>
-      {label}
+      <span>
+        {label}
+        {paraPublicar ? (
+          <>
+            <span aria-hidden="true"> *</span> para publicar
+          </>
+        ) : (
+          obrigatorio && <span aria-hidden="true"> *</span>
+        )}
+      </span>
       <Input
         name={nome}
         defaultValue={valor ?? ""}
@@ -337,6 +348,12 @@ function Formulario({
           <legend className="sr-only">Conteúdo do portal</legend>
           <section className={styles.section}>
             <h2>Identificação</h2>
+            {!leitura && (
+              <p className="text-sm text-secondary">
+                <span aria-hidden="true">* </span>Campos obrigatórios. Os campos
+                marcados com “para publicar” podem ficar em branco no rascunho.
+              </p>
+            )}
             <div className={styles.pair}>
               <Campo
                 nome="nome"
@@ -346,8 +363,17 @@ function Formulario({
                 obrigatorio
               />
               <div>
-                <span className={styles.label}>Tipo de portal</span>
-                <Select value={tipo} onValueChange={setTipo} disabled={leitura}>
+                <span className={styles.label}>
+                  <span>
+                    Tipo de portal<span aria-hidden="true"> *</span>
+                  </span>
+                </span>
+                <Select
+                  value={tipo}
+                  onValueChange={setTipo}
+                  disabled={leitura}
+                  required
+                >
                   <SelectTrigger aria-label="Tipo de portal">
                     <SelectValue />
                   </SelectTrigger>
@@ -365,6 +391,8 @@ function Formulario({
               label="Descrição curta"
               valor={portal?.descricaoCurta}
               limite={200}
+              obrigatorio={portal?.ativo}
+              paraPublicar
             />
             <label className={styles.field}>
               Descrição completa
@@ -391,7 +419,12 @@ function Formulario({
               leitura={leitura}
             />
             <fieldset className={styles.locations}>
-              <legend>Locais de exibição</legend>
+              <legend>
+                <span>
+                  Locais de exibição<span aria-hidden="true"> *</span> para
+                  publicar
+                </span>
+              </legend>
               <div>
                 {[
                   ["AL", "Alagoas"],
@@ -420,7 +453,14 @@ function Formulario({
           </section>
           <section ref={itens} className={styles.section}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2>Itens de acesso</h2>
+              <h2>
+                <span>
+                  Itens de acesso<span aria-hidden="true"> *</span>{" "}
+                  <span className="text-sm font-normal text-secondary">
+                    pelo menos um para publicar
+                  </span>
+                </span>
+              </h2>
               {!leitura && (
                 <Button
                   ref={adicionarItem}
