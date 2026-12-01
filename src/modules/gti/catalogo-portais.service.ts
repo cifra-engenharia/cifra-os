@@ -5,22 +5,26 @@ import { cache } from "react";
 import { z } from "zod";
 
 import { prisma } from "@/core/database/prisma";
-import { requirePrivateRouteAccess } from "@/modules/auth/session/private-route.server";
+import { estadosLotacao, type UfLotacao } from "@/core/lotacao/estados";
+import { requireLotacao } from "@/modules/auth/lotacao/lotacao.server";
 import { CatalogoPortaisRepository } from "./catalogo-portais.repository";
 
-export const estadosCatalogo = [
-  { uf: "AL", slug: "alagoas", nome: "Alagoas" },
-  { uf: "SE", slug: "sergipe", nome: "Sergipe" },
-  { uf: "PE", slug: "pernambuco", nome: "Pernambuco" },
-] as const;
+export const estadosCatalogo = Object.values(estadosLotacao);
 
 export const areasCatalogo = [
   { codigo: "OPERACIONAL", slug: "operacional", nome: "Operacional" },
   { codigo: "COMERCIAL", slug: "comercial", nome: "Comercial" },
 ] as const;
 
-export function estadoCatalogo(slug: string) {
-  return estadosCatalogo.find((estado) => estado.slug === slug) ?? notFound();
+function estadoCatalogo(slug: string, ufLotacao: UfLotacao | null) {
+  const estado = estadosCatalogo.find((estado) => estado.slug === slug);
+  if (!estado || (ufLotacao && estado.uf !== ufLotacao)) notFound();
+  return estado;
+}
+
+export async function consultarEstadoCatalogo(slug: string) {
+  const { ufLotacao } = await requireLotacao();
+  return estadoCatalogo(slug, ufLotacao);
 }
 
 function areaCatalogo(slug: string) {
@@ -30,7 +34,7 @@ function areaCatalogo(slug: string) {
 const catalogo = new CatalogoPortaisRepository(prisma);
 
 export const resolverEntradaAutenticada = cache(async () => {
-  const access = await requirePrivateRouteAccess();
+  const { access } = await requireLotacao();
   const somentePortais =
     access.tipoUsuario === "REGULAR" &&
     (await catalogo.possuiApenasPortaisBasicos(access.usuarioId));
@@ -44,8 +48,8 @@ export async function listarPortaisCatalogo(
   estadoSlug: string,
   areaSlug: string,
 ) {
-  const leitor = await requirePrivateRouteAccess();
-  const estado = estadoCatalogo(estadoSlug);
+  const { access: leitor, ufLotacao } = await requireLotacao();
+  const estado = estadoCatalogo(estadoSlug, ufLotacao);
   const area = areaCatalogo(areaSlug);
   const portais = await catalogo.listar(leitor, {
     uf: estado.uf,
@@ -59,8 +63,8 @@ export async function obterPortalCatalogo(
   areaSlug: string,
   id: string,
 ) {
-  const leitor = await requirePrivateRouteAccess();
-  const estado = estadoCatalogo(estadoSlug);
+  const { access: leitor, ufLotacao } = await requireLotacao();
+  const estado = estadoCatalogo(estadoSlug, ufLotacao);
   const area = areaCatalogo(areaSlug);
   if (!z.uuid().safeParse(id).success) notFound();
 

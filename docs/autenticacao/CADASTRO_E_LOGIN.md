@@ -2,8 +2,11 @@
 
 ## Autocadastro
 
-Em `/cadastro`, o visitante informa o e-mail `@cifraengenharia.com.br`, a senha
-e a confirmação. O e-mail é normalizado em minúsculas e a senha segue a política
+Em `/cadastro`, o visitante informa o e-mail `@cifraengenharia.com.br`, a senha,
+a confirmação e o estado de lotação (Pernambuco, Alagoas, Sergipe ou Piauí).
+A UF declarada é guardada na pendência e copiada para a conta na confirmação.
+Um reenvio preserva a lotação da solicitação original. O e-mail é normalizado
+em minúsculas e a senha segue a política
 administrativa vigente, cujo mínimo é de oito caracteres. O servidor valida
 também o domínio e a igualdade das senhas antes de chamar o Supabase Auth.
 
@@ -56,6 +59,11 @@ Uma inconsistência leva a `/auth/confirmacao-invalida` e encerra a sessão atua
 Mais detalhes em [Bootstrap e sessão](BOOTSTRAP_E_SESSAO.md).
 
 ## Login
+
+Contas regulares sem lotação, inclusive as criadas antes da mudança, informam
+a UF antes de abrir a primeira tela privada após a autorização da sessão.
+A seleção inicial é registrada em auditoria e permanece na conta.
+Admin conserva a navegação em todos os estados.
 
 O login passa por Server Action, chama `signInWithPassword` e valida a identidade
 com `getClaims()`. O Admin ativo e os usuários regulares ativos com identidade

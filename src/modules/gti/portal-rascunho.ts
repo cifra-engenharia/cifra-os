@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ufsLotacao } from "@/core/lotacao/estados";
 
 function opcional(schema: z.ZodString) {
   return schema.nullish().transform((value) => value || null);
@@ -18,7 +19,7 @@ const item = z.strictObject({
   responsavelId: responsavel,
 });
 const local = z.strictObject({
-  uf: z.enum(["AL", "SE", "PE"]),
+  uf: z.enum(ufsLotacao),
   area: z.enum(["OPERACIONAL", "COMERCIAL"]),
 });
 

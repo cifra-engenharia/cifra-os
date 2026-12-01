@@ -38,6 +38,13 @@ L15.9,119.1L10.8,120.2L6.7,121.5L3,125L0,123.1L0,0Z`,
 };
 
 export const estadosNoMapa = {
+  PI: {
+    x: 44,
+    y: 55,
+    recorte: "0 0 222 129",
+    tamanhoDaSigla: 11,
+    contorno: contornosVizinhos.PI,
+  },
   PE: {
     x: 238.2,
     y: 60.7,

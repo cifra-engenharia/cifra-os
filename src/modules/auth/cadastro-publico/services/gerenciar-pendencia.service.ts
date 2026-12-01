@@ -56,6 +56,7 @@ export class GerenciarPendenciaCadastroPublicoService {
 
         const created = await transaction.createPending({
           email,
+          ufLotacao: input.ufLotacao,
           now,
           expiraEm: addHours(now, 24),
         });
@@ -68,8 +69,13 @@ export class GerenciarPendenciaCadastroPublicoService {
           dadosNovos: {
             status: created.status,
             expira_em: created.expiraEm.toISOString(),
+            ...(created.ufLotacao && { uf_lotacao: created.ufLotacao }),
           },
-          camposAlterados: ["status", "expira_em"],
+          camposAlterados: [
+            "status",
+            "expira_em",
+            ...(created.ufLotacao ? ["uf_lotacao"] : []),
+          ],
         });
 
         return {

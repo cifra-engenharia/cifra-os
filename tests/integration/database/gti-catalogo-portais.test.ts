@@ -3,6 +3,7 @@ import { afterAll, expect, it } from "vitest";
 import { createFuncionarioPessoaData } from "../funcionario-fixtures";
 import { prismaTest as db } from "@/core/database/prisma-test";
 import { CatalogoPortaisRepository } from "@/modules/gti/catalogo-portais.repository";
+import { LotacaoRepository } from "@/modules/auth/lotacao/lotacao.repository";
 import { PortalAcessosRepository } from "@/modules/gti/portal-acessos.repository";
 import { gerenciarAcessos } from "@/modules/gti/portal-acessos.service";
 
@@ -84,6 +85,7 @@ it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura apó
   const admin = { ...leitor, tipoUsuario: "ADMIN" } as const;
   const pe = { uf: "PE", area: "OPERACIONAL" } as const;
   const al = { uf: "AL", area: "OPERACIONAL" } as const;
+  const pi = { uf: "PI", area: "OPERACIONAL" } as const;
   const comercial = { uf: "PE", area: "COMERCIAL" } as const;
 
   try {
@@ -109,7 +111,7 @@ it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura apó
         ativo: true,
         descricaoCurta: "Consulta local",
         responsavelId: chave,
-        locais: { create: [pe, al] },
+        locais: { create: [pe, al, pi] },
         itens: {
           create: [
             {
@@ -152,6 +154,20 @@ it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura apó
         chave,
       );
     await alterar(0, [gestor.id, acesso.id], []);
+    expect(await naLista(al)).toEqual([]);
+    expect(await catalogo.obter(leitor, al, id)).toBeNull();
+    expect(await catalogo.obter(leitor, pe, id)).toBeNull();
+    expect(await catalogo.obter(admin, pi, id)).toMatchObject({ id });
+    const lotacao = new LotacaoRepository(db);
+    await Promise.all([
+      lotacao.registrarInicial(chave, "PE", chave),
+      lotacao.registrarInicial(chave, "PE", chave),
+    ]);
+    await lotacao.registrarInicial(chave, "AL", chave);
+    expect(await lotacao.obter(chave)).toBe("PE");
+    expect(await db.auditoria.count({
+      where: { usuarioId: chave, acao: "INFORMAR_LOTACAO" },
+    })).toBe(1);
     expect(await naLista()).toEqual([
       {
         id,
@@ -161,7 +177,9 @@ it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura apó
         tipo: "PAINEIS_BI",
       },
     ]);
-    expect(await naLista(al)).toHaveLength(1);
+    expect(await naLista(al)).toEqual([]);
+    expect(await naLista(pi)).toEqual([]);
+    expect(await catalogo.obter(leitor, pi, id)).toBeNull();
     expect(await naLista(comercial)).toEqual([]);
     expect(await catalogo.obter(leitor, comercial, id)).toBeNull();
 

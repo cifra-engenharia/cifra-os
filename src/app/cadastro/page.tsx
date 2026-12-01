@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function CadastroPage() {
   return (
-    <AuthPageFrame description="Depois de confirmar seu e-mail, aguarde a liberação de acesso pelo administrador.">
+    <AuthPageFrame description="Informe seu estado de lotação e confirme seu e-mail para solicitar acesso.">
       <CadastroPublicoForm />
     </AuthPageFrame>
   );

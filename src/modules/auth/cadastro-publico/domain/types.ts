@@ -6,6 +6,7 @@ import type {
   TipoUsuario,
 } from "@/generated/prisma/client";
 import type { InitialApplicationSession } from "@/modules/auth/session/session-policy.repository";
+import type { UfLotacao } from "@/core/lotacao/estados";
 
 export type RateLimitInput = {
   requestId: string;
@@ -38,6 +39,7 @@ export type ConsultaFuncionarioOutput =
 
 export type GerenciarPendenciaInput = {
   email: string;
+  ufLotacao?: UfLotacao;
   requestId: string;
 };
 
@@ -87,6 +89,7 @@ export type FalharCadastroInput = TransicionarCadastroInput & {
 
 export type CadastroPendenteRecord = {
   id: string;
+  ufLotacao: string | null;
   funcionarioId: string | null;
   authUserId: string | null;
   email: string;
@@ -107,6 +110,7 @@ export type CadastroPendenteRecord = {
 export type OrquestrarCadastroPublicoInput = {
   email: string;
   senha: string;
+  ufLotacao?: UfLotacao;
   requestId: string;
 };
 

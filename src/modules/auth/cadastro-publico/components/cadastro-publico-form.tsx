@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { isUfLotacao } from "@/core/lotacao/estados";
+import { EstadoLotacaoSelect } from "@/modules/auth/lotacao/estado-lotacao-select";
 
 import { criarCadastroPublicoAction } from "../actions/cadastro-publico.actions";
 
@@ -33,7 +35,7 @@ const fields = [
   },
 ] as const;
 
-type Credentials = Record<(typeof fields)[number]["name"], string>;
+type Credentials = Record<(typeof fields)[number]["name"] | "ufLotacao", string>;
 
 function validateCredentials(value: Credentials): Partial<Credentials> {
   const errors: Partial<Credentials> = {};
@@ -48,6 +50,9 @@ function validateCredentials(value: Credentials): Partial<Credentials> {
   } else if (value.confirmarSenha !== value.senha) {
     errors.confirmarSenha = "As senhas devem ser iguais.";
   }
+  if (!isUfLotacao(value.ufLotacao)) {
+    errors.ufLotacao = "Selecione seu estado de lotação.";
+  }
   return errors;
 }
 
@@ -59,7 +64,7 @@ export function CadastroPublicoForm({
   const router = useRouter();
   const [publicError, setPublicError] = useState<string | null>(null);
   const form = useForm({
-    defaultValues: { email: "", senha: "", confirmarSenha: "" },
+    defaultValues: { email: "", senha: "", confirmarSenha: "", ufLotacao: "" },
     validators: {
       onSubmit: ({ value }) => {
         const errors = validateCredentials(value);
@@ -68,9 +73,10 @@ export function CadastroPublicoForm({
     },
     onSubmitInvalid: ({ value }) => {
       const errors = validateCredentials(value);
-      const firstInvalid = fields.find(({ name }) => errors[name]);
+      const firstInvalid = [...fields.map(({ name }) => name), "ufLotacao" as const]
+        .find((name) => errors[name]);
       if (firstInvalid) {
-        document.getElementById(firstInvalid.name)?.focus();
+        document.getElementById(firstInvalid)?.focus();
       }
     },
     onSubmit: async ({ value }) => {
@@ -161,6 +167,15 @@ export function CadastroPublicoForm({
             }}
           </form.Field>
         ))}
+        <form.Field name="ufLotacao">
+          {(field) => (
+            <EstadoLotacaoSelect
+              value={field.state.value}
+              onChange={field.handleChange}
+              error={field.state.meta.errors.find((error) => typeof error === "string")}
+            />
+          )}
+        </form.Field>
       </div>
 
       {publicError ? (

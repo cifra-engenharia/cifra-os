@@ -16,16 +16,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { withCorrelationId } from "@/core/http/correlation-message";
+import { estadosLotacao, isUfLotacao } from "@/core/lotacao/estados";
 import type { SelecaoAcessos } from "../portal-acessos.repository";
 import type { AlteracaoAcessos } from "../portal-acessos.service";
 
 type Dados = { selecao: SelecaoAcessos; podeEditar: boolean };
 type Opcao = SelecaoAcessos["opcoes"][number];
-const estados: Record<string, string> = {
-  AL: "Alagoas",
-  PE: "Pernambuco",
-  SE: "Sergipe",
-};
 
 function normalizarBusca(texto: string) {
   return texto.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
@@ -36,7 +32,7 @@ function locaisTexto({ locais }: { locais: { uf: string; area: string }[] }) {
     locais
       .map(
         ({ uf, area }) =>
-          `${estados[uf] ?? uf} · ${area === "OPERACIONAL" ? "Operacional" : "Comercial"}`,
+          `${isUfLotacao(uf) ? estadosLotacao[uf].nome : uf} · ${area === "OPERACIONAL" ? "Operacional" : "Comercial"}`,
       )
       .join(", ") || "Sem local cadastrado"
   );

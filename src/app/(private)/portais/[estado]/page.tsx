@@ -5,7 +5,7 @@ import {
 import { MapaAreasCatalogo } from "@/modules/gti/components/mapa-estados-catalogo";
 import {
   areasCatalogo,
-  estadoCatalogo,
+  consultarEstadoCatalogo,
 } from "@/modules/gti/catalogo-portais.service";
 
 export default async function EstadoPortaisPage({
@@ -13,7 +13,7 @@ export default async function EstadoPortaisPage({
 }: {
   params: Promise<{ estado: string }>;
 }) {
-  const estado = estadoCatalogo((await params).estado);
+  const estado = await consultarEstadoCatalogo((await params).estado);
   const caminho = "/portais/" + estado.slug;
 
   return (
