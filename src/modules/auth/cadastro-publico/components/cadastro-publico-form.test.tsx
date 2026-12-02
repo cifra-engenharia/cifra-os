@@ -8,6 +8,12 @@ const push = vi.fn();
 const email = "pessoa@cifraengenharia.com.br";
 const senha = "senha-de-teste";
 
+async function selecionarLotacao(user: ReturnType<typeof userEvent.setup>) {
+  screen.getByRole("combobox", { name: "Estado de lotação" }).focus();
+  await user.keyboard("{ArrowDown}");
+  await user.click(screen.getByRole("option", { name: "Piauí" }));
+}
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
 }));
@@ -16,7 +22,7 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 describe("CadastroPublicoForm", () => {
-  it("abre diretamente com os três campos e valida o domínio", async () => {
+  it("abre com o seletor de lotação e valida o domínio", async () => {
     const criarAction = vi.fn();
     const user = userEvent.setup();
     render(<CadastroPublicoForm criarAction={criarAction} />);
@@ -27,6 +33,7 @@ describe("CadastroPublicoForm", () => {
       "new-password",
     );
     expect(screen.getByLabelText("Confirmar senha")).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Estado de lotação" })).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Voltar ao login" }),
     ).toHaveAttribute("href", "/login");
@@ -63,11 +70,15 @@ describe("CadastroPublicoForm", () => {
     await user.clear(confirmation);
     await user.type(confirmation, senha);
     await user.click(submit);
+    expect(screen.getByRole("combobox", { name: "Estado de lotação" })).toHaveFocus();
+    await selecionarLotacao(user);
+    await user.click(submit);
 
     expect(criarAction).toHaveBeenCalledExactlyOnceWith({
       email,
       senha,
       confirmarSenha: senha,
+      ufLotacao: "PI",
     });
     await waitFor(() =>
       expect(push).toHaveBeenCalledWith("/cadastro/verifique-seu-email"),
@@ -85,6 +96,7 @@ describe("CadastroPublicoForm", () => {
     await user.type(screen.getByLabelText("E-mail corporativo"), email);
     await user.type(screen.getByLabelText("Senha"), senha);
     await user.type(screen.getByLabelText("Confirmar senha"), senha);
+    await selecionarLotacao(user);
     await user.click(screen.getByRole("button", { name: "Criar cadastro" }));
     expect(
       screen.getByRole("button", { name: "Criando cadastro..." }),

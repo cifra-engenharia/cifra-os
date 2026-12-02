@@ -149,6 +149,21 @@ export function AccessContextProvider({
   );
 }
 
+export function IncorporacaoBanner({ email }: { email: string }) {
+  return (
+    <div className="grid shrink-0 grid-cols-[3.75rem_minmax(0,1fr)_3.75rem] items-center gap-x-2 border-b border-border bg-accent-soft px-3 text-accent-foreground sm:grid-cols-[10rem_minmax(0,1fr)_10rem] sm:px-4 lg:px-7">
+      <IncorporacaoAction targetId={null} />
+      <p
+        role="status"
+        className="col-start-2 min-w-0 py-1 text-center text-xs leading-tight sm:text-sm"
+      >
+        Incorporando o usuário{" "}
+        <strong className="wrap-anywhere">{email}</strong>
+      </p>
+    </div>
+  );
+}
+
 export function IncorporacaoAction({ targetId }: { targetId: string | null }) {
   const revision = useContext(RevisionContext);
   const [pending, setPending] = useState(false);

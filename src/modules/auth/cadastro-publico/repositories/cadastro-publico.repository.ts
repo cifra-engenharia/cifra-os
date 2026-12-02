@@ -97,6 +97,7 @@ export interface CadastroPublicoTransaction {
   ): Promise<CadastroPendenteRecord | null>;
   createPending(input: {
     email: string;
+    ufLotacao?: string;
     expiraEm: Date;
     now: Date;
   }): Promise<CadastroPendenteRecord>;
@@ -143,6 +144,7 @@ export interface CadastroPublicoTransaction {
   createLocalUser(input: {
     authUserId: string;
     funcionarioId: string | null;
+    ufLotacao?: string | null;
     email: string;
     status: StatusUsuario;
     perfilId?: string;
@@ -171,6 +173,7 @@ export interface CadastroPublicoRepository {
 function toPendingRecord(record: CadastroPendente): CadastroPendenteRecord {
   return {
     id: record.id,
+    ufLotacao: record.ufLotacao,
     funcionarioId: record.funcionarioId,
     authUserId: record.authUserId,
     email: record.email,
@@ -390,12 +393,14 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
 
   async createPending(input: {
     email: string;
+    ufLotacao?: string;
     expiraEm: Date;
     now: Date;
   }): Promise<CadastroPendenteRecord> {
     const record = await this.transaction.cadastroPendente.create({
       data: {
         email: input.email,
+        ufLotacao: input.ufLotacao,
         expiraEm: input.expiraEm,
         createdAt: input.now,
         updatedAt: input.now,
@@ -609,6 +614,7 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
   async createLocalUser(input: {
     authUserId: string;
     funcionarioId: string | null;
+    ufLotacao?: string | null;
     email: string;
     status: StatusUsuario;
     perfilId?: string;
@@ -619,6 +625,7 @@ class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
       data: {
         authUserId: input.authUserId,
         funcionarioId: input.funcionarioId,
+        ufLotacao: input.ufLotacao,
         email: input.email,
         tipoUsuario: "REGULAR",
         status: input.status,

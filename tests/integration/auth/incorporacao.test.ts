@@ -16,6 +16,7 @@ import {
 import { PortalHistoricoRepository } from "@/modules/gti/portal-historico.repository";
 import { PortalRepository } from "@/modules/gti/portais.repository";
 import { portalRascunhoSchema } from "@/modules/gti/portal-rascunho";
+import { informarLotacao } from "@/modules/auth/lotacao/informar-lotacao.action";
 
 const request = vi.hoisted(() => ({
   headers: new Headers(),
@@ -148,8 +149,33 @@ it("isola a sessão, aplica as permissões do alvo e preserva o operador no hist
     );
     expect(actor.usuarioId).toBe(target.id);
 
+    request.headers = new Headers({ [METODO_REQUISICAO]: "POST" });
+    const form = new FormData();
+    form.set("ufLotacao", "PI");
+    await expect(informarLotacao(null, form)).rejects.toMatchObject({
+      code: "ACCESS_CONTEXT_CHANGED",
+    });
+    request.headers = new Headers({ [METODO_REQUISICAO]: "POST" });
+    form.set(CONTEXTO_ACESSO, revision);
+    await expect(informarLotacao(null, form)).rejects.toThrow("NEXT_REDIRECT");
+    expect(await db.usuario.findUniqueOrThrow({ where: { id: target.id } }))
+      .toMatchObject({ ufLotacao: "PI" });
+    expect(await db.usuario.findUniqueOrThrow({ where: { id: operator.id } }))
+      .toMatchObject({ ufLotacao: null });
+    expect(await db.auditoria.findFirstOrThrow({
+      where: { entidadeId: target.id, acao: "INFORMAR_LOTACAO" },
+    })).toMatchObject({
+      usuarioId: operator.id,
+      usuarioIncorporadoId: target.id,
+      usuarioIncorporadoEmail: target.email,
+    });
+
     const portal = await new PortalRepository(db).salvar(
-      portalRascunhoSchema.parse({ nome: fixture, tipo: "LINKS_FORMULARIOS" }),
+      portalRascunhoSchema.parse({
+        nome: fixture,
+        tipo: "LINKS_FORMULARIOS",
+        locais: [{ uf: "PI", area: "OPERACIONAL" }],
+      }),
       actor.usuarioId,
       fixture,
     );
@@ -251,6 +277,9 @@ it("isola a sessão, aplica as permissões do alvo e preserva o operador no hist
       }),
     ).toMatchObject({ usuarioIncorporadoId: null });
   } finally {
+    await db.auditoria.deleteMany({
+      where: { entidadeId: target.id, acao: "INFORMAR_LOTACAO" },
+    });
     if (portalId) {
       await db.auditoria.deleteMany({
         where: { entidadeId: portalId, requestId: fixture },

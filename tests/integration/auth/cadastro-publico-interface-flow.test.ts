@@ -114,7 +114,7 @@ describe("cadastro com e-mail corporativo no schema test", () => {
     try {
       await expect(
         executarCriacaoCadastroPublico(
-          { email, senha, confirmarSenha: senha },
+          { email, senha, confirmarSenha: senha, ufLotacao: "PI" },
           {
             orquestrar: (input) => service.execute(input),
             requestIdFactory: randomUUID,
@@ -127,6 +127,7 @@ describe("cadastro com e-mail corporativo no schema test", () => {
       });
       expect(pending).toMatchObject({
         funcionarioId: null,
+        ufLotacao: "PI",
         status: "PENDENTE",
       });
       expect(
@@ -200,6 +201,7 @@ describe("cadastro com e-mail corporativo no schema test", () => {
         }),
       ).resolves.toMatchObject({
         funcionarioId: null,
+        ufLotacao: "PI",
         tipoUsuario: "REGULAR",
         perfis: perfilId ? [{ perfilId }] : [],
         sessoesAplicacao: perfilId ? [sessaoConfirmada] : [],
@@ -215,8 +217,8 @@ describe("cadastro com e-mail corporativo no schema test", () => {
       expect(criacoes).toHaveLength(1);
       if (perfilId) {
         expect(criacoes[0]).toMatchObject({
-          dadosNovos: { status: "ATIVO", perfilIds: [perfilId] },
-          camposAlterados: ["tipo_usuario", "status", "perfilIds"],
+          dadosNovos: { status: "ATIVO", uf_lotacao: "PI", perfilIds: [perfilId] },
+          camposAlterados: ["tipo_usuario", "status", "uf_lotacao", "perfilIds"],
         });
         await prismaTest.sessaoAplicacao.delete({
           where: { sessionId: sessaoConfirmada.sessionId },

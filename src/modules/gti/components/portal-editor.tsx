@@ -1,5 +1,6 @@
 "use client";
 
+import { estadosLotacao } from "@/core/lotacao/estados";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -428,11 +429,7 @@ function Formulario({
                 </span>
               </legend>
               <div>
-                {[
-                  ["AL", "Alagoas"],
-                  ["SE", "Sergipe"],
-                  ["PE", "Pernambuco"],
-                ].map(([uf, estado]) => (
+                {Object.values(estadosLotacao).map(({ uf, nome: estado }) => (
                   <fieldset key={uf}>
                     <legend>{estado}</legend>
                     {["OPERACIONAL", "COMERCIAL"].map((area) => (

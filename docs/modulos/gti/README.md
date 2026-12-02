@@ -10,7 +10,7 @@ Em **GTI → Gestão de portais**, quem possui `portais.administracao.visualizar
 
 Os itens seguem a ordem exibida. **Remover item** retira a linha do formulário imediatamente. A remoção é gravada ao selecionar **Salvar portal**. Cada um tem nome único no portal e endereço de acesso obrigatório. Imagem, base e acesso aceitam texto livre. Base e horário pertencem aos painéis de BI. Para mudar para Links e formulários, limpe esses campos nos itens indicados.
 
-Os locais disponíveis são as áreas Operacional e Comercial de Alagoas, Sergipe e Pernambuco. Portal e itens aceitam responsáveis ativos, e a indicação de responsável é opcional. No responsável geral do portal, selecione **Não consta** para cadastrar um e-mail de contato avulso. O e-mail é obrigatório ao escolher essa opção. O formulário exibe o contato atual e avisa quando um responsável vinculado precisa de substituição. Alterar outro campo preserva esse vínculo.
+Os locais disponíveis são as áreas Operacional e Comercial de Alagoas, Sergipe, Pernambuco e Piauí. Portal e itens aceitam responsáveis ativos, e a indicação de responsável é opcional. No responsável geral do portal, selecione **Não consta** para cadastrar um e-mail de contato avulso. O e-mail é obrigatório ao escolher essa opção. O formulário exibe o contato atual e avisa quando um responsável vinculado precisa de substituição. Alterar outro campo preserva esse vínculo.
 
 A edição exige a versão do cadastro. Uma versão desatualizada exige recarga. Cada gravação registra um evento GTI na mesma transação, com executor, portal, versão e correlação. O histórico omite endereços de acesso, base, imagem e e-mails de contato.
 
@@ -36,7 +36,8 @@ Cada portal afetado recebe um evento de auditoria com os perfis adicionados ou r
 
 ## Consulta de portais por estado e área
 
-No menu **Portais**, escolha Alagoas, Sergipe ou Pernambuco no mapa ou na
+Para contas regulares, **Portais** abre diretamente no estado de lotação. O
+Admin pode escolher Alagoas, Sergipe, Pernambuco ou Piauí no mapa ou na
 lista. A próxima tela destaca o estado escolhido no mapa e oferece as áreas
 **Operacional** e **Comercial** ao lado. Em telas estreitas, as áreas ficam
 abaixo do mapa. Os mapas usam as
@@ -49,7 +50,8 @@ escolher outra localização.
 
 A aplicação consulta a sessão e o banco a cada nova leitura. Lista e detalhe
 exigem um portal ativo no estado e na área solicitados. Um usuário regular
-também precisa de pelo menos um perfil ativo vinculado ao portal. O Admin
+só pode consultar o estado da própria lotação e precisa de pelo menos um perfil
+ativo vinculado ao portal. Links diretos seguem os mesmos critérios. O Admin
 dispensa a concessão por perfil. A permissão de gestão e o vínculo como
 responsável seguem a mesma regra de consulta dos usuários regulares. Depois
 da revogação do último acesso, o cartão desaparece na próxima consulta e o
