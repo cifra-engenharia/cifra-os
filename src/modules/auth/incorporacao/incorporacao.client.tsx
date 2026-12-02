@@ -191,10 +191,10 @@ export function IncorporacaoAction({ targetId }: { targetId: string | null }) {
     <div className={targetId ? undefined : "min-w-0 justify-self-start"}>
       <Button
         type="button"
-        variant={targetId ? "outline" : "ghost"}
+        variant="ghost"
         className={
           targetId
-            ? "gap-1.5"
+            ? "whitespace-nowrap text-secondary"
             : "min-h-11! gap-1.5 whitespace-nowrap px-1.5! py-0! text-xs sm:min-h-9! sm:text-sm pointer-coarse:min-h-11!"
         }
         aria-label={targetId ? undefined : "Sair da incorporação"}
@@ -202,7 +202,7 @@ export function IncorporacaoAction({ targetId }: { targetId: string | null }) {
         onClick={() => void change()}
       >
         {targetId ? (
-          "Incorporar usuário"
+          "Incorporar"
         ) : (
           <>
             <IconArrowLeft size={18} aria-hidden="true" />

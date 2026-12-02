@@ -241,10 +241,11 @@ export function UsuariosPageContent({
                           item.tipo === "REGULAR" && (
                             <UsuarioStatusAction id={item.id} />
                           )}
-                        <Actions capabilities={capabilities} />
                         {item.podeIncorporar ? (
-                            <IncorporacaoAction targetId={item.id} />
-                          ) : null}
+                          <IncorporacaoAction targetId={item.id} />
+                        ) : (
+                          <Actions capabilities={capabilities} />
+                        )}
                         {capabilities.editar && item.tipo === "REGULAR" && (
                           <UsuarioEmailAction id={item.id} />
                         )}
