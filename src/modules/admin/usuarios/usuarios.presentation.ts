@@ -13,6 +13,7 @@ export type UsuarioPresentation = {
   tipo: "REGULAR" | "ADMIN";
   perfis: Array<{ id: string; nome: string; ativo: boolean }>;
   ultimoLogin: string | null;
+  podeIncorporar?: boolean;
 };
 
 export function presentUsuario(user: UsuarioListRecord): UsuarioPresentation {
@@ -74,8 +75,12 @@ export function presentUsuarioDetail({
           tentativasFalhas: senha.tentativasFalhas,
         }
       : null,
-    historico: historico.map((item) => ({
+    historico: historico.map(({ usuario: executor, usuarioIncorporadoEmail, ...item }) => ({
       ...item,
+      ...(usuarioIncorporadoEmail ? {
+        incorporado: usuarioIncorporadoEmail,
+        executor: executor?.funcionario?.nome ?? executor?.email ?? "Sem executor identificado",
+      } : {}),
       createdAt: item.createdAt.toISOString(),
       ...(item.retencao
         ? {

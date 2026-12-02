@@ -1,5 +1,7 @@
 "use client";
 
+import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
+
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -360,6 +362,7 @@ function StatusActionForm({
 
   return (
     <form action={formAction} className="text-right">
+      <AccessContextField />
       <input type="hidden" name="id" value={cargo.id} />
       <input type="hidden" name="versao" value={cargo.versao} />
       <StatusSubmitButton active={cargo.ativo} />

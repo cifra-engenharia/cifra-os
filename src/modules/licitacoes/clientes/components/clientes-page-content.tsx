@@ -1,5 +1,7 @@
 "use client";
 
+import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
+
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -422,6 +424,7 @@ function ClienteStatusDialog({
           Confirme a {operation} de <strong>{cliente.nome}</strong>.
         </p>
         <form action={formAction} className="mt-6">
+          <AccessContextField />
           <input type="hidden" name="id" value={cliente.id} />
           <input type="hidden" name="versao" value={cliente.versao} />
           <div className="flex justify-end gap-3 border-t border-border pt-5">

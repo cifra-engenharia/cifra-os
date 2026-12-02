@@ -1,5 +1,7 @@
 "use server";
 
+import { registerFormAccessContext } from "@/modules/auth/incorporacao/request-context.server";
+
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireAllPermissions } from "@/modules/auth/authorization/authorization.server";
@@ -50,6 +52,7 @@ export async function createContratoAction(
   _previous: ContratoActionState,
   formData: FormData,
 ): Promise<ContratoActionState> {
+  await registerFormAccessContext(formData);
   const { createContratoRuntime } = await import("./runtime");
   return executeContratoCreate(contratoFormDataInput(formData), {
     authorize: requireAllPermissions,
@@ -145,6 +148,7 @@ export async function updateContratoAction(
   _previous: ContratoActionState,
   formData: FormData,
 ): Promise<ContratoActionState> {
+  await registerFormAccessContext(formData);
   const { createContratoRuntime } = await import("./runtime");
   return executeContratoUpdate(contratoFormDataInput(formData), {
     authorize: requireAllPermissions,
@@ -158,6 +162,7 @@ async function runStatusAction(
   operation: "INATIVAR" | "REATIVAR",
   formData: FormData,
 ): Promise<ContratoActionState> {
+  await registerFormAccessContext(formData);
   try {
     const permission =
       operation === "INATIVAR"

@@ -1,5 +1,7 @@
 # Auditoria
 
+Quando uma ação é feita durante uma incorporação, o executor continua em `usuario_id`. O ID e o e-mail da conta incorporada ficam em campos próprios, e o histórico que já contém a ação mostra as duas identidades. [Incorporação de usuários](autenticacao/INCORPORACAO_DE_USUARIOS.md).
+
 ## Contrato administrativo — ADM-016 / DAN-42
 
 A auditoria administrativa reutiliza `Auditoria`. Novos eventos registram

@@ -171,6 +171,11 @@ function Detail({
                 </p>
                 <p className="mt-1 text-xs text-muted">
                   {event.autor} · {formatDate(event.createdAt)}
+                  {event.incorporado ? (
+                    <span className="block break-all">
+                      Incorporando {event.incorporado}
+                    </span>
+                  ) : null}
                 </p>
                 {event.conteudo || event.descricaoOcorrencia ? (
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm">

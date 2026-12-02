@@ -1,4 +1,6 @@
 "use client";
+
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -29,7 +31,7 @@ const labels = {
   INCERTA: "Resultado incerto; confira novamente a mesma tentativa",
 };
 async function post<T>(input: unknown): Promise<T> {
-  const response = await fetch(endpoint, {
+  const response = await fetchWithAccessContext(endpoint, {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },

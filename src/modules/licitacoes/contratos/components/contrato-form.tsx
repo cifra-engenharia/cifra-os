@@ -1,5 +1,7 @@
 "use client";
 
+import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
+
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { IconArrowLeft, IconPlus, IconTrash } from "@tabler/icons-react";
@@ -150,6 +152,7 @@ export function ContratoForm({
         <p className="mt-1 text-sm text-muted">{description}</p>
       </header>
       <form ref={formRef} action={submit} className="min-w-0 space-y-5">
+        <AccessContextField />
         <fieldset disabled={isPending} className="min-w-0 space-y-5">
           {hiddenFields}
           <FormSection

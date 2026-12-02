@@ -1,5 +1,7 @@
 "use server";
 
+import { registerFormAccessContext } from "@/modules/auth/incorporacao/request-context.server";
+
 import { randomUUID } from "node:crypto";
 
 import { z } from "zod";
@@ -68,6 +70,7 @@ async function runCargoAction(
   mutation: CargoMutation,
   formData: FormData,
 ): Promise<CargoActionState> {
+  await registerFormAccessContext(formData);
   const { createCargoRuntime } = await import("./runtime");
   const runtime = createCargoRuntime();
   const result = await executeCargoMutation(

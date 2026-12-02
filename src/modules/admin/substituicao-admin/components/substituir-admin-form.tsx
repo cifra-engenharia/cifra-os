@@ -1,4 +1,6 @@
 "use client";
+
+import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
 import { useActionState } from "react";
 import {
   adminTransferAction,
@@ -92,6 +94,7 @@ export function SubstituirAdminForm({
           {open && (
             <div className="grid gap-3">
               <form action={action} className="grid gap-3">
+                <AccessContextField />
                 <input type="hidden" name="id" value={op.id} />
                 <input type="hidden" name="versao" value={op.versao} />
                 <button
@@ -114,6 +117,7 @@ export function SubstituirAdminForm({
                 )}
               </form>
               <form action={action} className="grid gap-3">
+                <AccessContextField />
                 <input type="hidden" name="id" value={op.id} />
                 <input type="hidden" name="versao" value={op.versao} />
                 <label className="flex items-center gap-3 text-sm">
@@ -143,6 +147,7 @@ export function SubstituirAdminForm({
           action={action}
           className="grid gap-5 rounded-xl border border-border bg-surface p-5"
         >
+          <AccessContextField />
           <input type="hidden" name="acao" value="INICIAR" />
           <input
             type="hidden"

@@ -1,3 +1,4 @@
+import { attributedAudit } from "@/core/audit/audit-attribution.server";
 import {
   type Contrato,
   type ContratoGarantia,
@@ -314,7 +315,7 @@ class PrismaContratoTransaction implements ContratoTransaction {
     changedFields: Prisma.InputJsonValue;
   }): Promise<void> {
     await this.transaction.auditoria.create({
-      data: {
+      data: await attributedAudit({
         modulo: "LICITACOES",
         entidade: "CONTRATO",
         entidadeId: input.contratoId,
@@ -324,7 +325,7 @@ class PrismaContratoTransaction implements ContratoTransaction {
         usuarioId: input.usuarioId,
         requestId: input.requestId,
         versaoEntidade: input.version,
-      },
+      }),
     });
   }
   async createUpdateAudit(input: {
@@ -338,7 +339,7 @@ class PrismaContratoTransaction implements ContratoTransaction {
     action?: "ATUALIZACAO" | "INATIVACAO" | "REATIVACAO";
   }) {
     await this.transaction.auditoria.create({
-      data: {
+      data: await attributedAudit({
         modulo: "LICITACOES",
         entidade: "CONTRATO",
         entidadeId: input.contratoId,
@@ -349,7 +350,7 @@ class PrismaContratoTransaction implements ContratoTransaction {
         usuarioId: input.usuarioId,
         requestId: input.requestId,
         versaoEntidade: input.version,
-      },
+      }),
     });
   }
 }

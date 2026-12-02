@@ -1,4 +1,6 @@
 "use client";
+
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -31,7 +33,7 @@ const statuses = {
   AGUARDANDO_ACESSO: "Aguardando acesso",
 };
 async function request(path: string, method = "GET", body?: unknown) {
-  const response = await fetch(`/api/gti/usuarios${path}`, {
+  const response = await fetchWithAccessContext(`/api/gti/usuarios${path}`, {
     method,
     credentials: "same-origin",
     cache: "no-store",

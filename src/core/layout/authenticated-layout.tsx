@@ -22,6 +22,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { IncorporacaoAction } from "@/modules/auth/incorporacao/incorporacao.client";
 import { gtiNavigationItems } from "@/modules/gti/navigation";
 import { CifraLogo } from "@/components/brand/cifra-logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -58,6 +59,7 @@ type AuthenticatedLayoutProps = {
   user: AuthenticatedUserPresentation;
   permissions?: readonly string[];
   logoutAction?: () => Promise<void>;
+  incorporatedEmail?: string;
 };
 
 type NavigationItem = {
@@ -905,6 +907,7 @@ export function AuthenticatedLayout({
   user,
   permissions = [],
   logoutAction = defaultLogoutAction,
+  incorporatedEmail,
 }: AuthenticatedLayoutProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
@@ -912,6 +915,15 @@ export function AuthenticatedLayout({
   return (
     <QueryProvider>
       <div className="flex h-[100dvh] flex-col overflow-hidden bg-background text-foreground">
+        {incorporatedEmail ? (
+          <div className="grid shrink-0 grid-cols-[3.75rem_minmax(0,1fr)_3.75rem] items-center gap-x-2 border-b border-border bg-accent-soft px-3 text-accent-foreground sm:grid-cols-[10rem_minmax(0,1fr)_10rem] sm:px-4 lg:px-7">
+            <IncorporacaoAction targetId={null} />
+            <p role="status" className="col-start-2 min-w-0 py-1 text-center text-xs leading-tight sm:text-sm">
+              Incorporando o usuário{" "}
+              <strong className="wrap-anywhere">{incorporatedEmail}</strong>
+            </p>
+          </div>
+        ) : null}
         <ApplicationBar
           inicio={user.inicio ?? "/"}
           isSidebarExpanded={isSidebarExpanded}

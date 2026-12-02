@@ -22,6 +22,15 @@ describe("privateApiResponse", () => {
     });
   });
 
+  it("identifica conflitos do contexto de acesso para atualizar a tela", () => {
+    const response = privateApiError(
+      new AuthorizationError("ACCESS_CONTEXT_CHANGED"),
+    );
+    expect(response.status).toBe(409);
+    expect(response.headers.get("x-cifra-contexto-desatualizado")).toBe("1");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
   it("sanitiza validação e falhas inesperadas", async () => {
     const validation = privateApiError(
       new z.ZodError([

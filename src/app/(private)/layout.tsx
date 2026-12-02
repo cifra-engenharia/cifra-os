@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 
+import {
+  AccessContextProvider,
+  AccessContextContent,
+} from "@/modules/auth/incorporacao/incorporacao.client";
 import { AuthenticatedLayout } from "@/core/layout/authenticated-layout";
 import { createAuthorizationRuntime } from "@/modules/auth/authorization/runtime";
 import { resolverEntradaAutenticada } from "@/modules/gti/catalogo-portais.service";
@@ -14,15 +18,21 @@ export default async function PrivateLayout({
   const permissions = await authorization.resolveEffectivePermissions(access);
 
   return (
-    <AuthenticatedLayout
-      user={{
-        identificacao: access.identificacao,
-        tipoUsuario: access.tipoUsuario,
-        inicio,
-      }}
-      permissions={[...permissions]}
+    <AccessContextProvider
+      key={access.contextoAcesso ?? "original"}
+      revision={access.contextoAcesso ?? null}
     >
-      {children}
-    </AuthenticatedLayout>
+      <AuthenticatedLayout
+        user={{
+          identificacao: access.identificacao,
+          tipoUsuario: access.tipoUsuario,
+          inicio,
+        }}
+        permissions={[...permissions]}
+        incorporatedEmail={access.incorporacao?.email}
+      >
+        <AccessContextContent>{children}</AccessContextContent>
+      </AuthenticatedLayout>
+    </AccessContextProvider>
   );
 }

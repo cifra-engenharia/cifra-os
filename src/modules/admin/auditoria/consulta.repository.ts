@@ -12,6 +12,7 @@ const select = {
   acao: true,
   createdAt: true,
   usuarioId: true,
+  usuarioIncorporadoEmail: true,
   requestId: true,
   versaoEntidade: true,
   resumo: true,
@@ -21,7 +22,10 @@ const select = {
   dadosNovos: true,
   usuario: { select: { email: true, funcionario: { select: { nome: true } } } },
 } satisfies Prisma.AuditoriaSelect;
-export type AuditRecord = Prisma.AuditoriaGetPayload<{ select: typeof select }>;
+type SelectedAuditRecord = Prisma.AuditoriaGetPayload<{ select: typeof select }>;
+export type AuditRecord = Omit<SelectedAuditRecord, "usuarioIncorporadoEmail"> & {
+  usuarioIncorporadoEmail?: string | null;
+};
 export type AuditReferences = {
   executores: Array<{ id: string; nome: string }>;
   entidades: string[];

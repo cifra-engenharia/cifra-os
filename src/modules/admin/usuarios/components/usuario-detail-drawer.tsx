@@ -182,6 +182,11 @@ function UsuarioDetailContent({
               <li key={item.id} className="bg-surface px-4 py-3">
                 <p className="font-semibold text-foreground">
                   {labelEnum(item.acao)}
+                  {item.incorporado ? (
+                    <span className="block break-all text-xs">
+                      Executado por {item.executor} · Incorporando {item.incorporado}
+                    </span>
+                  ) : null}
                 </p>
                 <p className="mt-1 text-xs text-muted">
                   {item.modulo} · {formatDate(item.createdAt)}

@@ -26,6 +26,8 @@ export type SessionAccessResult =
       usuarioId: string;
       tipoUsuario: TipoUsuario;
       identificacao: string;
+      contextoAcesso?: string | null;
+      incorporacao?: { email: string };
     }
   | { status: "AGUARDANDO_ACESSO" }
   | { status: "TROCA_SENHA_OBRIGATORIA"; usuarioId: string; sessionId: string }

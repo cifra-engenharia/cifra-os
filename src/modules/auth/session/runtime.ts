@@ -1,5 +1,7 @@
 import "server-only";
 
+import { z } from "zod";
+
 import { prisma } from "@/core/database/prisma";
 import { createSupabaseServerClient } from "@/core/supabase/server";
 import { createConfiguracaoRuntime } from "@/modules/admin/configuracoes/runtime";
@@ -15,14 +17,23 @@ export async function createSessionRuntime() {
   const supabase = await createSupabaseServerClient();
   const authGateway = new SupabaseSessionAuthGateway(supabase);
   const repository = new PrismaSessionAccessRepository(prisma);
+  const sessionRepository = new PrismaSessionPolicyRepository(prisma);
   const sessionPolicy = new EnforceSessionPolicyService(
-    new PrismaSessionPolicyRepository(prisma),
+    sessionRepository,
     createConfiguracaoRuntime().seguranca,
   );
 
   return {
     authGateway,
     sessionPolicy,
+    async revokeCurrentApplicationSession() {
+      const claims = await authGateway.getClaims();
+      const sessionId = z.uuid().safeParse(claims?.session_id);
+      const authUserId = z.uuid().safeParse(claims?.sub);
+      if (sessionId.success && authUserId.success) {
+        await sessionRepository.revoke(sessionId.data, authUserId.data);
+      }
+    },
     resolveAccess: new ResolveSessionAccessService(
       repository,
       authGateway,

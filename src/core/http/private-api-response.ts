@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { CONTEXTO_DESATUALIZADO } from "@/modules/auth/incorporacao/incorporacao";
 import { AuthorizationError } from "@/modules/auth/authorization/authorization.errors";
 
 const PRIVATE_RESPONSE_HEADERS = {
@@ -16,18 +17,30 @@ export function privateApiJson<T>(data: T, init?: ResponseInit) {
 }
 
 export function privateApiError(error: unknown, correlationId?: string) {
-  const response = (mensagem: string, status: number) =>
+  const response = (
+    mensagem: string,
+    status: number,
+    additionalHeaders?: Record<string, string>,
+  ) =>
     privateApiJson(
       { mensagem, ...(correlationId ? { correlationId } : {}) },
       {
         status,
-        ...(correlationId
-          ? { headers: { "X-Correlation-ID": correlationId } }
-          : {}),
+        headers: {
+          ...additionalHeaders,
+          ...(correlationId ? { "X-Correlation-ID": correlationId } : {}),
+        },
       },
     );
   if (error instanceof AuthorizationError) {
-    const status = error.code === "AUTHENTICATION_REQUIRED" ? 401 : 403;
+    const status =
+      error.code === "AUTHENTICATION_REQUIRED"
+        ? 401
+        : error.code === "ACCESS_CONTEXT_CHANGED"
+          ? 409
+          : 403;
+    if (status === 409)
+      return response(error.message, status, { [CONTEXTO_DESATUALIZADO]: "1" });
     return response(
       status === 401 ? "Autenticação necessária." : "Acesso não autorizado.",
       status,

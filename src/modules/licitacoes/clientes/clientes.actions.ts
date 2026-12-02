@@ -1,5 +1,7 @@
 "use server";
 
+import { registerFormAccessContext } from "@/modules/auth/incorporacao/request-context.server";
+
 import { randomUUID } from "node:crypto";
 
 import { z } from "zod";
@@ -68,6 +70,7 @@ async function runClienteAction(
   mutation: ClienteMutation,
   formData: FormData,
 ): Promise<ClienteActionState> {
+  await registerFormAccessContext(formData);
   const { createClienteRuntime } = await import("./runtime");
   const runtime = createClienteRuntime();
   return executeClienteMutation(mutation, Object.fromEntries(formData), {

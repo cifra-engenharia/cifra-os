@@ -1,4 +1,5 @@
 import "server-only";
+import { attributedAudit } from "@/core/audit/audit-attribution.server";
 
 import { z } from "zod";
 
@@ -312,5 +313,5 @@ export async function writeAdminAudit(
     // Zod errors may contain input values; expose only a controlled message.
     throw new Error("Evento de auditoria inválido.");
   }
-  await transaction.auditoria.create({ data });
+  await transaction.auditoria.create({ data: await attributedAudit(data) });
 }

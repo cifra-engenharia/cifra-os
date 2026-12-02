@@ -243,6 +243,10 @@ model MovimentacaoFuncionario {
   fimEm      DateTime?                     @map("fim_em") @db.Timestamptz(6)
   origem     OrigemMovimentacaoFuncionario
   createdAt  DateTime                      @default(now()) @map("created_at") @db.Timestamptz(6)
+  encerramentoExecutorEmail String? @map("encerramento_executor_email") @db.VarChar(320)
+  encerramentoUsuarioIncorporadoEmail String? @map("encerramento_usuario_incorporado_email") @db.VarChar(320)
+  executorEmail           String?                       @map("executor_email") @db.VarChar(320)
+  usuarioIncorporadoEmail String?                       @map("usuario_incorporado_email") @db.VarChar(320)
 
   vinculo  VinculoFuncionario @relation(fields: [vinculoId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   cargo    Cargo?             @relation(fields: [cargoId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -595,6 +599,8 @@ model HistoricoPendenciaAdministrativa {
   requestId           String                             @map("request_id") @db.Uuid
   versao              Int
   createdAt           DateTime                           @default(now()) @map("created_at") @db.Timestamptz(6)
+  usuarioIncorporadoId    String?                              @map("usuario_incorporado_id") @db.Uuid
+  usuarioIncorporadoEmail String?                              @map("usuario_incorporado_email") @db.VarChar(320)
 
   pendencia PendenciaAdministrativa @relation(fields: [pendenciaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   usuario   Usuario?                @relation(fields: [usuarioId], references: [id], onDelete: SetNull, onUpdate: Cascade)
@@ -620,6 +626,8 @@ model Auditoria {
   versaoEntidade  Int?                 @map("versao_entidade")
   createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   criticidade     CriticidadeAuditoria @default(NORMAL)
+  usuarioIncorporadoId    String?              @map("usuario_incorporado_id") @db.Uuid
+  usuarioIncorporadoEmail String?              @map("usuario_incorporado_email") @db.VarChar(320)
 
   usuario Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
@@ -639,6 +647,8 @@ model SessaoAplicacao {
   duracaoMaximaHoras        Int      @map("duracao_maxima_horas")
   createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                 DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  usuarioIncorporadoId      String?  @map("usuario_incorporado_id") @db.Uuid
+  contextoAcesso            String?  @map("contexto_acesso") @db.Uuid
 
   usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 

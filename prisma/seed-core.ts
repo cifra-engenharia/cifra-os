@@ -124,6 +124,10 @@ export const permissoes = [
     codigo: "admin.usuarios.visualizar",
     descricao: "Visualizar usuários do ERP.",
   },
+  {
+    codigo: "admin.usuarios.incorporar",
+    descricao: "Incorporar usuários na listagem de usuários.",
+  },
   { codigo: "admin.usuarios.criar", descricao: "Criar usuários." },
   { codigo: "admin.usuarios.editar", descricao: "Editar usuários." },
   {

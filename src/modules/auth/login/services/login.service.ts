@@ -97,6 +97,11 @@ export async function executarLogin(
 
 export async function executarLogout(
   dependencies: LogoutDependencies,
+  revokeCurrentSession?: () => Promise<void>,
 ): Promise<void> {
-  await dependencies.signOutCurrent();
+  try {
+    await revokeCurrentSession?.();
+  } finally {
+    await dependencies.signOutCurrent();
+  }
 }

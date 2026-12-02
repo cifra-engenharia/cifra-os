@@ -39,6 +39,18 @@ export function presentFuncionario(
       fimProrrogacao: formatDateInput(link.fimProrrogacao) || null,
       versao: link.versao,
       movimentacoes: link.movimentacoes.map((movement) => ({
+        ...(movement.usuarioIncorporadoEmail
+          ? {
+              incorporado: movement.usuarioIncorporadoEmail,
+              executor: movement.executorEmail,
+            }
+          : {}),
+        ...(movement.encerramentoUsuarioIncorporadoEmail
+          ? {
+              encerramentoIncorporado: movement.encerramentoUsuarioIncorporadoEmail,
+              encerramentoExecutor: movement.encerramentoExecutorEmail,
+            }
+          : {}),
         inicioEm: movement.inicioEm.toISOString(),
         fimEm: movement.fimEm?.toISOString() ?? null,
         origem: movement.origem,
