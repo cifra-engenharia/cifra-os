@@ -3,6 +3,7 @@ import { attributedAudit } from "@/core/audit/audit-attribution.server";
 
 import { z } from "zod";
 
+import { ufsLotacao } from "@/core/lotacao/estados";
 import { Prisma } from "@/generated/prisma/client";
 
 const uuid = z.uuid();
@@ -90,6 +91,7 @@ const snapshots = {
     perfilIds: z.array(uuid).optional(),
     email: z.email().optional(),
     status: statusUsuario.optional(),
+    uf_lotacao: z.enum(ufsLotacao).optional(),
     motivo: z.string().max(500).nullable().optional(),
     sessoesEncerradas: z.boolean().optional(),
     tipoUsuario: tipoUsuario.optional(),

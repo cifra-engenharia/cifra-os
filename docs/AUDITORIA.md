@@ -318,6 +318,10 @@ usuario_id = null
 request_id obrigatório no service
 ```
 
+Na confirmação do cadastro corporativo, o evento `USUARIO` de `CRIACAO`
+registra `uf_lotacao` nos dados novos e nos campos alterados quando a UF foi
+informada. A auditoria administrativa usa as mesmas UFs aceitas no cadastro.
+
 Não geram auditoria geral:
 
 - consulta de CPF;
