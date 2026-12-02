@@ -1,4 +1,6 @@
 "use client";
+import { useAccessContext } from "@/modules/auth/incorporacao/incorporacao.client";
+import { CONTEXTO_ACESSO } from "@/modules/auth/incorporacao/incorporacao";
 
 import { useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -52,6 +54,7 @@ function AuditoriaPolicyFields({
   savedMessage: string;
   onMessage(message: string): void;
 }) {
+  const accessContext = useAccessContext();
   const id = useId();
   const errorRef = useRef<HTMLParagraphElement>(null);
   const queryClient = useQueryClient();
@@ -94,6 +97,7 @@ function AuditoriaPolicyFields({
     startTransition(async () => {
       try {
         const result = await updateAuditoriaPolicyAction({
+          ...(accessContext ? { [CONTEXTO_ACESSO]: accessContext } : {}),
           prazo,
           meses: Number(meses),
           alcance,

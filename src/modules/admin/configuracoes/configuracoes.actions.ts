@@ -1,5 +1,7 @@
 "use server";
 
+import { registerFormAccessContext } from "@/modules/auth/incorporacao/request-context.server";
+
 import { randomUUID } from "node:crypto";
 
 import { requirePermission } from "@/modules/auth/authorization/authorization.server";
@@ -77,6 +79,7 @@ export async function updateConfiguracaoAction(
   _previous: ConfiguracaoActionState,
   formData: FormData,
 ): Promise<ConfiguracaoActionState> {
+  await registerFormAccessContext(formData);
   const { createConfiguracaoRuntime } = await import("./runtime");
   const runtime = createConfiguracaoRuntime();
   return executeConfiguracaoUpdate(

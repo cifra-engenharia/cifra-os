@@ -3,7 +3,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 
 import { privateRouteDestination } from "./private-route";
-import { createSessionRuntime } from "./runtime";
+import { resolveIncorporatedAccess } from "../incorporacao/runtime";
 import type { SessionAccessResult } from "./session-access.service";
 
 type AuthorizedSessionAccess = Extract<
@@ -12,8 +12,7 @@ type AuthorizedSessionAccess = Extract<
 >;
 
 export async function requirePrivateRouteAccess(): Promise<AuthorizedSessionAccess> {
-  const runtime = await createSessionRuntime();
-  const access = await runtime.resolveAccess.execute();
+  const access = await resolveIncorporatedAccess();
   const destination = privateRouteDestination(access);
 
   if (destination) {

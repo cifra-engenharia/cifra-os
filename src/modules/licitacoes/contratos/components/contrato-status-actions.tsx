@@ -1,5 +1,7 @@
 "use client";
 
+import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
+
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -89,6 +91,7 @@ function ContratoStatusAction({
               <strong>{codigo ?? `Contrato sem identificação — ${id}`}</strong>.
             </p>
             <form action={formAction} className="mt-6">
+              <AccessContextField />
               <input type="hidden" name="id" value={id} />
               <input type="hidden" name="versao" value={versao} />
               {!ativo ? (

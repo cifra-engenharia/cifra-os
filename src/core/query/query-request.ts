@@ -1,3 +1,4 @@
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { withCorrelationId } from "@/core/http/correlation-message";
 
 export class QueryRequestError extends Error {
@@ -11,7 +12,7 @@ export class QueryRequestError extends Error {
 }
 
 export async function requestJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, {
+  const response = await fetchWithAccessContext(url, {
     method: "GET",
     credentials: "same-origin",
     headers: { Accept: "application/json" },

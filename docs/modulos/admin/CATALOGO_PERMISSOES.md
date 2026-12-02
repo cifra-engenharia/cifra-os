@@ -47,6 +47,7 @@ auditoria.visualizar_rh
 admin.dashboard.visualizar
 
 admin.usuarios.visualizar
+admin.usuarios.incorporar
 admin.usuarios.criar
 admin.usuarios.editar
 admin.usuarios.alterar_status

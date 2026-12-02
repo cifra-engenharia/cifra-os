@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
+
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { IconPlus } from "@tabler/icons-react";
@@ -56,7 +58,7 @@ export function CriarUsuarioDialog({
     const data = new FormData(form);
     const perfilId = data.get("perfilId");
     try {
-      const response = await fetch("/api/administracao/usuarios", {
+      const response = await fetchWithAccessContext("/api/administracao/usuarios", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",

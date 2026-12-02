@@ -12,6 +12,7 @@ export type AuditoriaRecord = {
   dadosNovos: Prisma.JsonValue | null;
   camposAlterados: Prisma.JsonValue | null;
   usuarioId: string | null;
+  usuarioIncorporadoEmail?: string | null;
   requestId: string | null;
   versaoEntidade: number | null;
   createdAt: Date;
@@ -57,6 +58,7 @@ const eventSelect = {
   dadosNovos: true,
   camposAlterados: true,
   usuarioId: true,
+  usuarioIncorporadoEmail: true,
   requestId: true,
   versaoEntidade: true,
   createdAt: true,

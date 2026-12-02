@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
+
 import { useState } from "react";
 
 import { IconDownload } from "@tabler/icons-react";
@@ -19,7 +21,7 @@ export function ContratosExportButton({
   const exportCsv = async () => {
     setIsExporting(true);
     try {
-      const response = await fetch(contratoExportUrl(filters));
+      const response = await fetchWithAccessContext(contratoExportUrl(filters));
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as {
           mensagem?: string;

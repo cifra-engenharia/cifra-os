@@ -1,4 +1,5 @@
 "use client";
+import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
 import { useId, useRef, useState, useTransition } from "react";
 import {
   recoverAdminAction,
@@ -83,6 +84,7 @@ export function RecuperarAdminForm({
           className="grid gap-4"
           aria-busy={pending}
         >
+          <AccessContextField />
           <input type="hidden" name="requestId" value={requestId} />
           <input type="hidden" name="expectedAdminId" value={expectedAdminId} />
           <label

@@ -1,5 +1,7 @@
 "use client";
 
+import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
+
 import { useActionState, useEffect } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -90,6 +92,7 @@ export function CargoFormDialog({
         </div>
 
         <form action={formAction} className="mt-6 grid gap-5">
+          <AccessContextField />
           {cargo ? (
             <>
               <input type="hidden" name="id" value={cargo.id} />

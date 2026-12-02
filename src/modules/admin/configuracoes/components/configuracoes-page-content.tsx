@@ -1,4 +1,6 @@
 "use client";
+import { useAccessContext } from "@/modules/auth/incorporacao/incorporacao.client";
+import { CONTEXTO_ACESSO } from "@/modules/auth/incorporacao/incorporacao";
 
 import { useMemo, useState, useTransition, type FormEvent } from "react";
 import {
@@ -320,6 +322,7 @@ function CategoryPanel({
   category: Exclude<CategoryId, "overview">;
   items: ConfiguracaoPageItem[];
 }) {
+  const accessContext = useAccessContext();
   const queryClient = useQueryClient();
   const meta = CATEGORY_META[category];
   const [values, setValues] = useState<Record<string, string>>(() =>
@@ -363,6 +366,7 @@ function CategoryPanel({
 
       for (const item of itemsToSubmit) {
         const formData = new FormData();
+        if (accessContext) formData.set(CONTEXTO_ACESSO, accessContext);
         formData.set("chave", item.chave);
         formData.set("versao", item.versao === null ? "" : String(item.versao));
         formData.set("valor", serializedValue(item.tipo, values[item.chave]));

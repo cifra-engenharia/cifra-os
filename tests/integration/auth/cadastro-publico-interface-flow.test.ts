@@ -215,11 +215,17 @@ describe("cadastro com e-mail corporativo no schema test", () => {
         (evento) => evento.entidadeId === created.usuarioId,
       );
       expect(criacoes).toHaveLength(1);
+      expect(criacoes[0]).toMatchObject({
+        dadosNovos: { status: created.status, uf_lotacao: "PI" },
+        camposAlterados: [
+          "tipo_usuario",
+          "status",
+          "uf_lotacao",
+          ...(perfilId ? ["perfilIds"] : []),
+        ],
+      });
       if (perfilId) {
-        expect(criacoes[0]).toMatchObject({
-          dadosNovos: { status: "ATIVO", uf_lotacao: "PI", perfilIds: [perfilId] },
-          camposAlterados: ["tipo_usuario", "status", "uf_lotacao", "perfilIds"],
-        });
+        expect(criacoes[0].dadosNovos).toMatchObject({ perfilIds: [perfilId] });
         await prismaTest.sessaoAplicacao.delete({
           where: { sessionId: sessaoConfirmada.sessionId },
         });

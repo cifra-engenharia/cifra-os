@@ -1,6 +1,7 @@
 "use client";
 
 import { estadosLotacao } from "@/core/lotacao/estados";
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -239,7 +240,7 @@ function Formulario({
     }
     aguardar("salvar");
     try {
-      const r = await fetch(
+      const r = await fetchWithAccessContext(
         "/api/gti/portais" + (portal ? "/" + portal.id : ""),
         {
           method: portal ? "PATCH" : "POST",
@@ -284,7 +285,7 @@ function Formulario({
     abrirDialogo(false);
     aguardar("situacao");
     try {
-      const response = await fetch(`/api/gti/portais/${portal.id}/status`, {
+      const response = await fetchWithAccessContext(`/api/gti/portais/${portal.id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ativo: !portal.ativo, versao: portal.versao }),

@@ -1,4 +1,6 @@
 "use server";
+
+import { registerFormAccessContext } from "@/modules/auth/incorporacao/request-context.server";
 import { z } from "zod";
 import { requirePermission } from "@/modules/auth/authorization/authorization.server";
 import { ADMIN_RECOVERY_PERMISSION } from "./recuperacao-admin.service";
@@ -14,6 +16,7 @@ export type RecoveryFormState =
 export async function recoverAdminAction(
   form: FormData,
 ): Promise<RecoveryFormState> {
+  await registerFormAccessContext(form);
   try {
     const actor = await requirePermission(ADMIN_RECOVERY_PERMISSION);
     if (actor.tipoUsuario !== "REGULAR" || form.get("confirmed") !== "on")

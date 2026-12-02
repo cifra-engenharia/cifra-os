@@ -1,5 +1,9 @@
 "use client";
 
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
+
+import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
+
 import {
   useActionState,
   useCallback,
@@ -170,6 +174,7 @@ function MutationDialog({
       wide={mode.type === "NOVO" || mode.type === "EDITAR_PESSOA"}
     >
       <form action={formAction} className="grid gap-5">
+        <AccessContextField />
         {mode.type !== "DESLIGAR" ? (
           <p className="text-sm text-muted">
             <span aria-hidden="true">*</span> Campos obrigatórios
@@ -354,7 +359,7 @@ function PersonFields({ person }: { person?: FuncionarioPresentation }) {
       setCepMessage("");
 
       try {
-        const response = await fetch(
+        const response = await fetchWithAccessContext(
           `/api/rh-dp/funcionarios/endereco?cep=${cep}`,
         );
         const result: {
@@ -721,6 +726,16 @@ function DetailsDialog({
                               {movement.origem === "MANUAL"
                                 ? "Manual"
                                 : "Importação"}
+                              {movement.encerramentoIncorporado ? (
+                                <span className="block break-all text-xs">
+                                  Encerramento por {movement.encerramentoExecutor} · Incorporando {movement.encerramentoIncorporado}
+                                </span>
+                              ) : null}
+                              {movement.incorporado ? (
+                                <span className="block break-all text-xs">
+                                  Abertura por {movement.executor} · Incorporando {movement.incorporado}
+                                </span>
+                              ) : null}
                             </td>
                           </tr>
                         ))}

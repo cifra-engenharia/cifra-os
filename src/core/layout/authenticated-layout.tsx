@@ -22,6 +22,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { IncorporacaoBanner } from "@/modules/auth/incorporacao/incorporacao.client";
 import { gtiNavigationItems } from "@/modules/gti/navigation";
 import { CifraLogo } from "@/components/brand/cifra-logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -58,6 +59,7 @@ type AuthenticatedLayoutProps = {
   user: AuthenticatedUserPresentation;
   permissions?: readonly string[];
   logoutAction?: () => Promise<void>;
+  incorporatedEmail?: string;
 };
 
 type NavigationItem = {
@@ -905,6 +907,7 @@ export function AuthenticatedLayout({
   user,
   permissions = [],
   logoutAction = defaultLogoutAction,
+  incorporatedEmail,
 }: AuthenticatedLayoutProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
@@ -912,6 +915,9 @@ export function AuthenticatedLayout({
   return (
     <QueryProvider>
       <div className="flex h-[100dvh] flex-col overflow-hidden bg-background text-foreground">
+        {incorporatedEmail ? (
+          <IncorporacaoBanner email={incorporatedEmail} />
+        ) : null}
         <ApplicationBar
           inicio={user.inicio ?? "/"}
           isSidebarExpanded={isSidebarExpanded}

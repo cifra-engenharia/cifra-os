@@ -1,5 +1,9 @@
 "use client";
 
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
+
+import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
+
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -64,7 +68,7 @@ export function ClienteFormDialog({
     const timer = setTimeout(async () => {
       setLookup({ status: "loading" });
       try {
-        const response = await fetch(
+        const response = await fetchWithAccessContext(
           `/api/licitacoes/clientes/cnpj?cnpj=${encodeURIComponent(cnpj)}`,
           {
             signal: controller.signal,
@@ -149,6 +153,7 @@ export function ClienteFormDialog({
         </div>
 
         <form action={formAction} className="mt-6 grid gap-5">
+          <AccessContextField />
           {cliente ? (
             <>
               <input type="hidden" name="id" value={cliente.id} />

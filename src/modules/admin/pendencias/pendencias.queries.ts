@@ -1,3 +1,4 @@
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { queryOptions } from "@tanstack/react-query";
 import { requestJson } from "@/core/query/query-request";
 import { withCorrelationId } from "@/core/http/correlation-message";
@@ -54,7 +55,7 @@ export async function mutatePendencia(
   id: string,
   body: Record<string, unknown>,
 ) {
-  const response = await fetch(`/api/administracao/pendencias/${id}`, {
+  const response = await fetchWithAccessContext(`/api/administracao/pendencias/${id}`, {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json", Accept: "application/json" },

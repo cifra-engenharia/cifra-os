@@ -89,6 +89,11 @@ export default async function HistoricoDoPortal({
                   <dt>Executor</dt>
                   <dd className="wrap-anywhere font-medium text-foreground">
                     {evento.executor ?? "Indisponível"}
+                    {evento.incorporado ? (
+                      <span className="block break-all">
+                        Incorporando {evento.incorporado}
+                      </span>
+                    ) : null}
                   </dd>
                 </div>
                 {evento.versao !== null && (

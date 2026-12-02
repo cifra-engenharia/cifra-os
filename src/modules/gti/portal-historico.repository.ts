@@ -33,12 +33,15 @@ export class PortalHistoricoRepository {
             acao: true,
             createdAt: true,
             usuarioId: true,
+            usuarioIncorporadoEmail: true,
             requestId: true,
             versaoEntidade: true,
             camposAlterados: true,
             dadosAnteriores: true,
             dadosNovos: true,
-            usuario: { select: { funcionario: { select: { nome: true } } } },
+            usuario: {
+              select: { email: true, funcionario: { select: { nome: true } } },
+            },
           },
         });
         const ids = [...new Set(eventos.flatMap(perfisDoEvento))];
@@ -59,7 +62,11 @@ export class PortalHistoricoRepository {
             return {
               id: evento.id,
               data: evento.createdAt,
-              executor: nome ? nomeNoHistorico(nome) : evento.usuarioId,
+              executor: nome
+                ? nomeNoHistorico(nome)
+                : (evento.usuarioIncorporadoEmail ? evento.usuario?.email : null) ??
+                  evento.usuarioId,
+              incorporado: evento.usuarioIncorporadoEmail,
               correlacao:
                 evento.requestId === null
                   ? null

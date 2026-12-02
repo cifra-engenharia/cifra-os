@@ -1,3 +1,4 @@
+import { attributedAudit } from "@/core/audit/audit-attribution.server";
 import {
   type Cliente,
   Prisma,
@@ -133,7 +134,7 @@ class PrismaClienteTransaction implements ClienteTransaction {
     changedFields?: Prisma.InputJsonValue;
   }): Promise<void> {
     await this.transaction.auditoria.create({
-      data: {
+      data: await attributedAudit({
         modulo: "LICITACOES",
         entidade: "CLIENTE",
         entidadeId: input.clienteId,
@@ -144,7 +145,7 @@ class PrismaClienteTransaction implements ClienteTransaction {
         usuarioId: input.usuarioId,
         requestId: input.requestId,
         versaoEntidade: input.version,
-      },
+      }),
     });
   }
 }

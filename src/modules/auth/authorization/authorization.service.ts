@@ -1,5 +1,6 @@
 import { TipoUsuario } from "@/generated/prisma/client";
 
+import { permissionsDuringIncorporation } from "../incorporacao/incorporacao";
 import type { SessionAccessResult } from "../session/session-access.service";
 import { AuthorizationError } from "./authorization.errors";
 import type { AuthorizationRepository } from "./authorization.repository";
@@ -57,7 +58,9 @@ export class AuthorizationService {
         user.usuarioId,
       );
 
-      return new Set(permissions);
+      return new Set(
+        user.incorporacao ? permissionsDuringIncorporation(permissions) : permissions,
+      );
     } catch {
       throw new AuthorizationError("AUTHORIZATION_UNAVAILABLE");
     }

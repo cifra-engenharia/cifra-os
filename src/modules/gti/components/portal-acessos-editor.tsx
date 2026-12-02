@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
+
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { IconBrowser, IconSearch, IconUsers } from "@tabler/icons-react";
@@ -51,7 +53,7 @@ async function consultar<T>(
   url: string,
   alteracao?: AlteracaoAcessos,
 ): Promise<T> {
-  const resposta = await fetch(url, {
+  const resposta = await fetchWithAccessContext(url, {
     cache: "no-store",
     ...(alteracao && {
       method: "PATCH",

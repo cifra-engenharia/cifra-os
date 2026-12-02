@@ -34,6 +34,7 @@ export function presentPendenciaDetail(item: PendenciaDetail) {
       acao: event.acao,
       versao: event.versao,
       autorId: event.autorId ?? event.usuarioId,
+      ...(event.usuarioIncorporadoEmail ? { incorporado: event.usuarioIncorporadoEmail } : {}),
       autor:
         event.usuario?.funcionario?.nome ??
         event.usuario?.email ??

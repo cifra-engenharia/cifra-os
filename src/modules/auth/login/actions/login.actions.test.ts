@@ -114,6 +114,23 @@ describe("ações de login e logout", () => {
     expect(JSON.stringify(result)).not.toContain(identificadorSensivel);
   });
 
+  it("revoga a sessão da aplicação antes de sair do Supabase", async () => {
+    const signOutCurrent = vi.fn().mockResolvedValue(undefined);
+    const revoke = vi.fn().mockResolvedValue(undefined);
+
+    await executarLogout({ signOutCurrent }, revoke);
+
+    expect(revoke).toHaveBeenCalledBefore(signOutCurrent);
+  });
+
+  it("ainda encerra no Supabase quando a revogação local falha", async () => {
+    const signOutCurrent = vi.fn().mockResolvedValue(undefined);
+    const revoke = vi.fn().mockRejectedValue(new Error("Banco indisponível"));
+
+    await expect(executarLogout({ signOutCurrent }, revoke)).rejects.toThrow();
+    expect(signOutCurrent).toHaveBeenCalledOnce();
+  });
+
   it("logout encerra somente a sessão atual", async () => {
     const signOutCurrent = vi.fn().mockResolvedValue(undefined);
 

@@ -70,7 +70,10 @@ export async function logoutAction(): Promise<never> {
   const runtime = await createSessionRuntime();
 
   try {
-    await executarLogout(runtime.authGateway);
+    await executarLogout(
+      runtime.authGateway,
+      runtime.revokeCurrentApplicationSession,
+    );
   } finally {
     redirect("/login");
   }

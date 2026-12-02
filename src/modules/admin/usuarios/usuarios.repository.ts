@@ -55,6 +55,8 @@ export type UsuarioHistoryRecord = {
   acao: string;
   createdAt: Date;
   retencao?: RetencaoClassificacao;
+  usuarioIncorporadoEmail?: string | null;
+  usuario?: { email: string; funcionario: { nome: string } | null } | null;
 };
 export type UsuarioDetailResult = {
   usuario: UsuarioDetailRecord;
@@ -151,7 +153,14 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
         const [historico, permissoes] = await Promise.all([
           tx.auditoria.findMany({
             where: { entidadeId: id },
-            select: { id: true, modulo: true, acao: true, createdAt: true },
+            select: {
+              id: true,
+              modulo: true,
+              acao: true,
+              createdAt: true,
+              usuarioIncorporadoEmail: true,
+              usuario: { select: { email: true, funcionario: { select: { nome: true } } } },
+            },
             orderBy: [{ createdAt: "desc" }, { id: "desc" }],
             take: 20,
           }),

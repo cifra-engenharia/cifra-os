@@ -1,4 +1,6 @@
 "use server";
+import { CONTEXTO_ACESSO } from "@/modules/auth/incorporacao/incorporacao";
+import { registerExplicitAccessContext } from "@/modules/auth/incorporacao/request-context.server";
 
 import { createAdminCorrelation } from "@/modules/admin/correlation";
 import { ConfiguracaoError } from "./configuracoes.errors";
@@ -13,6 +15,9 @@ export async function updateAuditoriaPolicyAction(
 ): Promise<AuditoriaPolicyActionState> {
   const correlation = createAdminCorrelation("configuracoes.update");
   try {
+    if (input && typeof input === "object" && CONTEXTO_ACESSO in input) {
+      await registerExplicitAccessContext(input[CONTEXTO_ACESSO]);
+    }
     const { createConfiguracaoRuntime } = await import("./runtime");
     const policy = await createConfiguracaoRuntime().auditoria.update(
       input,

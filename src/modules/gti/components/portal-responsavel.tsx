@@ -1,4 +1,6 @@
 "use client";
+
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useEffect, useId, useState } from "react";
 import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
@@ -34,7 +36,7 @@ export function PortalResponsavel({
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const r = await fetch(
+        const r = await fetchWithAccessContext(
           "/api/gti/portais/responsaveis?q=" + encodeURIComponent(termo),
           { signal: controller.signal },
         );

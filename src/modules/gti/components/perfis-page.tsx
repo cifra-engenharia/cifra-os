@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -80,7 +82,7 @@ async function api<T>(
   method = "GET",
   body?: unknown,
 ): Promise<T> {
-  const response = await fetch(`/api/gti/perfis${path}`, {
+  const response = await fetchWithAccessContext(`/api/gti/perfis${path}`, {
     method,
     cache: "no-store",
     ...(body === undefined
