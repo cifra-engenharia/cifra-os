@@ -29,6 +29,41 @@ Essas aprovações permanecem separadas. Não use produção como ambiente de te
 
 ## Durante a issue
 
+### Conexões da aplicação
+
+O `PrismaPg` da aplicação limita cada instância a uma conexão, aguarda até 10 s
+por uma conexão disponível e fecha conexões ociosas após 1 s. O valor baixo
+evita que uma única instância consuma boa parte do pool de sessão. Com o limite
+de 15 sessões observado no pooler em 03/12/2026, 15 instâncias simultâneas
+podem ocupar todas as vagas, antes de contar outros consumidores do banco.
+Um ensaio local com 20 clientes independentes e limite de 15 conexões reproduziu
+`P2039` em cinco clientes no PgBouncer em modo de sessão. No Supavisor oficial
+2.10.2, também com limite 15, cinco clientes receberam `EMAXCONNSESSION`
+(`P2010` na consulta SQL direta), enquanto os 20 concluíram no modo de transação.
+O pico observado no PostgreSQL foi de 17 conexões do container Supavisor,
+incluindo conexões auxiliares de autenticação; `pool_size` limita cada pool,
+não o total de conexões auxiliares. Portanto, o limite por
+instância sozinho não elimina o erro quando há mais instâncias que vagas.
+Acompanhe sessões, fila, tempo de espera e erros `EMAXCONNSESSION` após uma
+publicação autorizada.
+
+Para tráfego da Vercel, a URL de transação do Supabase usa o host do pooler e
+porta `6543`. Mantenha `DIRECT_URL` na conexão direta, porta `5432`, para
+migrations. Os ensaios locais com PgBouncer e Supavisor em modo de transação
+cobriram consultas Prisma, SQL direto com `search_path=test` e transações. No
+Supavisor, também passou a edição concorrente de um portal com 25 itens, sem
+conteúdo parcial nem divergência na auditoria. O `PrismaPg` atual não
+gera nomes de prepared statements por padrão. O ensaio não substitui a
+verificação no Supavisor hospedado, cuja versão e configuração podem diferir.
+O `.env.example` mostra a URL de transação
+proposta; alterar `PROD_DATABASE_URL` local ou `DATABASE_URL` na Vercel exige a
+aprovação dos testes e a autorização específica de produção. Copie o endereço
+exato do painel Supabase, sem deduzir o host pelo nome da região.
+O carregamento da aplicação em produção rejeita uma URL do pooler compartilhado
+Supabase na porta `5432`, para evitar publicar somente o limite por instância
+e manter o modo que reproduziu `P2039`. A URL real precisa ser atualizada na
+mesma aplicação autorizada; sem isso, a aplicação não inicia.
+
 ### Deploy automático somente da `main`
 
 Em 12/11/2026, o usuário autorizou desativar os Previews automáticos de todas
