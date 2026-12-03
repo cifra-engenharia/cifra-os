@@ -1,5 +1,7 @@
 # Auditoria
 
+Quando uma ação é feita durante uma incorporação, o executor continua em `usuario_id`. O ID e o e-mail da conta incorporada ficam em campos próprios, e o histórico que já contém a ação mostra as duas identidades. [Incorporação de usuários](autenticacao/INCORPORACAO_DE_USUARIOS.md).
+
 ## Contrato administrativo — ADM-016 / DAN-42
 
 A auditoria administrativa reutiliza `Auditoria`. Novos eventos registram
@@ -315,6 +317,10 @@ Esses registros são gravados na mesma transação da pendência, com:
 usuario_id = null
 request_id obrigatório no service
 ```
+
+Na confirmação do cadastro corporativo, o evento `USUARIO` de `CRIACAO`
+registra `uf_lotacao` nos dados novos e nos campos alterados quando a UF foi
+informada. A auditoria administrativa usa as mesmas UFs aceitas no cadastro.
 
 Não geram auditoria geral:
 

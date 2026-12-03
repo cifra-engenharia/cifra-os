@@ -24,6 +24,7 @@ export type AuditoriaEvent = {
   versaoEntidade: number | null;
   createdAt: string;
   usuario: { id: string; nome: string; email: string } | null;
+  usuarioIncorporadoEmail?: string | null;
 };
 
 export type AuditoriaQueryData = {

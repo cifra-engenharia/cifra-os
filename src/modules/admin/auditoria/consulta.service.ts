@@ -42,6 +42,7 @@ function present(
     acao: record.acao,
     createdAt: record.createdAt.toISOString(),
     usuarioId: record.usuarioId,
+    ...(record.usuarioIncorporadoEmail ? { incorporado: record.usuarioIncorporadoEmail } : {}),
     executor:
       record.usuario?.funcionario?.nome ??
       record.usuario?.email ??
@@ -90,6 +91,7 @@ export class AuditQueryService {
       modulo: item.modulo,
       createdAt: item.createdAt,
       executor: item.executor,
+      ...(item.incorporado ? { incorporado: item.incorporado } : {}),
       acao: item.acao,
       entidade: item.entidade,
       resumo: item.resumo,

@@ -1,4 +1,6 @@
 "use client";
+
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageContainer } from "@/core/layout/page-container";
@@ -327,7 +329,7 @@ function EntregaDialog({
     setBusy(true);
     inFlight.current = true;
     try {
-      const response = await fetch(`${endpoint}/${id}/reenvios`, {
+      const response = await fetchWithAccessContext(`${endpoint}/${id}/reenvios`, {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },

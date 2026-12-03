@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -134,7 +136,7 @@ export function PortalList({
     try {
       const { id, ativo, versao, versaoAcessos } = alvo.portal;
       const url = `/api/gti/portais/${id}`;
-      const resposta = await fetch(excluiPortal ? url : `${url}/status`, {
+      const resposta = await fetchWithAccessContext(excluiPortal ? url : `${url}/status`, {
         method: excluiPortal ? "DELETE" : "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(

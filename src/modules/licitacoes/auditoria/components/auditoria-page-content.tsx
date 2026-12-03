@@ -159,6 +159,11 @@ export function AuditoriaPageContent(data: AuditoriaQueryData) {
                     <td className="px-5 py-4">
                       <span className="block font-medium text-foreground">
                         {event.usuario?.nome ?? "Sistema"}
+                        {event.usuarioIncorporadoEmail ? (
+                          <span className="block break-all text-xs">
+                            Incorporando {event.usuarioIncorporadoEmail}
+                          </span>
+                        ) : null}
                       </span>
                       {event.usuario ? (
                         <span className="text-xs text-muted">

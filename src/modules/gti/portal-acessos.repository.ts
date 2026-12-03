@@ -1,4 +1,5 @@
 import "server-only";
+import { attributedAudit } from "@/core/audit/audit-attribution.server";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import {
   conferirAlteracao,
@@ -208,7 +209,7 @@ export class PortalAcessosRepository {
         const adicionados = new Set(adicionar);
         const removidos = new Set(remover);
         await tx.auditoria.createMany({
-          data: portais.map(({ id, versaoAcessos }) => ({
+          data: await Promise.all((portais.map(({ id, versaoAcessos }) => ({
             modulo: "GTI",
             entidade: "PORTAL",
             entidadeId: id,
@@ -235,7 +236,7 @@ export class PortalAcessosRepository {
                 .filter((local) => local.portalId === id)
                 .map(({ uf, area }) => ({ uf, area })),
             },
-          })),
+          }))).map(attributedAudit)),
         });
         return { versao: alteracao.versao + mudancas.length };
       },

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { parametrosListaUsuarios } from "../usuarios-lista-parametros";
 import { useRouter } from "next/navigation";
+import { IncorporacaoAction } from "@/modules/auth/incorporacao/incorporacao.client";
 import { IconSearch } from "@tabler/icons-react";
 
 import { PageContainer } from "@/core/layout/page-container";
@@ -240,7 +241,11 @@ export function UsuariosPageContent({
                           item.tipo === "REGULAR" && (
                             <UsuarioStatusAction id={item.id} />
                           )}
-                        <Actions capabilities={capabilities} />
+                        {item.podeIncorporar ? (
+                          <IncorporacaoAction targetId={item.id} />
+                        ) : (
+                          <Actions capabilities={capabilities} />
+                        )}
                         {capabilities.editar && item.tipo === "REGULAR" && (
                           <UsuarioEmailAction id={item.id} />
                         )}

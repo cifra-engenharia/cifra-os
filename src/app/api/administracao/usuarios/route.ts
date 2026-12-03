@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  canIncorporate,
+  INCORPORAR_USUARIO,
+} from "@/modules/auth/incorporacao/incorporacao";
 
 import { AuthorizationError } from "@/modules/auth/authorization/authorization.errors";
 import {
@@ -30,7 +34,12 @@ export async function GET(request: Request) {
     const admin = user.tipoUsuario === "ADMIN";
     const can = (permission: string) => admin || permissions.has(permission);
     return correlation.json({
-      items: result.items.map(presentUsuario),
+      items: result.items.map((item) => ({
+        ...presentUsuario(item),
+        ...(can(INCORPORAR_USUARIO) && canIncorporate(user.usuarioId, item)
+          ? { podeIncorporar: true }
+          : {}),
+      })),
       references: presentUsuarioReferences(references),
       total: result.total,
       pagina: result.pagina,

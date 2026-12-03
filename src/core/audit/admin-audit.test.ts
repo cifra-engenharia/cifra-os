@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 import { Prisma } from "@/generated/prisma/client";
-import { writeAdminAudit } from "./admin-audit";
+import { sanitizeAdminAuditRead, writeAdminAudit } from "./admin-audit";
 
 function fixture() {
   const create = vi.fn().mockResolvedValue({});
@@ -93,6 +93,29 @@ describe("auditoria administrativa", () => {
     expect(JSON.stringify(data)).not.toMatch(
       /old-password|new-password|digest|token-value|key-value|secret-value|raw-error/,
     );
+  });
+
+  it("mantém a UF de lotação na gravação e na leitura da auditoria de usuário", async () => {
+    const { tx, create, input } = fixture();
+    await writeAdminAudit(tx, {
+      ...input,
+      action: "CRIACAO",
+      before: undefined,
+      after: { status: "ATIVO", uf_lotacao: "PI" },
+      changedFields: ["status", "uf_lotacao"],
+    });
+
+    const data = create.mock.calls[0][0].data;
+    expect(data.dadosNovos).toEqual({ status: "ATIVO", uf_lotacao: "PI" });
+    expect(data.camposAlterados).toEqual(["status", "uf_lotacao"]);
+    expect(sanitizeAdminAuditRead("USUARIO", data.dadosNovos)).toEqual(
+      data.dadosNovos,
+    );
+    expect(sanitizeAdminAuditRead("USUARIO", { uf_lotacao: "SP" })).toEqual({});
+    await expect(
+      writeAdminAudit(tx, { ...input, after: { uf_lotacao: "SP" } }),
+    ).rejects.toThrow("Evento de auditoria inválido.");
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
   it("protege integralmente before e after de secrets, inclusive criação", async () => {

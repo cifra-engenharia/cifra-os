@@ -38,6 +38,10 @@ import {
 } from "./funcionario-dialog";
 
 export type MovimentacaoPresentation = {
+  executor?: string | null;
+  incorporado?: string;
+  encerramentoIncorporado?: string;
+  encerramentoExecutor?: string | null;
   inicioEm: string;
   fimEm: string | null;
   origem: "IMPORTACAO" | "MANUAL";

@@ -2,6 +2,7 @@ import "server-only";
 
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { UfLotacao } from "@/core/lotacao/estados";
+import { attributedAudit } from "@/core/audit/audit-attribution.server";
 
 export class LotacaoRepository {
   constructor(private readonly db: PrismaClient) {}
@@ -24,7 +25,7 @@ export class LotacaoRepository {
       if (!usuario) return;
 
       await tx.auditoria.create({
-        data: {
+        data: await attributedAudit({
           modulo: "AUTH",
           entidade: "usuario",
           entidadeId: usuarioId,
@@ -34,7 +35,7 @@ export class LotacaoRepository {
           versaoEntidade: usuario.versao,
           dadosNovos: { uf_lotacao: ufLotacao },
           camposAlterados: ["uf_lotacao"],
-        },
+        }),
       });
     });
   }

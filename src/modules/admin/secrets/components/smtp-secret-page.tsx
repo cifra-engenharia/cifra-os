@@ -1,4 +1,6 @@
 "use client";
+
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { IconArrowLeft, IconLock } from "@tabler/icons-react";
@@ -33,7 +35,7 @@ export function SmtpSecretPage() {
     if (message && !busy) feedback.current?.focus();
   }, [message, busy]);
   async function load() {
-    const response = await fetch(endpoint, {
+    const response = await fetchWithAccessContext(endpoint, {
       cache: "no-store",
       signal: AbortSignal.timeout(30_000),
     });
@@ -43,7 +45,7 @@ export function SmtpSecretPage() {
   }
   useEffect(() => {
     const controller = new AbortController();
-    void fetch(endpoint, { cache: "no-store", signal: controller.signal })
+    void fetchWithAccessContext(endpoint, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error();
         return response.json();
@@ -64,7 +66,7 @@ export function SmtpSecretPage() {
     setMessage("");
     setFailed(false);
     try {
-      const response = await fetch(endpoint, {
+      const response = await fetchWithAccessContext(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),

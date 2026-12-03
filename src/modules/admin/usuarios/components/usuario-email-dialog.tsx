@@ -1,4 +1,6 @@
 "use client";
+
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -22,7 +24,7 @@ type RequestFn = (
 const button =
   "min-h-11 cursor-pointer rounded-xl border border-border px-5 py-2 text-sm font-semibold hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35 disabled:cursor-not-allowed disabled:opacity-50";
 async function request(path: string, method = "GET", body?: unknown) {
-  const response = await fetch(`/api/administracao/usuarios${path}`, {
+  const response = await fetchWithAccessContext(`/api/administracao/usuarios${path}`, {
     method,
     credentials: "same-origin",
     cache: "no-store",

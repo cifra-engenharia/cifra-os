@@ -72,6 +72,12 @@ export class PrismaSessionPolicyRepository implements SessionPolicyRepository {
     return this.prisma.sessaoAplicacao.create({ data: input, select });
   }
 
+  async revoke(sessionId: string, authUserId: string): Promise<void> {
+    await this.prisma.sessaoAplicacao.deleteMany({
+      where: { sessionId, usuario: { authUserId } },
+    });
+  }
+
   async touch(sessionId: string, at: Date): Promise<void> {
     await this.prisma.sessaoAplicacao.update({
       where: { sessionId },

@@ -1,4 +1,5 @@
 import "server-only";
+import { attributedAudit } from "@/core/audit/audit-attribution.server";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { Prisma } from "@/generated/prisma/client";
 import { camposReservadosItem, nomeNoHistorico } from "./portal-auditoria";
@@ -119,7 +120,7 @@ export class PortalRepository {
           });
 
         await tx.auditoria.create({
-          data: {
+          data: await attributedAudit({
             modulo: "GTI",
             entidade: "PORTAL",
             entidadeId: id,
@@ -133,7 +134,7 @@ export class PortalRepository {
               ativo: anterior.ativo,
               perfisRemovidos,
             },
-          },
+          }),
         });
         return { id };
       },
@@ -187,7 +188,7 @@ export class PortalRepository {
       });
       if (ativo) validarPublicacao(portal);
       await tx.auditoria.create({
-        data: {
+        data: await attributedAudit({
           modulo: "GTI",
           entidade: "PORTAL",
           entidadeId: id,
@@ -199,7 +200,7 @@ export class PortalRepository {
           camposAlterados: ["ativo"],
           dadosAnteriores: { ativo: !ativo },
           dadosNovos: { ativo },
-        },
+        }),
       });
       return {
         ativo,
@@ -313,7 +314,7 @@ export class PortalRepository {
       )
         camposAlterados.push("locais");
       await tx.auditoria.create({
-        data: {
+        data: await attributedAudit({
           modulo: "GTI",
           entidade: "PORTAL",
           entidadeId: portal.id,
@@ -330,7 +331,7 @@ export class PortalRepository {
             ...snapshot(depois),
             itensCamposAlterados: mudancasReservadas(anterior, depois),
           },
-        },
+        }),
       });
       return depois;
     });

@@ -1,4 +1,5 @@
 import "server-only";
+import { attributedAudit } from "@/core/audit/audit-attribution.server";
 
 import {
   Prisma,
@@ -194,6 +195,7 @@ export class PrismaPendenciaTransaction implements PendenciaTransaction {
   }
 
   async createHistory(input: PendenciaMutation) {
+    const attribution = await attributedAudit({ usuarioId: input.actorId });
     await this.tx.historicoPendenciaAdministrativa.create({
       data: {
         pendenciaId: input.after.id,
@@ -202,12 +204,12 @@ export class PrismaPendenciaTransaction implements PendenciaTransaction {
         ocorridoEm: input.ocorridoEm,
         descricaoOcorrencia: input.descricaoOcorrencia,
         conteudo: input.conteudo,
-        autorId: input.actorId,
+        autorId: attribution.usuarioId,
+        ...attribution,
         dadosAnteriores: input.before
           ? historySnapshot(input.before)
           : Prisma.DbNull,
         dadosNovos: historySnapshot(input.after),
-        usuarioId: input.actorId,
         requestId: input.requestId,
         versao: input.after.versao,
       },

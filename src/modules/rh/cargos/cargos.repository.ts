@@ -1,3 +1,4 @@
+import { attributedAudit } from "@/core/audit/audit-attribution.server";
 import {
   type Cargo,
   type CategoriaCargo,
@@ -122,7 +123,7 @@ class PrismaCargoTransaction implements CargoTransaction {
     changedFields?: Prisma.InputJsonValue;
   }): Promise<void> {
     await this.transaction.auditoria.create({
-      data: {
+      data: await attributedAudit({
         modulo: "RH",
         entidade: "CARGO",
         entidadeId: input.cargoId,
@@ -133,7 +134,7 @@ class PrismaCargoTransaction implements CargoTransaction {
         usuarioId: input.usuarioId,
         requestId: input.requestId,
         versaoEntidade: input.version,
-      },
+      }),
     });
   }
 }

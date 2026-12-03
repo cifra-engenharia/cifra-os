@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
+
 import { useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -50,7 +52,7 @@ export function UsuarioSenhaDialog({
     setConfirmed(false);
     try {
       // A direct request keeps the secret out of query/mutation caches and retries.
-      const response = await fetch(
+      const response = await fetchWithAccessContext(
         `/api/administracao/usuarios/${id}/redefinir-senha`,
         {
           method: "POST",

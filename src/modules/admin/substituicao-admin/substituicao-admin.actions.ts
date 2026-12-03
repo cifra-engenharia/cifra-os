@@ -1,4 +1,6 @@
 "use server";
+
+import { registerFormAccessContext } from "@/modules/auth/incorporacao/request-context.server";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { requireAdmin } from "@/modules/auth/authorization/authorization.server";
@@ -22,6 +24,7 @@ export async function adminTransferAction(
   _previous: TransferFormState,
   form: FormData,
 ): Promise<TransferFormState> {
+  await registerFormAccessContext(form);
   const runtime = createAdminTransferRuntime();
   let solicitacao: TransferFormState["solicitacao"];
   try {

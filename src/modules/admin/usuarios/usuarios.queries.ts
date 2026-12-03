@@ -44,6 +44,8 @@ export type UsuarioDetailData = {
   } | null;
   historico: Array<{
     id: string;
+    incorporado?: string;
+    executor?: string;
     modulo: string;
     acao: string;
     createdAt: string;

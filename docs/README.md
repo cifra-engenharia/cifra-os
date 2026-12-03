@@ -58,6 +58,7 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 - [Riscos e controles](autenticacao/RISCOS_E_CONTROLES.md)
 - [Recuperação com senha temporária](autenticacao/RECUPERACAO_SENHA_TEMPORARIA.md)
 - [Bootstrap e sessão](autenticacao/BOOTSTRAP_E_SESSAO.md)
+- [Incorporação de usuários](autenticacao/INCORPORACAO_DE_USUARIOS.md)
 - [Login por Server Action](autenticacao/FLUXO_LOGIN_SERVER_ACTION.md)
 - [Substituição do Admin](autenticacao/SUBSTITUICAO_ADMIN.md)
 - [Vínculo de cadastro e funcionário](autenticacao/VINCULO_CADASTRO_FUNCIONARIO.md)

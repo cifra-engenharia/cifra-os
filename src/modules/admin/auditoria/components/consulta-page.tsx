@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
+
 import { useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -78,7 +80,7 @@ export function ConsultaAuditoriaPage() {
     setExporting(true);
     setExportError("");
     try {
-      const response = await fetch(`${endpoint}/exportar?${queryString}`, {
+      const response = await fetchWithAccessContext(`${endpoint}/exportar?${queryString}`, {
         credentials: "same-origin",
         cache: "no-store",
       });
@@ -281,6 +283,11 @@ export function ConsultaAuditoriaPage() {
                       </th>
                       <td className="border-t border-border p-3">
                         {item.executor}
+                        {item.incorporado ? (
+                          <span className="block break-all text-xs">
+                            Incorporando {item.incorporado}
+                          </span>
+                        ) : null}
                       </td>
                       <td className="border-t border-border p-3">
                         <span className="block">{item.acao}</span>
@@ -400,6 +407,11 @@ function AuditDetail({ item }: { item: AuditoriaItem }) {
       <p>{item.resumo ?? "Resumo não registrado"}</p>
       <p className="text-sm text-muted">
         {date(item.createdAt)} · {item.executor}
+        {item.incorporado ? (
+          <span className="block break-all">
+            Incorporando {item.incorporado}
+          </span>
+        ) : null}
       </p>
       <p className="text-sm">
         Retenção: {retentionLabels[item.retencao.situacao]}

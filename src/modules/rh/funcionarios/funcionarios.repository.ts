@@ -1,3 +1,5 @@
+import { currentAuditIncorporation } from "@/modules/auth/incorporacao/request-context.server";
+import { attributedAudit } from "@/core/audit/audit-attribution.server";
 import {
   Prisma,
   type Funcionario,
@@ -254,23 +256,43 @@ class PrismaFuncionarioTransaction implements FuncionarioTransaction {
   async createMovement(
     input: LotacaoInput & { vinculoId: string; inicioEm: Date },
   ) {
+    const incorporation = await currentAuditIncorporation();
     return this.transaction.movimentacaoFuncionario.create({
-      data: { ...input, fimEm: null, origem: "MANUAL" },
+      data: {
+        ...input,
+        fimEm: null,
+        origem: "MANUAL",
+        ...(incorporation
+          ? {
+              executorEmail: incorporation.operatorEmail,
+              usuarioIncorporadoEmail: incorporation.email,
+            }
+          : {}),
+      },
       include: currentAssignmentInclude,
     });
   }
 
   async closeCurrentMovement(vinculoId: string, fimEm: Date): Promise<number> {
+    const incorporation = await currentAuditIncorporation();
     const result = await this.transaction.movimentacaoFuncionario.updateMany({
       where: { vinculoId, fimEm: null },
-      data: { fimEm },
+      data: {
+        fimEm,
+        ...(incorporation
+          ? {
+              encerramentoExecutorEmail: incorporation.operatorEmail,
+              encerramentoUsuarioIncorporadoEmail: incorporation.email,
+            }
+          : {}),
+      },
     });
     return result.count;
   }
 
   async createAudit(input: FuncionarioAuditInput): Promise<void> {
     await this.transaction.auditoria.create({
-      data: {
+      data: await attributedAudit({
         modulo: "RH",
         entidade: input.entity,
         entidadeId: input.entityId,
@@ -281,7 +303,7 @@ class PrismaFuncionarioTransaction implements FuncionarioTransaction {
         dadosAnteriores: input.previous,
         dadosNovos: input.next,
         camposAlterados: input.changedFields,
-      },
+      }),
     });
   }
 }

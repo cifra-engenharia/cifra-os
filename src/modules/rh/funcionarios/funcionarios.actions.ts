@@ -1,5 +1,7 @@
 "use server";
 
+import { registerFormAccessContext } from "@/modules/auth/incorporacao/request-context.server";
+
 import { randomUUID } from "node:crypto";
 
 import { z } from "zod";
@@ -77,6 +79,7 @@ async function runFuncionarioAction(
   mutation: FuncionarioMutation,
   formData: FormData,
 ): Promise<FuncionarioActionState> {
+  await registerFormAccessContext(formData);
   const { createFuncionarioRuntime } = await import("./runtime");
   const service = createFuncionarioRuntime().funcionarios;
   const result = await executeFuncionarioMutation(
