@@ -1,6 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../generated/prisma/client";
 import { applicationDatabase } from "./environment";
+import { applicationPoolConfig } from "./prisma-pool";
 
 const { connectionString, schema } = applicationDatabase(process.env);
 
@@ -10,7 +11,7 @@ const globalForPrisma = globalThis as unknown as {
 
 function createPrismaClient(): PrismaClient {
   const adapter = new PrismaPg(
-    { connectionString, options: `-c search_path=${schema}` },
+    applicationPoolConfig(connectionString, schema),
     { schema },
   );
   return new PrismaClient({ adapter });

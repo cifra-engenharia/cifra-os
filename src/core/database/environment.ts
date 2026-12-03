@@ -70,6 +70,15 @@ export function applicationDatabase(env: Environment) {
   }
   const url = new URL(env.DATABASE_URL);
   if (
+    env.NODE_ENV === "production" &&
+    url.hostname.endsWith(".pooler.supabase.com") &&
+    (url.port !== "6543" || url.searchParams.has("port"))
+  ) {
+    throw new Error(
+      "DATABASE_URL da aplicação exige o pooler de transação Supabase na porta 6543.",
+    );
+  }
+  if (
     url.searchParams.has("schema") &&
     url.searchParams.get("schema") !== "public"
   ) {

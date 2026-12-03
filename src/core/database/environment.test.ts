@@ -114,6 +114,27 @@ describe("isolamento de ambientes", () => {
       }),
     ).toThrow();
   });
+  it("exige pooler de transação para a URL Supabase da aplicação em produção", () => {
+    const env = {
+      NODE_ENV: "production",
+      DATABASE_URL:
+        "postgresql://user:synthetic@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require",
+    };
+    expect(() => applicationDatabase(env)).toThrow("6543");
+    expect(() =>
+      applicationDatabase({
+        ...env,
+        DATABASE_URL:
+          env.DATABASE_URL.replace(":5432/", ":6543/") + "&port=5432",
+      }),
+    ).toThrow("6543");
+    expect(
+      applicationDatabase({
+        ...env,
+        DATABASE_URL: env.DATABASE_URL.replace(":5432/", ":6543/"),
+      }).schema,
+    ).toBe("public");
+  });
   it("exige indicação explícita da issue aprovada para publicar migration", () => {
     expect(() => approvedIssue([])).toThrow();
     expect(() => approvedIssue(["--approved-issue=anything"])).toThrow();
