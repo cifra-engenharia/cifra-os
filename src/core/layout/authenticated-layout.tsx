@@ -11,7 +11,6 @@ import {
   IconLayoutSidebarLeftExpand,
   IconLogout,
   IconMenu2,
-  IconSearch,
   IconSelector,
   IconShieldLock,
   IconUsersGroup,
@@ -47,6 +46,8 @@ import { CLIENTE_PERMISSIONS } from "@/modules/licitacoes/clientes/clientes.perm
 import { CONTRATO_PERMISSIONS } from "@/modules/licitacoes/contratos/contratos.permissions";
 import { CARGO_PERMISSIONS } from "@/modules/rh/cargos/cargos.permissions";
 import { FUNCIONARIO_PERMISSIONS } from "@/modules/rh/funcionarios/funcionarios.permissions";
+import { BuscaGlobal } from "@/modules/busca/busca-global";
+import type { ResultadoBusca } from "@/modules/busca/busca";
 
 export type AuthenticatedUserPresentation = {
   identificacao: string;
@@ -833,11 +834,13 @@ function SidebarContent({
 
 function ApplicationBar({
   inicio,
+  paginasBusca,
   isSidebarExpanded,
   onOpenMenu,
   onToggleSidebar,
 }: {
   inicio: "/" | "/portais";
+  paginasBusca: ResultadoBusca[];
   isSidebarExpanded: boolean;
   onOpenMenu: () => void;
   onToggleSidebar: () => void;
@@ -878,23 +881,8 @@ function ApplicationBar({
         data-testid="application-bar-actions"
         className="ml-auto flex min-w-0 flex-1 items-center justify-end pr-3 sm:pr-4"
       >
-        <div className="flex w-full max-w-lg items-center gap-2 sm:gap-3">
-          <label className="relative block min-w-0 flex-1">
-            <span className="sr-only">Busca em breve</span>
-            <IconSearch
-              aria-hidden="true"
-              size={17}
-              stroke={1.8}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-            />
-            <input
-              type="search"
-              disabled
-              placeholder="Buscar no sistema"
-              className="h-9 w-full cursor-not-allowed rounded-lg border border-border bg-surface-muted pl-9 pr-3 text-sm text-secondary outline-none placeholder:text-muted disabled:opacity-100"
-            />
-          </label>
-
+        <div className="flex w-full max-w-lg items-center justify-end gap-2 sm:gap-3">
+          <BuscaGlobal paginas={paginasBusca} />
           <NotificacaoBell />
         </div>
       </div>
@@ -911,6 +899,18 @@ export function AuthenticatedLayout({
 }: AuthenticatedLayoutProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
+  const paginasBusca = navigationItemsForPermissions(
+    permissions,
+    user.tipoUsuario === "ADMIN",
+    user.inicio === "/portais",
+  ).flatMap(({ label, href, children }) => {
+    if (href) return [{ titulo: label, href }];
+    return (children ?? []).flatMap((item) =>
+      item.href
+        ? [{ titulo: item.label, contexto: label, href: item.href }]
+        : [],
+    );
+  });
 
   return (
     <QueryProvider>
@@ -920,6 +920,7 @@ export function AuthenticatedLayout({
         ) : null}
         <ApplicationBar
           inicio={user.inicio ?? "/"}
+          paginasBusca={paginasBusca}
           isSidebarExpanded={isSidebarExpanded}
           onOpenMenu={() => setIsMenuOpen(true)}
           onToggleSidebar={() =>

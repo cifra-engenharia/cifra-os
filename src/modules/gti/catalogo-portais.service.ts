@@ -7,6 +7,7 @@ import { z } from "zod";
 import { prisma } from "@/core/database/prisma";
 import { estadosLotacao, type UfLotacao } from "@/core/lotacao/estados";
 import { requireLotacao } from "@/modules/auth/lotacao/lotacao.server";
+import { enderecoWeb } from "./catalogo-endereco";
 import { CatalogoPortaisRepository } from "./catalogo-portais.repository";
 
 export const estadosCatalogo = Object.values(estadosLotacao);
@@ -43,6 +44,36 @@ export const resolverEntradaAutenticada = cache(async () => {
     inicio: somentePortais ? ("/portais" as const) : ("/" as const),
   };
 });
+
+export async function buscarPortaisCatalogo(
+  leitor: Parameters<CatalogoPortaisRepository["buscar"]>[0],
+  uf: UfLotacao | null,
+  termo: string,
+  limite: number,
+) {
+  const portais = await catalogo.buscar(leitor, uf, termo, limite);
+
+  return portais
+    .flatMap((portal) =>
+      portal.locais.flatMap((local) => {
+        const estado = estadosCatalogo.find(({ uf }) => uf === local.uf);
+        const area = areasCatalogo.find(({ codigo }) => codigo === local.area);
+        if (!estado || !area) return [];
+        return [
+          {
+            titulo: portal.nome,
+            contexto: `${estado.nome} · ${area.nome}`,
+            href: `/portais/${estado.slug}/${area.slug}/${portal.id}`,
+            miniatura: {
+              endereco: enderecoWeb(portal.imagem),
+              tipo: portal.tipo,
+            },
+          },
+        ];
+      }),
+    )
+    .slice(0, limite);
+}
 
 export async function listarPortaisCatalogo(
   estadoSlug: string,
