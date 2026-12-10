@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { IconSearch, IconX } from "@tabler/icons-react";
+import { IconLoader2, IconSearch, IconX } from "@tabler/icons-react";
 import {
   Command,
   CommandGroup,
@@ -97,15 +97,27 @@ function Resultados({
   if (termo.length < BUSCA_MIN) status = "Digite pelo menos 2 caracteres.";
   else if (estado === "erro")
     status = "Não foi possível consultar os registros.";
-  else if (!estado) status = "Buscando…";
+  const carregando = termo.length >= BUSCA_MIN && estado === null;
 
   return (
     <>
-      {status && (
+      {carregando ? (
+        <div
+          role="status"
+          className="grid min-h-16 place-items-center text-muted"
+        >
+          <IconLoader2
+            aria-hidden="true"
+            size={20}
+            className="motion-safe:animate-spin"
+          />
+          <span className="sr-only">Buscando…</span>
+        </div>
+      ) : status ? (
         <p role="status" className="px-3 py-3 text-sm text-muted">
           {status}
         </p>
-      )}
+      ) : null}
       {grupos
         .filter(({ resultados }) => resultados.length > 0)
         .map(({ titulo, resultados }) => (
