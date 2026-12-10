@@ -1,5 +1,7 @@
 import "server-only";
 
+import { literalContains } from "@/core/database/literal-contains";
+import { ufsLotacao, type UfLotacao } from "@/core/lotacao/estados";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { SessionAccessResult } from "@/modules/auth/session/session-access.service";
 import { NOME_PERFIL_PORTAIS_BASICOS } from "./navigation";
@@ -15,7 +17,8 @@ type Local = {
 
 function portaisVisiveis(
   leitor: Leitor,
-  local: Local,
+  local: Prisma.PortalLocalWhereInput,
+  uf: string | null,
 ): Prisma.PortalWhereInput {
   return {
     ativo: true,
@@ -30,7 +33,7 @@ function portaisVisiveis(
                 usuarios: {
                   some: {
                     usuarioId: leitor.usuarioId,
-                    usuario: { ufLotacao: local.uf },
+                    usuario: { ufLotacao: uf },
                   },
                 },
               },
@@ -93,9 +96,32 @@ export class CatalogoPortaisRepository {
 
   listar(leitor: Leitor, local: Local) {
     return this.db.portal.findMany({
-      where: portaisVisiveis(leitor, local),
+      where: portaisVisiveis(leitor, local, local.uf),
       select: cartao,
       orderBy: [{ nome: "asc" }, { id: "asc" }],
+    });
+  }
+
+  buscar(leitor: Leitor, uf: UfLotacao | null, termo: string, limite: number) {
+    if (leitor.tipoUsuario !== "ADMIN" && !uf) return Promise.resolve([]);
+    const local = { uf: uf ?? { in: [...ufsLotacao] } };
+    return this.db.portal.findMany({
+      where: {
+        ...portaisVisiveis(leitor, local, uf),
+        nome: literalContains(termo),
+      },
+      select: {
+        id: true,
+        nome: true,
+        locais: {
+          where: local,
+          select: { uf: true, area: true },
+          orderBy: [{ uf: "asc" }, { area: "asc" }],
+          take: limite,
+        },
+      },
+      orderBy: [{ nome: "asc" }, { id: "asc" }],
+      take: limite,
     });
   }
 
@@ -103,7 +129,7 @@ export class CatalogoPortaisRepository {
     const portal = await this.db.$transaction(
       (tx) =>
         tx.portal.findFirst({
-          where: { id, ...portaisVisiveis(leitor, local) },
+          where: { id, ...portaisVisiveis(leitor, local, local.uf) },
           select: {
             id: true,
             nome: true,

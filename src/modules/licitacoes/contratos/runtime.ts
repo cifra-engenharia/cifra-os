@@ -6,7 +6,10 @@ import { PrismaContratoRepository } from "./contratos.repository";
 import { ContratoService } from "./contratos.service";
 
 export function createContratoRuntime() {
+  const repository = new PrismaContratoRepository(prisma);
   return {
-    contratos: new ContratoService(new PrismaContratoRepository(prisma)),
+    contratos: new ContratoService(repository),
+    buscarResumos: (termo: string, limite: number) =>
+      repository.buscarResumos(termo, limite),
   };
 }

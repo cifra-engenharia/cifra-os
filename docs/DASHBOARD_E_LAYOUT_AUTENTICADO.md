@@ -180,7 +180,8 @@ A barra superior global apresenta:
 
 - botão para expandir ou recolher a sidebar no desktop;
 - botão para abrir o drawer no mobile;
-- logo oficial da CIFRA e título `CIFRA OS` centralizados em relação à janela.
+- logo oficial da CIFRA e título `CIFRA OS` centralizados em relação à janela;
+- busca global e sino de notificações com link para `/notificacoes`.
 
 A imagem institucional é servida por
 `public/images/logo-cifra-transparent.png` e renderizada pelo componente
@@ -195,8 +196,6 @@ conteúdo privado.
 A topbar mostra:
 
 - título correspondente à rota atual (`Dashboard`, `Funcionários` ou `Cargos`);
-- busca apenas visual e desabilitada;
-- sino de notificações com contador de novos avisos e link para `/notificacoes`;
 - alinhamento horizontal com o mesmo container da área principal da rota.
 
 Nome, tipo de acesso e identificação sanitizada permanecem no menu de perfil da
@@ -206,9 +205,29 @@ na topbar.
 O sino consulta somente os avisos do usuário autorizado, inclusive para Admin.
 A central permite leitura e arquivamento e atualiza o contador após ações,
 conforme [Notificações internas](modulos/admin/NOTIFICACOES.md).
-A busca permanece desabilitada. O perfil abre um menu
-acessível com as opções explícitas Claro e Escuro e a ação Sair. O avatar usa
-as iniciais `AD` ou `UR`, pois a sessão não fornece foto de perfil.
+O perfil abre um menu acessível com as opções explícitas Claro e Escuro e a
+ação Sair. O avatar usa as iniciais `AD` ou `UR`, pois a sessão não fornece
+foto de perfil.
+
+## Busca global
+
+**Buscar no sistema** abre um diálogo na barra superior. A partir de dois
+caracteres, mostra até cinco resultados em cada grupo. Use as setas e Enter
+para escolher, ou Escape para fechar e voltar ao botão de busca.
+
+- **Páginas** usa os títulos e módulos visíveis no menu.
+- **Portais** busca por nome e abre o detalhe no catálogo, com estado e área
+  no resultado. Contas com apenas Portais básicos podem abrir diretamente os
+  portais ativos liberados ao perfil na própria lotação.
+- **Contratos** busca por código, nome fantasia ou identificação formal e
+  abre o detalhe. O servidor exige a permissão de visualização e consulta
+  somente os campos necessários para o resultado.
+
+A busca ignora diferenças entre maiúsculas e minúsculas e preserva os acentos.
+O termo vai no corpo de `POST /api/busca`, limitado a 100 caracteres. O servidor
+resolve o acesso da sessão efetiva, inclusive durante a incorporação, e responde
+sem cache compartilhado. A interface aguarda uma pausa na digitação e descarta
+respostas de consultas anteriores.
 
 ## Dashboard Administrativo — DAN-63
 
@@ -409,5 +428,4 @@ usuário corrige o problema.
 
 - configuração e indicadores de vigência.
 
-Busca e métricas reais somente serão ativadas quando seus requisitos
-e fontes de dados estiverem aprovados.
+Métricas reais dependem da aprovação dos requisitos e das fontes de dados.

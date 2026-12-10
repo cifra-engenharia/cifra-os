@@ -129,8 +129,23 @@ describe("listagem de Contratos", () => {
       },
     });
     tracked.contratos.add(contrato.id);
+    const repository = new PrismaContratoRepository(prismaTest);
+    const resumo = {
+      id: contrato.id,
+      codigo: contrato.codigo,
+      nomeFantasia: contrato.nomeFantasia,
+      contrato: contrato.contrato,
+    };
+    for (const termo of [
+      `${prefix}-001`,
+      "operação " + prefix,
+      "formal " + prefix,
+    ]) {
+      expect(await repository.buscarResumos(termo, 5)).toEqual([resumo]);
+    }
+    expect(await repository.buscarResumos(prefix + "%_", 5)).toEqual([]);
     const service = new ContratoService(
-      new PrismaContratoRepository(prismaTest),
+      repository,
       () => new Date("2026-08-25T15:00:00.000Z"),
     );
     const input = {

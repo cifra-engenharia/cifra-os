@@ -383,8 +383,8 @@ describe("AuthenticatedLayout", () => {
       "active:bg-accent-soft",
     );
     expect(
-      within(applicationBar).getByRole("searchbox", { name: "Busca em breve" }),
-    ).toBeInTheDocument();
+      within(applicationBar).getByRole("button", { name: "Buscar no sistema" }),
+    ).toBeEnabled();
     expect(
       within(applicationBar).getByRole("link", {
         name: "Notificações",

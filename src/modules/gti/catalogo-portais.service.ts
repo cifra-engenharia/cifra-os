@@ -44,6 +44,32 @@ export const resolverEntradaAutenticada = cache(async () => {
   };
 });
 
+export async function buscarPortaisCatalogo(
+  leitor: Parameters<CatalogoPortaisRepository["buscar"]>[0],
+  uf: UfLotacao | null,
+  termo: string,
+  limite: number,
+) {
+  const portais = await catalogo.buscar(leitor, uf, termo, limite);
+
+  return portais
+    .flatMap((portal) =>
+      portal.locais.flatMap((local) => {
+        const estado = estadosCatalogo.find(({ uf }) => uf === local.uf);
+        const area = areasCatalogo.find(({ codigo }) => codigo === local.area);
+        if (!estado || !area) return [];
+        return [
+          {
+            titulo: portal.nome,
+            contexto: `${estado.nome} · ${area.nome}`,
+            href: `/portais/${estado.slug}/${area.slug}/${portal.id}`,
+          },
+        ];
+      }),
+    )
+    .slice(0, limite);
+}
+
 export async function listarPortaisCatalogo(
   estadoSlug: string,
   areaSlug: string,

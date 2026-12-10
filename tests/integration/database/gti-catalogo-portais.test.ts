@@ -136,6 +136,7 @@ it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura apó
       (await catalogo.listar(leitor, local)).filter((item) => item.id === id);
 
     expect(await naLista()).toEqual([]);
+    expect(await catalogo.buscar(leitor, "PE", chave, 5)).toEqual([]);
     expect(await catalogo.obter(leitor, pe, id)).toBeNull();
     expect(await catalogo.obter(leitor, pe, crypto.randomUUID())).toBeNull();
     expect(await catalogo.obter(admin, pe, id)).toMatchObject({ id });
@@ -165,6 +166,15 @@ it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura apó
     ]);
     await lotacao.registrarInicial(chave, "AL", chave);
     expect(await lotacao.obter(chave)).toBe("PE");
+    expect(await catalogo.buscar(leitor, "PE", chave.toUpperCase(), 5)).toEqual(
+      [{ id, nome: chave, locais: [pe] }],
+    );
+    expect(await catalogo.buscar(leitor, "AL", chave, 5)).toEqual([]);
+    expect(await catalogo.buscar(leitor, null, chave, 5)).toEqual([]);
+    expect(await catalogo.buscar(admin, null, chave, 5)).toEqual([
+      { id, nome: chave, locais: [al, pe, pi] },
+    ]);
+    expect(await catalogo.buscar(admin, null, chave + "%_", 5)).toEqual([]);
     expect(await db.auditoria.count({
       where: { usuarioId: chave, acao: "INFORMAR_LOTACAO" },
     })).toBe(1);
@@ -199,6 +209,7 @@ it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura apó
     expect(detalhe?.itens[1].responsavel).toEqual(detalhe?.responsavel);
 
     await db.portal.update({ where: { id }, data: { ativo: false } });
+    expect(await catalogo.buscar(admin, null, chave, 5)).toEqual([]);
     expect(await catalogo.obter(admin, pe, id)).toBeNull();
     expect(await naLista()).toHaveLength(0);
     await db.portal.update({ where: { id }, data: { ativo: true } });
@@ -214,6 +225,7 @@ it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura apó
     expect(await catalogo.obter(leitor, pe, id)).toMatchObject({ id });
 
     await alterar(3, [], [acesso.id]);
+    expect(await catalogo.buscar(leitor, "PE", chave, 5)).toEqual([]);
     expect(await naLista()).toEqual([]);
     expect(await catalogo.obter(leitor, pe, id)).toBeNull();
     expect(await catalogo.obter(admin, pe, id)).toMatchObject({ id });

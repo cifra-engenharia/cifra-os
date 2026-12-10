@@ -1,4 +1,5 @@
 import { attributedAudit } from "@/core/audit/audit-attribution.server";
+import { literalContains } from "@/core/database/literal-contains";
 import {
   type Contrato,
   type ContratoGarantia,
@@ -390,24 +391,18 @@ const contratoExportSelect = {
   garantias: { select: garantiaFinancialSelect, orderBy: { posicao: "asc" } },
 } satisfies Prisma.ContratoSelect;
 
+function contratoBuscaWhere(contains: string): Prisma.ContratoWhereInput {
+  const filtro = { contains, mode: "insensitive" } as const;
+  return {
+    OR: [{ codigo: filtro }, { nomeFantasia: filtro }, { contrato: filtro }],
+  };
+}
+
 function contratoListWhere(
   input: ContratoListInput,
 ): Prisma.ContratoWhereInput {
   return {
-    ...(input.busca
-      ? {
-          OR: [
-            { codigo: { contains: input.busca, mode: "insensitive" } },
-            {
-              nomeFantasia: {
-                contains: input.busca,
-                mode: "insensitive",
-              },
-            },
-            { contrato: { contains: input.busca, mode: "insensitive" } },
-          ],
-        }
-      : {}),
+    ...(input.busca ? contratoBuscaWhere(input.busca) : {}),
     ...(input.status === "ATIVO"
       ? { ativo: true }
       : input.status === "INATIVO"
@@ -429,6 +424,15 @@ const contratoOrderBy = [
 
 export class PrismaContratoRepository implements ContratoRepository {
   constructor(private readonly prisma: ContratoPrismaClient) {}
+
+  buscarResumos(termo: string, limite: number) {
+    return this.prisma.contrato.findMany({
+      where: contratoBuscaWhere(literalContains(termo).contains),
+      orderBy: contratoOrderBy,
+      take: limite,
+      select: { id: true, codigo: true, nomeFantasia: true, contrato: true },
+    });
+  }
 
   async list(
     input: ContratoListInput & {
