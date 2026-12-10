@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { IconArrowLeft } from "@tabler/icons-react";
+import { IconArrowLeft, IconLoader2 } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { CONTEXTO_ACESSO } from "./incorporacao";
 import {
@@ -39,9 +39,17 @@ export function AccessContextContent({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <p role="status" className="p-4 text-sm text-muted">
-      Conferindo a conta em uso…
-    </p>
+    <div
+      role="status"
+      className="pointer-events-none absolute inset-0 grid place-items-center text-muted"
+    >
+      <IconLoader2
+        aria-hidden="true"
+        size={24}
+        className="motion-safe:animate-spin"
+      />
+      <span className="sr-only">Conferindo a conta em uso…</span>
+    </div>
   );
 }
 
