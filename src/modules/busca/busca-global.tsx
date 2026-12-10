@@ -22,6 +22,7 @@ import {
   accessContextSyncKey,
   fetchWithAccessContext,
 } from "@/modules/auth/incorporacao/fetch-with-access-context";
+import { PortalImagem } from "@/modules/gti/components/portal-imagem";
 import {
   BUSCA_LIMITE,
   BUSCA_MAX,
@@ -128,6 +129,13 @@ function Resultados({
                 value={resultado.href}
                 onSelect={() => abrir(resultado.href)}
               >
+                {resultado.miniatura && (
+                  <PortalImagem
+                    endereco={resultado.miniatura.endereco}
+                    tipo={resultado.miniatura.tipo}
+                    variante="miniatura"
+                  />
+                )}
                 <span className="min-w-0 break-words">
                   <span className="block font-medium">{resultado.titulo}</span>
                   {resultado.contexto && (

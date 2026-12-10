@@ -110,6 +110,7 @@ it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura apó
         tipo: "PAINEIS_BI",
         ativo: true,
         descricaoCurta: "Consulta local",
+        imagem: "https://example.test/portal.png",
         responsavelId: chave,
         locais: { create: [pe, al, pi] },
         itens: {
@@ -130,6 +131,7 @@ it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura apó
       },
     });
     const id = portal.id;
+    const resumoBusca = { id, nome: chave, imagem: portal.imagem, tipo: portal.tipo };
     const naLista = async (
       local: { uf: string; area: "OPERACIONAL" | "COMERCIAL" } = pe,
     ) =>
@@ -167,12 +169,12 @@ it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura apó
     await lotacao.registrarInicial(chave, "AL", chave);
     expect(await lotacao.obter(chave)).toBe("PE");
     expect(await catalogo.buscar(leitor, "PE", chave.toUpperCase(), 5)).toEqual(
-      [{ id, nome: chave, locais: [pe] }],
+      [{ ...resumoBusca, locais: [pe] }],
     );
     expect(await catalogo.buscar(leitor, "AL", chave, 5)).toEqual([]);
     expect(await catalogo.buscar(leitor, null, chave, 5)).toEqual([]);
     expect(await catalogo.buscar(admin, null, chave, 5)).toEqual([
-      { id, nome: chave, locais: [al, pe, pi] },
+      { ...resumoBusca, locais: [al, pe, pi] },
     ]);
     expect(await catalogo.buscar(admin, null, chave + "%_", 5)).toEqual([]);
     expect(await db.auditoria.count({
@@ -183,7 +185,7 @@ it("aplica o mesmo escopo à lista e ao detalhe e bloqueia uma nova leitura apó
         id,
         nome: chave,
         descricaoCurta: "Consulta local",
-        imagem: null,
+        imagem: portal.imagem,
         tipo: "PAINEIS_BI",
       },
     ]);

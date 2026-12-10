@@ -7,6 +7,7 @@ import { z } from "zod";
 import { prisma } from "@/core/database/prisma";
 import { estadosLotacao, type UfLotacao } from "@/core/lotacao/estados";
 import { requireLotacao } from "@/modules/auth/lotacao/lotacao.server";
+import { enderecoWeb } from "./catalogo-endereco";
 import { CatalogoPortaisRepository } from "./catalogo-portais.repository";
 
 export const estadosCatalogo = Object.values(estadosLotacao);
@@ -63,6 +64,10 @@ export async function buscarPortaisCatalogo(
             titulo: portal.nome,
             contexto: `${estado.nome} · ${area.nome}`,
             href: `/portais/${estado.slug}/${area.slug}/${portal.id}`,
+            miniatura: {
+              endereco: enderecoWeb(portal.imagem),
+              tipo: portal.tipo,
+            },
           },
         ];
       }),

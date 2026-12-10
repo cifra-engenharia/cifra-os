@@ -13,9 +13,11 @@ const iconePorTipo = {
 export function PortalImagem({
   endereco,
   tipo,
+  variante = "cartao",
 }: {
   endereco: string | null;
   tipo: PortalCartao["tipo"];
+  variante?: "cartao" | "miniatura";
 }) {
   const [imagemComErro, setImagemComErro] = useState<string | null>(null);
   const src = enderecoWeb(endereco);
@@ -28,14 +30,26 @@ export function PortalImagem({
   );
 
   const Icone = iconePorTipo[tipo];
+  const miniatura = variante === "miniatura";
 
   return (
-    <div className="relative grid min-w-0 place-items-center overflow-hidden border-r border-border/70 bg-surface-muted before:pointer-events-none before:absolute before:inset-0 before:bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] before:opacity-40 before:[background-size:1.5rem_1.5rem] @min-[34rem]:aspect-5/2 @min-[34rem]:border-r-0 @min-[34rem]:border-b">
+    <div
+      className={`relative grid min-w-0 place-items-center overflow-hidden bg-surface-muted ${
+        miniatura
+          ? "size-10 shrink-0 rounded-md"
+          : "border-r border-border/70 before:pointer-events-none before:absolute before:inset-0 before:bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] before:opacity-40 before:[background-size:1.5rem_1.5rem] @min-[34rem]:aspect-5/2 @min-[34rem]:border-r-0 @min-[34rem]:border-b"
+      }`}
+    >
       <span
         aria-hidden="true"
-        className="relative grid size-9 place-items-center rounded-lg bg-accent-soft text-accent-foreground @min-[34rem]:size-11"
+        className={`relative grid place-items-center rounded-lg bg-accent-soft text-accent-foreground ${
+          miniatura ? "size-7" : "size-9 @min-[34rem]:size-11"
+        }`}
       >
-        <Icone className="size-5 @min-[34rem]:size-6" stroke={1.6} />
+        <Icone
+          className={miniatura ? "size-4" : "size-5 @min-[34rem]:size-6"}
+          stroke={1.6}
+        />
       </span>
       {src && src !== imagemComErro && (
         // Unoptimized browser-only load for user-provided hosts.

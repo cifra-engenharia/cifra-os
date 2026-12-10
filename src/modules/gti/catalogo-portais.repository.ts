@@ -113,6 +113,8 @@ export class CatalogoPortaisRepository {
       select: {
         id: true,
         nome: true,
+        imagem: true,
+        tipo: true,
         locais: {
           where: local,
           select: { uf: true, area: true },

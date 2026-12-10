@@ -55,6 +55,10 @@ describe("POST /api/busca", () => {
         titulo: "Portal Operacional",
         contexto: "Pernambuco · Operacional",
         href: "/portais/pernambuco/operacional/id",
+        miniatura: {
+          endereco: "https://example.test/portal.png",
+          tipo: "PAINEIS_BI",
+        },
       },
     ]);
     mocks.contratos.mockResolvedValue([]);
@@ -71,6 +75,10 @@ describe("POST /api/busca", () => {
           titulo: "Portal Operacional",
           contexto: "Pernambuco · Operacional",
           href: "/portais/pernambuco/operacional/id",
+          miniatura: {
+            endereco: "https://example.test/portal.png",
+            tipo: "PAINEIS_BI",
+          },
         },
       ],
     });
