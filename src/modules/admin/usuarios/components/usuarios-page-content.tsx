@@ -4,6 +4,7 @@ import Link from "next/link";
 import { parametrosListaUsuarios } from "../usuarios-lista-parametros";
 import { useRouter } from "next/navigation";
 import { IncorporacaoAction } from "@/modules/auth/incorporacao/incorporacao.client";
+import { UsuarioPerfisAction } from "@/modules/gti/components/usuario-perfis-editor";
 import { IconSearch } from "@tabler/icons-react";
 
 import { PageContainer } from "@/core/layout/page-container";
@@ -62,8 +63,6 @@ export function UsuariosPageContent({
   origem?: "administracao" | "gti";
 }) {
   const router = useRouter();
-  const contextoAtribuicao = parametrosListaUsuarios({ ...filters, pagina: pagina > 1 ? pagina : undefined });
-  contextoAtribuicao.set("origem", origem);
   const caminhoLista = `/${origem}/usuarios`;
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -230,12 +229,7 @@ export function UsuariosPageContent({
                           label={item.nome ?? item.email}
                         />
                         {capabilities.gerenciarPerfis && (
-                          <Link
-                            className="rounded-lg px-2.5 py-2 text-xs font-semibold text-secondary hover:bg-surface-strong"
-                            href={`/gti/usuarios/${item.id}/perfis?${contextoAtribuicao}`}
-                          >
-                            Gerenciar perfis
-                          </Link>
+                          <UsuarioPerfisAction id={item.id} />
                         )}
                         {capabilities.alterarStatus &&
                           item.tipo === "REGULAR" && (

@@ -9,8 +9,9 @@ Aceito para a entrega local do GTI.
 O GTI é o ponto de entrada para cadastrar perfis, editar suas permissões
 e atribuí-los a usuários. Também administra o conteúdo, a publicação e o
 acesso aos portais. Administração controla o cadastro e a situação dos
-usuários e encaminha a ação **Gerenciar perfis** para o GTI. O cadastro
-administrativo continua aceitando o perfil inicial de um usuário.
+usuários. A ação **Gerenciar perfis** reutiliza o editor e a API do GTI
+em um diálogo sobre a lista administrativa. O cadastro administrativo
+continua aceitando o perfil inicial de um usuário.
 
 A transferência preserva os IDs, os códigos `admin.perfis.*` e
 `admin.usuarios.gerenciar_perfis` e os serviços de autorização, versões,

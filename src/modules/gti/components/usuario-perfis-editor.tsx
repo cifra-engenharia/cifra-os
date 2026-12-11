@@ -1,7 +1,7 @@
 "use client";
 
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
@@ -59,19 +59,64 @@ export function AtribuicoesUsuario({
   origem: OrigemAtribuicoes;
   filtros: string;
 }) {
+  const router = useRouter();
+  return (
+    <UsuarioPerfisDialog
+      id={id}
+      onClose={() =>
+        router.replace(`/${origem}/usuarios${filtros ? "?" + filtros : ""}`)
+      }
+    />
+  );
+}
+
+export function UsuarioPerfisAction({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 text-xs font-semibold text-secondary hover:bg-surface-strong focus-visible:outline-2 focus-visible:outline-focus"
+      >
+        Gerenciar perfis
+      </button>
+      {open && (
+        <UsuarioPerfisDialog
+          id={id}
+          finalFocus={trigger}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function UsuarioPerfisDialog({
+  id,
+  onClose,
+  finalFocus,
+}: {
+  id: string;
+  onClose: () => void;
+  finalFocus?: RefObject<HTMLButtonElement | null>;
+}) {
   const client = useQueryClient();
   const router = useRouter();
-  const close = () =>
-    router.replace(`/${origem}/usuarios${filtros ? "?" + filtros : ""}`);
   return (
     <UsuarioPerfisEditor
       id={id}
       request={request}
-      onClose={close}
+      finalFocus={finalFocus}
+      onClose={onClose}
       onSaved={() => {
         toast.success("Perfis do usuário atualizados.");
         void client.invalidateQueries({ queryKey: usuarioQueryKeys.all });
-        close();
+        onClose();
         router.refresh();
       }}
     />
@@ -82,11 +127,13 @@ export function UsuarioPerfisEditor({
   request,
   onClose,
   onSaved,
+  finalFocus,
 }: {
   id: string;
   request: RequestFn;
   onClose: () => void;
   onSaved: () => void;
+  finalFocus?: RefObject<HTMLButtonElement | null>;
 }) {
   const [data, setData] = useState<Data | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -165,7 +212,7 @@ export function UsuarioPerfisEditor({
         if (!open && !pending) onClose();
       }}
     >
-      <DialogContent initialFocus={title}>
+      <DialogContent initialFocus={title} finalFocus={finalFocus}>
         <DialogHeader>
           <div className="min-w-0 space-y-1">
             <DialogTitle ref={title} tabIndex={-1}>

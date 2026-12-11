@@ -7,9 +7,10 @@ na ação **Permissões** da mesma listagem.
 
 O endereço anterior de perfis redireciona para o cadastro protegido.
 Em **GTI → Usuários**, quem pode consultar usuários abre a lista e quem possui
-apenas permissão de atribuição seleciona por ID. Na lista, **Gerenciar perfis**
-abre as atribuições em `/gti/usuarios/[id]/perfis`. Ao salvar ou cancelar, você
-volta à lista com os mesmos filtros e a mesma página ou à seleção por ID.
+apenas permissão de atribuição seleciona por ID. Nas listas do GTI e da
+Administração, **Gerenciar perfis** abre um diálogo sobre a lista. Ao salvar ou
+cancelar, os filtros e a página são preservados. A seleção por ID abre o endereço
+direto `/gti/usuarios/[id]/perfis`, que oferece retorno à entrada disponível.
 A atribuição exige `admin.usuarios.gerenciar_perfis`.
 O cadastro manual mantém seu fluxo de perfil inicial. Os endereços anteriores
 da API delegam aos mesmos serviços.

@@ -28,7 +28,7 @@ Marque ou desmarque as opções e selecione **Revisar alterações**. A prévia 
 
 Na edição por perfil, use **Buscar portal** para filtrar por nome. A lista **Acesso proposto** reúne os portais marcados, e **Sem vínculo** reúne os desmarcados. Os indicadores **A conceder** e **A revogar** identificam mudanças pendentes, que continuam na revisão mesmo quando a busca oculta o portal.
 
-Ao voltar da seleção de acessos, você retorna ao cadastro ou à lista de onde entrou. Quando abre o endereço diretamente, o sistema oferece uma lista disponível para suas permissões. Em **GTI → Usuários**, a ação **Gerenciar perfis** abre a atribuição para o usuário selecionado. Ao fechar, a busca e a página da lista são restauradas.
+Ao voltar da seleção de acessos, você retorna ao cadastro ou à lista de onde entrou. Quando abre o endereço diretamente, o sistema oferece uma lista disponível para suas permissões. Em **GTI → Usuários** e **Administração → Usuários**, a ação **Gerenciar perfis** abre a atribuição para o usuário selecionado sobre a lista. A busca, os filtros e a página são preservados ao fechar.
 
 As duas telas gravam a mesma relação. Uma alteração de vínculo atualiza a revisão de acessos do portal e do perfil. A confirmação também confere a versão do portal para garantir que o cadastro exibido na prévia ainda está vigente. Se houver conflito, a tela mantém a seleção local até a pessoa recarregar e revisar os vínculos atuais.
 
