@@ -17,6 +17,7 @@ const navigationMocks = vi.hoisted(() => ({ pathname: "/" }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => navigationMocks.pathname,
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 vi.mock("@/modules/admin/notificacoes/components/notificacao-bell", () => ({
@@ -39,6 +40,7 @@ function render(ui: ReactElement) {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   document.body.style.overflow = "";
   document.documentElement.classList.remove("dark");
   document.documentElement.style.colorScheme = "";
@@ -397,6 +399,38 @@ describe("AuthenticatedLayout", () => {
       }),
     ).not.toBeInTheDocument();
   });
+
+  it.each(["Control", "Meta"])(
+    "abre a busca global com %s+K e restaura o foco ao fechar",
+    async (modifier) => {
+      vi.stubGlobal("ResizeObserver", class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      });
+      const browserUser = userEvent.setup();
+      render(
+        <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+          <p>Conteúdo privado</p>
+        </AuthenticatedLayout>,
+      );
+      const trigger = screen.getByRole("button", { name: "Buscar no sistema" });
+
+      await browserUser.keyboard(`{${modifier}>}k{/${modifier}}`);
+
+      const dialog = await screen.findByRole("dialog", {
+        name: "Buscar no sistema",
+      });
+      await waitFor(() =>
+        expect(within(dialog).getByRole("combobox")).toHaveFocus(),
+      );
+
+      await browserUser.keyboard("{Escape}");
+
+      await waitFor(() => expect(trigger).toHaveFocus());
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    },
+  );
 
   it("mantém os módulos recolhidos e abre as subopções sob demanda", async () => {
     const browserUser = userEvent.setup();

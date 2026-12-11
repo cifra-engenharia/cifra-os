@@ -211,9 +211,10 @@ foto de perfil.
 
 ## Busca global
 
-**Buscar no sistema** abre um diálogo na barra superior. A partir de dois
-caracteres, mostra até cinco resultados em cada grupo. Use as setas e Enter
-para escolher, ou Escape para fechar e voltar ao botão de busca.
+**Buscar no sistema** abre um diálogo na barra superior. Use também `Ctrl+K`
+ou `⌘+K` no Mac. A partir de dois caracteres, o diálogo mostra até cinco
+resultados em cada grupo. Use as setas e Enter para escolher, ou Escape para
+fechar e voltar ao botão de busca.
 
 - **Páginas** usa os títulos e módulos visíveis no menu.
 - **Portais** busca por nome e abre o detalhe no catálogo, com estado e área
