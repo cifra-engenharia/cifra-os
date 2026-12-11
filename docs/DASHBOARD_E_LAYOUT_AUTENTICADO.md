@@ -3,7 +3,11 @@
 ## Estado atual
 
 O CIFRA OS usa um layout compartilhado nas rotas privadas. Após o login, a
-página inicial é o catálogo de Portais.
+página inicial (`/`) é o **Mapa de usuários** em Leaflet, exibindo os usuários
+regulares ativos de todos os estados (com presença online/offline, localização
+atual ou última localização registrada, barra de pesquisa e listagem com zoom
+sob clique). O catálogo de **Portais** permanece disponível na navegação
+principal em `/portais`.
 
 O modo claro permanece como padrão e a pessoa pode alternar explicitamente
 entre Claro e Escuro pelo menu de perfil na sidebar. A escolha fica persistida
@@ -83,15 +87,18 @@ tipo.
 
 ## Navegação
 
-O login autorizado, a entrada em `/` e o link da marca levam a `/portais`.
-O Admin escolhe o estado e as contas regulares seguem para o estado de lotação.
-Quando **Portais básicos** é o único perfil ativo de uma conta regular e está
-sem permissões de módulos, a navegação principal oferece apenas **Portais** na
-sidebar expandida, compacta e no menu móvel. A visibilidade de cada portal
-continua vinculada aos perfis e locais cadastrados.
+O login autorizado, a entrada em `/` e o link da marca levam diretamente à tela
+inicial do **Mapa de usuários** (`/`). O menu **Portais** (`/portais`) continua
+disponível para todos os usuários autenticados (o Admin escolhe o estado e as
+contas regulares seguem para o estado de lotação). Quando **Portais básicos** é
+o único perfil ativo de uma conta regular e está sem permissões de módulos, a
+navegação principal oferece **Início** e **Portais** na sidebar expandida,
+compacta e no menu móvel. A visibilidade de cada portal continua vinculada aos
+perfis e locais cadastrados.
 
 Os itens navegáveis neste marco são:
 
+- Início (`/`);
 - Portais;
 - RH/DP → Funcionários;
 - RH/DP → Cargos.

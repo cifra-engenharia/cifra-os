@@ -51,6 +51,7 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 - [Supabase e RLS](SUPABASE_E_RLS.md)
 - [Auditoria](AUDITORIA.md)
 - [Layout autenticado e Dashboard Administrativo](DASHBOARD_E_LAYOUT_AUTENTICADO.md)
+- [Mapa de usuários (tela inicial)](modulos/mapa-usuarios/README.md)
 
 ## Autenticação
 
