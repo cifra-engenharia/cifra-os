@@ -6,7 +6,6 @@ import { createPortal } from "react-dom";
 import {
   IconChevronRight,
   IconFileDescription,
-  IconLayoutDashboard,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconLogout,
@@ -52,7 +51,7 @@ import type { ResultadoBusca } from "@/modules/busca/busca";
 export type AuthenticatedUserPresentation = {
   identificacao: string;
   tipoUsuario: "ADMIN" | "REGULAR";
-  inicio?: "/" | "/portais";
+  somentePortais?: boolean;
 };
 
 type AuthenticatedLayoutProps = {
@@ -77,21 +76,6 @@ type CompactFlyoutState = {
   top: number;
 };
 
-const baseNavigationItems: NavigationItem[] = [
-  {
-    label: "Dashboard",
-    icon: IconLayoutDashboard,
-    href: "/",
-  },
-  {
-    label: "RH/DP",
-    icon: IconUsersGroup,
-  },
-  {
-    label: "Administração",
-    icon: IconShieldLock,
-  },
-];
 const portaisNavigationItem = {
   label: "Portais",
   href: "/portais",
@@ -173,7 +157,6 @@ function navigationItemsForPermissions(
       : null;
 
   const navigationItems: NavigationItem[] = [
-    baseNavigationItems[0],
     portaisNavigationItem,
     ...(licitacoesChildren.length > 0
       ? [
@@ -185,7 +168,7 @@ function navigationItemsForPermissions(
         ]
       : []),
     ...(rhChildren.length > 0
-      ? [{ ...baseNavigationItems[1], children: rhChildren }]
+      ? [{ label: "RH/DP", icon: IconUsersGroup, children: rhChildren }]
       : []),
     ...(gtiChildren.length > 0
       ? [
@@ -222,10 +205,10 @@ function accessInitials(type: AuthenticatedUserPresentation["tipoUsuario"]) {
   return type === "ADMIN" ? "AD" : "UR";
 }
 
-function ApplicationBrand({ inicio }: { inicio: "/" | "/portais" }) {
+function ApplicationBrand() {
   return (
     <Link
-      href={inicio}
+      href="/portais"
       aria-label="CIFRA OS"
       className="inline-flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
@@ -812,7 +795,7 @@ function SidebarContent({
       >
         <Navigation
           isAdmin={user.tipoUsuario === "ADMIN"}
-          somentePortais={user.inicio === "/portais"}
+          somentePortais={user.somentePortais}
           onNavigate={onNavigate}
           compact={compact}
           permissions={permissions}
@@ -833,13 +816,11 @@ function SidebarContent({
 }
 
 function ApplicationBar({
-  inicio,
   paginasBusca,
   isSidebarExpanded,
   onOpenMenu,
   onToggleSidebar,
 }: {
-  inicio: "/" | "/portais";
   paginasBusca: ResultadoBusca[];
   isSidebarExpanded: boolean;
   onOpenMenu: () => void;
@@ -874,7 +855,7 @@ function ApplicationBar({
           <SidebarToggleIcon expanded={isSidebarExpanded} />
         </button>
 
-        <ApplicationBrand inicio={inicio} />
+        <ApplicationBrand />
       </div>
 
       <div
@@ -902,7 +883,7 @@ export function AuthenticatedLayout({
   const paginasBusca = navigationItemsForPermissions(
     permissions,
     user.tipoUsuario === "ADMIN",
-    user.inicio === "/portais",
+    user.somentePortais ?? false,
   ).flatMap(({ label, href, children }) => {
     if (href) return [{ titulo: label, href }];
     return (children ?? []).flatMap((item) =>
@@ -919,7 +900,6 @@ export function AuthenticatedLayout({
           <IncorporacaoBanner email={incorporatedEmail} />
         ) : null}
         <ApplicationBar
-          inicio={user.inicio ?? "/"}
           paginasBusca={paginasBusca}
           isSidebarExpanded={isSidebarExpanded}
           onOpenMenu={() => setIsMenuOpen(true)}

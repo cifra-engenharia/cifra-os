@@ -10,11 +10,11 @@ import { lotacao } from "./lotacao.server";
 export async function informarLotacao(_: string | null, dados: FormData) {
   await registerFormAccessContext(dados);
   const access = await requirePrivateRouteAccess();
-  if (access.tipoUsuario === "ADMIN") redirect("/");
+  if (access.tipoUsuario === "ADMIN") redirect("/portais");
 
   const uf = dados.get("ufLotacao");
   if (!isUfLotacao(uf)) return "Selecione seu estado de lotação.";
 
   await lotacao.registrarInicial(access.usuarioId, uf, randomUUID());
-  redirect("/");
+  redirect("/portais");
 }

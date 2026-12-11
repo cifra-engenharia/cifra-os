@@ -28,10 +28,10 @@ senha
 
 ```text
 ADMIN + ATIVO
-→ /
+→ /portais
 
 REGULAR + ATIVO + vínculo consistente
-→ /
+→ /portais
 
 REGULAR + AGUARDANDO_ACESSO
 → /acesso-pendente
@@ -42,6 +42,8 @@ INATIVO, usuário local inexistente ou vínculo inconsistente
 
 O Admin ativo não depende de funcionário nem de perfil. O login não cria usuário
 local, não atribui perfil e não executa bootstrap para uma identidade inexistente.
+Em Portais, o Admin escolhe o estado e a conta regular segue para sua lotação.
+Regular sem lotação segue para `/informar-lotacao` antes de abrir o catálogo.
 
 ## Proteção de rotas
 

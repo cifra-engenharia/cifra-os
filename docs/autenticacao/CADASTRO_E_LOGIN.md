@@ -67,7 +67,7 @@ Admin conserva a navegação em todos os estados.
 
 O login passa por Server Action, chama `signInWithPassword` e valida a identidade
 com `getClaims()`. O Admin ativo e os usuários regulares ativos com identidade
-consistente seguem para `/`. Quem aguarda perfil segue para `/acesso-pendente`.
+consistente seguem para `/portais`. Quem aguarda perfil segue para `/acesso-pendente`.
 O primeiro perfil ativo libera o acesso. A remoção do último perfil ativo
 retorna o usuário a `AGUARDANDO_ACESSO`. A inativação exige decisão administrativa,
 e usuários inativos permanecem bloqueados.

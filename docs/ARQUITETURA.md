@@ -90,7 +90,7 @@ View cliente
 ```
 
 O provider compartilhado vive no layout autenticado, de modo que a troca entre
-Dashboard, Cargos, Funcionários e os módulos futuros não descarte imediatamente
+Portais, Cargos, Funcionários e os demais módulos não descarte imediatamente
 o cache. Query keys incluem filtros e paginação; ao retornar para uma combinação
 ainda fresca, a resposta em memória é reutilizada sem nova requisição.
 
@@ -99,10 +99,6 @@ usar um Route Handler GET autorizado e invalidar as chaves afetadas após uma
 escrita bem-sucedida. A API privada usa `no-store`, pois o cache permitido é o
 cache efêmero do TanStack Query, isolado na sessão visual atual. Não existe
 persistência em `localStorage`, IndexedDB ou cache compartilhado.
-
-O Dashboard já participa do mesmo provider e preserva o cache durante a
-navegação, mas não cria requisição artificial enquanto não possuir métricas
-reais. Dados remotos futuros do Dashboard devem seguir o mesmo padrão.
 
 ## Secrets internos
 

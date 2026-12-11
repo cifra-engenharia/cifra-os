@@ -1,9 +1,7 @@
 import { redirect } from "next/navigation";
-import { resolverEntradaAutenticada } from "@/modules/gti/catalogo-portais.service";
-import { HomeContent } from "../home-content";
+import { requireLotacao } from "@/modules/auth/lotacao/lotacao.server";
 
 export default async function Home() {
-  const { inicio } = await resolverEntradaAutenticada();
-  if (inicio === "/portais") redirect(inicio);
-  return <HomeContent />;
+  await requireLotacao();
+  redirect("/portais");
 }

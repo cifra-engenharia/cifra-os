@@ -29,7 +29,7 @@ Na primeira requisição autenticada após a confirmação:
    `AGUARDANDO_ACESSO` quando não houver atribuição;
 10. registrar criação, vínculo e auditoria na mesma transação. Quando a nova
     conta estiver ativa e tiver o recibo da confirmação, gravar também a sessão;
-11. entrar em `/` com a sessão registrada. Quem aguarda acesso permanece em
+11. entrar em `/portais` com a sessão registrada. Quem aguarda acesso permanece em
     `/acesso-pendente`.
 
 A atribuição automática usa o perfil já cadastrado no GTI e só ocorre na criação

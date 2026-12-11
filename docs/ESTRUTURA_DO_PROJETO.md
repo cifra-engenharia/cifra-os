@@ -16,7 +16,7 @@ cifra-os/
 │   └── modules/
 │       ├── admin/
 │       ├── auth/
-│       ├── dashboard/
+│       ├── gti/
 │       ├── licitacoes/
 │       └── rh/
 ├── prisma/

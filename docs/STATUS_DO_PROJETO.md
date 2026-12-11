@@ -270,8 +270,8 @@ são etapas separadas.
 Next.js full stack, Prisma 7 com adapter PostgreSQL, Supabase Auth, autorização
 server-side, auditoria transacional e cache privado com TanStack Query.
 Desenvolvimento manual usa Docker local em `dev`; integrações usam `test`.
-O layout autenticado e a navegação dos módulos estão implementados; o Dashboard
-mantém estados vazios onde ainda não há métricas reais.
+O layout autenticado e a navegação dos módulos estão implementados. Portais é a
+página inicial após o login.
 
 ## Cadastro público
 
@@ -307,7 +307,7 @@ Concluído em 31/07/2026:
 - novas contas e operações administrativas serão realizadas exclusivamente por
   dentro do sistema.
 
-O dashboard, o layout e o cadastro de funcionários estão implementados.
+O layout e o cadastro de funcionários estão implementados.
 
 ## Autorização server-side
 
@@ -541,8 +541,7 @@ continuam nas respectivas issues. Detalhes em [Auditoria](AUDITORIA.md).
   concluídos em 13/11/2026. Resultados dos testes locais aprovados pelo usuário
   nessa data, assim como a criação dos quatro commits locais.
   Publicação pendente de autorização específica.
-- Métricas reais do Dashboard e visão de logs
-  administrativos, conforme contratos e issues correspondentes.
+- Visão de logs administrativos, conforme contratos e issues correspondentes.
 - Unicidade do nome de Cargo no banco: a proteção atual está no service.
 
 A persistência de pendências administrativas, a criação interna de usuários e

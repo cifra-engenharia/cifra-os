@@ -15,7 +15,7 @@ describe("exceção exata do processador SMTP", () => {
     "/api/internal/notificacoes/processar/outra",
     "/api/internal/notificacoes",
     "/api/notificacoes",
-    "/dashboard",
+    "/portais",
   ])("mantém renovação em %s", (path) => {
     proxy(new NextRequest(`http://localhost${path}`));
     expect(update).toHaveBeenCalledOnce();

@@ -199,7 +199,7 @@ describe("último login no PostgreSQL local", () => {
             registrarUltimoLogin: (id) => recorder.execute(id),
           },
         ),
-      ).toEqual({ status: "REDIRECIONAR", destino: "/" });
+      ).toEqual({ status: "REDIRECIONAR", destino: "/portais" });
       const first = await prismaTest.usuario.findUniqueOrThrow({
         where: { id: user.id },
       });

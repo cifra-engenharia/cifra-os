@@ -19,7 +19,7 @@ describe("registro no login", () => {
         .mockResolvedValue({ status: "AUTORIZADO", usuarioId: "confiavel" }),
       registrarUltimoLogin: (id) => recorder.execute(id),
     });
-    expect(result).toEqual({ status: "REDIRECIONAR", destino: "/" });
+    expect(result).toEqual({ status: "REDIRECIONAR", destino: "/portais" });
   });
   it.each(["ADMIN", "REGULAR"])(
     "registra acesso de %s após autorização",
@@ -35,7 +35,7 @@ describe("registro no login", () => {
         resolveAccess,
         registrarUltimoLogin,
       });
-      expect(result).toEqual({ status: "REDIRECIONAR", destino: "/" });
+      expect(result).toEqual({ status: "REDIRECIONAR", destino: "/portais" });
       expect(registrarUltimoLogin).toHaveBeenCalledExactlyOnceWith("confiavel");
       expect(resolveAccess.mock.invocationCallOrder[0]).toBeLessThan(
         registrarUltimoLogin.mock.invocationCallOrder[0],

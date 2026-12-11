@@ -6,14 +6,14 @@ import {
 } from "@/modules/auth/incorporacao/incorporacao.client";
 import { AuthenticatedLayout } from "@/core/layout/authenticated-layout";
 import { createAuthorizationRuntime } from "@/modules/auth/authorization/runtime";
-import { resolverEntradaAutenticada } from "@/modules/gti/catalogo-portais.service";
+import { resolverNavegacaoAutenticada } from "@/modules/gti/catalogo-portais.service";
 
 export default async function PrivateLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  const { access, inicio } = await resolverEntradaAutenticada();
+  const { access, somentePortais } = await resolverNavegacaoAutenticada();
   const { authorization } = await createAuthorizationRuntime();
   const permissions = await authorization.resolveEffectivePermissions(access);
 
@@ -26,7 +26,7 @@ export default async function PrivateLayout({
         user={{
           identificacao: access.identificacao,
           tipoUsuario: access.tipoUsuario,
-          inicio,
+          somentePortais,
         }}
         permissions={[...permissions]}
         incorporatedEmail={access.incorporacao?.email}

@@ -1,20 +1,17 @@
-import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import Home from "./(private)/page";
 
-vi.mock("@/modules/gti/catalogo-portais.service", () => ({
-  resolverEntradaAutenticada: async () => ({ inicio: "/" }),
+const redirect = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", () => ({ redirect }));
+vi.mock("@/modules/auth/lotacao/lotacao.server", () => ({
+  requireLotacao: vi.fn(),
 }));
 
 describe("Página inicial privada", () => {
-  it("renderiza o dashboard dentro do layout privado compartilhado", async () => {
-    render(await Home());
-    expect(
-      screen.getByRole("heading", { name: "Dashboard", level: 1 }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Bem-vindo ao CIFRA OS" }),
-    ).toBeInTheDocument();
+  it("encaminha o acesso pela raiz para Portais", async () => {
+    await Home();
+    expect(redirect).toHaveBeenCalledWith("/portais");
   });
 });

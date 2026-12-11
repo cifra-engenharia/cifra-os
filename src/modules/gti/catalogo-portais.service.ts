@@ -34,15 +34,12 @@ function areaCatalogo(slug: string) {
 
 const catalogo = new CatalogoPortaisRepository(prisma);
 
-export const resolverEntradaAutenticada = cache(async () => {
+export const resolverNavegacaoAutenticada = cache(async () => {
   const { access } = await requireLotacao();
   const somentePortais =
     access.tipoUsuario === "REGULAR" &&
     (await catalogo.possuiApenasPortaisBasicos(access.usuarioId));
-  return {
-    access,
-    inicio: somentePortais ? ("/portais" as const) : ("/" as const),
-  };
+  return { access, somentePortais };
 });
 
 export async function buscarPortaisCatalogo(
