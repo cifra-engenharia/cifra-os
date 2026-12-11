@@ -22,7 +22,7 @@ Não leia toda a pasta `docs/` sem necessidade.
 - `adrs/` registra decisões arquiteturais e seus motivos;
 - `STATUS_DO_PROJETO.md` registra um snapshot do estado conhecido da implementação;
 - `DECISOES_PENDENTES.md` separa decisões abertas de validações operacionais;
-- Linear é a fonte operacional de issues, aprovações e publicação;
+- o pedido do usuário na conversa e, quando aplicável, o plano aprovado definem o escopo da tarefa. Consulte o [AGENTS.md do projeto](../AGENTS.md) para planejamento, validação e aprovações.
 - documentos históricos preservam contexto e não são instruções de execução;
 - `CHANGELOG_DOCUMENTACAO.md` registra mudanças relevantes na documentação;
 

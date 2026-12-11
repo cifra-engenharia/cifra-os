@@ -24,10 +24,10 @@ sem fallback de DEV para PROD. A plataforma de deploy continua recebendo suas
 variáveis existentes; esta alteração local não publica nem acessa produção.
 
 Primeiro valide localmente e obtenha aprovação dos testes. Somente depois
-solicite autorização específica para produção, incluindo destino e migrations.
+solicite autorização específica para produção, indicando destino, mudanças e migrations envolvidas (ou sua ausência).
 Essas aprovações permanecem separadas. Não use produção como ambiente de teste.
 
-## Durante a issue
+## Desenvolvimento e validação local
 
 ### Conexões da aplicação
 
@@ -90,27 +90,22 @@ dois campos para releitura. Esta alteração de configuração não autoriza mer
 ou deploy. Para reativar Previews, é necessária autorização específica,
 revisão das duas configurações e preparação de banco/Auth isolados.
 
-A DAN-57 teve ensaio manual de notificações na produção existente autorizado
+O ensaio manual de notificações em produção foi autorizado
 em 29/10/2026 e realizado em 30/10/2026, com dados sintéticos e envio controlado.
 O resultado está na [ADR-023](adrs/ADR-023-entrega-email-smtp.md). Esse registro
 histórico não constitui autorização permanente para novos ensaios. Testes
 automatizados permanecem no Docker local; publicação, Git e migrations seguem
 as aprovações próprias do fluxo.
 
-1. Implemente e revise a migration versionada na branch da issue.
-2. Aplique em `dev` e `test` locais; valide UI, regras, auditoria e integrações.
-3. Publique a entrega em Ready for Review, indicando migrations e resultados.
-4. Aguarde a aprovação explícita dos testes locais. Só então solicite autorização
-   específica para aplicar as alterações no destino compartilhado/produção.
+### Da validação local à autorização para publicar
 
-## Após aprovação humana
+1. Se a tarefa exigir mudança no banco, explique a alteração e aguarde aprovação antes de editar. Revise a migration versionada e valide-a no Docker local. Use o schema `dev` para validação manual e `test` para integrações com dados próprios.
+2. Apresente na conversa o que mudou, as verificações executadas, os resultados e as pendências. Sugira uma mensagem de commit. Aguarde pedido explícito para fazer commit, enviar a branch ou abrir um PR.
+3. Aguarde a aprovação explícita dos testes locais. Só depois peça autorização para publicar. Informe destino, mudanças, migrations envolvidas (ou sua ausência) e a ação prevista, inclusive merge na `main` que dispare deploy. Aguarde essa autorização antes de executar.
 
-Conforme decisão de 03/11/2026 registrada em `AGENTS.md`, a aprovação dos testes
-locais não autoriza aplicar em produção. Somente depois dela, solicite e aguarde
-autorização específica para deploy e/ou migrations, identificando o destino e
-o escopo. Essa regra vale também para tarefas avulsas e merges que disparem deploy.
-Respeite o checklist de banco. A autorização não cobre migrations de outras
-issues nem operações destrutivas não explicitamente aprovadas.
+## Aplicação no destino autorizado
+
+Siga as aprovações previstas no [AGENTS.md do projeto](../AGENTS.md). Operações destrutivas exigem autorização específica.
 
 Na finalização, revise o diff aprovado, valide o destino na seção `PROD_*` de `.env`, confira
 backup/recuperação e comunicação, e compare **todas** as migrations pendentes
@@ -118,22 +113,18 @@ com o escopo aprovado. `migrate deploy` aplica todas as pendentes; se houver
 alguma não aprovada, não execute. Coordene migration e deploy do código conforme
 sua compatibilidade. Migrations aditivas compatíveis podem preceder o código.
 
-```powershell
-npm run db:public:status
-npm.cmd run db:public:deploy -- --approved-issue=DAN-74
-npm run db:public:status
-```
+Antes e depois da aplicação, confira o estado com `npm run db:public:status`.
+Para aplicar, o script `db:public:deploy` exige que o operador passe
+`--approved-issue` com o identificador da entrega autorizada, no formato
+`ID-123`. O script verifica o formato do argumento e exige schema `public`
+explícito na URL. A autorização é dada pelo usuário na conversa.
+`db:migrate:deploy` usa a mesma proteção.
 
-O argumento registra a declaração do operador; não consulta Linear nem verifica
-aprovação automaticamente. O comando exige schema `public` explícito na URL.
-`db:migrate:deploy` usa a mesma proteção. Não execute o exemplo antes da aprovação
-real da DAN-74. Não copie registros de dev/test para public. Seeds necessários
-ao produto são revisados e executados explicitamente, sem fixtures ou credenciais.
-
-Registre migrations, destino e verificações na entrega final. Só marque Finished
-após integração e aplicação das alterações necessárias no destino. Em falha,
-informe o ponto alcançado e mantenha a issue fora de Finished. Nenhum startup,
-build ou merge aplica migrations automaticamente.
+Preserve o isolamento dos dados e credenciais de teste. Revise e execute
+explicitamente os seeds necessários ao produto, sem fixtures ou credenciais.
+Registre o destino, as migrations aplicadas e o resultado das verificações.
+Se houver falha, informe até onde a aplicação avançou e o que ficou pendente.
+A aplicação de migrations é uma operação separada do startup, do build e do merge.
 
 Consulte [o checklist](modelos/CHECKLIST_APLICACAO_MIGRATIONS.md) e
 [as decisões pendentes](DECISOES_PENDENTES.md). `migrate deploy` não utiliza shadow
