@@ -34,6 +34,7 @@ export class CriarUsuarioService {
     funcionarioId: string;
     email: string;
     perfilId: string | null;
+    telefoneFuncional?: string | null;
     actorId: string;
     requestId: string;
   }) {
@@ -72,6 +73,9 @@ export class CriarUsuarioService {
           authUserId,
           funcionarioId: input.funcionarioId,
           email,
+          ...(input.telefoneFuncional
+            ? { telefoneFuncional: input.telefoneFuncional }
+            : {}),
           perfilId: input.perfilId,
           status: input.perfilId ? "ATIVO" : "AGUARDANDO_ACESSO",
           actorId: raw.actorId,

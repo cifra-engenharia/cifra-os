@@ -1,9 +1,14 @@
 "use client";
 
-import { IconEye, IconX } from "@tabler/icons-react";
-import { useQuery } from "@tanstack/react-query";
+import { IconEye, IconPencil, IconX } from "@tabler/icons-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { UltimoLogin } from "./ultimo-login";
+import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
+import { withCorrelationId } from "@/core/http/correlation-message";
+import { formatMaskedInput } from "@/core/forms/input-masks";
+import { formatarTelefoneFuncional } from "@/modules/mapa-usuarios/mapa-usuarios.schemas";
+import { mapaUsuariosQueryKeys } from "@/modules/mapa-usuarios/mapa-usuarios.queries";
 
 import {
   Drawer,
@@ -14,7 +19,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { usuarioDetailQueryOptions } from "../usuarios.queries";
+import { usuarioDetailQueryOptions, usuarioQueryKeys } from "../usuarios.queries";
 import { UsuarioSenhaDialog } from "./usuario-senha-dialog";
 
 export function UsuarioDetailDrawer({
@@ -115,6 +120,17 @@ function UsuarioDetailContent({
           label="Funcionário vinculado"
           value={user.funcionario?.nome ?? "Não vinculado"}
         />
+        <Field
+          label="Telefone funcional"
+          value={
+            <TelefoneFuncionalField
+              userId={user.id}
+              value={user.telefoneFuncional ?? null}
+              versao={user.versao}
+              canEdit={Boolean(user.capabilities.editarTelefoneFuncional)}
+            />
+          }
+        />
         <Field label="Status" value={labelEnum(user.status)} />
         <Field
           label="Tipo"
@@ -203,6 +219,130 @@ function UsuarioDetailContent({
     </div>
   );
 }
+function TelefoneFuncionalField({
+  userId,
+  value,
+  versao,
+  canEdit,
+}: {
+  userId: string;
+  value: string | null;
+  versao?: number;
+  canEdit: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [inputValue, setInputValue] = useState(() =>
+    formatMaskedInput("celular", value ?? ""),
+  );
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!versao) return;
+    setError("");
+    setPending(true);
+    try {
+      const response = await fetchWithAccessContext(
+        `/api/administracao/usuarios/${userId}/telefone-funcional`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
+            telefoneFuncional: inputValue.trim() || null,
+            versao,
+          }),
+        },
+      );
+      const result = await response.json();
+      if (!response.ok) {
+        setError(
+          withCorrelationId(
+            result.mensagem || "Não foi possível atualizar o telefone funcional.",
+            result.correlationId,
+          ),
+        );
+        return;
+      }
+      setEditing(false);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: usuarioQueryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: mapaUsuariosQueryKeys.all }),
+      ]);
+    } catch {
+      setError("Não foi possível atualizar o telefone funcional.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <span>{formatarTelefoneFuncional(value) ?? "Não informado"}</span>
+        {canEdit && versao ? (
+          <button
+            type="button"
+            onClick={() => {
+              setInputValue(formatMaskedInput("celular", value ?? ""));
+              setError("");
+              setEditing(true);
+            }}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border-strong px-2 py-1 text-xs font-semibold text-secondary transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          >
+            <IconPencil aria-hidden="true" size={14} />
+            Editar
+          </button>
+        ) : null}
+      </span>
+    );
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-2">
+      <input
+        type="tel"
+        inputMode="tel"
+        maxLength={15}
+        aria-label="Telefone funcional"
+        placeholder="(00) 00000-0000"
+        value={inputValue}
+        onChange={(event) =>
+          setInputValue(formatMaskedInput("celular", event.currentTarget.value))
+        }
+        className="h-10 w-full rounded-xl border border-border-strong bg-surface px-3 text-sm text-foreground outline-none focus:border-focus focus:ring-2 focus:ring-focus/25"
+      />
+      {error ? (
+        <p role="alert" className="text-xs text-danger-foreground">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex items-center gap-2">
+        <button
+          type="submit"
+          disabled={pending}
+          className="cursor-pointer rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {pending ? "Salvando..." : "Salvar"}
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            setEditing(false);
+            setError("");
+          }}
+          className="cursor-pointer rounded-lg border border-border-strong px-3 py-1.5 text-xs font-semibold text-secondary hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function Section({
   title,
   children,

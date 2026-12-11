@@ -21,9 +21,14 @@ export function usuariosQueryOptions(filters: UsuarioListInput) {
 }
 
 export type UsuarioDetailData = {
-  capabilities: { redefinirSenha: boolean };
+  capabilities: {
+    redefinirSenha: boolean;
+    editarTelefoneFuncional?: boolean;
+  };
   id: string;
   email: string;
+  telefoneFuncional?: string | null;
+  versao?: number;
   tipo: "REGULAR" | "ADMIN";
   status: "AGUARDANDO_ACESSO" | "ATIVO" | "INATIVO";
   funcionario: { id: string; nome: string } | null;

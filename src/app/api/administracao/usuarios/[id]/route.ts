@@ -32,6 +32,9 @@ export async function GET(
           detail.usuario.status !== "INATIVO" &&
           !detail.usuario.bloqueioTecnicoEmail &&
           (await hasPermission(USUARIO_SENHA_PERMISSION)),
+        editarTelefoneFuncional:
+          detail.usuario.tipoUsuario === "REGULAR" &&
+          (await hasPermission("admin.usuarios.editar")),
       },
     });
   } catch (error) {

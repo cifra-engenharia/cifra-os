@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { IconPlus } from "@tabler/icons-react";
 import { withCorrelationId } from "@/core/http/correlation-message";
 
+import { MaskedInput } from "@/components/ui/masked-input";
 import {
   Dialog,
   DialogContent,
@@ -58,6 +59,7 @@ export function CriarUsuarioDialog({
     const data = new FormData(form);
     const perfilId = data.get("perfilId");
     try {
+      const telefoneRaw = String(data.get("telefoneFuncional") ?? "").trim();
       const response = await fetchWithAccessContext("/api/administracao/usuarios", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -66,6 +68,7 @@ export function CriarUsuarioDialog({
           funcionarioId: data.get("funcionarioId"),
           email: data.get("email"),
           perfilId: perfilId === NO_PROFILE ? null : perfilId || null,
+          ...(telefoneRaw ? { telefoneFuncional: telefoneRaw } : {}),
         }),
       });
       const result = await response.json();
@@ -169,6 +172,11 @@ export function CriarUsuarioDialog({
                   className="h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-sm outline-none focus:border-focus"
                 />
               </label>
+              <MaskedInput
+                label="Telefone funcional (opcional)"
+                mask="celular"
+                name="telefoneFuncional"
+              />
               <label className="block space-y-2 text-sm font-medium">
                 <span>Perfil inicial (opcional)</span>
                 <Select name="perfilId" defaultValue={NO_PROFILE}>

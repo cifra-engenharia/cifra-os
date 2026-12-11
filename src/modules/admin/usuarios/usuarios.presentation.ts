@@ -8,6 +8,7 @@ export type UsuarioPresentation = {
   id: string;
   nome: string | null;
   email: string;
+  telefoneFuncional?: string | null;
   funcionario: { id: string; nome: string } | null;
   status: "AGUARDANDO_ACESSO" | "ATIVO" | "INATIVO";
   tipo: "REGULAR" | "ADMIN";
@@ -21,6 +22,7 @@ export function presentUsuario(user: UsuarioListRecord): UsuarioPresentation {
     id: user.id,
     nome: user.funcionario?.nome ?? null,
     email: user.email,
+    telefoneFuncional: user.telefoneFuncional ?? null,
     funcionario: user.funcionario,
     status: user.status,
     tipo: user.tipoUsuario,
@@ -60,6 +62,8 @@ export function presentUsuarioDetail({
   return {
     id: usuario.id,
     email: usuario.email,
+    telefoneFuncional: usuario.telefoneFuncional ?? null,
+    versao: usuario.versao,
     tipo: usuario.tipoUsuario,
     status: usuario.status,
     funcionario: usuario.funcionario,

@@ -102,6 +102,7 @@ const snapshots = {
       .enum(["CONCLUIDA", "FALHA_AUTH", "COMPENSADA", "INCONSISTENTE"])
       .optional(),
     bloqueioTecnicoEmail: z.boolean().optional(),
+    telefoneFuncionalDefinido: z.boolean().optional(),
   }),
   PERFIL: z.object({
     nome: z.string().max(100).optional(),

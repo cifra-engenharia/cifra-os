@@ -1,4 +1,5 @@
 import { StatusUsuario, TipoUsuario } from "@/generated/prisma/client";
+import { telefoneFuncionalSchema } from "@/modules/mapa-usuarios/mapa-usuarios.schemas";
 import { z } from "zod";
 
 export const USUARIO_PAGE_SIZE = 10;
@@ -26,4 +27,5 @@ export const criarUsuarioSchema = z.object({
   funcionarioId: z.uuid(),
   email: z.string().trim().pipe(z.email().max(320)),
   perfilId: z.uuid().nullable(),
+  telefoneFuncional: telefoneFuncionalSchema.optional().default(null),
 });

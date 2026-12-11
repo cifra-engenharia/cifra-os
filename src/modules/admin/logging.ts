@@ -26,6 +26,7 @@ const OPERATIONS = new Set([
   "usuarios.perfis.save",
   "usuarios.status.read",
   "usuarios.status.save",
+  "usuarios.telefone-funcional.save",
   "configuracoes.list",
   "configuracoes.update",
   "configuracoes.page",

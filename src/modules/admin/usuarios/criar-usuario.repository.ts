@@ -8,6 +8,7 @@ export type CriarUsuarioInput = {
   authUserId: string;
   funcionarioId: string;
   email: string;
+  telefoneFuncional?: string | null;
   perfilId: string | null;
   status: "ATIVO" | "AGUARDANDO_ACESSO";
   actorId: string;
@@ -113,6 +114,7 @@ export class PrismaCriarUsuarioRepository implements CriarUsuarioRepository {
                 authUserId: input.authUserId,
                 funcionarioId: input.funcionarioId,
                 email: input.email,
+                telefoneFuncional: input.telefoneFuncional ?? null,
                 tipoUsuario: "REGULAR",
                 status: input.status,
                 ...(input.perfilId
@@ -133,12 +135,18 @@ export class PrismaCriarUsuarioRepository implements CriarUsuarioRepository {
                 perfilId: input.perfilId,
                 status: input.status,
                 tipoUsuario: "REGULAR",
+                ...(input.telefoneFuncional
+                  ? { telefoneFuncionalDefinido: true }
+                  : {}),
               },
               changedFields: [
                 "funcionarioId",
                 "perfilId",
                 "status",
                 "tipoUsuario",
+                ...(input.telefoneFuncional
+                  ? ["telefoneFuncionalDefinido"]
+                  : []),
               ],
             });
             return user;
