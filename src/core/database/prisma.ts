@@ -17,7 +17,18 @@ function createPrismaClient(): PrismaClient {
   return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+function getOrCreatePrismaClient(): PrismaClient {
+  const existing = globalForPrisma.prisma;
+  if (existing && "presencaUsuario" in (existing as object)) {
+    return existing;
+  }
+  if (existing) {
+    void existing.$disconnect().catch(() => undefined);
+  }
+  return createPrismaClient();
+}
+
+export const prisma = getOrCreatePrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;

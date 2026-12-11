@@ -327,6 +327,7 @@ model Usuario {
   funcionarioId         String?       @unique @map("funcionario_id") @db.Uuid
   ufLotacao             String?       @map("uf_lotacao") @db.VarChar(2)
   email                 String        @unique @db.VarChar(320)
+  telefoneFuncional     String?       @map("telefone_funcional") @db.VarChar(20)
   tipoUsuario           TipoUsuario   @default(REGULAR) @map("tipo_usuario")
   status                StatusUsuario @default(AGUARDANDO_ACESSO)
   trocaSenhaObrigatoria Boolean       @default(false) @map("troca_senha_obrigatoria")
@@ -347,6 +348,7 @@ model Usuario {
   redefinicoesCriadas     RedefinicaoSenha[]      @relation("RedefinicaoCriadaPor")
   importacoesFuncionarios ImportacaoFuncionario[]
   sessoesAplicacao        SessaoAplicacao[]
+  presenca                PresencaUsuario?
   pendenciasResponsavel   PendenciaAdministrativa[]
   historicoPendencias     HistoricoPendenciaAdministrativa[]
   alteracoesEmail           AlteracaoEmailUsuario[]            @relation("EmailUsuarioAlvo")
@@ -1007,4 +1009,29 @@ model PortalPerfil {
   @@id([portalId, perfilId])
   @@index([perfilId, portalId])
   @@map("portal_perfis")
+}
+
+enum StatusLocalizacaoUsuario {
+  DISPONIVEL
+  PERMISSAO_NEGADA
+  INDISPONIVEL
+  NAO_OBTIDA
+}
+
+model PresencaUsuario {
+  usuarioId               String                   @id @map("usuario_id") @db.Uuid
+  latitude                Float?                   @db.DoublePrecision
+  longitude               Float?                   @db.DoublePrecision
+  precisaoMetros          Float?                   @map("precisao_metros") @db.DoublePrecision
+  statusLocalizacao       StatusLocalizacaoUsuario @default(NAO_OBTIDA) @map("status_localizacao")
+  localizacaoAtualizadaEm DateTime?                @map("localizacao_atualizada_em") @db.Timestamptz(6)
+  ultimaPresencaEm        DateTime                 @map("ultima_presenca_em") @db.Timestamptz(6)
+  offlineEm               DateTime?                @map("offline_em") @db.Timestamptz(6)
+  createdAt               DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([ultimaPresencaEm])
+  @@map("presencas_usuarios")
 }
