@@ -1,10 +1,9 @@
-# Dashboard e layout autenticado
+# Layout autenticado e Dashboard Administrativo
 
 ## Estado atual
 
-O CIFRA OS possui um layout reutilizável para rotas privadas e um dashboard
-inicial. A interface organiza a navegação autenticada, mas ainda não consulta
-métricas dos módulos.
+O CIFRA OS usa um layout compartilhado nas rotas privadas. Após o login, a
+página inicial é o catálogo de Portais.
 
 O modo claro permanece como padrão e a pessoa pode alternar explicitamente
 entre Claro e Escuro pelo menu de perfil na sidebar. A escolha fica persistida
@@ -59,12 +58,9 @@ responsivos e espaçamento vertical. Novas views devem reutilizar esse component
 para manter o alinhamento entre títulos, filtros, tabelas e estados de
 carregamento.
 
-O layout autenticado também mantém uma única instância do `QueryClient` durante
-a navegação entre as rotas privadas. A rota raiz do Dashboard pertence ao mesmo
-grupo de layout de Cargos e Funcionários; por isso, alternar entre essas views
-preserva consultas ainda frescas. O Dashboard permanece sem consulta remota
-artificial até existirem métricas reais, mas novos dados devem usar o provider e
-as query keys compartilhadas pelo padrão do projeto.
+O layout autenticado mantém uma única instância do `QueryClient` durante a
+navegação entre as rotas privadas, como Portais, Cargos e Funcionários. Alternar
+entre essas telas preserva consultas ainda frescas.
 
 No desktop, uma barra institucional de 48 px ocupa toda a largura da janela. O
 controle da sidebar fica à esquerda e a marca `CIFRA OS` permanece centralizada,
@@ -87,15 +83,16 @@ tipo.
 
 ## Navegação
 
+O login autorizado, a entrada em `/` e o link da marca levam a `/portais`.
+O Admin escolhe o estado e as contas regulares seguem para o estado de lotação.
 Quando **Portais básicos** é o único perfil ativo de uma conta regular e está
-sem permissões de módulos, a navegação principal oferece apenas **Portais**.
-A entrada em `/` e o link da marca levam ao catálogo. Essa regra vale na
+sem permissões de módulos, a navegação principal oferece apenas **Portais** na
 sidebar expandida, compacta e no menu móvel. A visibilidade de cada portal
 continua vinculada aos perfis e locais cadastrados.
 
 Os itens navegáveis neste marco são:
 
-- Dashboard;
+- Portais;
 - RH/DP → Funcionários;
 - RH/DP → Cargos.
 
@@ -143,9 +140,8 @@ As subdivisões aparecem abaixo do item principal, sem linha vertical de conexã
 Na sidebar expandida e no menu móvel, elas abrem e fecham com uma transição
 breve que respeita a preferência por movimento reduzido.
 O módulo da rota atual é identificado por uma faixa amarela de 6 px na borda
-esquerda da sidebar, sem fundo persistente no botão. O Dashboard principal usa
-a mesma faixa quando está ativo. Abrir ou recolher um grupo não altera essa
-identificação.
+esquerda da sidebar, sem fundo persistente no botão. Abrir ou recolher um grupo
+não altera essa identificação.
 
 A subdivisão ativa recebe fundo amarelo suave, cantos de 8 px e uma bolinha de
 8 px antes do texto. As demais reservam esse espaço para manter os rótulos
@@ -195,7 +191,7 @@ conteúdo privado.
 
 A topbar mostra:
 
-- título correspondente à rota atual (`Dashboard`, `Funcionários` ou `Cargos`);
+- título correspondente à rota atual (`Portais`, `Funcionários` ou `Cargos`);
 - alinhamento horizontal com o mesmo container da área principal da rota.
 
 Nome, tipo de acesso e identificação sanitizada permanecem no menu de perfil da
@@ -211,9 +207,10 @@ foto de perfil.
 
 ## Busca global
 
-**Buscar no sistema** abre um diálogo na barra superior. A partir de dois
-caracteres, mostra até cinco resultados em cada grupo. Use as setas e Enter
-para escolher, ou Escape para fechar e voltar ao botão de busca.
+**Buscar no sistema** abre um diálogo na barra superior. Use também `Ctrl+K`
+ou `⌘+K` no Mac. A partir de dois caracteres, o diálogo mostra até cinco
+resultados em cada grupo. Use as setas e Enter para escolher, ou Escape para
+fechar e voltar ao botão de busca.
 
 - **Páginas** usa os títulos e módulos visíveis no menu.
 - **Portais** busca por nome e abre o detalhe no catálogo, com estado e área
@@ -232,7 +229,7 @@ respostas de consultas anteriores.
 ## Dashboard Administrativo — DAN-63
 
 A entrada `/administracao` consulta indicadores reais ao carregar ou recarregar.
-O dashboard geral `/` continua independente. Não há polling, realtime, seletor de
+O painel não faz polling nem atualizações em tempo real e não oferece seletor de
 período ou indicador de último login nesta entrega.
 
 | Bloco | Fonte e fórmula | Permissão adicional |
@@ -353,21 +350,6 @@ desenvolvimento; uma recarga carregou a tela e as navegações seguintes funcion
 Isso não comprova comportamento em produção, que não foi acessada nesta tarefa.
 Permissões parciais/negadas e falha de dados foram cobertas em testes automatizados;
 a conferência visual autenticada utilizou somente o Admin local.
-
-## Dashboard inicial
-
-O dashboard contém:
-
-1. saudação institucional;
-2. quatro cards de resumo;
-3. painel de visão geral;
-4. status dos módulos;
-5. atividades recentes;
-6. atalhos rápidos.
-
-Como os módulos operacionais ainda não fornecem dados, os valores usam `—`, os
-painéis apresentam estados vazios e os atalhos permanecem desabilitados. Não há
-números, gráficos ou atividades fictícias, nem consultas adicionais ao banco.
 
 ## Responsividade
 

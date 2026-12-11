@@ -51,7 +51,7 @@ Coberto:
 - logout limitado à sessão atual;
 - layout privado renderizado somente após autorização;
 - identificação do usuário sanitizada;
-- Dashboard e navegação dos módulos implementados conforme permissões;
+- Portais como página inicial e navegação dos módulos conforme permissões;
 - estados vazios sem dados fictícios;
 - logout conectado ao layout autenticado;
 - estados locais validados com persistência real no schema `test`.

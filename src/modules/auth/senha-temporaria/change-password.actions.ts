@@ -63,5 +63,5 @@ export async function changeMandatoryPasswordAction(
   } catch {
     // Sem prova de acesso operacional, não inventar data de login.
   }
-  redirect("/");
+  redirect("/portais");
 }

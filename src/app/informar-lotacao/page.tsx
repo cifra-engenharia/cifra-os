@@ -12,7 +12,7 @@ import { requirePrivateRouteAccess } from "@/modules/auth/session/private-route.
 export default async function InformarLotacaoPage() {
   const access = await requirePrivateRouteAccess();
   if (access.tipoUsuario === "ADMIN" || await lotacao.obter(access.usuarioId)) {
-    redirect("/");
+    redirect("/portais");
   }
 
   return (

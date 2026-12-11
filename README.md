@@ -101,7 +101,7 @@ listagem, filtros, paginação, criação, edição, inativação, reativação,
 por `rh.cargos.*` e auditoria transacional. Funcionários, importação e exportação
 continuam pendentes.
 
-O layout autenticado e o dashboard inicial estão implementados. A interface usa
+O layout autenticado abre no catálogo de Portais. A interface usa
 sidebar fixa no desktop, drawer no mobile, topbar e conteúdo com rolagem
 independente. Cargos está disponível dentro de RH/DP; os demais módulos futuros
 aparecem como `Em breve`. Métricas, gráficos, busca e notificações reais não

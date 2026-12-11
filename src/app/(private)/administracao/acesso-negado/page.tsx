@@ -17,10 +17,10 @@ export default function AcessoNegadoPage() {
           acesso, procure o administrador do sistema.
         </p>
         <Link
-          href="/"
+          href="/portais"
           className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
-          Voltar ao dashboard
+          Voltar para Portais
         </Link>
       </div>
     </PageContainer>

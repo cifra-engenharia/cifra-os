@@ -180,7 +180,7 @@ export default async function AccessPendingPage() {
   }
 
   if (resolution === "ATIVO") {
-    redirect("/");
+    redirect("/portais");
   }
 
   if (resolution === "CONFIRMACAO_INVALIDA") {

@@ -194,6 +194,28 @@ function CampoBusca({
 export function BuscaGlobal({ paginas }: { paginas: ResultadoBusca[] }) {
   const [open, setOpen] = useState(false);
   const campo = useRef<HTMLInputElement>(null);
+  const gatilho = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.shiftKey ||
+        (!event.ctrlKey && !event.metaKey) ||
+        event.key.toLowerCase() !== "k"
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      setOpen(true);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -214,13 +236,25 @@ export function BuscaGlobal({ paginas }: { paginas: ResultadoBusca[] }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
+        ref={gatilho}
         aria-label="Buscar no sistema"
-        className="flex size-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-surface-muted text-sm text-secondary hover:bg-accent-soft hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:w-auto sm:min-w-0 sm:flex-1 sm:justify-start sm:px-3"
+        aria-keyshortcuts="Control+K Meta+K"
+        className="flex size-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-surface-muted text-sm text-secondary hover:bg-accent-soft hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:w-60 sm:justify-start sm:px-2.5"
       >
         <IconSearch aria-hidden="true" size={17} stroke={1.8} />
         <span className="hidden sm:inline">Buscar no sistema</span>
+        <kbd
+          aria-hidden="true"
+          className="ml-auto hidden whitespace-nowrap rounded border border-border bg-surface px-1.5 py-0.5 font-sans text-xs leading-none font-medium text-secondary sm:inline"
+        >
+          Ctrl+K
+        </kbd>
       </DialogTrigger>
-      <DialogContent initialFocus={campo} className="max-w-lg">
+      <DialogContent
+        initialFocus={campo}
+        finalFocus={gatilho}
+        className="max-w-lg"
+      >
         <DialogHeader className="items-center px-3 py-2 sm:px-3">
           <DialogTitle className="text-base">Buscar no sistema</DialogTitle>
           <DialogClose

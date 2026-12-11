@@ -1,5 +1,6 @@
 import {
   cleanup,
+  fireEvent,
   render as renderBase,
   screen,
   waitFor,
@@ -13,10 +14,11 @@ import { ThemeProvider } from "@/core/theme/theme-provider";
 
 import { AuthenticatedLayout } from "./authenticated-layout";
 
-const navigationMocks = vi.hoisted(() => ({ pathname: "/" }));
+const navigationMocks = vi.hoisted(() => ({ pathname: "/", push: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => navigationMocks.pathname,
+  useRouter: () => ({ push: navigationMocks.push }),
 }));
 
 vi.mock("@/modules/admin/notificacoes/components/notificacao-bell", () => ({
@@ -37,13 +39,21 @@ function render(ui: ReactElement) {
   };
 }
 
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   document.body.style.overflow = "";
   document.documentElement.classList.remove("dark");
   document.documentElement.style.colorScheme = "";
   window.localStorage.clear();
   navigationMocks.pathname = "/";
+  navigationMocks.push.mockClear();
 });
 
 const user = {
@@ -63,7 +73,7 @@ describe("AuthenticatedLayout", () => {
     const browserUser = userEvent.setup();
     render(
       <AuthenticatedLayout
-        user={{ ...user, tipoUsuario: "REGULAR", inicio: "/portais" }}
+        user={{ ...user, tipoUsuario: "REGULAR", somentePortais: true }}
         logoutAction={vi.fn()}
       >
         <p>Operacional</p>
@@ -186,7 +196,7 @@ describe("AuthenticatedLayout", () => {
     ).not.toBeInTheDocument();
     expect(
       within(sidebar).queryByRole("link", { name: "Dashboard" }),
-    ).toHaveAttribute("href", "/");
+    ).not.toBeInTheDocument();
     view.rerender(
       <AuthenticatedLayout
         user={user}
@@ -353,7 +363,7 @@ describe("AuthenticatedLayout", () => {
           name: "CIFRA OS",
         },
       ),
-    ).toBeInTheDocument();
+    ).toHaveAttribute("href", "/portais");
     expect(screen.getByTestId("application-bar-actions")).toHaveClass(
       "justify-end",
       "pr-3",
@@ -398,7 +408,70 @@ describe("AuthenticatedLayout", () => {
     ).not.toBeInTheDocument();
   });
 
+  it.each(["Control", "Meta"])(
+    "abre a busca global com %s+K e restaura o foco ao fechar",
+    async (modifier) => {
+      vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+      const browserUser = userEvent.setup();
+      render(
+        <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
+          <p>Conteúdo privado</p>
+        </AuthenticatedLayout>,
+      );
+      const trigger = screen.getByRole("button", { name: "Buscar no sistema" });
+
+      await browserUser.keyboard(`{${modifier}>}k{/${modifier}}`);
+
+      const dialog = await screen.findByRole("dialog", {
+        name: "Buscar no sistema",
+      });
+      await waitFor(() =>
+        expect(within(dialog).getByRole("combobox")).toHaveFocus(),
+      );
+
+      await browserUser.keyboard("{Escape}");
+
+      await waitFor(() => expect(trigger).toHaveFocus());
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    },
+  );
+
+  it("oferece na busca somente o Dashboard da Administração", async () => {
+    vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ portais: [], contratos: [] })),
+    );
+    const browserUser = userEvent.setup();
+    render(
+      <AuthenticatedLayout
+        user={user}
+        permissions={["*"]}
+        logoutAction={vi.fn()}
+      >
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+
+    await browserUser.click(
+      screen.getByRole("button", { name: "Buscar no sistema" }),
+    );
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: "Dashboard" },
+    });
+
+    const result = screen.getByRole("option", {
+      name: /^Dashboard\s*Administração$/i,
+    });
+    expect(screen.getAllByRole("option", { name: /dashboard/i })).toEqual([
+      result,
+    ]);
+    await browserUser.click(result);
+    expect(navigationMocks.push).toHaveBeenCalledWith("/administracao");
+  });
+
   it("mantém os módulos recolhidos e abre as subopções sob demanda", async () => {
+    navigationMocks.pathname = "/portais";
     const browserUser = userEvent.setup();
 
     render(
@@ -412,7 +485,10 @@ describe("AuthenticatedLayout", () => {
     );
 
     expect(screen.getByText("Conteúdo privado")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+    expect(
+      screen.queryByRole("link", { name: "Dashboard" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Portais" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -649,13 +725,14 @@ describe("AuthenticatedLayout", () => {
     );
   });
 
-  it("identifica Dashboard com faixa lateral sem fundo persistente", () => {
+  it("identifica Portais com faixa lateral sem fundo persistente", () => {
+    navigationMocks.pathname = "/portais";
     render(
       <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
         <p>Conteúdo privado</p>
       </AuthenticatedLayout>,
     );
-    const link = screen.getByRole("link", { name: "Dashboard" });
+    const link = screen.getByRole("link", { name: "Portais" });
     expect(link).toHaveAttribute("aria-current", "page");
     expect(link).not.toHaveClass("bg-accent-soft");
     expect(
@@ -951,9 +1028,9 @@ describe("AuthenticatedLayout", () => {
     });
     expect(expandButton).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByTestId("desktop-sidebar")).toHaveClass("w-24");
-    expect(
-      screen.getByTestId("navigation-tooltip-dashboard"),
-    ).toHaveTextContent("Dashboard");
+    expect(screen.getByTestId("navigation-tooltip-portais")).toHaveTextContent(
+      "Portais",
+    );
 
     await browserUser.click(screen.getByRole("button", { name: "Licitações" }));
     const licitacoesMenu = screen.getByTestId("navigation-flyout-licitações");

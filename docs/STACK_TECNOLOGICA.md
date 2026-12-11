@@ -23,7 +23,7 @@
 
 O TanStack Query é o padrão para requisições de leitura iniciadas pelas views
 privadas. O `QueryClient` fica no layout autenticado e permanece montado durante
-a navegação entre Dashboard, Cargos, Funcionários e os próximos módulos.
+a navegação entre Portais, Cargos, Funcionários e os demais módulos.
 
 Configuração padrão:
 
