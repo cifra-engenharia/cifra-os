@@ -47,7 +47,7 @@ describe("ações de login e logout", () => {
         { email: "ADMIN@cifraengenharia.com.br ", senha: "senha-segura" },
         { signInWithPassword, resolveAccess, registrarUltimoLogin: vi.fn() },
       ),
-    ).resolves.toEqual({ status: "REDIRECIONAR", destino: "/portais" });
+    ).resolves.toEqual({ status: "REDIRECIONAR", destino: "/" });
 
     expect(signInWithPassword).toHaveBeenCalledWith({
       email: "admin@cifraengenharia.com.br",

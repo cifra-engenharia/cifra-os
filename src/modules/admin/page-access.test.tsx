@@ -67,8 +67,8 @@ describe("apresentação da recusa administrativa", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Você não tem permissão/)).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Voltar para Portais" }),
-    ).toHaveAttribute("href", "/portais");
+      screen.getByRole("link", { name: "Voltar para o início" }),
+    ).toHaveAttribute("href", "/");
     expect(metadata.title).toBe("Acesso negado | CIFRA OS");
     expect(mocks.authorize).not.toHaveBeenCalled();
     expect(mocks.content).not.toHaveBeenCalled();

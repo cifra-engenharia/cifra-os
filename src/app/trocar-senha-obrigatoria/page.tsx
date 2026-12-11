@@ -7,7 +7,7 @@ export default async function MandatoryPasswordChangePage() {
   const access = await (await createSessionRuntime()).resolveAccess.execute();
   if (access.status === "NAO_AUTENTICADO" || access.status === "BLOQUEADO")
     redirect("/login");
-  if (access.status !== "TROCA_SENHA_OBRIGATORIA") redirect("/portais");
+  if (access.status !== "TROCA_SENHA_OBRIGATORIA") redirect("/");
   return (
     <main className="min-h-screen bg-background px-4">
       <ChangePasswordForm />

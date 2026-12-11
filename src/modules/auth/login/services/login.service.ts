@@ -20,7 +20,7 @@ export type LoginActionState =
   | {
       status: "REDIRECIONAR";
       destino:
-        | "/portais"
+        | "/"
         | "/acesso-pendente"
         | "/trocar-senha-obrigatoria"
         | "/assumir-administracao";
@@ -73,7 +73,7 @@ export async function executarLogin(
 
     if (access.status === "AUTORIZADO") {
       await dependencies.registrarUltimoLogin(access.usuarioId);
-      return { status: "REDIRECIONAR", destino: "/portais" };
+      return { status: "REDIRECIONAR", destino: "/" };
     }
 
     if (access.status === "AGUARDANDO_ACESSO") {

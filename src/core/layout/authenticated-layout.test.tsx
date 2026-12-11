@@ -29,6 +29,10 @@ vi.mock("@/modules/admin/notificacoes/components/notificacao-bell", () => ({
   ),
 }));
 
+vi.mock("@/modules/mapa-usuarios/components/presenca-tracker", () => ({
+  PresencaProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+
 function render(ui: ReactElement) {
   const result = renderBase(<ThemeProvider>{ui}</ThemeProvider>);
 
@@ -68,7 +72,7 @@ const licitacoesPermissions = [
 ];
 
 describe("AuthenticatedLayout", () => {
-  it("leva a marca ao catálogo e exibe apenas Portais também no menu móvel", async () => {
+  it("leva a marca ao início e exibe Início e Portais também no menu móvel", async () => {
     navigationMocks.pathname = "/portais/pernambuco/operacional";
     const browserUser = userEvent.setup();
     render(
@@ -84,21 +88,26 @@ describe("AuthenticatedLayout", () => {
       desktop.getByRole("navigation", { name: "Navegação principal" }),
     );
     expect(nav.getAllByRole("link")).toEqual([
+      nav.getByRole("link", { name: "Início" }),
       nav.getByRole("link", { name: "Portais" }),
     ]);
+    expect(nav.getByRole("link", { name: "Início" })).not.toHaveAttribute(
+      "aria-current",
+    );
     expect(nav.getByRole("link", { name: "Portais" })).toHaveAttribute(
       "aria-current",
       "location",
     );
     expect(screen.getByRole("link", { name: "CIFRA OS" })).toHaveAttribute(
       "href",
-      "/portais",
+      "/",
     );
     await browserUser.click(screen.getByRole("button", { name: "Abrir menu" }));
     const mobile = within(
       await screen.findByRole("dialog", { name: "Navegação principal" }),
     );
     expect(mobile.getAllByRole("link")).toEqual([
+      mobile.getByRole("link", { name: "Início" }),
       mobile.getByRole("link", { name: "Portais" }),
     ]);
   });
@@ -363,7 +372,7 @@ describe("AuthenticatedLayout", () => {
           name: "CIFRA OS",
         },
       ),
-    ).toHaveAttribute("href", "/portais");
+    ).toHaveAttribute("href", "/");
     expect(screen.getByTestId("application-bar-actions")).toHaveClass(
       "justify-end",
       "pr-3",

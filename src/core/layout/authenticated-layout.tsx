@@ -9,6 +9,7 @@ import {
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconLogout,
+  IconMap2,
   IconMenu2,
   IconSelector,
   IconShieldLock,
@@ -36,6 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Drawer } from "@/components/godui/drawer";
 import { QueryProvider } from "@/core/query/query-provider";
+import { PresencaProvider } from "@/modules/mapa-usuarios/components/presenca-tracker";
 import { NotificacaoBell } from "@/modules/admin/notificacoes/components/notificacao-bell";
 import { useTheme } from "@/core/theme/theme-provider";
 import { logoutAction as defaultLogoutAction } from "@/modules/auth/login/actions/login.actions";
@@ -76,6 +78,12 @@ type CompactFlyoutState = {
   top: number;
 };
 
+const inicioNavigationItem = {
+  label: "Início",
+  href: "/",
+  icon: IconMap2,
+};
+
 const portaisNavigationItem = {
   label: "Portais",
   href: "/portais",
@@ -87,7 +95,7 @@ function navigationItemsForPermissions(
   isAdmin: boolean,
   somentePortais: boolean,
 ): NavigationItem[] {
-  if (somentePortais) return [portaisNavigationItem];
+  if (somentePortais) return [inicioNavigationItem, portaisNavigationItem];
   const permissionSet = new Set(permissions);
   const hasPermission = (permission: string) =>
     permissionSet.has("*") || permissionSet.has(permission);
@@ -157,6 +165,7 @@ function navigationItemsForPermissions(
       : null;
 
   const navigationItems: NavigationItem[] = [
+    inicioNavigationItem,
     portaisNavigationItem,
     ...(licitacoesChildren.length > 0
       ? [
@@ -208,7 +217,7 @@ function accessInitials(type: AuthenticatedUserPresentation["tipoUsuario"]) {
 function ApplicationBrand() {
   return (
     <Link
-      href="/portais"
+      href="/"
       aria-label="CIFRA OS"
       className="inline-flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
@@ -484,7 +493,9 @@ function Navigation({
         {navigationItems.map((item) => {
           const ItemIcon = item.icon;
           const itemIsActive = item.href
-            ? pathname === item.href || pathname.startsWith(`${item.href}/`)
+            ? item.href === "/"
+              ? pathname === "/"
+              : pathname === item.href || pathname.startsWith(`${item.href}/`)
             : hasActiveSubitem(item, pathname);
           const itemIsExpanded = expandedItems.has(item.label);
           const submenuId = `${submenuIdPrefix}-${item.label
@@ -895,7 +906,8 @@ export function AuthenticatedLayout({
 
   return (
     <QueryProvider>
-      <div className="flex h-[100dvh] flex-col overflow-hidden bg-background text-foreground">
+      <PresencaProvider disabled={Boolean(incorporatedEmail)}>
+        <div className="flex h-[100dvh] flex-col overflow-hidden bg-background text-foreground">
         {incorporatedEmail ? (
           <IncorporacaoBanner email={incorporatedEmail} />
         ) : null}
@@ -946,6 +958,7 @@ export function AuthenticatedLayout({
           </div>
         </div>
       </div>
+      </PresencaProvider>
     </QueryProvider>
   );
 }

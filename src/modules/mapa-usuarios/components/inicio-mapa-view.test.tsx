@@ -1,0 +1,123 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { QueryProvider } from "@/core/query/query-provider";
+import type { MapaUsuariosCanvasProps } from "./mapa-usuarios-canvas";
+import { InicioMapaView } from "./inicio-mapa-view";
+
+const canvasSpy = vi.hoisted(() => vi.fn());
+
+vi.mock("next/dynamic", () => ({
+  default: () => {
+    return function MockMapaUsuariosCanvas(props: MapaUsuariosCanvasProps) {
+      canvasSpy(props);
+      return (
+        <div
+          data-testid="mock-mapa-canvas"
+          data-selected={props.selectedUserId ?? ""}
+          data-focus-count={String(props.focusRequestId)}
+        />
+      );
+    };
+  },
+}));
+
+vi.mock("./presenca-tracker", () => ({
+  usePresencaLocalizacao: () => ({
+    localizacaoStatus: "DISPONIVEL",
+    solicitarLocalizacaoNovamente: vi.fn(),
+  }),
+}));
+
+const sampleResponse = {
+  atualizadoEm: "2026-12-11T15:02:00.000Z",
+  resumo: { total: 3, online: 1, offline: 2 },
+  usuarios: [
+    {
+      id: "11111111-1111-4111-8111-111111111111",
+      nome: "João Pedro",
+      telefoneFuncional: "81999991111",
+      online: true,
+      latitude: -8.0476,
+      longitude: -34.877,
+      localizacaoStatus: "DISPONIVEL",
+      localizacaoAtualizadaEm: "2026-12-11T15:01:30.000Z",
+    },
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      nome: "Maria Clara",
+      telefoneFuncional: "81988882222",
+      online: false,
+      latitude: -7.1195,
+      longitude: -34.845,
+      localizacaoStatus: "DISPONIVEL",
+      localizacaoAtualizadaEm: "2026-12-11T13:10:00.000Z",
+    },
+    {
+      id: "33333333-3333-4333-8333-333333333333",
+      nome: "Lucas Andrade",
+      telefoneFuncional: null,
+      online: false,
+      latitude: null,
+      longitude: null,
+      localizacaoStatus: "NAO_OBTIDA",
+      localizacaoAtualizadaEm: null,
+    },
+  ],
+};
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  canvasSpy.mockClear();
+});
+
+describe("InicioMapaView", () => {
+  it("lista usuários com telefone funcional, status e indicação quando sem localização, filtrando pela busca", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => sampleResponse,
+      }),
+    );
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    const user = userEvent.setup();
+    render(
+      <QueryProvider>
+        <InicioMapaView />
+      </QueryProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("João Pedro")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("(81) 99999-1111")).toBeInTheDocument();
+    expect(screen.getByText("Lucas Andrade")).toBeInTheDocument();
+    expect(screen.getByText("Localização não disponível")).toBeInTheDocument();
+    expect(screen.getByText("Não informado")).toBeInTheDocument();
+
+    // Clica em funcionário com localização -> foca no mapa
+    await user.click(screen.getByRole("button", { name: "João Pedro" }));
+    const canvas = screen.getByTestId("mock-mapa-canvas");
+    expect(canvas).toHaveAttribute(
+      "data-selected",
+      "11111111-1111-4111-8111-111111111111",
+    );
+    expect(canvas).toHaveAttribute("data-focus-count", "1");
+    expect(scrollIntoView).toHaveBeenCalled();
+
+    // Filtra por telefone funcional (somente dígitos)
+    const searchInput = screen.getByRole("searchbox", {
+      name: /pesquisar usuários/i,
+    });
+    await user.type(searchInput, "98888");
+    expect(screen.getByText("Maria Clara")).toBeInTheDocument();
+    expect(screen.queryByText("João Pedro")).not.toBeInTheDocument();
+    expect(screen.queryByText("Lucas Andrade")).not.toBeInTheDocument();
+  });
+});
