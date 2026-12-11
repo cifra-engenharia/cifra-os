@@ -32,6 +32,12 @@ export async function createSessionRuntime() {
       const authUserId = z.uuid().safeParse(claims?.sub);
       if (sessionId.success && authUserId.success) {
         await sessionRepository.revoke(sessionId.data, authUserId.data);
+        const { createMapaUsuariosRuntime } = await import(
+          "@/modules/mapa-usuarios/runtime"
+        );
+        await createMapaUsuariosRuntime()
+          .marcarOfflineSeSemSessaoAtiva(authUserId.data)
+          .catch(() => undefined);
       }
     },
     resolveAccess: new ResolveSessionAccessService(
