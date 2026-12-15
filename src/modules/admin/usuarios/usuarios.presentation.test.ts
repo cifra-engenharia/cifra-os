@@ -24,4 +24,30 @@ describe("último login na apresentação", () => {
       ).toBe(expected);
     },
   );
+
+  it("prioriza nome próprio do usuário e expõe fotoId", () => {
+    const usuario = {
+      id: "id",
+      nome: "Nome Próprio",
+      exibirFoto: true,
+      email: "sintetico@empresa.test",
+      tipoUsuario: "REGULAR",
+      status: "ATIVO",
+      funcionario: { id: "func-1", nome: "Nome RH" },
+      perfis: [],
+      redefinicoesRecebidas: [],
+      ultimoLogin: null,
+    } as unknown as UsuarioDetailRecord;
+
+    expect(presentUsuario(usuario)).toMatchObject({
+      nome: "Nome Próprio",
+      fotoId: "id",
+    });
+    expect(
+      presentUsuarioDetail({ usuario, historico: [], todasPermissoes: [] }),
+    ).toMatchObject({
+      nome: "Nome Próprio",
+      fotoId: "id",
+    });
+  });
 });

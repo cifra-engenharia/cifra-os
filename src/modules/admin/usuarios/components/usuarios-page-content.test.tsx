@@ -27,6 +27,7 @@ const page: UsuariosPageData = {
     {
       id: "usuario-ana",
       nome: "Ana",
+      fotoId: "usuario-ana",
       email,
       funcionario: null,
       status: "ATIVO",
@@ -63,17 +64,19 @@ describe("gerenciar perfis na lista de usuários", () => {
   it.each(["gti", "administracao"] as const)(
     "mantém a lista, os filtros e a página ao abrir e fechar em %s",
     async (origem) => {
-      request.mockResolvedValue(
-        Response.json({
-          usuario: {
-            email,
-            tipoUsuario: "REGULAR",
-            status: "ATIVO",
-            perfilIds: [],
-          },
-          catalogo: [{ id: "operador", nome: "Operador", ativo: true }],
-        }),
-      );
+      request
+        .mockResolvedValueOnce(new Response(null, { status: 404 }))
+        .mockResolvedValue(
+          Response.json({
+            usuario: {
+              email,
+              tipoUsuario: "REGULAR",
+              status: "ATIVO",
+              perfilIds: [],
+            },
+            catalogo: [{ id: "operador", nome: "Operador", ativo: true }],
+          }),
+        );
       const user = userEvent.setup();
       const client = new QueryClient();
       render(
@@ -82,6 +85,8 @@ describe("gerenciar perfis na lista de usuários", () => {
         </QueryClientProvider>,
       );
       const trigger = screen.getByRole("button", { name: "Gerenciar perfis" });
+      const userCell = screen.getByText("Ana").closest("td");
+      expect(userCell).not.toHaveTextContent("52998224725");
       const table = screen.getByRole("table");
       const search = screen.getByRole("textbox", {
         name: "Buscar por nome ou e-mail",

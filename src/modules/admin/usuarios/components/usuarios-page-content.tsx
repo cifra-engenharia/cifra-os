@@ -9,6 +9,7 @@ import { IconSearch } from "@tabler/icons-react";
 
 import { PageContainer } from "@/core/layout/page-container";
 import { Combobox } from "@/components/ui/combobox";
+import { UsuarioAvatar } from "@/components/ui/usuario-avatar";
 import {
   Select,
   SelectContent,
@@ -199,10 +200,21 @@ export function UsuariosPageContent({
                 {items.map((item) => (
                   <tr key={item.id}>
                     <td className="px-5 py-4">
-                      <p className="font-semibold text-foreground">
-                        {item.nome ?? "Sem funcionário vinculado"}
-                      </p>
-                      <p className="mt-1 text-xs text-muted">{item.email}</p>
+                      <div className="flex items-center gap-3">
+                        <UsuarioAvatar
+                          fotoId={item.fotoId}
+                          nome={item.nome ?? item.email}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-semibold text-foreground">
+                            {item.nome ?? "Sem funcionário vinculado"}
+                          </p>
+                          <p className="mt-1 text-xs text-muted">
+                            {item.email}
+                          </p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-5 py-4 text-secondary">
                       {item.funcionario?.nome ?? "Não vinculado"}

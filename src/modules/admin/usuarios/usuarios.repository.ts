@@ -96,6 +96,7 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
     if (input.busca) {
       conditions.push({
         OR: [
+          { nome: { contains: input.busca, mode: "insensitive" } },
           { email: { contains: input.busca, mode: "insensitive" } },
           {
             funcionario: {

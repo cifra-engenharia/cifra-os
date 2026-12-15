@@ -7,6 +7,7 @@ import type {
 export type UsuarioPresentation = {
   id: string;
   nome: string | null;
+  fotoId?: string | null;
   email: string;
   telefoneFuncional?: string | null;
   funcionario: { id: string; nome: string } | null;
@@ -20,7 +21,8 @@ export type UsuarioPresentation = {
 export function presentUsuario(user: UsuarioListRecord): UsuarioPresentation {
   return {
     id: user.id,
-    nome: user.funcionario?.nome ?? null,
+    nome: user.nome ?? user.funcionario?.nome ?? null,
+    fotoId: user.exibirFoto ? user.id : null,
     email: user.email,
     telefoneFuncional: user.telefoneFuncional ?? null,
     funcionario: user.funcionario,
@@ -61,6 +63,8 @@ export function presentUsuarioDetail({
   const senha = usuario.redefinicoesRecebidas[0] ?? null;
   return {
     id: usuario.id,
+    nome: usuario.nome ?? usuario.funcionario?.nome ?? null,
+    fotoId: usuario.exibirFoto ? usuario.id : null,
     email: usuario.email,
     telefoneFuncional: usuario.telefoneFuncional ?? null,
     versao: usuario.versao,
