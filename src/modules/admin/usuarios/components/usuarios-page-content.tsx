@@ -310,7 +310,7 @@ function Badge({ status }: { status: UsuarioPresentation["status"] }) {
   };
   return (
     <span
-      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${colors[status]}`}
+      className={`rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${colors[status]}`}
     >
       {labelStatus(status)}
     </span>
