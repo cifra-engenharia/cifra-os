@@ -13,6 +13,7 @@ import {
 } from "@tabler/icons-react";
 
 import { Input } from "@/components/ui/input";
+import { UsuarioAvatar } from "@/components/ui/usuario-avatar";
 import { mapaUsuariosQueryOptions } from "../mapa-usuarios.queries";
 import { formatarTelefoneFuncional } from "../mapa-usuarios.schemas";
 import type { UsuarioMapaItem } from "../mapa-usuarios.service";
@@ -321,20 +322,27 @@ export function InicioMapaView() {
                       } ${isSelected ? "bg-accent-soft/70" : ""}`}
                     >
                       <td className="px-4 py-3.5 font-semibold text-foreground">
-                        {hasLocation ? (
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              handleSelectFromList(user);
-                            }}
-                            className="cursor-pointer text-left font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                          >
-                            {user.nome}
-                          </button>
-                        ) : (
-                          <span>{user.nome}</span>
-                        )}
+                        <div className="flex items-center gap-3">
+                          <UsuarioAvatar
+                            fotoId={user.fotoId}
+                            nome={user.nome}
+                            size="sm"
+                          />
+                          {hasLocation ? (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleSelectFromList(user);
+                              }}
+                              className="cursor-pointer text-left font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                            >
+                              {user.nome}
+                            </button>
+                          ) : (
+                            <span>{user.nome}</span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3.5 text-secondary">
                         {formattedPhone}

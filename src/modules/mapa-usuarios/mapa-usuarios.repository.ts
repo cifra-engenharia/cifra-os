@@ -48,6 +48,8 @@ export class PrismaMapaUsuariosRepository implements MapaUsuariosRepository {
       },
       select: {
         id: true,
+        nome: true,
+        exibirFoto: true,
         telefoneFuncional: true,
         funcionario: {
           select: { nome: true },
@@ -76,7 +78,11 @@ export class PrismaMapaUsuariosRepository implements MapaUsuariosRepository {
 
     return usuarios.map((usuario) => ({
       id: usuario.id,
-      nome: usuario.funcionario?.nome ?? "Usuário sem nome vinculado",
+      nome:
+        usuario.nome ??
+        usuario.funcionario?.nome ??
+        "Usuário sem nome vinculado",
+      fotoId: usuario.exibirFoto ? usuario.id : null,
       telefoneFuncional: usuario.telefoneFuncional,
       sessaoAtivaValida: hasActiveSession(usuario.sessoesAplicacao, agora),
       presenca: usuario.presenca,

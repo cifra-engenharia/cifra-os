@@ -37,6 +37,7 @@ const sampleResponse = {
     {
       id: "11111111-1111-4111-8111-111111111111",
       nome: "João Pedro",
+      fotoId: "11111111-1111-4111-8111-111111111111",
       telefoneFuncional: "81999991111",
       online: true,
       latitude: -8.0476,
@@ -47,6 +48,7 @@ const sampleResponse = {
     {
       id: "22222222-2222-4222-8222-222222222222",
       nome: "Maria Clara",
+      fotoId: null,
       telefoneFuncional: "81988882222",
       online: false,
       latitude: -7.1195,
@@ -57,6 +59,7 @@ const sampleResponse = {
     {
       id: "33333333-3333-4333-8333-333333333333",
       nome: "Lucas Andrade",
+      fotoId: null,
       telefoneFuncional: null,
       online: false,
       latitude: null,
@@ -98,6 +101,8 @@ describe("InicioMapaView", () => {
 
     expect(screen.getByText("(81) 99999-1111")).toBeInTheDocument();
     expect(screen.getByText("Lucas Andrade")).toBeInTheDocument();
+    const joaoRow = screen.getByRole("button", { name: "João Pedro" }).closest("td");
+    expect(joaoRow).not.toHaveTextContent("52998224725");
     expect(screen.getByText("Localização não disponível")).toBeInTheDocument();
     expect(screen.getByText("Não informado")).toBeInTheDocument();
 

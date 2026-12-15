@@ -19,6 +19,7 @@ export type PresencaRecord = {
 export type UsuarioMapaRecord = {
   id: string;
   nome: string;
+  fotoId: string | null;
   telefoneFuncional: string | null;
   sessaoAtivaValida: boolean;
   presenca: PresencaRecord | null;
@@ -27,6 +28,7 @@ export type UsuarioMapaRecord = {
 export type UsuarioMapaItem = {
   id: string;
   nome: string;
+  fotoId: string | null;
   telefoneFuncional: string | null;
   online: boolean;
   latitude: number | null;
@@ -102,6 +104,7 @@ export class MapaUsuariosService {
         return {
           id: record.id,
           nome: record.nome,
+          fotoId: record.fotoId,
           telefoneFuncional: record.telefoneFuncional,
           online,
           latitude: hasCoords ? record.presenca!.latitude : null,

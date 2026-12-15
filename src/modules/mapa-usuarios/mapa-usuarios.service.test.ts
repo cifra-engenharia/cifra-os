@@ -13,6 +13,7 @@ function makeRecord(
   return {
     id: "11111111-1111-4111-8111-111111111111",
     nome: "Ana Paula",
+    fotoId: null,
     telefoneFuncional: "(81) 99999-0001",
     sessaoAtivaValida: true,
     presenca: {
@@ -44,6 +45,7 @@ describe("MapaUsuariosService", () => {
       makeRecord({
         id: "11111111-1111-4111-8111-111111111111",
         nome: "Carlos Silva",
+        fotoId: "11111111-1111-4111-8111-111111111111",
         presenca: {
           latitude: -8.05,
           longitude: -34.88,
@@ -114,8 +116,10 @@ describe("MapaUsuariosService", () => {
       ["Daniel Lima", false],
       ["Erika Souza", false],
     ]);
+    expect(result.usuarios[0].fotoId).toBe("11111111-1111-4111-8111-111111111111");
     expect(result.usuarios[1]).toMatchObject({
       nome: "Amanda Rocha",
+      fotoId: null,
       telefoneFuncional: null,
       online: false,
       latitude: null,

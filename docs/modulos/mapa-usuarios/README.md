@@ -14,7 +14,8 @@ A rota inicial autenticada (`/`) exibe um mapa interativo construído com **Leaf
   - **Sem localização:** não aparece no mapa, mas aparece na tabela abaixo com a indicação de indisponibilidade.
 - **Preservação de coordenadas:** se o usuário já possui uma localização salva e uma nova leitura falha ou tem permissão negada, a presença online continua sendo atualizada sem apagar a última coordenada válida.
 - **Incorporação:** durante incorporação de usuários, o rastreador não envia presença nem localização para não sobrescrever os dados da conta incorporada.
-- **Telefone funcional:** campo opcional `telefone_funcional` em `usuarios`, exibido no hover/clique do marcador e na tabela, e gerenciável no módulo Administração → Usuários (criação e edição auditada com permissão `admin.usuarios.editar`).
+- **Nome e foto de exibição:** o mapa prioriza o nome próprio da conta (`usuarios.nome`), com *fallback* para o nome do funcionário no RH (`funcionarios.nome`), e usa o identificador do usuário para buscar a foto autorizada por `GET /api/usuarios/[id]/foto`. O CPF fica fora da resposta e da URL. O acesso exige sessão válida e conta própria, visibilidade no mapa ou permissão de consulta administrativa.
+- **Telefone funcional:** campo opcional `telefone_funcional` em `usuarios`, exibido no hover/clique do marcador e na tabela, editável pelo próprio usuário no modal de perfil e gerenciável no módulo Administração → Usuários (criação e edição auditada com permissão `admin.usuarios.editar`).
 
 ## Endpoints privados (`Cache-Control: no-store`)
 
@@ -24,4 +25,6 @@ A rota inicial autenticada (`/`) exibe um mapa interativo construído com **Leaf
 
 ## Banco e segurança
 
-- Migration `0039_mapa_presenca_telefone_funcional` adiciona `telefone_funcional` em `usuarios` e cria `presencas_usuarios` com constraints de faixa geográfica e **RLS** habilitada sem policies diretas (somente acesso via backend).
+- A migration `0039_mapa_presenca_telefone_funcional` cria as presenças com RLS e adiciona o telefone funcional.
+- A migration `0041_preferencia_foto` preserva fotos vinculadas ao CPF do funcionário correspondente na migração, desativa a preferência na mudança de vínculo e impede ativação sem funcionário. O código novo ignora a coluna legada de CPF.
+- Migration `0040_perfil_usuario_nome_foto` adiciona `nome` em `cadastros_pendentes` e `nome` e `foto_cpf` em `usuarios` (com constraint `CHECK` para 11 dígitos numéricos).
