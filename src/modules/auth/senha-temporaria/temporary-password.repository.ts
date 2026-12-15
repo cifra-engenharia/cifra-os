@@ -1,3 +1,4 @@
+import { superarTroca } from "@/modules/perfil/senha.repository";
 import {
   Prisma,
   type PrismaClient,
@@ -306,6 +307,7 @@ export class PrismaTemporaryPasswordRepository implements TemporaryPasswordRepos
         data: { trocaSenhaObrigatoria: false },
       });
       if (updated.count !== 1) throw new Error("Troca de senha não exigida.");
+      await superarTroca(tx, userId);
       await writeAdminAudit(tx, {
         entity: "USUARIO",
         entityId: userId,

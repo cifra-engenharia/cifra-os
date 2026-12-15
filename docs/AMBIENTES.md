@@ -129,3 +129,7 @@ A aplicação de migrations é uma operação separada do startup, do build e do
 Consulte [o checklist](modelos/CHECKLIST_APLICACAO_MIGRATIONS.md) e
 [as decisões pendentes](DECISOES_PENDENTES.md). `migrate deploy` não utiliza shadow
 database; ele continua necessário para workflows de geração que o exijam.
+
+## Origem de fotos do RH
+
+O servidor lê `FOTOS_RH_URL` e `FOTOS_RH_TOKEN` somente no ambiente privado. No arquivo local, use os prefixos do ambiente, como `DEV_FOTOS_RH_URL` e `DEV_FOTOS_RH_TOKEN`. Configure uma origem HTTPS autorizada com acesso por token Bearer, sem parâmetros ou redirecionamento. O serviço deve responder em até quatro segundos ao GET no caminho base seguido de `/<id interno do funcionário>` com JPEG ou PNG de até 2 MiB. O caminho não contém CPF. A configuração pública antiga não é usada. Sem origem ou credencial, as telas mostram iniciais. A origem anterior precisa de revisão independente pelo responsável pelo acervo.

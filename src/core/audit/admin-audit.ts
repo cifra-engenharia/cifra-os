@@ -103,6 +103,12 @@ const snapshots = {
       .optional(),
     bloqueioTecnicoEmail: z.boolean().optional(),
     telefoneFuncionalDefinido: z.boolean().optional(),
+    nomeDefinido: z.boolean().optional(),
+    fotoDefinida: z.boolean().optional(),
+    estadoTroca: z
+      .enum(["ENVIANDO", "INCERTA", "RECUSADA", "CONCLUIDA", "SUPERADA"])
+      .optional(),
+    senhaAlterada: z.boolean().optional(),
   }),
   PERFIL: z.object({
     nome: z.string().max(100).optional(),
@@ -189,6 +195,8 @@ const actions = {
   TENTATIVA_FALHA: "tentativa falha",
   USO: "uso",
   TROCA_SENHA_OBRIGATORIA: "troca obrigatória de senha",
+  TENTATIVA_TROCA_PERFIL: "acompanhamento de troca de senha",
+  ALTERACAO_SENHA: "alteração de senha",
   SUBSTITUICAO_ADMIN: "substituição do Admin",
   ENVIO: "envio",
   REENVIO: "reenvio",

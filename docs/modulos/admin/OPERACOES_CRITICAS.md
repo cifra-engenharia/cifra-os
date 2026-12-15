@@ -117,3 +117,11 @@ mutações sensíveis foram realizadas pelo roteiro local autorizado, não pela 
 
 Registros de operações, auditorias e mensagem sintética foram preservados para
 revisão. Não houve promoção de sucessor, migration, commit ou produção.
+
+## Troca de senha do próprio perfil
+
+A migration `0042_trocas_senha_perfil` cria um histórico protegido por RLS, com uma tentativa aberta por usuário. `POST /api/perfil/senha` recebe a chave única da operação e as senhas atual e nova. Só a conta regular autenticada fora de incorporação pode usar a rota. A chave identifica a tentativa e correlaciona auditorias. Nunca registrar senha, token ou conteúdo da solicitação.
+
+A reserva e o início do envio são uma única gravação com auditoria. O sistema trata uma interrupção após essa gravação como envio possivelmente realizado. A confirmação local pode ser repetida sem nova escrita no Auth. A consulta `GET /api/perfil/senha` mostra o último estado do próprio usuário. A conferência `GET /api/administracao/pendencias/trocas-senha` é exclusiva do Admin ativo. Essas consultas classificam envios sem conclusão após dois minutos como incertos.
+
+Em caso de resultado incerto, não repetir a alteração nem tentar restaurar a credencial. Conferir o histórico pelo identificador da operação. Se não houver confirmação, usar a [recuperação administrativa](../../autenticacao/RECUPERACAO_SENHA_TEMPORARIA.md). Somente a conclusão da troca obrigatória encerra uma tentativa pendente como superada, preservando a incerteza original. Uma resposta atrasada não substitui o encerramento.
