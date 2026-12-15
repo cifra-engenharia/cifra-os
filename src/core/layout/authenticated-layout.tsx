@@ -7,10 +7,8 @@ import {
   IconChevronRight,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
-  IconLogout,
   IconMenu2,
   IconSelector,
-  IconUserEdit,
   IconX,
 } from "@tabler/icons-react";
 import Link from "next/link";
@@ -670,6 +668,17 @@ function Navigation({
   );
 }
 
+function ProfileEmoji({ children }: { children: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex size-[18px] shrink-0 items-center justify-center text-lg leading-none"
+    >
+      {children}
+    </span>
+  );
+}
+
 function CurrentUser({
   user,
   logoutAction,
@@ -751,7 +760,7 @@ function CurrentUser({
                 }}
                 className="gap-2"
               >
-                <IconUserEdit aria-hidden="true" size={18} stroke={1.8} />
+                <ProfileEmoji>✏️</ProfileEmoji>
                 Editar perfil
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -766,8 +775,14 @@ function CurrentUser({
               pendingTheme.current = value === "dark" ? "dark" : "light";
             }}
           >
-            <DropdownMenuRadioItem value="light">Claro</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="dark">Escuro</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="light" className="gap-2">
+              <ProfileEmoji>☀️</ProfileEmoji>
+              Claro
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="dark" className="gap-2">
+              <ProfileEmoji>🌙</ProfileEmoji>
+              Escuro
+            </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <form action={logoutAction}>
@@ -779,7 +794,7 @@ function CurrentUser({
               }}
             >
               <button type="submit" className="w-full gap-2 text-left">
-                <IconLogout aria-hidden="true" size={18} stroke={1.8} />
+                <ProfileEmoji>🚪</ProfileEmoji>
                 Sair
               </button>
             </DropdownMenuItem>
