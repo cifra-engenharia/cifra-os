@@ -5,19 +5,13 @@ import { createPortal } from "react-dom";
 
 import {
   IconChevronRight,
-  IconFileDescription,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconLogout,
-  IconMap2,
   IconMenu2,
   IconSelector,
-  IconShieldLock,
   IconUserEdit,
-  IconUsersGroup,
-  IconWorldWww,
   IconX,
-  type Icon,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -70,7 +64,7 @@ type AuthenticatedLayoutProps = {
 
 type NavigationItem = {
   label: string;
-  icon: Icon;
+  emoji: string;
   href?: string;
   sectionPath?: string;
   children?: Array<{ label: string; href?: string }>;
@@ -85,13 +79,13 @@ type CompactFlyoutState = {
 const inicioNavigationItem = {
   label: "Início",
   href: "/",
-  icon: IconMap2,
+  emoji: "🗺️",
 };
 
 const portaisNavigationItem = {
   label: "Portais",
   href: "/portais",
-  icon: IconWorldWww,
+  emoji: "🌐",
 };
 
 function navigationItemsForPermissions(
@@ -163,7 +157,7 @@ function navigationItemsForPermissions(
     (!isAdmin && hasPermission(ADMIN_NAVIGATION_PERMISSIONS.adminRecuperar))
       ? {
           label: "Administração",
-          icon: IconShieldLock,
+          emoji: "🛡️",
           children: adminChildren,
         }
       : null;
@@ -175,19 +169,19 @@ function navigationItemsForPermissions(
       ? [
           {
             label: "Licitações",
-            icon: IconFileDescription,
+            emoji: "📄",
             children: licitacoesChildren,
           },
         ]
       : []),
     ...(rhChildren.length > 0
-      ? [{ label: "RH/DP", icon: IconUsersGroup, children: rhChildren }]
+      ? [{ label: "RH/DP", emoji: "👥", children: rhChildren }]
       : []),
     ...(gtiChildren.length > 0
       ? [
           {
             label: "GTI",
-            icon: IconShieldLock,
+            emoji: "🔐",
             sectionPath: "/gti",
             children: gtiChildren,
           },
@@ -495,7 +489,14 @@ function Navigation({
       </p>
       <ul className={`${compact ? "mt-0" : "mt-3"} grid gap-1.5`}>
         {navigationItems.map((item) => {
-          const ItemIcon = item.icon;
+          const itemEmoji = (
+            <span
+              aria-hidden="true"
+              className="inline-flex size-5 shrink-0 items-center justify-center text-xl leading-none"
+            >
+              {item.emoji}
+            </span>
+          );
           const itemIsActive = item.href
             ? item.href === "/"
               ? pathname === "/"
@@ -532,7 +533,7 @@ function Navigation({
                       : "text-secondary hover:bg-accent-soft hover:text-accent-foreground"
                   } ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
                 >
-                  <ItemIcon aria-hidden="true" size={20} stroke={1.8} />
+                  {itemEmoji}
                   <span className={compact ? "sr-only" : "flex-1"}>
                     {item.label}
                   </span>
@@ -570,7 +571,7 @@ function Navigation({
                       : "text-muted hover:bg-accent-soft hover:text-accent-foreground"
                   } ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
                 >
-                  <ItemIcon aria-hidden="true" size={20} stroke={1.8} />
+                  {itemEmoji}
                   <span className={compact ? "sr-only" : "flex-1"}>
                     {item.label}
                   </span>
