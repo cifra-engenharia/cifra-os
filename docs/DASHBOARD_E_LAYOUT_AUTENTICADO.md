@@ -51,7 +51,9 @@ O layout contém:
 - sidebar de navegação;
 - topbar;
 - coluna de conteúdo com rolagem independente e topbar fixa no topo;
-- menu de perfil com identificação sanitizada, tema e logout da sessão atual.
+- menu de perfil com nome exibido (ou tipo de acesso), avatar circular (foto
+  do RH quando autorizada ou iniciais de fallback), identificação sanitizada,
+  modal de edição de perfil para contas regulares, tema e logout da sessão atual.
 
 Ao acionar Sair por clique ou teclado, o menu preserva o formulário até o envio
 da Server Action de logout, que encerra a sessão atual e redireciona para `/login`.
@@ -208,9 +210,10 @@ na topbar.
 O sino consulta somente os avisos do usuário autorizado, inclusive para Admin.
 A central permite leitura e arquivamento e atualiza o contador após ações,
 conforme [Notificações internas](modulos/admin/NOTIFICACOES.md).
-O perfil abre um menu acessível com as opções explícitas Claro e Escuro e a
-ação Sair. O avatar usa as iniciais `AD` ou `UR`, pois a sessão não fornece
-foto de perfil.
+O perfil abre um menu acessível com a opção **Editar perfil** (exclusiva para
+contas regulares), as opções explícitas Claro e Escuro e a ação Sair. A ação **Salvar perfil** grava nome, telefone funcional e a opção “Exibir minha foto do RH”. A foto depende do vínculo atual, da preferência salva e da disponibilidade da origem privada. Sem imagem, o avatar mostra iniciais. O e-mail é somente leitura.
+
+**Alterar senha** exige a senha atual e uma nova senha válida. É uma operação separada, bloqueada durante a incorporação, que preserva edições pessoais ainda não salvas. **Consultar última troca** recupera o resultado após perda da resposta. Veja a [operação de senha](modulos/admin/OPERACOES_CRITICAS.md#troca-de-senha-do-próprio-perfil).
 
 ## Busca global
 

@@ -14,11 +14,18 @@ import { ThemeProvider } from "@/core/theme/theme-provider";
 
 import { AuthenticatedLayout } from "./authenticated-layout";
 
-const navigationMocks = vi.hoisted(() => ({ pathname: "/", push: vi.fn() }));
+const navigationMocks = vi.hoisted(() => ({
+  pathname: "/",
+  push: vi.fn(),
+  refresh: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => navigationMocks.pathname,
-  useRouter: () => ({ push: navigationMocks.push }),
+  useRouter: () => ({
+    push: navigationMocks.push,
+    refresh: navigationMocks.refresh,
+  }),
 }));
 
 vi.mock("@/modules/admin/notificacoes/components/notificacao-bell", () => ({
@@ -936,6 +943,9 @@ describe("AuthenticatedLayout", () => {
 
     expect(screen.getByRole("menu")).toBeInTheDocument();
     expect(
+      screen.queryByRole("menuitem", { name: "Editar perfil" }),
+    ).not.toBeInTheDocument();
+    expect(
       screen.getByRole("menuitemradio", { name: "Claro" }),
     ).toHaveAttribute("data-state", "checked");
     expect(
@@ -1114,5 +1124,54 @@ describe("AuthenticatedLayout", () => {
         screen.queryByRole("dialog", { name: "Navegação principal" }),
       ).not.toBeInTheDocument(),
     );
+  });
+
+  it("exibe nome, avatar privado e opção Editar perfil para usuário regular", async () => {
+    const browserUser = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            id: "11111111-1111-4111-8111-111111111111",
+            nome: "Maria Silva",
+            email: "maria@cifraengenharia.com.br",
+            telefoneFuncional: "(81) 99999-8888",
+            fotoId: "11111111-1111-4111-8111-111111111111",
+            versao: 1,
+            podeAlterarSenha: true,
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    render(
+      <AuthenticatedLayout
+        user={{
+          identificacao: "m***@cifraengenharia.com.br",
+          tipoUsuario: "REGULAR",
+          nome: "Maria Silva",
+          fotoId: "11111111-1111-4111-8111-111111111111",
+        }}
+        logoutAction={vi.fn()}
+      >
+        <p>Conteúdo privado</p>
+      </AuthenticatedLayout>,
+    );
+
+    const profileTrigger = screen.getByRole("button", {
+      name: "Perfil: Maria Silva",
+    });
+    expect(profileTrigger).toHaveTextContent("Maria Silva");
+    expect(profileTrigger).not.toHaveTextContent("52998224725");
+
+    await browserUser.click(profileTrigger);
+    const editItem = screen.getByRole("menuitem", { name: "Editar perfil" });
+    await browserUser.click(editItem);
+
+    expect(
+      await screen.findByRole("dialog", { name: "Editar perfil" }),
+    ).toBeInTheDocument();
   });
 });

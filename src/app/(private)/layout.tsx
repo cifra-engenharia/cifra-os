@@ -7,6 +7,7 @@ import {
 import { AuthenticatedLayout } from "@/core/layout/authenticated-layout";
 import { createAuthorizationRuntime } from "@/modules/auth/authorization/runtime";
 import { resolverNavegacaoAutenticada } from "@/modules/gti/catalogo-portais.service";
+import { createPerfilRuntime } from "@/modules/perfil/runtime";
 
 export default async function PrivateLayout({
   children,
@@ -14,7 +15,12 @@ export default async function PrivateLayout({
   children: ReactNode;
 }) {
   const { access, somentePortais } = await resolverNavegacaoAutenticada();
-  const { authorization } = await createAuthorizationRuntime();
+  const [{ authorization }, perfilResumo] = await Promise.all([
+    createAuthorizationRuntime(),
+    access.tipoUsuario === "REGULAR"
+      ? createPerfilRuntime().obterResumo(access.usuarioId)
+      : Promise.resolve(null),
+  ]);
   const permissions = await authorization.resolveEffectivePermissions(access);
 
   return (
@@ -27,6 +33,8 @@ export default async function PrivateLayout({
           identificacao: access.identificacao,
           tipoUsuario: access.tipoUsuario,
           somentePortais,
+          nome: perfilResumo?.nome ?? null,
+          fotoId: perfilResumo?.exibirFoto ? access.usuarioId : null,
         }}
         permissions={[...permissions]}
         incorporatedEmail={access.incorporacao?.email}

@@ -13,6 +13,7 @@ import {
   IconMenu2,
   IconSelector,
   IconShieldLock,
+  IconUserEdit,
   IconUsersGroup,
   IconWorldWww,
   IconX,
@@ -24,7 +25,8 @@ import { usePathname } from "next/navigation";
 import { IncorporacaoBanner } from "@/modules/auth/incorporacao/incorporacao.client";
 import { gtiNavigationItems } from "@/modules/gti/navigation";
 import { CifraLogo } from "@/components/brand/cifra-logo";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { UsuarioAvatar } from "@/components/ui/usuario-avatar";
+import { EditarPerfilDialog } from "@/modules/perfil/components/editar-perfil-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,6 +56,8 @@ export type AuthenticatedUserPresentation = {
   identificacao: string;
   tipoUsuario: "ADMIN" | "REGULAR";
   somentePortais?: boolean;
+  nome?: string | null;
+  fotoId?: string | null;
 };
 
 type AuthenticatedLayoutProps = {
@@ -668,16 +672,19 @@ function Navigation({
 function CurrentUser({
   user,
   logoutAction,
+  onEditProfile,
   compact = false,
 }: {
   user: AuthenticatedUserPresentation;
   logoutAction: () => Promise<void>;
+  onEditProfile?: () => void;
   compact?: boolean;
 }) {
   const { theme, setTheme } = useTheme();
   const pendingTheme = useRef<"light" | "dark" | null>(null);
   const profileTrigger = useRef<HTMLButtonElement>(null);
   const typeLabel = accessLabel(user.tipoUsuario);
+  const displayName = user.nome?.trim() || typeLabel;
 
   return (
     <div className="border-t border-border pt-5">
@@ -685,20 +692,21 @@ function CurrentUser({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            aria-label={`Perfil: ${typeLabel}`}
+            aria-label={`Perfil: ${displayName}`}
             ref={profileTrigger}
             className={`flex min-h-11 w-full min-w-0 cursor-pointer items-center rounded-xl text-left transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
               compact ? "justify-center px-0" : "gap-3 px-2"
             }`}
           >
-            <Avatar>
-              <AvatarFallback>
-                {accessInitials(user.tipoUsuario)}
-              </AvatarFallback>
-            </Avatar>
+            <UsuarioAvatar
+              fotoId={user.fotoId}
+              nome={user.nome}
+              fallback={accessInitials(user.tipoUsuario)}
+              size="md"
+            />
             <span className={compact ? "sr-only" : "min-w-0 flex-1"}>
               <span className="block truncate text-sm font-semibold text-foreground">
-                {typeLabel}
+                {displayName}
               </span>
               <span className="block truncate text-xs text-muted">
                 {user.identificacao}
@@ -728,12 +736,26 @@ function CurrentUser({
           }}
         >
           <DropdownMenuLabel>
-            <span className="block truncate">{typeLabel}</span>
+            <span className="block truncate">{displayName}</span>
             <span className="block truncate text-xs font-normal text-muted">
               {user.identificacao}
             </span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          {onEditProfile ? (
+            <>
+              <DropdownMenuItem
+                onSelect={() => {
+                  onEditProfile();
+                }}
+                className="gap-2"
+              >
+                <IconUserEdit aria-hidden="true" size={18} stroke={1.8} />
+                Editar perfil
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          ) : null}
           <DropdownMenuLabel className="pb-1 text-xs font-medium text-muted">
             Tema
           </DropdownMenuLabel>
@@ -771,6 +793,7 @@ function SidebarContent({
   user,
   permissions,
   logoutAction,
+  onEditProfile,
   onNavigate,
   onClose,
   compact = false,
@@ -778,6 +801,7 @@ function SidebarContent({
   user: AuthenticatedUserPresentation;
   permissions: readonly string[];
   logoutAction: () => Promise<void>;
+  onEditProfile?: () => void;
   onNavigate?: () => void;
   onClose?: () => void;
   compact?: boolean;
@@ -819,6 +843,7 @@ function SidebarContent({
         <CurrentUser
           user={user}
           logoutAction={logoutAction}
+          onEditProfile={onEditProfile}
           compact={compact}
         />
       </div>
@@ -891,6 +916,14 @@ export function AuthenticatedLayout({
 }: AuthenticatedLayoutProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const canEditProfile = user.tipoUsuario === "REGULAR";
+  const handleEditProfile = canEditProfile
+    ? () => {
+        setIsMenuOpen(false);
+        setIsProfileOpen(true);
+      }
+    : undefined;
   const paginasBusca = navigationItemsForPermissions(
     permissions,
     user.tipoUsuario === "ADMIN",
@@ -930,6 +963,7 @@ export function AuthenticatedLayout({
             user={user}
             permissions={permissions}
             logoutAction={logoutAction}
+            onEditProfile={handleEditProfile}
             onNavigate={() => setIsMenuOpen(false)}
             onClose={() => setIsMenuOpen(false)}
           />
@@ -946,6 +980,7 @@ export function AuthenticatedLayout({
               user={user}
               permissions={permissions}
               logoutAction={logoutAction}
+              onEditProfile={handleEditProfile}
               compact={!isSidebarExpanded}
             />
           </aside>
@@ -958,6 +993,12 @@ export function AuthenticatedLayout({
           </div>
         </div>
       </div>
+      {canEditProfile ? (
+        <EditarPerfilDialog
+          open={isProfileOpen}
+          onOpenChange={setIsProfileOpen}
+        />
+      ) : null}
       </PresencaProvider>
     </QueryProvider>
   );
