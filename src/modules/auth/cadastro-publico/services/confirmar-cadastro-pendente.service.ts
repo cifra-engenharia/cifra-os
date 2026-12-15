@@ -21,6 +21,7 @@ export type ResultadoConfirmacaoTransacional =
       status: "CONFIRMADO";
       output: ConfirmarCadastroPendenteOutput;
       ufLotacao: string | null;
+      nome: string | null;
     }
   | {
       status: "INCONSISTENTE";
@@ -149,6 +150,7 @@ export class ConfirmarCadastroPendenteService {
       return {
         status: "CONFIRMADO",
         ufLotacao: pending.ufLotacao,
+        nome: pending.nome,
         output: {
           cadastroPendenteId: pending.id,
           status: "CONFIRMADO",
@@ -231,6 +233,7 @@ export class ConfirmarCadastroPendenteService {
     return {
       status: "CONFIRMADO",
       ufLotacao: confirmed.ufLotacao,
+      nome: confirmed.nome,
       output: {
         cadastroPendenteId: confirmed.id,
         status: "CONFIRMADO",

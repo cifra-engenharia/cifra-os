@@ -11,6 +11,12 @@ const GENERIC_ERROR =
 
 const credentialsSchema = z
   .strictObject({
+    nome: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .transform((value) => value.replace(/\s+/g, " ").normalize("NFKC")),
     email: z
       .string()
       .trim()
@@ -40,8 +46,9 @@ export async function executarCriacaoCadastroPublico(
   dependencies: CadastroDependencies,
 ): Promise<CriarCadastroPublicoActionState> {
   try {
-    const { email, senha, ufLotacao } = credentialsSchema.parse(input);
+    const { nome, email, senha, ufLotacao } = credentialsSchema.parse(input);
     const result = await dependencies.orquestrar({
+      nome,
       email,
       senha,
       ufLotacao,

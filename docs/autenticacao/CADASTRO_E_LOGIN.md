@@ -2,13 +2,14 @@
 
 ## Autocadastro
 
-Em `/cadastro`, o visitante informa o e-mail `@cifraengenharia.com.br`, a senha,
-a confirmação e o estado de lotação (Pernambuco, Alagoas, Sergipe ou Piauí).
-A UF declarada é guardada na pendência e copiada para a conta na confirmação.
-Um reenvio preserva a lotação da solicitação original. O e-mail é normalizado
-em minúsculas e a senha segue a política
-administrativa vigente, cujo mínimo é de oito caracteres. O servidor valida
-também o domínio e a igualdade das senhas antes de chamar o Supabase Auth.
+Em `/cadastro`, o visitante informa o nome completo (obrigatório), o e-mail
+`@cifraengenharia.com.br`, a senha, a confirmação e o estado de lotação
+(Pernambuco, Alagoas, Sergipe ou Piauí). O nome e a UF declarada são guardados
+na pendência e copiados para a conta na confirmação. Um reenvio preserva os
+dados da solicitação original. O e-mail é normalizado em minúsculas e a senha
+segue a política administrativa vigente, cujo mínimo é de oito caracteres. O
+servidor valida também o domínio e a igualdade das senhas antes de chamar o
+Supabase Auth.
 
 A solicitação usa somente o e-mail para identificar uma pendência. O fluxo
 preserva registros e vínculos existentes. Novos cadastros ficam com
@@ -74,3 +75,7 @@ e usuários inativos permanecem bloqueados.
 
 O proxy renova a sessão. A autorização ocorre no backend e o logout encerra
 a sessão atual. O cadastro público cria somente contas regulares.
+
+## Perfil após a confirmação
+
+O autocadastro sem funcionário mantém as iniciais como avatar. A ativação da foto depende de vínculo no RH. A troca voluntária de senha requer a senha atual e segue o [fluxo de operações críticas](../modulos/admin/OPERACOES_CRITICAS.md#troca-de-senha-do-próprio-perfil).

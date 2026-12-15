@@ -22,6 +22,18 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 describe("CadastroPublicoForm", () => {
+  it("exige o preenchimento do nome completo", async () => {
+    const criarAction = vi.fn();
+    const user = userEvent.setup();
+    render(<CadastroPublicoForm criarAction={criarAction} />);
+
+    const nomeField = screen.getByLabelText("Nome completo");
+    await user.click(screen.getByRole("button", { name: "Criar cadastro" }));
+    expect(criarAction).not.toHaveBeenCalled();
+    expect(nomeField).toHaveFocus();
+    expect(nomeField).toHaveAccessibleDescription("Informe seu nome.");
+  });
+
   it("abre com o seletor de lotação e valida o domínio", async () => {
     const criarAction = vi.fn();
     const user = userEvent.setup();
@@ -38,6 +50,7 @@ describe("CadastroPublicoForm", () => {
       screen.getByRole("link", { name: "Voltar ao login" }),
     ).toHaveAttribute("href", "/login");
 
+    await user.type(screen.getByLabelText("Nome completo"), "Maria Silva");
     const emailField = screen.getByLabelText("E-mail corporativo");
     await user.type(emailField, "pessoa@example.com");
     await user.click(screen.getByRole("button", { name: "Criar cadastro" }));
@@ -54,6 +67,7 @@ describe("CadastroPublicoForm", () => {
     const user = userEvent.setup();
     render(<CadastroPublicoForm criarAction={criarAction} />);
 
+    await user.type(screen.getByLabelText("Nome completo"), "Maria Silva");
     await user.type(screen.getByLabelText("E-mail corporativo"), email);
     await user.type(screen.getByLabelText("Senha"), senha);
     const confirmation = screen.getByLabelText("Confirmar senha");
@@ -75,6 +89,7 @@ describe("CadastroPublicoForm", () => {
     await user.click(submit);
 
     expect(criarAction).toHaveBeenCalledExactlyOnceWith({
+      nome: "Maria Silva",
       email,
       senha,
       confirmarSenha: senha,
@@ -93,6 +108,7 @@ describe("CadastroPublicoForm", () => {
     const user = userEvent.setup();
     render(<CadastroPublicoForm criarAction={() => result.promise} />);
 
+    await user.type(screen.getByLabelText("Nome completo"), "Maria Silva");
     await user.type(screen.getByLabelText("E-mail corporativo"), email);
     await user.type(screen.getByLabelText("Senha"), senha);
     await user.type(screen.getByLabelText("Confirmar senha"), senha);

@@ -114,7 +114,7 @@ describe("cadastro com e-mail corporativo no schema test", () => {
     try {
       await expect(
         executarCriacaoCadastroPublico(
-          { email, senha, confirmarSenha: senha, ufLotacao: "PI" },
+          { nome: "Maria Silva", email, senha, confirmarSenha: senha, ufLotacao: "PI" },
           {
             orquestrar: (input) => service.execute(input),
             requestIdFactory: randomUUID,
@@ -127,6 +127,7 @@ describe("cadastro com e-mail corporativo no schema test", () => {
       });
       expect(pending).toMatchObject({
         funcionarioId: null,
+        nome: "Maria Silva",
         ufLotacao: "PI",
         status: "PENDENTE",
       });
@@ -201,6 +202,7 @@ describe("cadastro com e-mail corporativo no schema test", () => {
         }),
       ).resolves.toMatchObject({
         funcionarioId: null,
+        nome: "Maria Silva",
         ufLotacao: "PI",
         tipoUsuario: "REGULAR",
         perfis: perfilId ? [{ perfilId }] : [],
@@ -216,10 +218,15 @@ describe("cadastro com e-mail corporativo no schema test", () => {
       );
       expect(criacoes).toHaveLength(1);
       expect(criacoes[0]).toMatchObject({
-        dadosNovos: { status: created.status, uf_lotacao: "PI" },
+        dadosNovos: {
+          status: created.status,
+          nomeDefinido: true,
+          uf_lotacao: "PI",
+        },
         camposAlterados: [
           "tipo_usuario",
           "status",
+          "nomeDefinido",
           "uf_lotacao",
           ...(perfilId ? ["perfilIds"] : []),
         ],

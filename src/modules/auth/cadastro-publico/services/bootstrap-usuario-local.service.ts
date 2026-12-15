@@ -79,6 +79,7 @@ export class BootstrapUsuarioLocalService {
             { ...identity, sessaoConfirmada: input.sessaoConfirmada },
             true,
             confirmation.ufLotacao,
+            confirmation.nome,
           );
         },
       );
@@ -102,6 +103,7 @@ export class BootstrapUsuarioLocalService {
     input: BootstrapUsuarioLocalInput,
     allowCreation = true,
     ufLotacao: string | null = null,
+    nome: string | null = null,
   ): Promise<ResultadoBootstrapTransacional> {
     const [byAuthUser, byFuncionario] = await Promise.all([
       transaction.findLocalUserByAuthUserId(input.authUserId),
@@ -151,6 +153,7 @@ export class BootstrapUsuarioLocalService {
     const created = await transaction.createLocalUser({
       authUserId: input.authUserId,
       funcionarioId: input.funcionarioId,
+      ...(nome && { nome }),
       ...(ufLotacao && { ufLotacao }),
       email: input.email,
       status,
@@ -169,12 +172,14 @@ export class BootstrapUsuarioLocalService {
       dadosNovos: {
         tipo_usuario: TipoUsuario.REGULAR,
         status: created.status,
+        ...(nome && { nomeDefinido: true }),
         ...(ufLotacao && { uf_lotacao: ufLotacao }),
         ...(perfilId && { perfilIds: [perfilId] }),
       },
       camposAlterados: [
         "tipo_usuario",
         "status",
+        ...(nome ? ["nomeDefinido"] : []),
         ...(ufLotacao ? ["uf_lotacao"] : []),
         ...(perfilId ? ["perfilIds"] : []),
       ],

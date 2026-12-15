@@ -39,6 +39,7 @@ export type ConsultaFuncionarioOutput =
 
 export type GerenciarPendenciaInput = {
   email: string;
+  nome?: string;
   ufLotacao?: UfLotacao;
   requestId: string;
 };
@@ -90,6 +91,7 @@ export type FalharCadastroInput = TransicionarCadastroInput & {
 export type CadastroPendenteRecord = {
   id: string;
   ufLotacao: string | null;
+  nome: string | null;
   funcionarioId: string | null;
   authUserId: string | null;
   email: string;
@@ -109,6 +111,7 @@ export type CadastroPendenteRecord = {
 
 export type OrquestrarCadastroPublicoInput = {
   email: string;
+  nome?: string;
   senha: string;
   ufLotacao?: UfLotacao;
   requestId: string;

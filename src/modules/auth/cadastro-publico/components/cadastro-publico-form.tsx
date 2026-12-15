@@ -14,6 +14,14 @@ import { criarCadastroPublicoAction } from "../actions/cadastro-publico.actions"
 
 const fields = [
   {
+    name: "nome",
+    label: "Nome completo",
+    type: "text",
+    autoComplete: "name",
+    placeholder: "Seu nome completo",
+    maxLength: 200,
+  },
+  {
     name: "email",
     label: "E-mail corporativo",
     type: "email",
@@ -39,6 +47,12 @@ type Credentials = Record<(typeof fields)[number]["name"] | "ufLotacao", string>
 
 function validateCredentials(value: Credentials): Partial<Credentials> {
   const errors: Partial<Credentials> = {};
+  const trimmedName = value.nome.trim();
+  if (!trimmedName) {
+    errors.nome = "Informe seu nome.";
+  } else if (trimmedName.length > 200) {
+    errors.nome = "O nome deve ter no máximo 200 caracteres.";
+  }
   if (!/^[^@\s]+@cifraengenharia\.com\.br$/i.test(value.email.trim())) {
     errors.email = "Informe seu e-mail @cifraengenharia.com.br.";
   }
@@ -64,7 +78,13 @@ export function CadastroPublicoForm({
   const router = useRouter();
   const [publicError, setPublicError] = useState<string | null>(null);
   const form = useForm({
-    defaultValues: { email: "", senha: "", confirmarSenha: "", ufLotacao: "" },
+    defaultValues: {
+      nome: "",
+      email: "",
+      senha: "",
+      confirmarSenha: "",
+      ufLotacao: "",
+    },
     validators: {
       onSubmit: ({ value }) => {
         const errors = validateCredentials(value);
@@ -139,6 +159,9 @@ export function CadastroPublicoForm({
                     autoComplete={config.autoComplete}
                     placeholder={
                       "placeholder" in config ? config.placeholder : undefined
+                    }
+                    maxLength={
+                      "maxLength" in config ? config.maxLength : undefined
                     }
                     required
                     value={field.state.value}

@@ -31,6 +31,7 @@ function createPending(
   return {
     id: pendingId,
     ufLotacao: null,
+    nome: null,
     funcionarioId,
     authUserId,
     email,
@@ -265,6 +266,33 @@ describe("BootstrapUsuarioLocalService", () => {
     });
     expect(transaction.createUserAudit).toHaveBeenCalledOnce();
     expect(transaction.countActiveProfiles).not.toHaveBeenCalled();
+  });
+
+  it("copia o nome da pendência para o usuário local criado na confirmação", async () => {
+    const transaction = createTransaction();
+    vi.mocked(transaction.findPendingByAuthUserId).mockResolvedValue({
+      ...createPending(StatusCadastroPendente.CONFIRMADO),
+      funcionarioId: null,
+      ufLotacao: "PE",
+      nome: "Maria Oliveira",
+    });
+    const service = new BootstrapUsuarioLocalService(
+      createRepository(transaction),
+    );
+
+    await service.execute({
+      ...confirmationInput,
+      funcionarioId: null,
+      email,
+    });
+
+    expect(transaction.createLocalUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email,
+        ufLotacao: "PE",
+        nome: "Maria Oliveira",
+      }),
+    );
   });
 
   it("reutiliza usuário existente com vínculo correto", async () => {
