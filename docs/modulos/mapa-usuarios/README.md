@@ -4,6 +4,8 @@
 
 A rota inicial autenticada (`/`) exibe um mapa interativo construído com **Leaflet** ocupando 100% da largura disponível da área principal, seguido por barra de pesquisa e listagem de usuários.
 
+Na passagem de `/login` para `/`, a abertura de 25 anos da CIFRA revela a própria tela inicial em cerca de 2,5 segundos. Clique, toque ou Esc encerra a animação. Ela é dispensada com movimento reduzido, ao recarregar a página ou ao voltar de outro módulo. A abertura não altera os destinos definidos pela autenticação.
+
 ## Regras de domínio
 
 - **Acesso:** qualquer usuário autenticado (incluindo contas com apenas o perfil `Portais básicos`).

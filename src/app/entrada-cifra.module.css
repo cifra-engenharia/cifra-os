@@ -1,0 +1,196 @@
+.entrada {
+  --logo: min(67vw, 105vh, 1280px);
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 46% 48%, #161b22, #06090e);
+  cursor: pointer;
+}
+
+.entrada::backdrop {
+  background: transparent;
+}
+
+.entrada[open] {
+  animation: abrir 580ms 1850ms ease-in-out both;
+}
+
+.marca {
+  position: absolute;
+  width: var(--logo);
+  aspect-ratio: 16 / 9;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  animation: desaparecer 390ms 1660ms ease-in-out both;
+}
+
+/* Cinco camadas da arte original, empilhadas verticalmente. */
+.marca span {
+  position: absolute;
+  inset: 0;
+  background-image: url("/cifra-25-anos.webp");
+  background-size: 100% 500%;
+  background-repeat: no-repeat;
+}
+
+.curva {
+  animation: desenhar 710ms 80ms ease-in-out both;
+}
+
+.numero {
+  background-position-y: 25%;
+  animation: surgir 560ms 380ms ease-in-out both;
+}
+
+.tracos {
+  background-position-y: 50%;
+  animation: estender 530ms 720ms ease-in-out both;
+}
+
+.anos {
+  background-position-y: 75%;
+  animation: escrever 540ms 840ms ease-in-out both;
+}
+
+.ponto {
+  background-position-y: 100%;
+  animation:
+    surgir 260ms 1170ms both,
+    brilho 340ms 1330ms;
+}
+
+.superior,
+.inferior {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: max(2px, calc(var(--logo) * 0.0036));
+  animation:
+    expandir 390ms 1660ms ease-in-out both,
+    afastar 580ms 1850ms ease-in-out forwards;
+  top: calc(50% - var(--logo) * 0.061);
+}
+
+.superior {
+  background: #f9e503;
+}
+
+.inferior {
+  top: auto;
+  bottom: calc(50% - var(--logo) * 0.063);
+  animation-name: expandir, descer;
+  background: #d7d9d9;
+}
+
+@keyframes desenhar {
+  from {
+    clip-path: circle(0 at 20.6% 70%);
+  }
+  to {
+    clip-path: circle(37% at 20.6% 70%);
+  }
+}
+
+@keyframes surgir {
+  from {
+    opacity: 0;
+    transform: translateY(2%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes estender {
+  from {
+    clip-path: inset(0 69% 0 0);
+  }
+  to {
+    clip-path: inset(0 15% 0 0);
+  }
+}
+
+@keyframes escrever {
+  from {
+    clip-path: inset(0 50% 0 0);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 22% 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes brilho {
+  50% {
+    filter: drop-shadow(0 0 12px #ffe160);
+  }
+}
+
+@keyframes desaparecer {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes expandir {
+  from {
+    transform: translateX(calc(var(--logo) * 0.2)) scaleX(0);
+  }
+  to {
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+/* A abertura recorta o fundo e leva as linhas até as bordas. */
+@keyframes afastar {
+  to {
+    top: 0;
+  }
+}
+@keyframes descer {
+  to {
+    bottom: 0;
+  }
+}
+@keyframes abrir {
+  from {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 50%,
+      0 50%,
+      0 50%,
+      100% 50%,
+      100% 100%,
+      0 100%
+    );
+  }
+  to {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 0,
+      0 0,
+      0 100%,
+      100% 100%,
+      100% 100%,
+      0 100%
+    );
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .entrada {
+    --logo: 120vw;
+  }
+}

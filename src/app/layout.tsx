@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toast";
 import { ThemeProvider } from "@/core/theme/theme-provider";
 import { THEME_INITIALIZATION_SCRIPT } from "@/core/theme/theme";
 
+import { EntradaCifra } from "./entrada-cifra";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
           {children}
+          <EntradaCifra />
           <Toaster />
         </ThemeProvider>
       </body>
