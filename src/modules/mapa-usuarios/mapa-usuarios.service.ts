@@ -4,6 +4,8 @@ import {
   type StatusLocalizacao,
 } from "./mapa-usuarios.schemas";
 
+import type { Aniversariante } from "./calendario";
+
 export { PRESENCA_ONLINE_WINDOW_MS };
 
 export type PresencaRecord = {
@@ -54,6 +56,7 @@ export type HeartbeatCoordenadas = {
 };
 
 export interface MapaUsuariosRepository {
+  listarAniversariantes(mes: number): Promise<Aniversariante[]>;
   listarUsuariosRegularesAtivos(agora: Date): Promise<UsuarioMapaRecord[]>;
   registrarHeartbeat(input: {
     usuarioId: string;
@@ -85,6 +88,11 @@ export class MapaUsuariosService {
     private readonly repository: MapaUsuariosRepository,
     private readonly now: () => Date = () => new Date(),
   ) {}
+
+  async listarAniversariantes(mes: number) {
+    const pessoas = await this.repository.listarAniversariantes(mes);
+    return pessoas.map(({ nome, fotoId, dia, mes }) => ({ nome, fotoId, dia, mes }));
+  }
 
   async listar(): Promise<MapaUsuariosResponse> {
     const agora = this.now();

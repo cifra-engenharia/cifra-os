@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { PrismaClient } from "@/generated/prisma/client";
+import type { Aniversariante } from "./calendario";
 
 import type {
   HeartbeatCoordenadas,
@@ -11,7 +12,7 @@ import type { StatusLocalizacao } from "./mapa-usuarios.schemas";
 
 type MapaUsuariosPrismaClient = Pick<
   PrismaClient,
-  "usuario" | "presencaUsuario" | "sessaoAplicacao"
+  "usuario" | "presencaUsuario" | "sessaoAplicacao" | "$queryRaw"
 >;
 
 function hasActiveSession(
@@ -37,6 +38,25 @@ function hasActiveSession(
 
 export class PrismaMapaUsuariosRepository implements MapaUsuariosRepository {
   constructor(private readonly prisma: MapaUsuariosPrismaClient) {}
+
+  listarAniversariantes(mes: number) {
+    // Extrai os componentes da data civil no banco, sem carregar o ano de nascimento.
+    return this.prisma.$queryRaw<Aniversariante[]>`
+      SELECT COALESCE(u.nome, f.nome) AS nome,
+             CASE WHEN u.exibir_foto THEN u.id END AS "fotoId",
+             EXTRACT(DAY FROM f.data_nascimento)::int AS dia,
+             EXTRACT(MONTH FROM f.data_nascimento)::int AS mes
+      FROM usuarios u
+      JOIN funcionarios f ON f.id = u.funcionario_id
+      WHERE u.tipo_usuario = 'REGULAR' AND u.status = 'ATIVO'
+        AND EXTRACT(MONTH FROM f.data_nascimento) = ${mes}
+        AND EXISTS (
+          SELECT 1 FROM vinculos_funcionarios v
+          WHERE v.funcionario_id = f.id AND v.data_desligamento IS NULL
+        )
+      ORDER BY f.id
+    `;
+  }
 
   async listarUsuariosRegularesAtivos(
     agora: Date,

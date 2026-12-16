@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@/generated/prisma/client";
+import { prismaTest as prisma } from "@/core/database/prisma-test";
 import { PrismaMapaUsuariosRepository } from "@/modules/mapa-usuarios/mapa-usuarios.repository";
 import { MapaUsuariosService } from "@/modules/mapa-usuarios/mapa-usuarios.service";
 import { PrismaUsuarioTelefoneRepository } from "@/modules/admin/usuarios/usuario-telefone.repository";
@@ -13,12 +12,6 @@ import { createFuncionarioPessoaData } from "../funcionario-fixtures";
 const schema = new URL(process.env.TEST_DATABASE_URL!).searchParams.get(
   "schema",
 );
-const prisma = new PrismaClient({
-  adapter: new PrismaPg(
-    { connectionString: process.env.TEST_DATABASE_URL! },
-    schema ? { schema } : undefined,
-  ),
-});
 
 const createdUserIds: string[] = [];
 const createdFuncionarioIds: string[] = [];
@@ -54,7 +47,7 @@ async function createRegularUser(input: {
     select: { id: true, authUserId: true, versao: true },
   });
   createdUserIds.push(user.id);
-  return user;
+  return { ...user, funcionarioId: funcionario.id };
 }
 
 afterAll(async () => {
@@ -67,6 +60,9 @@ afterAll(async () => {
     });
   }
   if (createdFuncionarioIds.length > 0) {
+    await prisma.vinculoFuncionario.deleteMany({
+      where: { funcionarioId: { in: createdFuncionarioIds } },
+    });
     await prisma.funcionario.deleteMany({
       where: { id: { in: createdFuncionarioIds } },
     });
@@ -75,6 +71,50 @@ afterAll(async () => {
 });
 
 describe("Mapa de usuários, presença e telefone funcional (integração)", () => {
+  it("limita aniversários a contas e vínculos ativos sem revelar a data completa", async () => {
+    const repo = new PrismaMapaUsuariosRepository(prisma);
+    const nome = "Ana " + randomUUID();
+    const user = await createRegularUser({ nome, status: "ATIVO" });
+    const dados = () =>
+      repo
+        .listarAniversariantes(2)
+        .then((rows) => rows.filter((row) => row.nome === nome));
+    await prisma.funcionario.update({
+      where: { id: user.funcionarioId },
+      data: { dataNascimento: new Date("2000-02-29") },
+    });
+    expect(await dados()).toEqual([]);
+    const vinculo = await prisma.vinculoFuncionario.create({
+      data: {
+        funcionarioId: user.funcionarioId,
+        codigo: randomUUID(),
+        dataAdmissao: new Date("2024-01-01"),
+      },
+    });
+    expect(await dados()).toEqual([{ nome, fotoId: null, dia: 29, mes: 2 }]);
+    expect(await repo.listarAniversariantes(3)).not.toContainEqual(
+      expect.objectContaining({ nome }),
+    );
+    await prisma.usuario.update({
+      where: { id: user.id },
+      data: { exibirFoto: true },
+    });
+    expect(await dados()).toEqual([{ nome, fotoId: user.id, dia: 29, mes: 2 }]);
+    await prisma.usuario.update({
+      where: { id: user.id },
+      data: { status: "INATIVO" },
+    });
+    expect(await dados()).toEqual([]);
+    await prisma.usuario.update({
+      where: { id: user.id },
+      data: { status: "ATIVO" },
+    });
+    await prisma.vinculoFuncionario.update({
+      where: { id: vinculo.id },
+      data: { dataDesligamento: new Date() },
+    });
+    expect(await dados()).toEqual([]);
+  });
   it("habilita RLS em presencas_usuarios sem policies diretas", async () => {
     const targetSchema = schema ?? "public";
     const rows = await prisma.$queryRaw<Array<{ relrowsecurity: boolean }>>`

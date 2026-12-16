@@ -11,6 +11,7 @@ export function createMapaUsuariosRuntime() {
 
   return {
     listar: () => service.listar(),
+    listarAniversariantes: (mes: number) => service.listarAniversariantes(mes),
     registrarPresenca: (
       contexto: { usuarioId: string; incorporado: boolean },
       payload: unknown,

@@ -32,6 +32,7 @@ function makeRecord(
 function makeRepo(records: UsuarioMapaRecord[] = []): MapaUsuariosRepository {
   return {
     listarUsuariosRegularesAtivos: vi.fn().mockResolvedValue(records),
+    listarAniversariantes: vi.fn().mockResolvedValue([]),
     registrarHeartbeat: vi.fn().mockResolvedValue(undefined),
     marcarOffline: vi.fn().mockResolvedValue(undefined),
   };
