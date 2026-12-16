@@ -92,8 +92,9 @@ containers, aplica migrations/seeds ou publica a aplicação.
 `npm run build`, `npm start`, comandos Prisma public e seed public selecionam
 PROD quando executados localmente. Não fazem deploy por si só. Na plataforma,
 sem arquivo .env, permanecem compatíveis com variáveis já injetadas pelo deploy.
-Migrations public continuam exigindo aprovação específica e
-`--approved-issue=ID-123`. Confira todas as migrations pendentes antes de aplicar.
+Para migrations em public, siga o [checklist](modelos/CHECKLIST_APLICACAO_MIGRATIONS.md).
+Confira todas as pendências e use `npm run db:public:deploy -- --approved`
+somente após aprovação dos testes locais e autorização específica de produção.
 A consolidação não acessa nem altera produção.
 
 ## Validação completa em 10/11/2026

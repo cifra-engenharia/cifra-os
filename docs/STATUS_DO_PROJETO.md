@@ -5,7 +5,7 @@ Código, schema e migrations comprovam implementação no repositório; não
 comprovam aplicação em banco ou publicação. Esta curadoria não consultou
 produção, não reexecutou testes e não verificou o estado remoto do Linear.
 
-O Linear é a fonte operacional para revisão, aprovações, integração e publicação.
+O pedido e as aprovações na conversa orientam a entrega. Referências ao Linear são históricas.
 Este documento resume capacidades e limitações; as regras vigentes ficam nos
 contratos dos módulos. Decisões abertas estão em [Decisões pendentes](DECISOES_PENDENTES.md).
 

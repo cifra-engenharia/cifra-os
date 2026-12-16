@@ -1,7 +1,7 @@
 # Decisões pendentes
 
 Revisado em 10/11/2026. Este documento distingue regras abertas de trabalho
-operacional. O Linear é a fonte de execução; estes itens não autorizam mudança
+operacional. O pedido e as aprovações na conversa definem o escopo. Estes itens não autorizam mudança
 de contrato, acesso a produção ou implementação fora de uma tarefa aprovada.
 
 ## Decisões ainda abertas
@@ -57,6 +57,6 @@ Esses itens refletem lacunas dos registros consultados, não uma consulta atual
 
 Para migrations, usar [Ambientes](AMBIENTES.md) e o
 [checklist de aplicação](modelos/CHECKLIST_APLICACAO_MIGRATIONS.md).
-Destino, backup, comunicação e shadow database quando exigido são conferidos
-por operação. Aprovar testes locais não autoriza produção; a autorização
+Confira o destino, a recuperação, a comunicação e o shadow database quando exigido.
+O backup é opcional. Aprovar testes locais não autoriza produção. A autorização
 específica é solicitada somente depois dessa aprovação.

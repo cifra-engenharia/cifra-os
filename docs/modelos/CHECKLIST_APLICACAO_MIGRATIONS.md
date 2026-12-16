@@ -19,14 +19,14 @@ Procedimento vigente: [Ambientes](../AMBIENTES.md) e [Docker local](../DOCKER_LO
 - [ ] Depois da aprovação dos testes, obter autorização específica, identificando destino, alterações e migrations.
 - [ ] Confirmar host, banco, schema `public` e permissões efetivas sem expor credenciais.
 - [ ] Conferir todas as migrations pendentes com `npm run db:public:status`; não executar se alguma estiver fora do escopo autorizado.
-- [ ] Conferir backup recuperável, recuperação e comunicação. Operações críticas ou potencialmente irreversíveis são executadas pelo responsável humano.
+- [ ] Conferir o procedimento de recuperação e a comunicação. Backup é opcional e dispensa confirmação. Operações críticas ou potencialmente irreversíveis são executadas pelo responsável humano.
 - [ ] Coordenar aplicação e deploy conforme compatibilidade; merge/deploy exigem autorização própria.
-- [ ] Usar `npm run db:public:deploy -- --approved-issue=ID-123`, substituindo o exemplo pelo identificador efetivamente aprovado, conforme Ambientes.
-- [ ] Conferir status, estruturas e preservação dos dados; registrar resultado por ambiente no Linear.
+- [ ] Usar `npm run db:public:deploy -- --approved` após a autorização específica na conversa, sem identificador de entrega.
+- [ ] Conferir status, estruturas e preservação dos dados. Registrar na conversa o destino, as migrations aplicadas e o resultado por ambiente, sem expor credenciais.
 - [ ] Executar seed de produto somente se revisado e autorizado; nunca copiar fixtures ou credenciais locais.
 
 O argumento declara a aprovação; não a verifica automaticamente. O comando
-aplica todas as migrations pendentes, não apenas a da issue informada.
+aplica todas as migrations pendentes. O Linear não é necessário.
 
 ## Nunca
 

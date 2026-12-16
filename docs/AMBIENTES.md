@@ -108,17 +108,21 @@ as aprovações próprias do fluxo.
 Siga as aprovações previstas no [AGENTS.md do projeto](../AGENTS.md). Operações destrutivas exigem autorização específica.
 
 Na finalização, revise o diff aprovado, valide o destino na seção `PROD_*` de `.env`, confira
-backup/recuperação e comunicação, e compare **todas** as migrations pendentes
+o procedimento de recuperação e a comunicação, e compare **todas** as migrations pendentes
 com o escopo aprovado. `migrate deploy` aplica todas as pendentes; se houver
 alguma não aprovada, não execute. Coordene migration e deploy do código conforme
 sua compatibilidade. Migrations aditivas compatíveis podem preceder o código.
 
 Antes e depois da aplicação, confira o estado com `npm run db:public:status`.
-Para aplicar, o script `db:public:deploy` exige que o operador passe
-`--approved-issue` com o identificador da entrega autorizada, no formato
-`ID-123`. O script verifica o formato do argumento e exige schema `public`
-explícito na URL. A autorização é dada pelo usuário na conversa.
-`db:migrate:deploy` usa a mesma proteção.
+Após a aprovação dos testes locais e a autorização específica do usuário na
+conversa, execute `npm run db:public:deploy -- --approved`. O script exige
+`--approved` como único argumento e schema `public` explícito na URL.
+O argumento declara a autorização recebida. O script não verifica a conversa.
+`npm run db:migrate:deploy -- --approved` usa a mesma proteção.
+
+A aplicação dispensa identificador de entrega e registro no Linear. O backup
+é opcional. Não é preciso criar, comprovar ou solicitar dispensa de backup
+para aplicar migrations. Se houver backup, preserve o acesso restrito.
 
 Preserve o isolamento dos dados e credenciais de teste. Revise e execute
 explicitamente os seeds necessários ao produto, sem fixtures ou credenciais.

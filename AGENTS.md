@@ -42,4 +42,6 @@ Confira `git status`, `git diff --stat` e `git diff`. Apresente o que mudou, os 
 1. Apresente as evidências da validação local e aguarde a aprovação explícita dos testes pelo usuário.
 2. Somente depois dessa aprovação, peça autorização específica para publicar. Identifique o destino, as mudanças, as migrations envolvidas (ou sua ausência) e a ação prevista, inclusive merge que dispare deploy. Aguarde a resposta antes de executar.
 
+Para migrations em produção, a autorização é registrada na conversa. Use `npm run db:public:deploy -- --approved` somente após as duas aprovações e a revisão do checklist. Não solicite nem invente identificador de entrega. O Linear é dispensável. Backup é opcional e não exige pedido de dispensa. Mantenha a verificação de recuperação e a autorização específica para operações destrutivas.
+
 Siga o [guia de ambientes](docs/AMBIENTES.md) e o [checklist de migrations](docs/modelos/CHECKLIST_APLICACAO_MIGRATIONS.md). Compare todas as migrations pendentes com o escopo autorizado. Se houver alguma fora dele, interrompa a aplicação. Proteja dados e credenciais de teste, confira o resultado no destino autorizado e registre as evidências.
