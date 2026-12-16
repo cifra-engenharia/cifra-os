@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import dynamic from "next/dynamic";
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -27,12 +28,10 @@ const MapaUsuariosCanvas = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div
-        aria-label="Carregando mapa de usuários"
-        className="grid h-[52vh] min-h-[360px] max-h-[580px] w-full place-items-center border-b border-border bg-surface-muted text-sm text-muted"
-      >
-        Carregando mapa…
-      </div>
+      <LoadingIndicator
+        label="Carregando mapa de usuários"
+        className="h-[52vh] min-h-[360px] max-h-[580px] w-full border-b border-border bg-surface-muted"
+      />
     ),
   },
 );
@@ -76,6 +75,17 @@ export function InicioMapaView() {
   const { localizacaoStatus, solicitarLocalizacaoNovamente } =
     usePresencaLocalizacao();
   const query = useQuery(mapaUsuariosQueryOptions());
+
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function refreshUsers() {
+    setRefreshing(true);
+    try {
+      await query.refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const usuarios = useMemo(() => query.data?.usuarios ?? [], [query.data]);
   const resumo = query.data?.resumo ?? { total: 0, online: 0, offline: 0 };
@@ -208,15 +218,14 @@ export function InicioMapaView() {
 
             <button
               type="button"
-              onClick={() => void query.refetch()}
-              disabled={query.isFetching}
+              onClick={refreshUsers}
+              disabled={query.isFetching || refreshing}
               aria-label="Atualizar mapa e listagem"
               className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-border-strong bg-surface px-3.5 text-xs font-semibold text-secondary transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
             >
               <IconRefresh
                 aria-hidden="true"
                 size={16}
-                className={query.isFetching ? "motion-safe:animate-spin" : ""}
               />
               Atualizar
             </button>
@@ -265,15 +274,11 @@ export function InicioMapaView() {
               Tentar novamente
             </button>
           </div>
-        ) : query.isPending ? (
-          <div
-            aria-label="Carregando lista de usuários"
-            className="space-y-2 rounded-2xl border border-border bg-surface p-4"
-          >
-            <div className="h-12 animate-pulse rounded-xl bg-surface-strong" />
-            <div className="h-12 animate-pulse rounded-xl bg-surface-strong" />
-            <div className="h-12 animate-pulse rounded-xl bg-surface-strong" />
-          </div>
+        ) : query.isPending || refreshing ? (
+          <LoadingIndicator
+            label={refreshing ? "Atualizando usuários…" : "Carregando lista de usuários"}
+            className="min-h-64 rounded-2xl border border-border bg-surface"
+          />
         ) : filteredUsers.length === 0 ? (
           <div className="rounded-2xl border border-border bg-surface px-6 py-10 text-center text-sm text-muted">
             {search || statusFilter !== "TODOS"

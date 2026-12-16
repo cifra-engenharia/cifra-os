@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { QueryProvider } from "@/core/query/query-provider";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createPrivateQueryClient } from "@/core/query/query-client";
+import { mapaUsuariosQueryKeys } from "../mapa-usuarios.queries";
 import type { MapaUsuariosCanvasProps } from "./mapa-usuarios-canvas";
 import { InicioMapaView } from "./inicio-mapa-view";
 
@@ -77,6 +80,42 @@ afterEach(() => {
 });
 
 describe("InicioMapaView", () => {
+  it("mantém a lista visível durante a consulta automática", async () => {
+    const client = createPrivateQueryClient();
+    client.setQueryData(mapaUsuariosQueryKeys.list(), sampleResponse, { updatedAt: 1 });
+    const request = vi.fn().mockReturnValue(new Promise(() => {}));
+    vi.stubGlobal("fetch", request);
+    render(<QueryClientProvider client={client}><InicioMapaView /></QueryClientProvider>);
+    await waitFor(() => expect(request).toHaveBeenCalled());
+    expect(screen.getByText("João Pedro")).toBeVisible();
+    expect(screen.queryByText("Atualizando usuários…")).not.toBeInTheDocument();
+  });
+
+  it("troca a espera pelo erro e permite tentar novamente", async () => {
+    const client = createPrivateQueryClient();
+    client.setDefaultOptions({ queries: { retry: false } });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce({ ok: false })
+      .mockResolvedValue({ ok: true, json: async () => sampleResponse }));
+    render(<QueryClientProvider client={client}><InicioMapaView /></QueryClientProvider>);
+    await userEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }));
+    expect(await screen.findByText("João Pedro")).toBeVisible();
+    expect(screen.queryByText("Carregando lista de usuários")).not.toBeInTheDocument();
+  });
+
+  it("mostra a órbita na carga inicial e na atualização manual até receber os dados", async () => {
+    const response = { ok: true, json: async () => sampleResponse };
+    const refresh = Promise.withResolvers<typeof response>();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response).mockReturnValue(refresh.promise));
+    render(<QueryProvider><InicioMapaView /></QueryProvider>);
+    expect(screen.getByRole("status", { name: "Carregando lista de usuários" })).toBeVisible();
+    await screen.findByText("João Pedro");
+    await userEvent.click(screen.getByRole("button", { name: "Atualizar mapa e listagem" }));
+    expect(screen.getByRole("status", { name: "Atualizando usuários…" })).toBeVisible();
+    refresh.resolve(response);
+    await screen.findByText("João Pedro");
+    expect(screen.queryByText("Atualizando usuários…")).not.toBeInTheDocument();
+  });
+
   it("lista usuários com telefone funcional, status e indicação quando sem localização, filtrando pela busca", async () => {
     vi.stubGlobal(
       "fetch",

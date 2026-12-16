@@ -6,6 +6,10 @@ A rota inicial autenticada (`/`) exibe um mapa interativo construído com **Leaf
 
 Na passagem de `/login` para `/`, a abertura de 25 anos da CIFRA revela a própria tela inicial em cerca de 2,5 segundos. Clique, toque ou Esc encerra a animação. Ela é dispensada com movimento reduzido, ao recarregar a página ou ao voltar de outro módulo. A abertura não altera os destinos definidos pela autenticação.
 
+O mapa e a lista indicam o carregamento inicial com a órbita da logo oficial da CIFRA.
+Ao clicar em **Atualizar**, a órbita aparece na área da lista até a consulta
+terminar. As consultas periódicas mantêm os resultados visíveis.
+
 ## Regras de domínio
 
 - **Acesso:** qualquer usuário autenticado (incluindo contas com apenas o perfil `Portais básicos`).
