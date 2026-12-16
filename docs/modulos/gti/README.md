@@ -36,9 +36,10 @@ Cada portal afetado recebe um evento de auditoria com os perfis adicionados ou r
 
 ## Consulta de portais por estado e área
 
-**Portais** é a página inicial após o login. Para contas regulares, abre
-diretamente no estado de lotação. O Admin pode escolher Alagoas, Sergipe,
-Pernambuco ou Piauí no mapa ou na lista. A próxima tela destaca o estado
+**Portais** é a página inicial após o login. O mapa e a lista mostram Alagoas,
+Sergipe, Pernambuco e Piauí para todos. Contas regulares só podem abrir o
+estado destacado com a indicação **Sua lotação**. O Admin pode escolher
+qualquer estado, sem destaque de lotação. A próxima tela destaca o estado
 escolhido no mapa e oferece as áreas
 **Operacional** e **Comercial** ao lado. Em telas estreitas, as áreas ficam
 abaixo do mapa. Os mapas usam as
