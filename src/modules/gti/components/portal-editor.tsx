@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { estadosLotacao } from "@/core/lotacao/estados";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -593,7 +594,7 @@ function Formulario({
               className="w-full"
               disabled={salvando}
             >
-              {operacao === "salvar" ? "Salvando…" : "Salvar portal"}
+              {operacao === "salvar" ? <LoadingLabel>Salvando…</LoadingLabel> : "Salvar portal"}
             </Button>
           )}
           {portal && podeAlterarStatus && (
@@ -610,7 +611,7 @@ function Formulario({
                 aria-haspopup="dialog"
                 onClick={() => abrirDialogo(true)}
               >
-                {operacao === "situacao" ? "Alterando situação…" : acaoSituacao}
+                {operacao === "situacao" ? <LoadingLabel>Alterando situação…</LoadingLabel> : acaoSituacao}
               </Button>
             </section>
           )}

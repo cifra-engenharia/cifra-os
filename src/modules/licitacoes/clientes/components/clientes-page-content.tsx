@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
 
 import { useActionState, useEffect, useState } from "react";
@@ -460,7 +461,7 @@ function StatusSubmitButton({
       disabled={pending}
       className={`h-10 min-w-40 cursor-pointer rounded-xl px-4 text-sm font-bold disabled:cursor-wait disabled:opacity-60 ${active ? "bg-danger text-danger-contrast hover:bg-danger-hover" : "bg-accent text-accent-contrast hover:bg-accent-hover"}`}
     >
-      {pending ? "Aguarde..." : label}
+      {pending ? <LoadingLabel>Aguarde...</LoadingLabel> : label}
     </button>
   );
 }

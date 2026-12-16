@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 
 import { useState } from "react";
@@ -59,7 +60,7 @@ export function ContratosExportButton({
       className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-border-strong px-4 text-sm font-semibold text-secondary hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60"
     >
       <IconDownload aria-hidden="true" size={17} />
-      {isExporting ? "Exportando..." : "Exportar CSV"}
+      {isExporting ? <LoadingLabel>Exportando...</LoadingLabel> : "Exportar CSV"}
     </button>
   );
 }

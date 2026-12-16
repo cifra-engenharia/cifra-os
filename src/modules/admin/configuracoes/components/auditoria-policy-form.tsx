@@ -1,4 +1,5 @@
 "use client";
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { useAccessContext } from "@/modules/auth/incorporacao/incorporacao.client";
 import { CONTEXTO_ACESSO } from "@/modules/auth/incorporacao/incorporacao";
 
@@ -281,7 +282,7 @@ function AuditoriaPolicyFields({
           </p>
         ) : null}
         <Button type="submit" disabled={!editable || pending}>
-          {pending ? "Salvando…" : "Salvar política"}
+          {pending ? <LoadingLabel>Salvando…</LoadingLabel> : "Salvar política"}
         </Button>
       </form>
     </section>

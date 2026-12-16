@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 
 import Link from "next/link";
@@ -431,7 +432,7 @@ export function PortalList({
               <span
                 className={excluiPortal ? "text-danger-foreground" : undefined}
               >
-                {enviando ? "Aguarde…" : `${rotuloAcao} portal`}
+                {enviando ? <LoadingLabel>Aguarde…</LoadingLabel> : `${rotuloAcao} portal`}
               </span>
             </Button>
           </div>

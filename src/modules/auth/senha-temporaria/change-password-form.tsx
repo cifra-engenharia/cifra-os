@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { useActionState } from "react";
 
 import { changeMandatoryPasswordAction } from "./change-password.actions";
@@ -48,7 +49,7 @@ export function ChangePasswordForm() {
         disabled={pending}
         className="h-11 rounded-lg bg-accent px-4 font-semibold text-accent-contrast disabled:opacity-60"
       >
-        {pending ? "Alterando..." : "Alterar senha"}
+        {pending ? <LoadingLabel>Alterando...</LoadingLabel> : "Alterar senha"}
       </button>
     </form>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
 
 import { useActionState, useEffect, useState } from "react";
@@ -139,7 +140,7 @@ function Submit({ label, danger }: { label: string; danger: boolean }) {
       disabled={pending}
       className={`rounded-xl px-4 py-2 text-sm font-bold ${danger ? "bg-danger text-danger-contrast" : "bg-accent text-accent-contrast"}`}
     >
-      {pending ? "Aguarde..." : label}
+      {pending ? <LoadingLabel>Aguarde...</LoadingLabel> : label}
     </button>
   );
 }

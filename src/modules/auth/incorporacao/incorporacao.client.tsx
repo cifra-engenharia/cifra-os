@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingOrbit } from "@/components/ui/loading-indicator";
 import {
   createContext,
   useContext,
@@ -8,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { IconArrowLeft, IconLoader2 } from "@tabler/icons-react";
+import { IconArrowLeft } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { CONTEXTO_ACESSO } from "./incorporacao";
 import {
@@ -43,11 +44,7 @@ export function AccessContextContent({ children }: { children: ReactNode }) {
       role="status"
       className="pointer-events-none absolute inset-0 grid place-items-center text-muted"
     >
-      <IconLoader2
-        aria-hidden="true"
-        size={24}
-        className="motion-safe:animate-spin"
-      />
+      <LoadingOrbit />
       <span className="sr-only">Conferindo a conta em uso…</span>
     </div>
   );

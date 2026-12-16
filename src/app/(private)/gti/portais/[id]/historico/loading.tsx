@@ -1,11 +1,5 @@
-import { PageContainer } from "@/core/layout/page-container";
+import { QueryPageLoading } from "@/core/query/query-page-state";
 
-export default function CarregandoHistorico() {
-  return (
-    <PageContainer>
-      <p role="status" className="text-sm text-muted-foreground">
-        Carregando histórico do portal…
-      </p>
-    </PageContainer>
-  );
+export default function Loading() {
+  return <QueryPageLoading label="Carregando histórico do portal" />;
 }

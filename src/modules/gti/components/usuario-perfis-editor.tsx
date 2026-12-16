@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
@@ -245,9 +246,7 @@ export function UsuarioPerfisEditor({
               </p>
             )}
             {pending && (
-              <p role="status">
-                {data ? "Processando alteração…" : "Carregando perfis…"}
-              </p>
+              <LoadingIndicator label={data ? "Processando alteração…" : "Carregando perfis…"} />
             )}
             {data?.usuario.tipoUsuario === "ADMIN" && (
               <p className="text-sm text-muted">

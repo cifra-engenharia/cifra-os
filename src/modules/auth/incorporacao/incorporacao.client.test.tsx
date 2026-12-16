@@ -47,7 +47,7 @@ it("mantém o aviso visível e confere a conta antes de exibir o conteúdo de ou
   const status = screen.getByRole("status");
   expect(status).toHaveTextContent("Conferindo a conta em uso…");
   expect(screen.getByText("Conferindo a conta em uso…")).toHaveClass("sr-only");
-  expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  expect(status.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
   expect(screen.queryByText("Detalhes do estado")).not.toBeInTheDocument();
   expect(request).toHaveBeenCalledWith("/api/incorporacao", {
     cache: "no-store",

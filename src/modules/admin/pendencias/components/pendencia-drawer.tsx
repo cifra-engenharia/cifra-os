@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingIndicator, LoadingLabel } from "@/components/ui/loading-indicator";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { IconX } from "@tabler/icons-react";
@@ -336,9 +337,7 @@ function Actions({
         <fieldset disabled={mutation.isPending} className="space-y-5">
           <legend className="sr-only">Ações da pendência</legend>
           {responsibles.isPending ? (
-            <p role="status" className="text-sm text-muted">
-              Carregando responsáveis...
-            </p>
+            <LoadingIndicator label="Carregando responsáveis..." />
           ) : responsibles.isError ? (
             <div role="alert" className="text-sm">
               <p>Não foi possível carregar responsáveis.</p>
@@ -456,7 +455,7 @@ function Actions({
       )}
       {mutation.isPending ? (
         <p role="status" className="text-sm text-muted">
-          Salvando atendimento...
+          <LoadingLabel>Salvando atendimento...</LoadingLabel>
         </p>
       ) : null}
     </section>

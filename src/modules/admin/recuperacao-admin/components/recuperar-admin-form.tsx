@@ -1,4 +1,5 @@
 "use client";
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
 import { useId, useRef, useState, useTransition } from "react";
 import {
@@ -108,7 +109,7 @@ export function RecuperarAdminForm({
             disabled={pending}
             className="min-h-12 rounded-lg border border-border-strong px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-60"
           >
-            {pending ? "Gerando…" : "Gerar senha temporária"}
+            {pending ? <LoadingLabel>Gerando…</LoadingLabel> : "Gerar senha temporária"}
           </button>
         </form>
       )}

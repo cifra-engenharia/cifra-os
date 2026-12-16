@@ -1,8 +1,9 @@
 "use client";
 
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { IconLoader2, IconSearch, IconX } from "@tabler/icons-react";
+import { IconSearch, IconX } from "@tabler/icons-react";
 import {
   Command,
   CommandGroup,
@@ -103,17 +104,7 @@ function Resultados({
   return (
     <>
       {carregando ? (
-        <div
-          role="status"
-          className="grid min-h-16 place-items-center text-muted"
-        >
-          <IconLoader2
-            aria-hidden="true"
-            size={20}
-            className="motion-safe:animate-spin"
-          />
-          <span className="sr-only">Buscando…</span>
-        </div>
+        <LoadingIndicator label="Buscando…" hideLabel />
       ) : status ? (
         <p role="status" className="px-3 py-3 text-sm text-muted">
           {status}

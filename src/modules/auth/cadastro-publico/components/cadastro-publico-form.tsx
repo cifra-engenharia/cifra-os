@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import Link from "next/link";
@@ -214,7 +215,7 @@ export function CadastroPublicoForm({
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Criando cadastro..." : "Criar cadastro"}
+              {isSubmitting ? <LoadingLabel>Criando cadastro...</LoadingLabel> : "Criar cadastro"}
             </Button>
           )}
         </form.Subscribe>

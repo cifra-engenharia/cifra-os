@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 
 import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
@@ -449,7 +450,7 @@ function PersonFields({ person }: { person?: FuncionarioPresentation }) {
       />
       {cepStatus === "CARREGANDO" ? (
         <p className="text-sm text-muted sm:col-span-2" role="status">
-          Buscando endereço...
+          <LoadingLabel>Buscando endereço...</LoadingLabel>
         </p>
       ) : null}
       {cepStatus === "ERRO" ? (
@@ -638,7 +639,7 @@ function SubmitButton({
       disabled={pending}
       className={`h-10 min-w-32 cursor-pointer rounded-xl px-4 text-sm font-bold disabled:cursor-wait disabled:opacity-60 active:translate-y-px ${danger ? "bg-danger text-danger-contrast hover:bg-danger-hover" : "bg-accent text-accent-contrast hover:bg-accent-hover"}`}
     >
-      {pending ? "Salvando..." : label}
+      {pending ? <LoadingLabel>Salvando...</LoadingLabel> : label}
     </button>
   );
 }

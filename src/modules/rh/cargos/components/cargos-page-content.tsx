@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
 
 import { useActionState, useEffect, useState } from "react";
@@ -383,7 +384,7 @@ function StatusSubmitButton({ active }: { active: boolean }) {
       ) : (
         <IconRefresh aria-hidden="true" size={16} />
       )}
-      {pending ? "Aguarde..." : active ? "Inativar" : "Reativar"}
+      {pending ? <LoadingLabel>Aguarde...</LoadingLabel> : active ? "Inativar" : "Reativar"}
     </button>
   );
 }

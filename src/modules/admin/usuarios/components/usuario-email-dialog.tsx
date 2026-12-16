@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -191,9 +192,7 @@ export function UsuarioEmailDialog({
         >
           <div className="min-h-0 space-y-4 overflow-y-auto p-5 sm:p-7">
             {pending && (
-              <p role="status">
-                {data ? "Alterando e-mail…" : "Carregando usuário…"}
-              </p>
+              <LoadingIndicator label={data ? "Alterando e-mail…" : "Carregando usuário…"} />
             )}
             {error && (
               <p

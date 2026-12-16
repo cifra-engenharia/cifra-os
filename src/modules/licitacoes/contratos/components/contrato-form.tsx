@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -673,7 +674,7 @@ function SubmitButton({
       className="h-11 min-w-40 cursor-pointer rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
     >
       {saving
-        ? "Salvando..."
+        ? <LoadingLabel>Salvando...</LoadingLabel>
         : mode === "create"
           ? "Salvar contrato"
           : "Salvar alterações"}

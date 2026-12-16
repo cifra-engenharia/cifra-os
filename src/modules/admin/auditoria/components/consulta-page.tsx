@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingIndicator, LoadingLabel } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 
 import { useRef, useState, type FormEvent } from "react";
@@ -122,7 +123,7 @@ export function ConsultaAuditoriaPage() {
           onClick={() => void download()}
           disabled={exporting || !query.data || query.isError}
         >
-          {exporting ? "Exportando…" : "Exportar CSV"}
+          {exporting ? <LoadingLabel>Exportando…</LoadingLabel> : "Exportar CSV"}
         </Button>
       </header>
       <form
@@ -223,7 +224,7 @@ export function ConsultaAuditoriaPage() {
         </p>
       )}
       {query.isPending ? (
-        <p role="status">Carregando auditoria…</p>
+        <LoadingIndicator label="Carregando auditoria…" />
       ) : query.isError ? (
         <div role="alert">
           <p>{query.error.message}</p>
@@ -370,7 +371,7 @@ export function ConsultaAuditoriaPage() {
           </DrawerHeader>
           <DrawerBody>
             {detail.isPending ? (
-              <p role="status">Carregando detalhe…</p>
+              <LoadingIndicator label="Carregando detalhe…" />
             ) : detail.isError ? (
               <div role="alert">
                 <p>{detail.error.message}</p>

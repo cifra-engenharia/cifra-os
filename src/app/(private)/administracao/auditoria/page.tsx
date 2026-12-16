@@ -1,3 +1,4 @@
+import { QueryPageLoading } from "@/core/query/query-page-state";
 import { requireAdminPagePermission } from "@/modules/admin/page-correlation";
 import { Suspense } from "react";
 import { ConsultaAuditoriaPage } from "@/modules/admin/auditoria/components/consulta-page";
@@ -10,7 +11,7 @@ export default async function AuditoriaAdministracaoPage() {
   );
 
   return (
-    <Suspense fallback={<p>Carregando auditoria…</p>}>
+    <Suspense fallback={<QueryPageLoading label="Carregando auditoria…" />}>
       <ConsultaAuditoriaPage />
     </Suspense>
   );

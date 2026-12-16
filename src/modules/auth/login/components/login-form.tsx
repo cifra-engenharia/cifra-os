@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingOrbit } from "@/components/ui/loading-indicator";
 import { useRef, useState } from "react";
 
 import { useForm } from "@tanstack/react-form";
@@ -33,32 +34,6 @@ function EyeIcon({ crossed = false }: { crossed?: boolean }) {
       <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
       <circle cx="12" cy="12" r="2.5" />
       {crossed ? <path d="m4 4 16 16" /> : null}
-    </svg>
-  );
-}
-
-function LoadingIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      className="size-4 animate-spin"
-    >
-      <circle
-        cx="12"
-        cy="12"
-        r="9"
-        stroke="currentColor"
-        strokeWidth="3"
-        className="opacity-30"
-      />
-      <path
-        d="M21 12a9 9 0 0 0-9-9"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
     </svg>
   );
 }
@@ -252,7 +227,7 @@ export function LoginForm({
             <Button type="submit" disabled={isSubmitting} className="w-full">
               {isSubmitting ? (
                 <>
-                  <LoadingIcon />
+                  <LoadingOrbit compact />
                   Entrando...
                 </>
               ) : (

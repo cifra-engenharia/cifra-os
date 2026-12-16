@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -193,9 +194,7 @@ export function PermissoesEditor({
               </p>
             )}
             {pending && (
-              <p role="status">
-                {data ? "Processando permissões…" : "Carregando permissões…"}
-              </p>
+              <LoadingIndicator label={data ? "Processando permissões…" : "Carregando permissões…"} />
             )}
             {data && !data.perfil.ativo && (
               <p className="text-sm text-muted">

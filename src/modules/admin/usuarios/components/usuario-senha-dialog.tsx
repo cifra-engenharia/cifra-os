@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 
 import { useId, useRef, useState } from "react";
@@ -192,7 +193,7 @@ export function UsuarioSenhaDialog({
                   disabled={pending || !confirmed}
                   className={buttonClass}
                 >
-                  {pending ? "Gerando..." : "Confirmar redefinição"}
+                  {pending ? <LoadingLabel>Gerando...</LoadingLabel> : "Confirmar redefinição"}
                 </button>
               </div>
             </form>

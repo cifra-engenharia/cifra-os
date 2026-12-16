@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingIndicator, LoadingLabel } from "@/components/ui/loading-indicator";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -232,11 +233,7 @@ function EditarPerfilForm({
       className="space-y-4 overflow-y-auto p-5 sm:p-7"
     >
       {loading ? (
-        <div aria-label="Carregando dados do perfil" className="space-y-3 py-4">
-          <div className="h-14 animate-pulse rounded-xl bg-surface-strong" />
-          <div className="h-11 animate-pulse rounded-xl bg-surface-strong" />
-          <div className="h-11 animate-pulse rounded-xl bg-surface-strong" />
-        </div>
+        <LoadingIndicator label="Carregando dados do perfil" className="min-h-48" />
       ) : (
         <>
           <div className="flex items-center gap-4">
@@ -417,7 +414,7 @@ function EditarPerfilForm({
           Fechar
         </Button>
         <Button type="submit" disabled={loading || saving || !perfilId}>
-          {saving ? "Salvando..." : "Salvar perfil"}
+          {saving ? <LoadingLabel>Salvando...</LoadingLabel> : "Salvar perfil"}
         </Button>
       </div>
     </form>

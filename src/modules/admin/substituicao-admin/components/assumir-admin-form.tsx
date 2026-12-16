@@ -1,4 +1,5 @@
 "use client";
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import {
@@ -106,7 +107,7 @@ export function AssumirAdminForm({
         disabled={pending}
         className="min-h-12 rounded-lg bg-accent px-4 font-semibold text-accent-contrast focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-60"
       >
-        {pending ? "Confirmando…" : "Definir senha e assumir administração"}
+        {pending ? <LoadingLabel>Confirmando…</LoadingLabel> : "Definir senha e assumir administração"}
       </button>
     </form>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { useAccessContext } from "@/modules/auth/incorporacao/incorporacao.client";
 import { CONTEXTO_ACESSO } from "@/modules/auth/incorporacao/incorporacao";
 
@@ -518,7 +519,7 @@ function CategoryPanel({
             disabled={!canSave}
             className="min-h-11 rounded-xl bg-accent px-5 text-sm font-semibold text-accent-contrast outline-none transition-opacity hover:opacity-90 focus-visible:ring-4 focus-visible:ring-focus/30 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {pending ? "Salvando..." : "Salvar alterações"}
+            {pending ? <LoadingLabel>Salvando...</LoadingLabel> : "Salvar alterações"}
           </button>
         </div>
       </form>

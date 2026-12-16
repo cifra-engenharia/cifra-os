@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 
 import { useState } from "react";
@@ -212,7 +213,7 @@ export function CriarUsuarioDialog({
                   disabled={pending}
                   className="min-h-11 rounded-xl bg-accent px-5 text-sm font-semibold text-accent-contrast outline-none transition-opacity hover:opacity-90 focus-visible:ring-4 focus-visible:ring-focus/30 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {pending ? "Criando..." : "Criar usuário"}
+                  {pending ? <LoadingLabel>Criando...</LoadingLabel> : "Criar usuário"}
                 </button>
               </div>
             </form>

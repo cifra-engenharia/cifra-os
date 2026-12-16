@@ -53,7 +53,7 @@ describe("LoginForm", () => {
     const submitButton = screen.getByRole("button", { name: "Entrando..." });
 
     expect(submitButton).toBeDisabled();
-    expect(submitButton.querySelector("svg")).toHaveClass("animate-spin");
+    expect(submitButton.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
 
     await act(async () => {
       resolveAction?.({ status: "ERRO", mensagem: "Erro genérico" });

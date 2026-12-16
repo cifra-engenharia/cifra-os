@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 
 import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
@@ -208,7 +209,9 @@ export function ClienteFormDialog({
               {invalidCnpj ? (
                 <p>Informe um CNPJ válido, com os dígitos verificadores.</p>
               ) : null}
-              {lookup.status === "loading" ? <p>Consultando CNPJ...</p> : null}
+              {lookup.status === "loading" ? (
+                <LoadingLabel>Consultando CNPJ...</LoadingLabel>
+              ) : null}
               {lookup.status === "error" ? (
                 <div className="grid gap-2">
                   <p>{lookup.message}</p>
@@ -296,7 +299,7 @@ function SubmitButton({ label }: { label: string }) {
       disabled={pending}
       className="h-10 min-w-32 cursor-pointer rounded-xl bg-accent px-4 text-sm font-bold text-accent-contrast hover:bg-accent-hover disabled:cursor-wait disabled:opacity-60"
     >
-      {pending ? "Salvando..." : label}
+      {pending ? <LoadingLabel>Salvando...</LoadingLabel> : label}
     </button>
   );
 }

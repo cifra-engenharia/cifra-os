@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingIndicator, LoadingLabel, LoadingOrbit } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 
 import { useEffect, useRef, useState } from "react";
@@ -7,7 +8,6 @@ import Link from "next/link";
 import {
   IconChevronLeft,
   IconChevronRight,
-  IconLoader2,
   IconPlus,
   IconRefresh,
   IconSearch,
@@ -391,11 +391,7 @@ export function PerfisPage({
             onClick={() => void query.refetch()}
           >
             {query.isFetching ? (
-              <IconLoader2
-                aria-hidden="true"
-                size={17}
-                className="animate-spin motion-reduce:animate-none"
-              />
+              <LoadingOrbit compact />
             ) : (
               <IconRefresh aria-hidden="true" size={17} />
             )}
@@ -617,7 +613,7 @@ export function PerfisPage({
                 Cancelar
               </Button>
               <Button type="submit" disabled={pending}>
-                {pending ? "Salvando…" : "Salvar"}
+                {pending ? <LoadingLabel>Salvando…</LoadingLabel> : "Salvar"}
               </Button>
             </div>
           </form>
@@ -657,7 +653,7 @@ export function PerfisPage({
           </DialogHeader>
           <div className="min-h-0 space-y-4 overflow-y-auto p-5 sm:p-7">
             {pending && !preview && (
-              <p role="status">Consultando usuários afetados…</p>
+              <LoadingIndicator label="Consultando usuários afetados…" />
             )}
             {error && (
               <p
@@ -739,7 +735,7 @@ export function PerfisPage({
               disabled={pending || !preview}
               onClick={() => void confirm()}
             >
-              {pending && preview ? "Confirmando…" : "Confirmar alteração"}
+              {pending && preview ? <LoadingLabel>Confirmando…</LoadingLabel> : "Confirmar alteração"}
             </Button>
           </div>
         </DialogContent>

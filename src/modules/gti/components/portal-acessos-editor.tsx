@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 
 import { useRef, useState, type FormEvent } from "react";
@@ -270,7 +271,7 @@ export function PortalAcessosEditor({ inicial }: { inicial: Dados }) {
       onClick={() => void recarregar()}
     >
       {ocupado
-        ? "Carregando…"
+        ? <LoadingLabel>Carregando…</LoadingLabel>
         : mudancas.size
           ? "Recarregar e descartar seleção"
           : "Recarregar acessos"}
@@ -491,7 +492,7 @@ export function PortalAcessosEditor({ inicial }: { inicial: Dados }) {
                 Voltar à seleção
               </Button>
               <Button type="submit" disabled={ocupado}>
-                {ocupado ? "Salvando…" : "Salvar alterações"}
+                {ocupado ? <LoadingLabel>Salvando…</LoadingLabel> : "Salvar alterações"}
               </Button>
             </div>
           </form>

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingIndicator, LoadingLabel } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -147,7 +148,9 @@ export function EntregasPage() {
             onClick={() => void query.refetch()}
             disabled={query.isFetching}
           >
-            Atualizar
+            {query.isFetching && !query.isPending ? (
+              <LoadingLabel>Atualizar</LoadingLabel>
+            ) : "Atualizar"}
           </Button>
         </form>
       </search>
@@ -387,7 +390,7 @@ function EntregaDialog({
         </DialogHeader>
         <div className="space-y-5 overflow-y-auto p-6">
           {query.isPending ? (
-            <p>Carregando detalhes…</p>
+            <LoadingIndicator label="Carregando detalhes…" />
           ) : query.isError ? (
             <QueryPageError
               message={query.error.message}
@@ -510,7 +513,7 @@ function EntregaDialog({
                   )}
                   <Button type="submit" disabled={busy}>
                     {busy
-                      ? "Solicitando…"
+                      ? <LoadingLabel>Solicitando…</LoadingLabel>
                       : pending
                         ? "Repetir solicitação"
                         : "Autorizar uma tentativa"}

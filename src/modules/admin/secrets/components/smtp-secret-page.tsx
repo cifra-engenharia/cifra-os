@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -236,7 +237,7 @@ export function SmtpSecretPage() {
                     disabled={busy}
                   />
                   <Button type="submit" disabled={busy}>
-                    {busy ? "Aguarde…" : "Validar e salvar"}
+                    {busy ? <LoadingLabel>Aguarde…</LoadingLabel> : "Validar e salvar"}
                   </Button>
                 </form>
               </Card>

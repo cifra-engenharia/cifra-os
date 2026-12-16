@@ -1,4 +1,5 @@
 "use client";
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PageContainer } from "@/core/layout/page-container";
@@ -122,7 +123,9 @@ export function NotificacoesPage() {
             void client.invalidateQueries({ queryKey: notificacaoKeys })
           }
         >
-          Atualizar
+          {query.isFetching && !mutation.isPending ? (
+            <LoadingLabel>Atualizar</LoadingLabel>
+          ) : "Atualizar"}
         </button>
       </form>
       {data.items.length === 0 ? (
@@ -182,7 +185,7 @@ export function NotificacoesPage() {
                     }
                   >
                     {mutation.isPending && mutation.variables?.id === item.id
-                      ? "Salvando…"
+                      ? <LoadingLabel>Salvando…</LoadingLabel>
                       : item.status === "NOVA"
                         ? "Marcar como lida"
                         : "Arquivar"}

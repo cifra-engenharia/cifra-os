@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AccessContextField } from "../incorporacao/incorporacao.client";
@@ -16,7 +17,7 @@ export function InformarLotacaoForm() {
       <h1 className="text-3xl font-semibold tracking-tight">Informe seu estado de lotação</h1>
       <EstadoLotacaoSelect value={uf} onChange={setUf} error={erro ?? undefined} />
       <Button type="submit" disabled={!uf || enviando}>
-        {enviando ? "Salvando..." : "Continuar"}
+        {enviando ? <LoadingLabel>Salvando...</LoadingLabel> : "Continuar"}
       </Button>
     </form>
   );

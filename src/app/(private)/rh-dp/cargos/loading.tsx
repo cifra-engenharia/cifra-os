@@ -1,11 +1,5 @@
-import { PageContainer } from "@/core/layout/page-container";
+import { QueryPageLoading } from "@/core/query/query-page-state";
 
-export default function CargosLoading() {
-  return (
-    <PageContainer aria-label="Carregando cargos" className="animate-pulse">
-      <div className="h-20 rounded-2xl bg-surface-strong" />
-      <div className="h-20 rounded-2xl bg-surface" />
-      <div className="h-80 rounded-2xl bg-surface" />
-    </PageContainer>
-  );
+export default function Loading() {
+  return <QueryPageLoading label="Carregando cargos" />;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingIndicator, LoadingLabel } from "@/components/ui/loading-indicator";
 import { IconEye, IconPencil, IconX } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
@@ -89,10 +90,7 @@ function UsuarioDetailContent({
   const query = useQuery(usuarioDetailQueryOptions(id));
   if (query.isPending)
     return (
-      <div aria-label="Carregando detalhes do usuário" className="space-y-4">
-        <div className="h-24 animate-pulse rounded-xl bg-surface-strong" />
-        <div className="h-40 animate-pulse rounded-xl bg-surface-strong" />
-      </div>
+      <LoadingIndicator label="Carregando detalhes do usuário" className="min-h-48" />
     );
   if (query.isError)
     return (
@@ -325,7 +323,7 @@ function TelefoneFuncionalField({
           disabled={pending}
           className="cursor-pointer rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {pending ? "Salvando..." : "Salvar"}
+          {pending ? <LoadingLabel>Salvando...</LoadingLabel> : "Salvar"}
         </button>
         <button
           type="button"

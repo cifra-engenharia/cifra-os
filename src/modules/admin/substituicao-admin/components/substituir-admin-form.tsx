@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
 import { useActionState } from "react";
 import {
@@ -103,7 +104,7 @@ export function SubstituirAdminForm({
                   value="RETOMAR"
                   disabled={pending}
                 >
-                  {pending ? "Processando…" : "Atualizar e retomar"}
+                  {pending ? <LoadingLabel>Processando…</LoadingLabel> : "Atualizar e retomar"}
                 </button>
                 {["PRONTA", "CONFIRMANDO"].includes(op.status) && (
                   <button
@@ -200,7 +201,7 @@ export function SubstituirAdminForm({
             className={`${button} bg-accent text-accent-contrast`}
             disabled={pending}
           >
-            {pending ? "Preparando…" : "Preparar substituição"}
+            {pending ? <LoadingLabel>Preparando…</LoadingLabel> : "Preparar substituição"}
           </button>
         </form>
       )}
