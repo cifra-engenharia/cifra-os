@@ -257,7 +257,7 @@ export function MapaUsuariosCanvas({
       role="region"
       aria-label="Mapa de localização dos usuários"
       data-testid="mapa-usuarios-canvas"
-      className="cifra-map-container relative z-0 isolate h-[52vh] min-h-[360px] max-h-[580px] w-full border-b border-border bg-surface-muted outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+      className="cifra-map-container relative z-0 isolate h-full w-full bg-surface-muted outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
     >
       <div ref={mapHostRef} className="h-full w-full" />
     </div>

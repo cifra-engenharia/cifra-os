@@ -11,6 +11,8 @@ import { InicioMapaView } from "./inicio-mapa-view";
 
 const canvasSpy = vi.hoisted(() => vi.fn());
 
+vi.mock("./aniversariantes", () => ({ Aniversariantes: () => null }));
+
 vi.mock("next/dynamic", () => ({
   default: () => {
     return function MockMapaUsuariosCanvas(props: MapaUsuariosCanvasProps) {

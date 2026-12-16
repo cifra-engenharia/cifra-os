@@ -19,6 +19,7 @@ import { mapaUsuariosQueryOptions } from "../mapa-usuarios.queries";
 import { formatarTelefoneFuncional } from "../mapa-usuarios.schemas";
 import type { UsuarioMapaItem } from "../mapa-usuarios.service";
 import { usePresencaLocalizacao } from "./presenca-tracker";
+import { InicioCalendario } from "./inicio-calendario";
 
 const MapaUsuariosCanvas = dynamic(
   () =>
@@ -30,7 +31,7 @@ const MapaUsuariosCanvas = dynamic(
     loading: () => (
       <LoadingIndicator
         label="Carregando mapa de usuários"
-        className="h-[52vh] min-h-[360px] max-h-[580px] w-full border-b border-border bg-surface-muted"
+        className="h-full w-full bg-surface-muted"
       />
     ),
   },
@@ -64,7 +65,7 @@ function formatUpdatedAt(iso: string | null): string | null {
   }).format(new Date(iso));
 }
 
-export function InicioMapaView() {
+export function InicioMapaView({ inicial = new Date() }: { inicial?: Date }) {
   const mapSectionRef = useRef<HTMLElement>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("TODOS");
@@ -124,14 +125,20 @@ export function InicioMapaView() {
 
   return (
     <div className="w-full min-w-0">
-      <section ref={mapSectionRef} aria-label="Mapa de usuários" className="w-full">
-        <MapaUsuariosCanvas
-          usuarios={usuarios}
-          selectedUserId={selectedUserId}
-          focusRequestId={focusRequestId}
-          onSelectUser={(id) => setSelectedUserId(id)}
-        />
-      </section>
+      <InicioCalendario inicial={inicial}>
+        <section
+          ref={mapSectionRef}
+          aria-label="Mapa de usuários"
+          className="order-last min-h-[clamp(320px,48vh,560px)] overflow-hidden rounded-2xl border border-border lg:order-first lg:min-h-[clamp(420px,52vh,580px)]"
+        >
+          <MapaUsuariosCanvas
+            usuarios={usuarios}
+            selectedUserId={selectedUserId}
+            focusRequestId={focusRequestId}
+            onSelectUser={(id) => setSelectedUserId(id)}
+          />
+        </section>
+      </InicioCalendario>
 
       <section
         aria-label="Listagem de usuários"

@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   await requireLotacao();
-  return <InicioMapaView />;
+  return <InicioMapaView inicial={new Date()} />;
 }

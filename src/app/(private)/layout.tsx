@@ -5,6 +5,7 @@ import {
   AccessContextContent,
 } from "@/modules/auth/incorporacao/incorporacao.client";
 import { AuthenticatedLayout } from "@/core/layout/authenticated-layout";
+import { NomePerfil } from "@/core/layout/nome-perfil";
 import { createAuthorizationRuntime } from "@/modules/auth/authorization/runtime";
 import { resolverNavegacaoAutenticada } from "@/modules/gti/catalogo-portais.service";
 import { createPerfilRuntime } from "@/modules/perfil/runtime";
@@ -39,7 +40,9 @@ export default async function PrivateLayout({
         permissions={[...permissions]}
         incorporatedEmail={access.incorporacao?.email}
       >
-        <AccessContextContent>{children}</AccessContextContent>
+        <AccessContextContent>
+          <NomePerfil value={perfilResumo?.nome ?? null}>{children}</NomePerfil>
+        </AccessContextContent>
       </AuthenticatedLayout>
     </AccessContextProvider>
   );
