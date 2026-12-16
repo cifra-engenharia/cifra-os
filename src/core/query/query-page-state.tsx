@@ -1,13 +1,12 @@
 "use client";
 
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { PageContainer } from "@/core/layout/page-container";
 
 export function QueryPageLoading({ label }: { label: string }) {
   return (
-    <PageContainer aria-label={label} className="animate-pulse">
-      <div className="h-20 rounded-2xl bg-surface-strong" />
-      <div className="h-24 rounded-2xl bg-surface" />
-      <div className="h-80 rounded-2xl bg-surface" />
+    <PageContainer>
+      <LoadingIndicator label={label} className="min-h-[55vh]" />
     </PageContainer>
   );
 }

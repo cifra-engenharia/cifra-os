@@ -12,6 +12,20 @@ confirmações. Preserve rótulos acessíveis, navegação por teclado e foco vi
 Use as cores semânticas de `src/app/globals.css`, com suporte aos temas claro
 e escuro. Status devem ter texto, mesmo quando acompanhados de cor ou ícone.
 
+### Carregamento de informações
+
+Use `LoadingIndicator` de `src/components/ui/loading-indicator.tsx` nas áreas
+de dados e `QueryPageLoading` nas páginas. A logo oficial da CIFRA
+(`public/images/cifra-oficial.svg`) fica centralizada, com margem de 13%,
+enquanto a luz percorre uma órbita de 44 px em 1,4 s. Com movimento reduzido,
+o indicador é estático. Informe a operação em `label`. Na busca global, use
+`hideLabel` para manter o texto disponível aos leitores de tela.
+
+Em botões com texto, `LoadingLabel` inclui a órbita de 18 px. Se o controle
+já fornece o nome acessível, use `LoadingOrbit` com `compact` no lugar do
+ícone. Evite duplicar indicadores da mesma operação ou ocultar dados durante
+atualizações automáticas. Mostre o resultado ou erro assim que chegar.
+
 ## 2. Cursor dos botões
 
 Botões habilitados devem usar `cursor-pointer`. Botões desabilitados devem
