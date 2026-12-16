@@ -87,14 +87,10 @@ export function applicationDatabase(env: Environment) {
   return { schema, connectionString: env.DATABASE_URL };
 }
 
-export function approvedIssue(args: string[]) {
-  const issue = args
-    .find((arg) => arg.startsWith("--approved-issue="))
-    ?.split("=")[1];
-  if (!issue || !/^[A-Z][A-Z0-9]*-\d+$/.test(issue)) {
+export function requireMigrationApproval(args: string[]) {
+  if (args.length !== 1 || args[0] !== "--approved") {
     throw new Error(
-      "Após aprovação humana, informe --approved-issue=ID-123. Revise todas as migrations pendentes e o checklist antes de aplicar em public.",
+      "Use apenas --approved após autorização específica e revisão de todas as migrations pendentes.",
     );
   }
-  return issue;
 }

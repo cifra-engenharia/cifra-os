@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   applicationDatabase,
   localDatabaseUrl,
-  approvedIssue,
+  requireMigrationApproval,
 } from "./environment";
 
 describe("isolamento de ambientes", () => {
@@ -135,9 +135,17 @@ describe("isolamento de ambientes", () => {
       }).schema,
     ).toBe("public");
   });
-  it("exige indicação explícita da issue aprovada para publicar migration", () => {
-    expect(() => approvedIssue([])).toThrow();
-    expect(() => approvedIssue(["--approved-issue=anything"])).toThrow();
-    expect(approvedIssue(["--approved-issue=DAN-74"])).toBe("DAN-74");
+  it("aceita a confirmação explícita sem identificador de entrega", () => {
+    expect(() => requireMigrationApproval(["--approved"])).not.toThrow();
+  });
+  it("bloqueia confirmação ausente, inválida ou ambígua", () => {
+    for (const args of [
+      [],
+      ["--approved-issue=DAN-74"],
+      ["--approved=false"],
+      ["--approved", "--dry-run"],
+    ]) {
+      expect(() => requireMigrationApproval(args)).toThrow("--approved");
+    }
   });
 });
