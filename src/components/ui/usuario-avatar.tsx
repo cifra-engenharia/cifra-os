@@ -1,5 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { getUsuarioInitials } from "@/core/user/usuario-foto";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 const sizes = {
@@ -7,32 +13,53 @@ const sizes = {
   md: "size-10 text-xs",
   lg: "size-14 text-base",
 };
+function carregarFoto(id: string) {
+  const controller = new AbortController();
+  const blob = fetchWithAccessContext(
+    "/api/usuarios/" + encodeURIComponent(id) + "/foto",
+    { signal: controller.signal, cache: "no-store" },
+  )
+    .then(async (response) => {
+      if (!response.ok) return null;
+      const imagem = await response.blob();
+      return ["image/jpeg", "image/png"].includes(imagem.type) ? imagem : null;
+    })
+    .catch(() => null);
+  return { controller, blob, usos: 0 };
+}
+
+type Fotos = Map<string, ReturnType<typeof carregarFoto>>;
+const FotosContext = createContext<Fotos | null>(null);
+
+// Compartilha apenas entre avatares montados no mesmo grupo, inclusive em portais.
+export function GrupoAvatares({ children }: { children: ReactNode }) {
+  const [fotos] = useState<Fotos>(() => new Map());
+  return <FotosContext value={fotos}>{children}</FotosContext>;
+}
+
 function Foto({ id }: { id: string }) {
+  const fotos = useContext(FotosContext);
   const [src, setSrc] = useState("");
   useEffect(() => {
-    const controller = new AbortController();
+    const foto = fotos?.get(id) ?? carregarFoto(id);
+    fotos?.set(id, foto);
+    foto.usos++;
+    let ativo = true;
     let url = "";
-    void fetchWithAccessContext(
-      "/api/usuarios/" + encodeURIComponent(id) + "/foto",
-      { signal: controller.signal, cache: "no-store" },
-    )
-      .then(async (response) => {
-        if (!response.ok) return;
-        const blob = await response.blob();
-        if (
-          controller.signal.aborted ||
-          !["image/jpeg", "image/png"].includes(blob.type)
-        )
-          return;
-        url = URL.createObjectURL(blob);
-        setSrc(url);
-      })
-      .catch(() => {});
+    void foto.blob.then((blob) => {
+      if (!ativo || !blob) return;
+      url = URL.createObjectURL(blob);
+      setSrc(url);
+    });
     return () => {
-      controller.abort();
+      ativo = false;
+      if (--foto.usos === 0) {
+        fotos?.delete(id);
+        foto.controller.abort();
+      }
       if (url) URL.revokeObjectURL(url);
     };
-  }, [id]);
+  }, [id, fotos]);
   return src ? (
     // A URL temporária existe apenas neste navegador.
     // eslint-disable-next-line @next/next/no-img-element
