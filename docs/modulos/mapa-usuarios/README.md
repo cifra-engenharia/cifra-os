@@ -2,7 +2,17 @@
 
 ## Objetivo
 
-A rota inicial autenticada (`/`) exibe um mapa interativo construído com **Leaflet** ocupando 100% da largura disponível da área principal, seguido por barra de pesquisa e listagem de usuários.
+A rota inicial autenticada (`/`) exibe uma saudação, um mapa interativo em **Leaflet** e o cartão de aniversariantes. Em telas largas o cartão fica à direita do mapa. Em telas estreitas fica acima dele. Os filtros, a busca e a lista de usuários continuam abaixo do conjunto.
+
+## Saudação e aniversariantes
+
+A saudação usa o primeiro nome do perfil em uso, quando disponível, e a data por extenso em português. O relógio segue Brasília (`America/Sao_Paulo`). O dia começa com “Bom dia” às 5h, “Boa tarde” às 12h e “Boa noite” às 18h.
+
+Quem tem acesso ao Início, inclusive com apenas Portais básicos, pode consultar os aniversariantes de todas as UFs. Aparecem somente contas regulares ativas com vínculo de RH ativo (`data_desligamento IS NULL`), independentemente de localização e presença. A participação é automática. A preferência de foto continua valendo e, sem foto, o cartão usa iniciais.
+
+O cartão mostra o total e até cinco pessoas. No mês atual, aniversariantes de hoje têm prioridade, seguidos dos próximos e dos já celebrados. Nos demais meses, a ordem é por dia e nome. A lista reflete os vínculos atuais, sem histórico por ano. O dia 29/02 aparece em fevereiro, com destaque apenas na própria data.
+
+As setas percorrem os meses de forma circular. Também é possível escolher um mês diretamente ou voltar ao atual. **Ver todos** abre o painel com o mesmo mês e busca por nome sem distinguir acentos e maiúsculas. Trocar o mês ou fechar limpa a busca. O painel fecha pelo X, por Esc ou por clique externo e preserva o mês escolhido.
 
 Na passagem de `/login` para `/`, a abertura de 25 anos da CIFRA revela a própria tela inicial em cerca de 2,5 segundos. Clique, toque ou Esc encerra a animação. Ela é dispensada com movimento reduzido, ao recarregar a página ou ao voltar de outro módulo. A abertura não altera os destinos definidos pela autenticação.
 
@@ -25,6 +35,7 @@ terminar. As consultas periódicas mantêm os resultados visíveis.
 
 ## Endpoints privados (`Cache-Control: no-store`)
 
+- `GET /api/mapa/aniversariantes?mes=12` — exige autenticação e lotação válida para contas regulares. Aceita um único mês de 1 a 12. Retorna somente `nome`, `fotoId` autorizado ou nulo, `dia` e `mes`. O banco extrai os dois componentes da data sem retornar o ano. A consulta é independente da atualização periódica do mapa.
 - `GET /api/mapa/usuarios` — retorna resumo (`total`, `online`, `offline`) e lista sanitizada dos usuários regulares ativos.
 - `POST /api/presenca` — recebe *heartbeat* com localização opcional ou evento `offline`.
 - `PATCH /api/administracao/usuarios/[id]/telefone-funcional` — atualiza o telefone funcional de conta regular com concorrência otimista por `versao` e auditoria administrativa.
