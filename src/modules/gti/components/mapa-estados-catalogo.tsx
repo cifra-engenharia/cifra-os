@@ -91,7 +91,7 @@ function ComposicaoDoMapa({
   );
 }
 
-function Mapa({
+export function Mapa({
   rotulo,
   role,
   recorte = "0 0 440 236",
@@ -140,7 +140,7 @@ function Mapa({
   );
 }
 
-function EstadoDestacado({
+export function EstadoDestacado({
   uf,
   destaque = true,
   tamanhoDaSigla = 16,
