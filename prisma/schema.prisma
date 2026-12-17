@@ -147,6 +147,7 @@ enum ResultadoTentativaCadastroPublico {
 }
 
 model Estado {
+  enderecos Endereco[]
   portalLocais PortalLocal[]
   id         String     @id @default(uuid()) @db.Uuid
   uf         String     @unique @db.VarChar(2)
@@ -158,6 +159,7 @@ model Estado {
 }
 
 model Cliente {
+  enderecos EnderecoCliente[]
   id              String     @id @default(uuid()) @db.Uuid
   cnpj            String?    @unique @db.VarChar(14)
   nome            String     @db.VarChar(200)
@@ -260,6 +262,7 @@ model MovimentacaoFuncionario {
 }
 
 model Contrato {
+  enderecos EnderecoContrato[]
   id              String           @id @default(uuid()) @db.Uuid
   codigo          String?          @db.VarChar(100)
   estadoId        String?          @map("estado_id") @db.Uuid
@@ -952,6 +955,49 @@ enum TipoPortal {
 enum AreaPortal {
   OPERACIONAL
   COMERCIAL
+}
+
+model Endereco {
+  id String @id @default(uuid()) @db.Uuid
+  nome String @db.VarChar(160)
+  cep String @default("")
+  logradouro String @default("")
+  numero String @default("")
+  bairro String @default("")
+  complemento String @default("")
+  cidade String @default("")
+  mapa String @default("")
+  uf String? @db.VarChar(2)
+  estado Estado? @relation(fields:[uf], references:[uf], onDelete:Restrict)
+  situacao String @default("RASCUNHO") @db.VarChar(12)
+  origem String? @unique
+  versao Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  clientes EnderecoCliente[]
+  contratos EnderecoContrato[]
+  @@index([situacao, uf])
+  @@map("enderecos")
+}
+
+model EnderecoCliente {
+  enderecoId String @map("endereco_id") @db.Uuid
+  clienteId String @map("cliente_id") @db.Uuid
+  endereco Endereco @relation(fields:[enderecoId], references:[id], onDelete:Restrict)
+  cliente Cliente @relation(fields:[clienteId], references:[id], onDelete:Restrict)
+  @@id([enderecoId, clienteId])
+  @@index([clienteId])
+  @@map("endereco_clientes")
+}
+
+model EnderecoContrato {
+  enderecoId String @map("endereco_id") @db.Uuid
+  contratoId String @map("contrato_id") @db.Uuid
+  endereco Endereco @relation(fields:[enderecoId], references:[id], onDelete:Restrict)
+  contrato Contrato @relation(fields:[contratoId], references:[id], onDelete:Restrict)
+  @@id([enderecoId, contratoId])
+  @@index([contratoId])
+  @@map("endereco_contratos")
 }
 
 model Portal {
