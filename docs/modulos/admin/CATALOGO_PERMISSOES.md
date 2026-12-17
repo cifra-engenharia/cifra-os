@@ -86,6 +86,18 @@ uma tentativa manual de e-mail (DAN-56). Exige também `admin.dashboard.visualiz
 Não concede acesso aos avisos pessoais de outros usuários e não é atribuída
 automaticamente aos perfis regulares pelo seed.
 
+## Endereços do GTI
+
+A consulta geral dos endereços ativos é nacional e requer acesso autenticado. A gestão exige leitura e, para gravar, a permissão específica da ação. Os perfis têm identificadores permanentes e atribuição manual, independentes de Portais.
+
+| Permissão | Perfis iniciais |
+| --- | --- |
+| `enderecos.administracao.visualizar` | Consulta de Endereços, Editor de Endereços, Gestor de Endereços |
+| `enderecos.administracao.gerenciar` | Editor de Endereços, Gestor de Endereços |
+| `enderecos.administracao.alterar_status` | Gestor de Endereços |
+
+Excluir um endereço exige as três permissões acima em conjunto. Ver [gestão e vínculos com Licitações](../gti/ENDERECOS.md).
+
 ## Portais do GTI
 
 Os códigos `admin.perfis.*` e `admin.usuarios.gerenciar_perfis` protegem

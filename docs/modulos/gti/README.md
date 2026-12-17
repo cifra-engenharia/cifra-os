@@ -1,6 +1,6 @@
 # GTI · Gestão de portais
 
-A barra lateral do GTI oferece **Gestão de portais**, **Perfis e Permissões** e
+A barra lateral do GTI oferece **Gestão de portais**, [Gestão de endereços](ENDERECOS.md), **Perfis e Permissões** e
 **Usuários** conforme as permissões da pessoa. O endereço `/gti`
 encaminha para a primeira opção disponível.
 

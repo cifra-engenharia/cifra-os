@@ -1,5 +1,7 @@
 # Auditoria
 
+Em [Endereços](modulos/gti/ENDERECOS.md), os eventos de GTI usam a entidade `ENDERECO`. A gravação inclui correlação, versão, executor, valores e campos alterados na transação da unidade. O histórico administrativo mostra a ação, a data, o executor, a conta incorporada quando houver e os nomes dos campos alterados. A carga local registra `IMPORTAR` como operação do sistema.
+
 Quando uma ação é feita durante uma incorporação, o executor continua em `usuario_id`. O ID e o e-mail da conta incorporada ficam em campos próprios, e o histórico que já contém a ação mostra as duas identidades. [Incorporação de usuários](autenticacao/INCORPORACAO_DE_USUARIOS.md).
 
 ## Contrato administrativo — ADM-016 / DAN-42

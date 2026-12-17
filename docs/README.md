@@ -67,6 +67,8 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 
 ## GTI
 
+- [Endereços no menu geral e gestão no GTI](modulos/gti/ENDERECOS.md)
+
 - [Gestão de portais](modulos/gti/README.md)
 - [Implantação de Portais básicos](modulos/gti/IMPLANTACAO_PORTAIS_BASICOS.md)
 - [Perfis e permissões no GTI](modulos/admin/PERFIS.md)
