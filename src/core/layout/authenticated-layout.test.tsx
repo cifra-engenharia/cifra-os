@@ -97,6 +97,7 @@ describe("AuthenticatedLayout", () => {
     expect(nav.getAllByRole("link")).toEqual([
       nav.getByRole("link", { name: "Início" }),
       nav.getByRole("link", { name: "Portais" }),
+      nav.getByRole("link", { name: "Endereços" }),
     ]);
     expect(nav.getByRole("link", { name: "Início" })).not.toHaveAttribute(
       "aria-current",
@@ -116,6 +117,7 @@ describe("AuthenticatedLayout", () => {
     expect(mobile.getAllByRole("link")).toEqual([
       mobile.getByRole("link", { name: "Início" }),
       mobile.getByRole("link", { name: "Portais" }),
+      mobile.getByRole("link", { name: "Endereços" }),
     ]);
   });
 
@@ -146,7 +148,7 @@ describe("AuthenticatedLayout", () => {
   it.each([
     {
       permissions: ["*"],
-      destinations: ["/gti/portais", "/gti/perfis-permissoes", "/gti/usuarios"],
+      destinations: ["/gti/portais", "/gti/enderecos", "/gti/perfis-permissoes", "/gti/usuarios"],
     },
     {
       permissions: [
