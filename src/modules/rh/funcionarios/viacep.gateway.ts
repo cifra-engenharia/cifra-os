@@ -6,6 +6,10 @@ const viaCepResponseSchema = z.object({
   bairro: z.string().trim().max(120).optional(),
   erro: z.literal(true).optional(),
   localidade: z.string().trim().max(120).optional(),
+  uf: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
   logradouro: z.string().trim().max(160).optional(),
 });
 
@@ -14,6 +18,7 @@ const VIA_CEP_URL = "https://viacep.com.br/ws";
 export type ViaCepAddress = {
   bairro: string | null;
   cidade: string | null;
+  uf?: string;
   logradouro: string | null;
 };
 
@@ -24,7 +29,10 @@ export class ViaCepUnavailableError extends Error {
 }
 
 export class ViaCepGateway {
-  async findAddress(cep: string): Promise<ViaCepAddress | null> {
+  async findAddress(
+    cep: string,
+    incluirUF = false,
+  ): Promise<ViaCepAddress | null> {
     try {
       const response = await fetch(`${VIA_CEP_URL}/${cep}/json/`, {
         cache: "no-store",
@@ -48,6 +56,7 @@ export class ViaCepGateway {
         logradouro: result.data.logradouro || null,
         bairro: result.data.bairro || null,
         cidade: result.data.localidade || null,
+        ...(incluirUF && result.data.uf ? { uf: result.data.uf } : {}),
       };
     } catch (error) {
       if (error instanceof ViaCepUnavailableError) {

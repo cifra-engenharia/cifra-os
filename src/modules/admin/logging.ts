@@ -4,6 +4,8 @@ export type AdminLogLevel = "INFO" | "WARN" | "ERROR" | "CRITICAL";
 export type AdminLogOutcome = "started" | "completed" | "failed";
 
 const OPERATIONS = new Set([
+  "enderecos.buscar",
+  "enderecos.gravar",
   "notificacoes.entregas.list",
   "notificacoes.entregas.detail",
   "notificacoes.entregas.reenviar",
