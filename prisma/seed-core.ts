@@ -49,7 +49,22 @@ const catalogoPortais = [
   },
 ] as const;
 
+const catalogoEnderecos = [
+  {
+    codigo: "enderecos.administracao.visualizar",
+    descricao: "Consultar endereços e histórico no GTI.",
+  },
+  {
+    codigo: "enderecos.administracao.gerenciar",
+    descricao: "Cadastrar e editar endereços e vínculos.",
+  },
+  {
+    codigo: "enderecos.administracao.alterar_status",
+    descricao: "Ativar e inativar endereços.",
+  },
+] as const;
 export const permissoes = [
+  ...catalogoEnderecos,
   ...catalogoPortais,
   {
     codigo: "licitacoes.clientes.visualizar",
@@ -221,7 +236,30 @@ const perfisPortais = [
   permissoes,
 }));
 
+const perfisEnderecos = [
+  {
+    id: "9ab6bb7b-fc52-476c-b381-70073eb5c2ed",
+    nome: "Consulta de Endereços",
+    nivel: 1,
+  },
+  {
+    id: "390d1767-6712-421f-982a-33cfa907a083",
+    nome: "Editor de Endereços",
+    nivel: 2,
+  },
+  {
+    id: "0df9fc16-7487-4b5b-8d23-453f8465d299",
+    nome: "Gestor de Endereços",
+    nivel: 3,
+  },
+].map(({ id, nome, nivel }) => ({
+  id,
+  nome,
+  descricao: nome,
+  permissoes: catalogoEnderecos.slice(0, nivel).map((p) => p.codigo),
+}));
 export const perfis = [
+  ...perfisEnderecos,
   ...perfisPortais,
   {
     nome: "Consulta Licitações",
@@ -395,6 +433,11 @@ async function seedPermissoesEPerfis(prisma: PrismaClient): Promise<void> {
           select: { id: true },
         });
 
+        if (perfisEnderecos.some(({ id }) => id === perfil.id)) {
+          throw new Error(
+            `Nome de perfil legado ocupado por perfil de Endereços: ${perfilSeed.nome}`,
+          );
+        }
         if (perfisPortais.some(({ id }) => id === perfil.id)) {
           const mensagem = `Nome de perfil legado ocupado por perfil de Portais: ${perfilSeed.nome}`;
           console.error(mensagem);

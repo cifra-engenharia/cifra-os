@@ -225,7 +225,29 @@ describe("seed de referência", () => {
       ]);
 
     expect(after).toEqual(before);
-    expect(after).toEqual({
+    // A base test também pode conter perfis próprios. A contagem global
+    // acima continua detectando inclusões na segunda execução do seed.
+    const oficiais = await prismaTest.perfil.findMany({
+      where: { nome: { in: expectedProfileNames } },
+      select: {
+        nome: true,
+        permissoes: { select: { permissao: { select: { codigo: true } } } },
+      },
+    });
+    for (const perfil of perfis) {
+      const encontrado = oficiais.find((p) => p.nome === perfil.nome);
+      expect(
+        encontrado?.permissoes.map((p) => p.permissao.codigo).sort(),
+      ).toEqual([...perfil.permissoes].sort());
+    }
+    expect({
+      ...after,
+      perfis: oficiais.length,
+      vinculosPerfilPermissao: oficiais.reduce(
+        (n, p) => n + p.permissoes.length,
+        0,
+      ),
+    }).toEqual({
       estados: estados.length,
       permissoes: permissoes.length,
       perfis: perfis.length,

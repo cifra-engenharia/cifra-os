@@ -20,6 +20,7 @@ const names: Record<string, string> = {
   admin: "Administração",
   gti: "GTI",
   portais: "Portais",
+  enderecos: "Endereços",
   rh: "RH/DP",
   licitacoes: "Licitações",
   auditoria: "Auditoria",
@@ -40,7 +41,7 @@ const label = (key: string) =>
   names[key] ?? key.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 
 const moduleOrder = ["gti", "licitacoes", "rh", "admin"];
-const gtiFeatureOrder = ["portais", "perfis", "usuarios"];
+const gtiFeatureOrder = ["portais","enderecos", "perfis", "usuarios"];
 
 function orderOf(key: string, keys: string[]) {
   const rank = keys.indexOf(key);
@@ -50,6 +51,7 @@ function orderOf(key: string, keys: string[]) {
 function areaDaPermissao(codigo: string) {
   const [module, feature, action] = codigo.split(".");
   if (module === "portais") return ["gti", "portais"];
+  if (module === "enderecos") return ["gti", "enderecos"];
   if (codigo === "admin.usuarios.redefinir_senha_admin")
     return ["admin", "recuperar_admin"];
   if (module === "admin" && (feature === "perfis" || feature === "usuarios"))
