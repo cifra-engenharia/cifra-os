@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   waitFor,
   cleanup,
@@ -186,6 +187,7 @@ it("salva somente o evento escolhido e confere uma cópia ao abrir os detalhes",
     acao: "selecionar",
     id: "abc",
     valor: true,
+    versao: 7,
   });
 });
 
@@ -251,5 +253,138 @@ it.each([true, false])(
     }
     expect(modal).not.toHaveTextContent("Cancelar evento");
     expect(screen.getByRole("link")).toHaveAttribute("href", evento.link);
+  },
+);
+
+async function abrirRevisao(google = false) {
+  const client = new QueryClient();
+  let falha = false,
+    versao = 1;
+  const escritas: object[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      if (init.body) {
+        escritas.push(JSON.parse(String(init.body)));
+        return Response.json({});
+      }
+      if (falha && !url.includes("publico")) throw Error("offline");
+      return Response.json({
+        grants: ["*"],
+        aniversarios: false,
+        google: google ? { conta: "teste@example.org" } : null,
+        usuarios: [],
+        setores: [],
+        eventos: [
+          {
+            id: "abc",
+            titulo: "Revisão " + versao,
+            destinado: google,
+            selecionado: false,
+            versao,
+            inicio: "2026-12-10T15:00",
+            fim: google ? "2098-12-11T00:00" : "2026-12-11T00:00",
+            categoria: "Reunião",
+            todos: true,
+            detalhes: true,
+            ufs: [],
+            pessoas: [],
+            setores: [],
+            descricao: "",
+            local: "",
+            link: "",
+            diaInteiro: false,
+          },
+        ],
+      });
+    }),
+  );
+  render(
+    <QueryClientProvider client={client}>
+      <Calendario />
+    </QueryClientProvider>,
+  );
+  const itens = await screen.findAllByTitle("Revisão 1");
+  return {
+    itens,
+    escritas,
+    atualizar: async (offline = false) => {
+      falha = offline;
+      versao = 2;
+      await client.refetchQueries({ queryKey: ["calendario"] });
+    },
+  };
+}
+it("exige nova conferência antes de enviar a revisão atual", async () => {
+  const { itens, escritas, atualizar } = await abrirRevisao(true);
+  fireEvent.click(itens[0]);
+  await screen.findByText("Adicionar ao Google Agenda");
+  await atualizar();
+  const conferir = await screen.findByText("Conferi as alterações");
+  expect(screen.queryByText("Adicionar ao Google Agenda")).toBeNull();
+  expect(escritas).toHaveLength(0);
+  fireEvent.click(conferir);
+  fireEvent.click(await screen.findByText("Adicionar ao Google Agenda"));
+  expect(escritas).toEqual([
+    { acao: "selecionar", id: "abc", versao: 2, valor: true },
+  ]);
+});
+it("bloqueia confirmação de cancelamento após nova revisão", async () => {
+  const { itens, escritas, atualizar } = await abrirRevisao();
+  fireEvent.click(itens[0]);
+  fireEvent.click(await screen.findByText("Cancelar evento"));
+  await atualizar();
+  await screen.findAllByTitle("Revisão 2");
+  const confirmar = screen.queryByText("Cancelar evento");
+  if (confirmar) fireEvent.click(confirmar);
+  expect(escritas).toEqual([]);
+  expect(screen.getByRole("dialog")).toHaveTextContent(/mudou/);
+});
+it.each([true, false])(
+  "preserva rascunho após erro e recuperação, edição %s",
+  async (editar) => {
+    const { itens, escritas, atualizar } = await abrirRevisao();
+    if (editar) fireEvent.click(itens[0]);
+    fireEvent.click(
+      await screen.findByText(editar ? "Editar evento" : "Novo evento"),
+    );
+    fireEvent.change(await screen.findByLabelText(/Título/), {
+      target: { value: "Rascunho" },
+    });
+    fireEvent.change(screen.getByLabelText("Descrição"), {
+      target: { value: "Conteúdo" },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Enviar detalhes ao Google Agenda",
+      }),
+    );
+    const dialog = screen.getByRole("dialog");
+    const valores = ["2026-12-20", "13:15", "2026-12-21", "14:30"];
+    dialog
+      .querySelectorAll("input[type=date],input[type=time]")
+      .forEach((input, i) =>
+        fireEvent.change(input, { target: { value: valores[i] } }),
+      );
+    await atualizar(true);
+    await screen.findByRole("alert");
+    expect(screen.getByDisplayValue("Rascunho")).toBeVisible();
+    fireEvent.click(screen.getByText("Tentar novamente"));
+    await atualizar();
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    fireEvent.click(
+      screen.getByText(editar ? "Salvar alterações" : "Publicar evento"),
+    );
+    expect(escritas).toEqual([
+      expect.objectContaining({
+        titulo: "Rascunho",
+        descricao: "Conteúdo",
+        inicio: "2026-12-20T13:15",
+        fim: "2026-12-21T14:30",
+        todos: true,
+        detalhes: false,
+        ...(editar ? { versao: 1 } : {}),
+      }),
+    ]);
   },
 );

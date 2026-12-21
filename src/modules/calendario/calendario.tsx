@@ -57,6 +57,7 @@ function CopiaGoogle({
   conectar: () => void;
   close: () => void;
 }) {
+  const [revisao, setRevisao] = useState(evento.versao);
   const conectado = !!google.conta && google.erro !== "revogado";
   const verificar = conectado && evento.selecionado;
   const copia = useQuery({
@@ -69,6 +70,17 @@ function CopiaGoogle({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  if (revisao !== evento.versao)
+    return (
+      <>
+        <p role="status">
+          O evento mudou. Confira os dados atuais antes de continuar.
+        </p>
+        <Button variant="outline" onClick={() => setRevisao(evento.versao)}>
+          Conferi as alterações
+        </Button>
+      </>
+    );
   if (verificar && copia.isFetching)
     return <p role="status">Conferindo cópia no Google Agenda…</p>;
   if (verificar && copia.error)
@@ -86,7 +98,7 @@ function CopiaGoogle({
   const salvo = verificar && copia.data?.salvo;
   const selecionar = (valor: boolean) =>
     enviar(
-      { acao: "selecionar", id: evento.id, valor },
+      { acao: "selecionar", id: evento.id, versao: evento.versao, valor },
       close,
     );
   return (
@@ -142,6 +154,8 @@ export function Calendario() {
     url.searchParams.delete("evento");
     window.history.replaceState(null, "", url);
   }, []);
+  const [edicao, editar] = useState<Evento>();
+  const [confirmacao, confirmar] = useState<Evento>();
   const [pessoa, escolherPessoa] = useState<Aniversariante | null>(null);
   const [id, selecionar] = useState(query.get("evento") || ""),
     [dia, marcar] = useState(atual),
@@ -164,7 +178,7 @@ export function Calendario() {
     enabled: !!data?.aniversarios,
   });
   const eventoAtual = data?.eventos.find((ev) => ev.id === id);
-  if (error)
+  if (error && !data)
     return (
       <div className="p-6" role="alert">
         {error.message}{" "}
@@ -213,6 +227,7 @@ export function Calendario() {
     mostrar("detalhes");
   }
   function novo(d: string) {
+    editar(undefined);
     selecionar("");
     marcar(d);
     mostrar("editor");
@@ -223,7 +238,26 @@ export function Calendario() {
     escolherPessoa(null);
     setErro("");
   }
-  const props = { close, busy, erro };
+  const aviso =
+    error ? (
+      <>
+        Não foi possível atualizar o calendário.{" "}
+        <Button variant="outline" onClick={() => refetch()}>
+          Tentar novamente
+        </Button>
+      </>
+    ) : null;
+  const props = {
+    close,
+    busy,
+    erro: aviso ? (
+      <>
+        {erro} {aviso}
+      </>
+    ) : (
+      erro
+    ),
+  };
 
   const marca = (i: Item) => (
     <span
@@ -301,6 +335,7 @@ export function Calendario() {
           )}
         </div>
       </div>
+      {!popup && aviso && <div role="alert">{aviso}</div>}
       {aniversarios.error && data.aniversarios && (
         <p role="alert">Aniversariantes indisponíveis.</p>
       )}
@@ -439,7 +474,7 @@ export function Calendario() {
       </div>
       {popup === "editor" && (
         <Editor
-          evento={e}
+          evento={edicao}
           data={dados}
           dia={dia}
           {...props}
@@ -512,6 +547,7 @@ export function Calendario() {
                       variant="ghost"
                       className="text-danger"
                       onClick={() => {
+                        confirmar(e);
                         mostrar("cancelar");
                       }}
                     >
@@ -522,6 +558,7 @@ export function Calendario() {
                     <Button
                       variant="outline"
                       onClick={() => {
+                        editar(e);
                         mostrar("editor");
                       }}
                     >
@@ -534,10 +571,17 @@ export function Calendario() {
           )}
         </Caixa>
       )}
-      {popup === "cancelar" && e && (
+      {popup === "cancelar" && confirmacao && (
         <Caixa {...props} titulo="Cancelar evento?">
-              <b>{e.titulo}</b>
-              {horario(e)}
+          {!e || e.cancelado || e.versao !== confirmacao.versao ? (
+            <p>
+              O evento mudou ou ficou indisponível. Reabra os detalhes antes de
+              cancelar.
+            </p>
+          ) : (
+            <>
+              <b>{confirmacao.titulo}</b>
+              {horario(confirmacao)}
               <p>
                 Os destinatários serão avisados pelo sino. As cópias salvas no
                 Google Agenda permanecerão nas agendas pessoais.
@@ -549,8 +593,8 @@ export function Calendario() {
                     enviar(
                       {
                         acao: "cancelar",
-                        id: e.id,
-                        versao: e.versao,
+                        id: confirmacao.id,
+                        versao: confirmacao.versao,
                       },
                       close,
                     )
@@ -559,6 +603,8 @@ export function Calendario() {
                   Cancelar evento
                 </Button>
               </Rodape>
+            </>
+          )}
         </Caixa>
       )}
       {popup === "google" && g && (

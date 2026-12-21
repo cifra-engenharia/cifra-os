@@ -72,6 +72,8 @@ export function useDados<T>(url: string, manterDuranteTroca = false) {
       done?.();
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Falha ao salvar.");
+      if (e instanceof Falha && [403, 409].includes(e.status))
+        await q.refetch();
     } finally {
       setBusy(false);
     }

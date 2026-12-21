@@ -197,6 +197,7 @@ export async function preferencia(usuarioId: string, raw: unknown) {
       z.object({ acao: z.literal("desconectar"), remover: z.boolean() }),
       z.object({
         acao: z.literal("selecionar"),
+        versao: z.number().int().positive(),
         id: z.uuid(),
         valor: z.boolean(),
       }),
@@ -303,6 +304,11 @@ export async function preferencia(usuarioId: string, raw: unknown) {
     const [eu] = await pessoas(prisma, usuarioId);
     if (!eu || !e || !publico(e, eu))
       throw new Falha("Evento indisponível.", 403);
+    if (acao.acao === "selecionar" && acao.versao !== e.versao)
+      throw new Falha(
+        "O evento mudou. Confira os detalhes atuais e confirme novamente.",
+        409,
+      );
     const salvar = acao.acao === "selecionar" && acao.valor;
     if (salvar && (e.cancelado || e.fim.slice(0, 10) < hoje()))
       throw new Falha("Evento cancelado ou encerrado.", 409);
@@ -372,6 +378,7 @@ export async function preferencia(usuarioId: string, raw: unknown) {
               409,
             );
           }
+          await validarRevisao();
           if (!(await google(access, destino, "PUT", payload, existente)).ok)
             throw new Error("google");
         } else if (!res.ok) throw new Error("google");

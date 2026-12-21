@@ -203,6 +203,15 @@ it.each(["envio"])(
       };
       await publicar(autor, edit);
       await expect(publicar(autor, edit)).rejects.toThrow();
+      await expect(
+        publicar(autor, { acao: "cancelar", id: evento, versao: 1 }),
+      ).rejects.toMatchObject({ status: 409 });
+      await expect(salvar(1)).rejects.toMatchObject({ status: 409 });
+      expect(
+        await db.copiaAgenda.findFirst({
+          where: { usuarioId: alvo, eventoId: evento },
+        }),
+      ).toMatchObject({ versao: 1 });
       expect(requests.map((r) => r.method)).toEqual(["POST", "POST"]);
       expect(
         (
