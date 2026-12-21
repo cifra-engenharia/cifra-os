@@ -515,3 +515,7 @@ rota com segredo válido e observar `ENVIADA`/`ACEITA`; em seguida confirmar
 recebimento na caixa. Repetir chamada não deve enviar de novo. Uma rejeição
 controlada deve respeitar o prazo ou criar pendência; timeout deve exigir
 conferência. Nunca usar eventos de recuperação reais como fixture de teste.
+
+## Calendário
+
+O [Calendário](../calendario/README.md) grava avisos diretamente na central interna dos destinatários em transação com a publicação, alteração relevante ou cancelamento. Não há entrega por e-mail nesses casos.

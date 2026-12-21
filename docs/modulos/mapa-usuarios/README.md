@@ -4,6 +4,10 @@
 
 A rota inicial autenticada (`/`) exibe uma saudação, um mapa interativo em **Leaflet** e o cartão de aniversariantes. Em telas largas o cartão fica à direita do mapa. Em telas estreitas fica acima dele. Os filtros, a busca e a lista de usuários continuam abaixo do conjunto.
 
+## Próximos eventos
+
+O Início exibe até três eventos atuais ou futuros do [Calendário](../calendario/README.md), filtrados pelo público do funcionário. O acesso de gestão não inclui eventos de terceiros nessa lista.
+
 ## Saudação e aniversariantes
 
 A saudação usa o primeiro nome do perfil em uso, quando disponível, e a data por extenso em português. O relógio segue Brasília (`America/Sao_Paulo`). O dia começa com “Bom dia” às 5h, “Boa tarde” às 12h e “Boa noite” às 18h.
