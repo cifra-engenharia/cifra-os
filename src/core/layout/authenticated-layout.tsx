@@ -80,6 +80,7 @@ const inicioNavigationItem = {
   emoji: "🗺️",
 };
 
+const calendarioItem = { label: "Calendário", href: "/calendario", emoji: "📅" };
 const enderecosNavigationItem = {label:"Endereços",href:"/enderecos",emoji:"📍"}
 const portaisNavigationItem = {
   label: "Portais",
@@ -92,7 +93,7 @@ function navigationItemsForPermissions(
   isAdmin: boolean,
   somentePortais: boolean,
 ): NavigationItem[] {
-  if (somentePortais) return [inicioNavigationItem, portaisNavigationItem,enderecosNavigationItem];
+  if (somentePortais) return [inicioNavigationItem, calendarioItem, portaisNavigationItem,enderecosNavigationItem];
   const permissionSet = new Set(permissions);
   const hasPermission = (permission: string) =>
     permissionSet.has("*") || permissionSet.has(permission);
@@ -165,6 +166,7 @@ function navigationItemsForPermissions(
 
   const navigationItems: NavigationItem[] = [
     inicioNavigationItem,
+    calendarioItem,
     portaisNavigationItem,
     enderecosNavigationItem,
     ...(licitacoesChildren.length > 0

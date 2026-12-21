@@ -79,7 +79,7 @@ const licitacoesPermissions = [
 ];
 
 describe("AuthenticatedLayout", () => {
-  it("leva a marca ao início e exibe Início e Portais também no menu móvel", async () => {
+  it("leva a marca ao início e exibe Início, Calendário e Portais também no menu móvel", async () => {
     navigationMocks.pathname = "/portais/pernambuco/operacional";
     const browserUser = userEvent.setup();
     render(
@@ -96,6 +96,7 @@ describe("AuthenticatedLayout", () => {
     );
     expect(nav.getAllByRole("link")).toEqual([
       nav.getByRole("link", { name: "Início" }),
+      nav.getByRole("link", { name: "Calendário" }),
       nav.getByRole("link", { name: "Portais" }),
       nav.getByRole("link", { name: "Endereços" }),
     ]);
@@ -116,6 +117,7 @@ describe("AuthenticatedLayout", () => {
     );
     expect(mobile.getAllByRole("link")).toEqual([
       mobile.getByRole("link", { name: "Início" }),
+      mobile.getByRole("link", { name: "Calendário" }),
       mobile.getByRole("link", { name: "Portais" }),
       mobile.getByRole("link", { name: "Endereços" }),
     ]);
