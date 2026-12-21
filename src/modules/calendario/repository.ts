@@ -97,6 +97,30 @@ export async function salvarSetor(usuarioId: string, raw: unknown) {
   });
 }
 
+export async function opcoesPublico(
+  usuarioId: string,
+  grants: string[],
+  eventoId: string | null,
+) {
+  if (eventoId) {
+    const evento = await prisma.eventoCalendario.findUnique({
+      where: { id: z.uuid().parse(eventoId) },
+      select: { autorId: true },
+    });
+    if (!evento || !permite(grants, "editar", evento.autorId === usuarioId))
+      throw new Falha("Acesso negado.", 403);
+  } else if (!permite(grants, "criar", true))
+    throw new Falha("Acesso negado.", 403);
+  const [usuarios, setores] = await Promise.all([
+    pessoas(prisma),
+    prisma.setor.findMany({
+      where: { ativo: true },
+      select: { id: true, nome: true },
+      orderBy: { nome: "asc" },
+    }),
+  ]);
+  return { usuarios, setores };
+}
 function audiencia(eu?: Pessoa): Prisma.EventoCalendarioWhereInput[] {
   return eu
     ? [
@@ -133,8 +157,9 @@ export async function proximos(usuarioId: string) {
       diaInteiro: true,
     },
     orderBy: [{ inicio: "asc" }, { id: "asc" }],
+    take: 3,
   });
-  return { eventos: eventos.slice(0, 3) };
+  return { eventos };
 }
 export async function consultar(
   usuarioId: string,
@@ -145,12 +170,7 @@ export async function consultar(
   const gestao = (["editar", "cancelar"] as const).some((a) =>
     permite(grants, a, false),
   );
-  const podeEscolher =
-    permite(grants, "editar", false) ||
-    permite(grants, "criar", true) ||
-    permite(grants, "editar", true);
-  const pessoasAtivas = await pessoas(prisma, podeEscolher ? undefined : usuarioId);
-  const eu = pessoasAtivas.find((p) => p.id === usuarioId);
+  const [eu] = await pessoas(prisma, usuarioId);
   const [prefs, registros] = await Promise.all([
     prisma.agendaUsuario.findUnique({
       where: { usuarioId },
@@ -204,14 +224,6 @@ export async function consultar(
   });
   return {
     eventos,
-    usuarios: podeEscolher ? pessoasAtivas : [],
-    setores: podeEscolher
-      ? await prisma.setor.findMany({
-          where: { ativo: true },
-          select: { id: true, nome: true },
-          orderBy: { nome: "asc" },
-        })
-      : [],
     grants: grants.filter((g) => g === "*" || g.startsWith("calendario.")),
     aniversarios: prefs?.aniversarios ?? true,
     google:

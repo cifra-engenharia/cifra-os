@@ -5,6 +5,7 @@ import {
   salvarSetor,
   consultar,
   proximos,
+  opcoesPublico,
   publicar,
 } from "@/modules/calendario/repository";
 import { Falha, hoje } from "@/modules/calendario/service";
@@ -34,6 +35,8 @@ async function handle(req: Request) {
       throw new Falha("Acesso negado.", 403);
     if (req.method === "GET") {
       if (params.has("proximos")) return json(await proximos(id));
+      if (params.has("publico"))
+        return json(await opcoesPublico(id, grants, params.get("evento")));
       if (setores)
         return json({
           setores: await listarSetores(),

@@ -9,6 +9,7 @@ import {
 import {
   consultar,
   proximos,
+  opcoesPublico,
   publicar,
   salvarSetor,
 } from "@/modules/calendario/repository";
@@ -24,7 +25,7 @@ vi.mock("next/headers", () => ({
     delete: () => cookies.clear(),
   }),
 }));
-it.each(["envio", "inicio", "intervalo", "desconexao"])(
+it.each(["envio", "inicio", "intervalo", "desconexao", "publico", "legado"])(
   "calendário com Google simulado · %s",
   async (cenario) => {
     const autor = randomUUID(),
@@ -98,6 +99,16 @@ it.each(["envio", "inicio", "intervalo", "desconexao"])(
         detalhes: false,
         avisar: true,
       };
+      if (cenario === "publico") {
+        const mensal = await consultar(autor, grants, false, "2098-04");
+        expect(mensal).not.toHaveProperty("usuarios");
+        await expect(opcoesPublico(outro, [], null)).rejects.toMatchObject({
+          status: 403,
+        });
+        const opcoes = await opcoesPublico(autor, grants, null);
+        expect(opcoes.usuarios.filter((p) => p.id === alvo)).toHaveLength(1);
+        return;
+      }
       if (cenario === "intervalo") {
         for (const [de, ate, fim] of [
           ["2098-03-31", "2098-04-01", "2098-04-02"],
@@ -254,6 +265,28 @@ it.each(["envio", "inicio", "intervalo", "desconexao"])(
         }),
       ).rejects.toThrow();
       expect(requests).toHaveLength(0);
+      if (cenario === "legado") {
+        await publicar(autor, {
+          ...data,
+          acao: "editar",
+          id: evento,
+          versao: 1,
+          detalhes: true,
+          descricao: "versão nova",
+        });
+        await expect(salvar(1)).rejects.toMatchObject({ status: 409 });
+        expect(requests).toHaveLength(0);
+        expect(await db.copiaAgenda.count({ where: { usuarioId: alvo } })).toBe(
+          0,
+        );
+        await salvar(2);
+        expect(requests).toHaveLength(1);
+        expect(requests[0].body).toContain("versão nova");
+        expect(
+          await db.agendaUsuario.findUnique({ where: { usuarioId: alvo } }),
+        ).toMatchObject({ automatico: true });
+        return;
+      }
       if (cenario === "desconexao") {
         const antigos = [randomUUID(), randomUUID(), randomUUID()];
         const finais = ["2098-03-01", "2098-04-01", "2001-01-01"];

@@ -24,6 +24,8 @@ import {
   hoje,
   permite,
   type Dados,
+  type Mes,
+  type OpcoesPublico,
   type Evento,
 } from "./service";
 import { api, Caixa, Check, card, row, Rodape, useDados } from "./ui";
@@ -172,12 +174,31 @@ export function Calendario() {
     enviar,
     refetch,
     isPlaceholderData,
-  } = useDados<Dados>("mes=" + mes, true);
+  } = useDados<Mes>("mes=" + mes, true);
   const aniversarios = useQuery({
     ...aniversariantesQueryOptions(m, useAccessContext()),
     enabled: !!data?.aniversarios,
   });
   const eventoAtual = data?.eventos.find((ev) => ev.id === id);
+  const precisaPublico =
+    popup === "editor" ||
+    (popup === "detalhes" &&
+      eventoAtual &&
+      !eventoAtual.todos &&
+      permite(data?.grants ?? [], "editar", eventoAtual.proprio));
+  const urlPublico =
+    "publico" + (id ? "&evento=" + encodeURIComponent(id) : "");
+  const opcoes = useQuery<OpcoesPublico>({
+    queryKey: [
+      "publico-calendario",
+      useAccessContext(),
+      precisaPublico ? urlPublico : null,
+    ],
+    enabled: !!precisaPublico,
+    queryFn: () => api(urlPublico),
+    retry: false,
+    gcTime: 0,
+  });
   if (error && !data)
     return (
       <div className="p-6" role="alert">
@@ -195,7 +216,20 @@ export function Calendario() {
   );
   const criar = permite(grants, "criar", true);
   const e = isPlaceholderData ? undefined : eventoAtual;
-  const dados = data;
+  const dados: Dados = {
+    ...data,
+    usuarios: opcoes.data?.usuarios ?? [],
+    setores: opcoes.data?.setores ?? [],
+  };
+  const esperaPublico = precisaPublico && !opcoes.data;
+  const carregarPublico = opcoes.error ? (
+    <div role="alert">
+      Não foi possível consultar o público.{" "}
+      <Button onClick={() => opcoes.refetch()}>Tentar novamente</Button>
+    </div>
+  ) : (
+    <LoadingIndicator label="Carregando público" />
+  );
   const primeiro = new Date(mes + "-01T12:00:00Z"),
     inicio = primeiro.getUTCDay(),
     dias = new Date(Date.UTC(ano, m, 0)).getUTCDate();
@@ -215,6 +249,18 @@ export function Calendario() {
         fim: diaISO(ano, m, a.dia),
       })),
   ].sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const porDia: Item[][] = Array.from({ length: dias + 1 }, () => []);
+  if (!lista)
+    for (const item of itens) {
+      const primeiroDia =
+        item.inicio.slice(0, 7) < mes ? 1 : Number(item.inicio.slice(8, 10));
+      const ultimoDia =
+        item.fim.slice(0, 7) > mes
+          ? dias
+          : Number(item.fim.slice(8, 10)) -
+            Number(!item.evento?.diaInteiro && item.fim.endsWith("T00:00"));
+      for (let d = primeiroDia; d <= ultimoDia; d++) porDia[d].push(item);
+    }
   function abrir(item: Item) {
     if (item.aniversariante) {
       escolherPessoa(item.aniversariante);
@@ -239,7 +285,9 @@ export function Calendario() {
     setErro("");
   }
   const aviso =
-    error ? (
+    precisaPublico && opcoes.error && opcoes.data ? (
+      carregarPublico
+    ) : error ? (
       <>
         Não foi possível atualizar o calendário.{" "}
         <Button variant="outline" onClick={() => refetch()}>
@@ -450,9 +498,9 @@ export function Calendario() {
                           {Number(dia.slice(-2))}
                         </button>
                         {!fora &&
-                          itens
-                            .filter((i) => i.inicio.slice(0, 10) <= dia && (i.evento?.diaInteiro || !i.evento ? i.fim.slice(0, 10) >= dia : i.fim > dia + "T00:00"))
-                            .map((i, j) => botao(i, true, j))}
+                          porDia[k - inicio + 1].map((i, j) =>
+                            botao(i, true, j),
+                          )}
                       </div>
                     );
                   },
@@ -472,7 +520,12 @@ export function Calendario() {
           </div>
         )}
       </div>
-      {popup === "editor" && (
+      {popup === "editor" && esperaPublico && (
+        <Caixa {...props} titulo="Público">
+          {carregarPublico}
+        </Caixa>
+      )}
+      {popup === "editor" && !esperaPublico && (
         <Editor
           evento={edicao}
           data={dados}
@@ -527,6 +580,7 @@ export function Calendario() {
               <Detalhes
                 evento={e}
                 dados={dados}
+                carregando={esperaPublico ? carregarPublico : null}
               />
               {!e.cancelado &&
                 e.destinado &&
