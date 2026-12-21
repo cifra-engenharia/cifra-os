@@ -237,6 +237,7 @@ export async function preferencia(usuarioId: string, raw: unknown) {
     });
     if (!lock.count) throw new Falha("Aguarde a operação anterior.", 409);
   }
+  let removidas = 0;
   try {
     const path = "/" + encodeURIComponent(pref.calendario) + "/events/";
     const credencial = pref.credencial;
@@ -250,7 +251,8 @@ export async function preferencia(usuarioId: string, raw: unknown) {
     if (acao.acao === "desconectar") {
       if (acao.remover) {
         const copias = await prisma.copiaAgenda.findMany({
-          where: { usuarioId, evento: { fim: { gte: hoje() } } },
+          where: { usuarioId },
+          select: { externo: true, eventoId: true },
         });
         if (copias.length) {
           const access = await acesso();
@@ -260,7 +262,14 @@ export async function preferencia(usuarioId: string, raw: unknown) {
                 "Remoção incompleta. Tente desconectar novamente.",
                 503,
               );
-            await excluir(access, path + copia.externo.replaceAll("-", ""));
+            const url =
+              path + encodeURIComponent(copia.externo.replaceAll("-", ""));
+            const item = await consultarCopia(access, url, true);
+            if (item) {
+              if (!vigenteGoogle(item.end)) continue;
+              await excluir(access, url, item.etag);
+              removidas++;
+            }
             await prisma.copiaAgenda.delete({
               where: {
                 usuarioId_eventoId: { usuarioId, eventoId: copia.eventoId },
@@ -414,6 +423,16 @@ export async function preferencia(usuarioId: string, raw: unknown) {
         where: { usuarioId, credencial: pref.credencial },
         data: { erro: "revogado" },
       });
+    if (acao.acao === "desconectar" && acao.remover)
+      throw new Falha(
+        "Remoção incompleta. Cópias removidas nesta tentativa: " +
+          removidas +
+          ". " +
+          (revogado
+            ? "Reconecte a conta e tente novamente."
+            : "A conta continua conectada. Tente desconectar novamente."),
+        503,
+      );
     if (error instanceof Falha) throw error;
     throw new Falha(
       revogado
@@ -430,17 +449,35 @@ export async function preferencia(usuarioId: string, raw: unknown) {
   }
 }
 
+function vigenteGoogle(end: unknown) {
+  const fim = z
+    .union([
+      z.object({ date: z.iso.date() }),
+      z.object({ dateTime: z.iso.datetime({ offset: true }) }),
+    ])
+    .parse(end);
+  return "date" in fim
+    ? fim.date > hoje()
+    : Date.parse(fim.dateTime) > Date.now();
+}
 async function conferir(access: string, url: string) {
-  const res = await google(access, url + "?fields=status,etag", "GET");
+  return (await consultarCopia(access, url, false))?.etag ?? null;
+}
+async function consultarCopia(access: string, url: string, comFim: boolean) {
+  const res = await google(
+    access,
+    url + "?fields=status,etag" + (comFim ? ",end" : ""),
+    "GET",
+  );
   if ([404, 410].includes(res.status)) return null;
   if (!res.ok) throw new Error("google");
   const item = await res.json();
   if (item.status === "cancelled") return null;
   if (!item.etag || !["tentative", "confirmed"].includes(item.status))
     throw new Error("google");
-  return String(item.etag);
+  return { etag: String(item.etag), end: item.end as unknown };
 }
-async function excluir(access: string, url: string) {
-  const res = await google(access, url, "DELETE");
+async function excluir(access: string, url: string, etag?: string) {
+  const res = await google(access, url, "DELETE", undefined, etag);
   if (!res.ok && ![404, 410].includes(res.status)) throw new Error("google");
 }

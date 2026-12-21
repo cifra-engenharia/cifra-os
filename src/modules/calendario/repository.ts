@@ -107,6 +107,15 @@ function audiencia(eu?: Pessoa): Prisma.EventoCalendarioWhereInput[] {
       ]
     : [];
 }
+// A última data é inclusiva somente para eventos de dia inteiro.
+function vigente(limite: string): Prisma.EventoCalendarioWhereInput {
+  return {
+    OR: [
+      { diaInteiro: true, fim: { gte: limite.slice(0, 10) } },
+      { diaInteiro: false, fim: { gt: limite } },
+    ],
+  };
+}
 export async function proximos(usuarioId: string) {
   const [eu] = await pessoas(prisma, usuarioId);
   if (!eu) return { eventos: [] };
@@ -114,15 +123,18 @@ export async function proximos(usuarioId: string) {
     where: {
       cancelado: false,
       OR: audiencia(eu),
-      fim: { gte: agoraBrasilia().slice(0, 10) },
+      AND: vigente(agoraBrasilia()),
     },
-    orderBy: { inicio: "asc" },
+    select: {
+      id: true,
+      titulo: true,
+      inicio: true,
+      categoria: true,
+      diaInteiro: true,
+    },
+    orderBy: [{ inicio: "asc" }, { id: "asc" }],
   });
-  return {
-    eventos: eventos
-      .filter((e) => e.diaInteiro || e.fim > agoraBrasilia())
-      .slice(0, 3),
-  };
+  return { eventos: eventos.slice(0, 3) };
 }
 export async function consultar(
   usuarioId: string,
@@ -151,7 +163,7 @@ export async function consultar(
     prisma.eventoCalendario.findMany({
       where: {
         inicio: { lt: mes + "-32" },
-        fim: { gte: mes + "-01" },
+        AND: vigente(mes + "-01T00:00"),
         OR: gestao
           ? undefined
           : [

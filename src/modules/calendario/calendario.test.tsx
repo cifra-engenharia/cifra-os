@@ -315,6 +315,9 @@ async function abrirRevisao(google = false) {
     },
   };
 }
+it("não ocupa o dia do fim à meia-noite", async () => {
+  expect((await abrirRevisao()).itens).toHaveLength(2);
+});
 it("exige nova conferência antes de enviar a revisão atual", async () => {
   const { itens, escritas, atualizar } = await abrirRevisao(true);
   fireEvent.click(itens[0]);

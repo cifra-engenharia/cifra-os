@@ -1,3 +1,4 @@
+import { hoje, paraGoogle, eventoSchema } from "@/modules/calendario/service";
 import { randomUUID } from "node:crypto";
 import { expect, it, vi } from "vitest";
 import { prismaTest as db } from "@/core/database/prisma-test";
@@ -7,6 +8,7 @@ import {
 } from "../funcionario-fixtures";
 import {
   consultar,
+  proximos,
   publicar,
   salvarSetor,
 } from "@/modules/calendario/repository";
@@ -22,9 +24,9 @@ vi.mock("next/headers", () => ({
     delete: () => cookies.clear(),
   }),
 }));
-it.each(["envio"])(
+it.each(["envio", "inicio", "intervalo", "desconexao"])(
   "calendário com Google simulado · %s",
-  async () => {
+  async (cenario) => {
     const autor = randomUUID(),
       alvo = randomUUID(),
       perfil = randomUUID(),
@@ -96,6 +98,80 @@ it.each(["envio"])(
         detalhes: false,
         avisar: true,
       };
+      if (cenario === "intervalo") {
+        for (const [de, ate, fim] of [
+          ["2098-03-31", "2098-04-01", "2098-04-02"],
+          ["2098-12-31", "2099-01-01", "2099-01-02"],
+        ]) {
+          for (const [hora, diaInteiro] of [
+            ["00:00", false],
+            ["00:01", false],
+            ["00:00", true],
+          ] as const) {
+            const entrada = {
+              ...data,
+              inicio: de + (diaInteiro ? "T00:00" : "T22:00"),
+              fim: ate + "T" + hora,
+              diaInteiro,
+              avisar: false,
+            };
+            const { id } = await publicar(autor, entrada);
+            const aparece = async (d: string) =>
+              (await consultar(alvo, [], false, d.slice(0, 7))).eventos.some(
+                (e) => e.id === id,
+              );
+            expect(await aparece(de)).toBe(true);
+            expect(await aparece(ate)).toBe(diaInteiro || hora === "00:01");
+            if (diaInteiro)
+              expect(paraGoogle(entrada, "").end).toEqual({ date: fim });
+          }
+        }
+        return;
+      }
+      if (cenario === "inicio") {
+        const proxima = () => proximos(alvo);
+        const inserir = async (
+          titulo: string,
+          inicio: string,
+          fim: string,
+          pessoas = [alvo],
+          cancelado = false,
+        ) => {
+          const { avisar, ...registro } = eventoSchema.parse(data);
+          expect(avisar).toBe(true);
+          return db.eventoCalendario.create({
+            data: {
+              ...registro,
+              autorId: autor,
+              titulo,
+              inicio,
+              fim,
+              pessoas,
+              setores: [],
+              cancelado,
+            },
+          });
+        };
+        await inserir("encerrado", "2000-01-01T08:00", hoje() + "T00:00");
+        await inserir("cancelado", data.inicio, data.fim, [alvo], true);
+        await inserir("restrito", data.inicio, data.fim, [outro]);
+        expect(await proxima()).toEqual({ eventos: [] });
+        const eventos = [];
+        for (const ano of [2001, 2097, 2096, 2095]) {
+          const { id, titulo, categoria, inicio, diaInteiro } = await inserir(
+            String(ano),
+            ano + "-04-01T10:00",
+            data.fim,
+          );
+          eventos.push({ id, titulo, categoria, inicio, diaInteiro });
+          expect(await proxima()).toEqual({
+            eventos: [...eventos]
+              .sort((a, b) => a.inicio.localeCompare(b.inicio))
+              .slice(0, 3),
+          });
+        }
+        return;
+      }
       await expect(publicar(outro, data)).rejects.toThrow();
       evento = (await publicar(autor, data)).id;
       const ver = (id: string) => consultar(id, [], false, "2098-04");
@@ -178,6 +254,64 @@ it.each(["envio"])(
         }),
       ).rejects.toThrow();
       expect(requests).toHaveLength(0);
+      if (cenario === "desconexao") {
+        const antigos = [randomUUID(), randomUUID(), randomUUID()];
+        const finais = ["2098-03-01", "2098-04-01", "2001-01-01"];
+        for (const [i, externo] of antigos.entries()) {
+          const { id } = await publicar(autor, { ...data, avisar: false });
+          await db.copiaAgenda.create({
+            data: { usuarioId: alvo, eventoId: id, externo, versao: 1 },
+          });
+          if (i === 0)
+            await publicar(autor, {
+              ...data,
+              id,
+              acao: "editar",
+              versao: 1,
+              inicio: "2000-01-01T10:00",
+              fim: "2000-01-01T11:00",
+            });
+        }
+        await db.agendaUsuario.create({
+          data: { usuarioId: outro, copias: { create: { eventoId: evento } } },
+        });
+        const removidas: number[] = [];
+        let falhar = true;
+        vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+          if (url.includes("oauth2.googleapis.com"))
+            return Response.json({ access_token: "teste" });
+          const i = antigos.findIndex((id) =>
+            url.includes(id.replaceAll("-", "")),
+          );
+          if (i < 0) throw Error("conta incorreta");
+          if (init.method === "GET")
+            return Response.json({
+              status: "confirmed",
+              etag: "v1",
+              end:
+                i === 1
+                  ? { date: finais[i] }
+                  : { dateTime: finais[i] + "T12:00:00-03:00" },
+            });
+          if (falhar && removidas.length === 1)
+            return new Response(null, { status: 503 });
+          removidas.push(i);
+          return Response.json({});
+        });
+        const sair = () =>
+          preferencia(alvo, { acao: "desconectar", remover: true });
+        await expect(sair()).rejects.toThrow(/incompleta/);
+        expect(await db.copiaAgenda.count({ where: { usuarioId: alvo } })).toBe(
+          2,
+        );
+        falhar = false;
+        await sair();
+        expect(removidas.sort()).toEqual([0, 1]);
+        expect(
+          await db.copiaAgenda.count({ where: { usuarioId: outro } }),
+        ).toBe(1);
+        return;
+      }
       await salvar(1);
       expect(requests[0].body).not.toMatch(/Sigilo|segredo/);
       await salvar(1);

@@ -451,7 +451,7 @@ export function Calendario() {
                         </button>
                         {!fora &&
                           itens
-                            .filter((i) => i.inicio.slice(0, 10) <= dia && i.fim.slice(0, 10) >= dia)
+                            .filter((i) => i.inicio.slice(0, 10) <= dia && (i.evento?.diaInteiro || !i.evento ? i.fim.slice(0, 10) >= dia : i.fim > dia + "T00:00"))
                             .map((i, j) => botao(i, true, j))}
                       </div>
                     );
