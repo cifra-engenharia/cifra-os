@@ -216,6 +216,9 @@ model Funcionario {
 }
 
 model VinculoFuncionario {
+  setorId String? @map("setor_id") @db.Uuid
+  setor Setor? @relation(fields:[setorId],references:[id],onDelete:Restrict)
+  @@index([setorId])
   id                   String    @id @default(uuid()) @db.Uuid
   funcionarioId        String    @map("funcionario_id") @db.Uuid
   codigo               String    @unique @db.VarChar(100)
@@ -317,6 +320,8 @@ model ContratoGarantia {
 }
 
 model Usuario {
+  eventosCalendario EventoCalendario[]
+  agenda AgendaUsuario?
   portaisResponsavel Portal[]
   itensResponsavel PortalItem[]
   reenviosNotificacao ReenvioNotificacao[]
@@ -1097,4 +1102,64 @@ model TrocaSenhaPerfil {
 
   @@index([usuarioId, createdAt])
   @@map("trocas_senha_perfil")
+}
+
+model Setor {
+ id String @id @default(uuid()) @db.Uuid
+ nome String @unique @db.VarChar(120)
+ ativo Boolean @default(true)
+ versao Int @default(1)
+ atualizado DateTime @updatedAt @db.Timestamptz(6)
+ vinculos VinculoFuncionario[]
+ @@map("setores")
+}
+model EventoCalendario {
+ id String @id @default(uuid()) @db.Uuid
+ autorId String @db.Uuid
+ autor Usuario @relation(fields:[autorId],references:[id],onDelete:Restrict)
+ titulo String @db.VarChar(150)
+ descricao String
+ categoria String
+ local String
+ link String
+ inicio String @db.VarChar(16)
+ fim String @db.VarChar(16)
+ diaInteiro Boolean
+ todos Boolean
+ ufs String[]
+ setores String[] @db.Uuid
+ pessoas String[] @db.Uuid
+ detalhes Boolean
+ cancelado Boolean @default(false)
+ versao Int @default(1)
+ copias CopiaAgenda[]
+ @@index([fim,inicio])
+ @@map("eventos_calendario")
+}
+model AgendaUsuario {
+ usuarioId String @id @db.Uuid
+ usuario Usuario @relation(fields:[usuarioId],references:[id],onDelete:Cascade)
+ aniversarios Boolean @default(true)
+ automatico Boolean @default(false)
+ credencial String?
+ calendario String?
+ conta String?
+ pendente Boolean @default(false)
+ desconectar Boolean @default(false)
+ erro String?
+ ultima DateTime? @db.Timestamptz(6)
+ tentativa DateTime? @db.Timestamptz(6)
+ copias CopiaAgenda[]
+ @@map("agendas_usuarios")
+}
+model CopiaAgenda {
+ usuarioId String @db.Uuid
+ eventoId String @db.Uuid
+ agenda AgendaUsuario @relation(fields:[usuarioId],references:[usuarioId],onDelete:Cascade)
+ evento EventoCalendario @relation(fields:[eventoId],references:[id],onDelete:Restrict)
+ externo String @default(uuid())
+ selecionado Boolean @default(true)
+ versao Int @default(0)
+ @@id([usuarioId,eventoId])
+ @@map("copias_agenda")
 }

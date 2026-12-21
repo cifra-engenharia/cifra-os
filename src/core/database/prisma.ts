@@ -19,7 +19,7 @@ function createPrismaClient(): PrismaClient {
 
 function getOrCreatePrismaClient(): PrismaClient {
   const existing = globalForPrisma.prisma;
-  if (existing && "presencaUsuario" in (existing as object)) {
+  if (existing && "eventoCalendario" in (existing as object)) {
     return existing;
   }
   if (existing) {
