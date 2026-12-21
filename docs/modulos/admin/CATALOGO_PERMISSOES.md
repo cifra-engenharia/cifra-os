@@ -112,3 +112,16 @@ as operações de perfis no GTI. Consulte a
 | `portais.acessos.gerenciar` | Gestor de Portais |
 
 A carga identifica esses três perfis por UUID permanente. Execuções posteriores preservam nome, situação e permissões. Se um perfil de outra origem já ocupar o nome inicial, a carga do catálogo informa a colisão e desfaz a transação. A mesma proteção impede que um perfil de Portais renomeado receba permissões por ocupar o nome inicial de um perfil legado. A atribuição de perfis a usuários continua manual.
+
+## Calendário e setores
+
+Calendário é um tópico próprio. O grupo Eventos possui cinco permissões independentes.
+
+- `rh.setores.visualizar` — Visualizar setores
+- `rh.setores.criar` — Criar setores
+- `rh.setores.editar` — Editar setores
+- `calendario.eventos.criar` — Criar eventos
+- `calendario.eventos.editar_proprios` — Editar eventos próprios
+- `calendario.eventos.editar_terceiros` — Editar eventos de terceiros
+- `calendario.eventos.cancelar_proprios` — Cancelar eventos próprios
+- `calendario.eventos.cancelar_terceiros` — Cancelar eventos de terceiros

@@ -18,6 +18,9 @@ type Data = Awaited<ReturnType<PerfilService["permissions"]>>;
 type Preview = Awaited<ReturnType<PerfilService["previewPermissions"]>>;
 const names: Record<string, string> = {
   admin: "Administração",
+  calendario: "Calendário",
+  eventos: "Eventos",
+  setores: "Setores",
   gti: "GTI",
   portais: "Portais",
   enderecos: "Endereços",
@@ -40,7 +43,7 @@ const names: Record<string, string> = {
 const label = (key: string) =>
   names[key] ?? key.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 
-const moduleOrder = ["gti", "licitacoes", "rh", "admin"];
+const moduleOrder = ["gti", "licitacoes", "rh", "admin", "calendario"];
 const gtiFeatureOrder = ["portais","enderecos", "perfis", "usuarios"];
 
 function orderOf(key: string, keys: string[]) {
