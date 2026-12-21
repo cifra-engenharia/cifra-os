@@ -10,6 +10,7 @@ import {
   eventoSchema,
   publico,
   permite,
+  agoraBrasilia,
   type Pessoa,
 } from "./service";
 type Tx = Prisma.TransactionClient;
@@ -105,6 +106,23 @@ function audiencia(eu?: Pessoa): Prisma.EventoCalendarioWhereInput[] {
         ...(eu.setorId ? [{ setores: { has: eu.setorId } }] : []),
       ]
     : [];
+}
+export async function proximos(usuarioId: string) {
+  const [eu] = await pessoas(prisma, usuarioId);
+  if (!eu) return { eventos: [] };
+  const eventos = await prisma.eventoCalendario.findMany({
+    where: {
+      cancelado: false,
+      OR: audiencia(eu),
+      fim: { gte: agoraBrasilia().slice(0, 10) },
+    },
+    orderBy: { inicio: "asc" },
+  });
+  return {
+    eventos: eventos
+      .filter((e) => e.diaInteiro || e.fim > agoraBrasilia())
+      .slice(0, 3),
+  };
 }
 export async function consultar(
   usuarioId: string,

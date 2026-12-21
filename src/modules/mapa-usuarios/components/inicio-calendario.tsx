@@ -3,6 +3,7 @@
 import { useContext, useEffect, useState, type ReactNode } from "react";
 import { NomePerfil } from "@/core/layout/nome-perfil";
 import { calendario } from "../calendario";
+import { Proximos } from "@/modules/calendario/proximos";
 import { Aniversariantes } from "./aniversariantes";
 
 export function InicioCalendario({
@@ -40,7 +41,10 @@ export function InicioCalendario({
       </header>
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)]">
         {children}
-        <Aniversariantes dia={dia} mesAtual={mes} />
+        <div className="grid content-start gap-4">
+          <Aniversariantes dia={dia} mesAtual={mes} />
+          <Proximos />
+        </div>
       </div>
     </div>
   );
