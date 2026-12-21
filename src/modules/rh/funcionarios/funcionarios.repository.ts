@@ -1,3 +1,4 @@
+import { FuncionarioError } from "./funcionarios.errors";
 import { currentAuditIncorporation } from "@/modules/auth/incorporacao/request-context.server";
 import { attributedAudit } from "@/core/audit/audit-attribution.server";
 import {
@@ -67,6 +68,7 @@ export type FuncionarioListResult = {
 };
 
 export type FuncionarioReferenceData = {
+  setores?: Array<{ id: string; nome: string; ativo: boolean }>;
   cargos: Array<{ id: string; nome: string }>;
   contratos: Array<{
     id: string;
@@ -143,6 +145,7 @@ type FuncionarioPrismaClient = Pick<
   | "funcionario"
   | "vinculoFuncionario"
   | "movimentacaoFuncionario"
+  | "setor"
   | "cargo"
   | "contrato"
   | "$transaction"
@@ -221,7 +224,15 @@ class PrismaFuncionarioTransaction implements FuncionarioTransaction {
     return result.count === 1 ? this.findPessoaById(id) : null;
   }
 
-  createVinculo(input: VinculoInput & { funcionarioId: string }) {
+  private async setor(id?: string | null) {
+    if (
+      id &&
+      !(await this.transaction.setor.count({ where: { id, ativo: true } }))
+    )
+      throw new FuncionarioError("SETOR_INVALIDO");
+  }
+  async createVinculo(input: VinculoInput & { funcionarioId: string }) {
+    await this.setor(input.setorId);
     return this.transaction.vinculoFuncionario.create({
       data: { ...input, dataDesligamento: null },
     });
@@ -231,6 +242,13 @@ class PrismaFuncionarioTransaction implements FuncionarioTransaction {
     input: Omit<VinculoInput, "codigo"> & { id: string; versao: number },
   ) {
     const { id, versao, ...data } = input;
+    if (
+      data.setorId &&
+      !(await this.transaction.vinculoFuncionario.count({
+        where: { id, setorId: data.setorId },
+      }))
+    )
+      await this.setor(data.setorId);
     const result = await this.transaction.vinculoFuncionario.updateMany({
       where: { id, versao },
       data: { ...data, versao: { increment: 1 } },
@@ -377,7 +395,7 @@ export class PrismaFuncionarioRepository implements FuncionarioRepository {
   }
 
   async references(): Promise<FuncionarioReferenceData> {
-    const [cargos, contratos] = await Promise.all([
+    const [cargos, contratos, setores] = await Promise.all([
       this.prisma.cargo.findMany({
         where: { ativo: true },
         select: { id: true, nome: true },
@@ -393,8 +411,12 @@ export class PrismaFuncionarioRepository implements FuncionarioRepository {
         },
         orderBy: [{ nomeFantasia: "asc" }, { id: "asc" }],
       }),
+      this.prisma.setor.findMany({
+        select: { id: true, nome: true, ativo: true },
+        orderBy: { nome: "asc" },
+      }),
     ]);
-    return { cargos, contratos };
+    return { cargos, contratos, setores };
   }
 
   async withTransaction<T>(

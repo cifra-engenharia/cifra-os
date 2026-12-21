@@ -54,6 +54,7 @@ export type VinculoPresentation = {
   codigo: string;
   dataAdmissao: string;
   dataDesligamento: string | null;
+  setorId?: string | null;
   prazoExperienciaDias: number | null;
   fimPrazoExperiencia: string | null;
   prorrogacaoDias: number | null;
@@ -82,6 +83,7 @@ export type FuncionarioPresentation = {
 };
 
 export type FuncionarioReferencePresentation = {
+  setores?: Array<{ id: string; nome: string; ativo: boolean }>;
   cargos: Array<{ id: string; nome: string }>;
   contratos: Array<{ id: string; codigo: string; nome: string }>;
 };

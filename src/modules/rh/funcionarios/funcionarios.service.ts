@@ -182,8 +182,8 @@ export class FuncionarioService {
         usuarioId: context.usuarioId,
         requestId: context.requestId,
         version: updated.versao,
-        previous: { versao: current.versao },
-        next: { versao: updated.versao },
+        previous: { versao: current.versao, setorId: current.setorId },
+        next: { versao: updated.versao, setorId: updated.setorId },
         changedFields,
       });
       return updated;
@@ -308,6 +308,7 @@ async function createLinkWithMovement(
   const created = await transaction.createVinculo({
     funcionarioId,
     codigo: vinculo.codigo,
+    setorId: vinculo.setorId,
     dataAdmissao: vinculo.dataAdmissao,
     prazoExperienciaDias: vinculo.prazoExperienciaDias,
     fimPrazoExperiencia: vinculo.fimPrazoExperiencia,
@@ -350,8 +351,15 @@ async function auditLink(
     usuarioId: context.usuarioId,
     requestId: context.requestId,
     version: vinculo.versao,
-    next: { situacao: "ATIVO" },
-    changedFields: ["codigo", "dataAdmissao"],
+    next: {
+      situacao: "ATIVO",
+      ...(vinculo.setorId ? { setorId: vinculo.setorId } : {}),
+    },
+    changedFields: [
+      "codigo",
+      "dataAdmissao",
+      ...(vinculo.setorId ? ["setorId"] : []),
+    ],
   });
 }
 

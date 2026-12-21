@@ -192,7 +192,7 @@ function MutationDialog({
               title="Primeiro vínculo"
               description="As datas de experiência serão salvas exatamente como informadas."
             />
-            <LinkFields includeCode />
+            <LinkFields setores={references.setores} includeCode />
             <AssignmentFields references={references} />
           </>
         ) : null}
@@ -211,7 +211,7 @@ function MutationDialog({
               Código <strong className="text-foreground">{link.codigo}</strong>.
               O código original é permanente.
             </p>
-            <LinkFields link={link} />
+            <LinkFields setores={references.setores} link={link} />
           </>
         ) : null}
         {mode.type === "DESLIGAR" && link ? (
@@ -234,7 +234,7 @@ function MutationDialog({
         {mode.type === "READMITIR" && person ? (
           <>
             <input type="hidden" name="funcionarioId" value={person.id} />
-            <LinkFields includeCode />
+            <LinkFields setores={references.setores} includeCode />
             <AssignmentFields references={references} />
           </>
         ) : null}
@@ -335,9 +335,9 @@ function PersonFields({ person }: { person?: FuncionarioPresentation }) {
   const fieldsRef = useRef<HTMLDivElement>(null);
   const requestedCeps = useRef(new Set<string>());
   const requestVersion = useRef(0);
-  const [cepStatus, setCepStatus] = useState<
-    "IDLE" | "CARREGANDO" | "ERRO"
-  >("IDLE");
+  const [cepStatus, setCepStatus] = useState<"IDLE" | "CARREGANDO" | "ERRO">(
+    "IDLE",
+  );
   const [cepMessage, setCepMessage] = useState("");
 
   const lookupAddress = useCallback(
@@ -504,9 +504,11 @@ function PersonFields({ person }: { person?: FuncionarioPresentation }) {
 }
 
 function LinkFields({
+  setores = [],
   includeCode = false,
   link,
 }: {
+  setores?: FuncionarioReferencePresentation["setores"];
   includeCode?: boolean;
   link?: VinculoPresentation;
 }) {
@@ -526,6 +528,25 @@ function LinkFields({
         required
         defaultValue={link?.dataAdmissao}
       />
+      <div className="grid gap-2 text-sm">
+        Setor (opcional)
+        <Select name="setorId" defaultValue={link?.setorId ?? "nenhum"}>
+          <SelectTrigger aria-label="Setor">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="nenhum">Sem setor</SelectItem>
+            {setores
+              .filter((s) => s.ativo || s.id === link?.setorId)
+              .map((s) => (
+                <SelectItem value={s.id} key={s.id}>
+                  {s.nome}
+                  {!s.ativo ? " (inativo)" : ""}
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
+      </div>
       <Field
         label="Prazo de experiência (dias) (opcional)"
         name="prazoExperienciaDias"
@@ -729,12 +750,15 @@ function DetailsDialog({
                                 : "Importação"}
                               {movement.encerramentoIncorporado ? (
                                 <span className="block break-all text-xs">
-                                  Encerramento por {movement.encerramentoExecutor} · Incorporando {movement.encerramentoIncorporado}
+                                  Encerramento por{" "}
+                                  {movement.encerramentoExecutor} · Incorporando{" "}
+                                  {movement.encerramentoIncorporado}
                                 </span>
                               ) : null}
                               {movement.incorporado ? (
                                 <span className="block break-all text-xs">
-                                  Abertura por {movement.executor} · Incorporando {movement.incorporado}
+                                  Abertura por {movement.executor} ·
+                                  Incorporando {movement.incorporado}
                                 </span>
                               ) : null}
                             </td>

@@ -31,6 +31,7 @@ export function presentFuncionario(
     vinculos: employee.vinculos.map((link) => ({
       id: link.id,
       codigo: link.codigo,
+      setorId: link.setorId,
       dataAdmissao: formatDateInput(link.dataAdmissao),
       dataDesligamento: formatDateInput(link.dataDesligamento) || null,
       prazoExperienciaDias: link.prazoExperienciaDias,
@@ -47,7 +48,8 @@ export function presentFuncionario(
           : {}),
         ...(movement.encerramentoUsuarioIncorporadoEmail
           ? {
-              encerramentoIncorporado: movement.encerramentoUsuarioIncorporadoEmail,
+              encerramentoIncorporado:
+                movement.encerramentoUsuarioIncorporadoEmail,
               encerramentoExecutor: movement.encerramentoExecutorEmail,
             }
           : {}),
@@ -74,6 +76,7 @@ export function presentFuncionarioReferences(
 ): FuncionarioReferencePresentation {
   return {
     cargos: references.cargos,
+    setores: references.setores,
     contratos: references.contratos.map((contract) => ({
       id: contract.id,
       codigo: contract.codigo ?? "Não informado",

@@ -83,6 +83,12 @@ export const pessoaSchema = z.object({
 });
 
 export const vinculoSchema = z.object({
+  setorId: z
+    .preprocess(
+      (v) => (v === "nenhum" || v === "" ? null : v),
+      z.uuid().nullable(),
+    )
+    .optional(),
   codigo: requiredText("Informe o código do vínculo.", 100),
   dataAdmissao: dateSchema("Informe a data de admissão."),
   prazoExperienciaDias: optionalIntegerSchema,

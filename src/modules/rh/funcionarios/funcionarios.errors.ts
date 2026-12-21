@@ -1,6 +1,7 @@
 export type FuncionarioErrorCode =
   | "FUNCIONARIO_NAO_ENCONTRADO"
   | "VINCULO_NAO_ENCONTRADO"
+  | "SETOR_INVALIDO"
   | "CPF_INVALIDO"
   | "CPF_JA_CADASTRADO"
   | "CODIGO_DUPLICADO"
@@ -16,6 +17,7 @@ export type FuncionarioErrorCode =
 const messages: Record<FuncionarioErrorCode, string> = {
   FUNCIONARIO_NAO_ENCONTRADO: "Funcionário não encontrado.",
   VINCULO_NAO_ENCONTRADO: "Vínculo empregatício não encontrado.",
+  SETOR_INVALIDO:"Selecione um setor ativo.",
   CPF_INVALIDO: "Informe um CPF válido com 11 dígitos.",
   CPF_JA_CADASTRADO: "Já existe outra pessoa cadastrada com este CPF.",
   CODIGO_DUPLICADO: "Este código de vínculo já foi utilizado.",
