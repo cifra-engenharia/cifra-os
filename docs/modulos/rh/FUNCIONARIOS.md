@@ -48,6 +48,10 @@ O CPF é normalizado para 11 dígitos. Uma nova admissão com CPF já cadastrado
 reutiliza a pessoa existente, sem duplicar `Funcionario`. A edição usa `versao`
 para concorrência otimista.
 
+## Setor opcional
+
+Em RH/DP → Setores, cadastre ou inative setores. A admissão, edição do vínculo e readmissão permitem escolher um setor ativo ou deixar Sem setor. Um setor inativado continua nos vínculos existentes. A readmissão inicia sem setor e não herda a seleção antiga. A migration 0044 preserva os vínculos anteriores com setor nulo. O calendário considera o setor do vínculo ativo.
+
 ## Vínculo empregatício
 
 `VinculoFuncionario` registra cada admissão da pessoa:

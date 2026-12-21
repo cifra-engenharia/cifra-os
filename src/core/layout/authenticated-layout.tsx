@@ -104,6 +104,8 @@ function navigationItemsForPermissions(
       ? { label: "Cargos", href: "/rh-dp/cargos" }
       : null,
   ].filter((item): item is { label: string; href: string } => item !== null);
+  if (hasPermission("rh.setores.visualizar"))
+    rhChildren.push({ label: "Setores", href: "/rh-dp/setores" });
   const licitacoesChildren = [
     hasPermission(CONTRATO_PERMISSIONS.visualizar)
       ? { label: "Contratos", href: "/licitacoes/contratos" }

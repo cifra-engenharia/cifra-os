@@ -3,6 +3,7 @@
 Responsabilidades:
 
 - cargos;
+- setores e associação opcional ao vínculo empregatício;
 - funcionários;
 - importação;
 - exportação;
