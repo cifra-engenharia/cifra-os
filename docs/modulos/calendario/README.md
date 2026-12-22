@@ -1,6 +1,6 @@
 # Calendário corporativo
 
-O menu geral abre /calendario. Na tela inicial, Próximos eventos mostra até três compromissos destinados ao usuário. No computador há mês e lista. No celular a lista é a visualização principal. O filtro de aniversariantes usa os dados do Início e salva a preferência na conta. Os aniversários não vão para o Google.
+O menu geral abre /calendario. Na tela inicial, Próximos eventos mostra até dois compromissos destinados ao usuário. No computador há mês e lista. No celular a lista é a visualização principal. O filtro de aniversariantes usa os dados do Início e salva a preferência na conta. Os aniversários não vão para o Google.
 
 Ao trocar de mês pelas setas ou pelo botão Hoje, o título, os filtros e os controles de navegação permanecem disponíveis. Só a área dos dias ou da lista mostra o carregamento, sem exibir os compromissos do mês anterior.
 
@@ -10,7 +10,7 @@ Na grade e na lista, selecione um evento para consultar descrição, período, l
 
 ## Consultas
 
-O Início chama `GET /api/calendario?proximos`. O banco filtra público, cancelamento e término no horário de Brasília antes de ordenar por início e identificador e limitar a três. Eventos em andamento participam. Cada item contém apenas `id`, `titulo`, `inicio`, `categoria` e `diaInteiro`.
+O Início chama `GET /api/calendario?proximos`. O banco filtra público, cancelamento e término no horário de Brasília antes de ordenar por início e identificador e limitar a dois. O campo `restantes` indica quantos eventos ficaram fora da prévia, com os mesmos filtros e sem limite de mês. O aviso aparece apenas se houver pelo menos um restante. Eventos em andamento participam. Cada item contém apenas `id`, `titulo`, `inicio`, `categoria` e `diaInteiro`.
 
 A consulta mensal não inclui o cadastro de funcionários. O formulário solicita `?publico` ao criar ou `?publico&evento=<id>` ao editar. Os detalhes de um evento restrito também usam a segunda consulta para quem pode editá-lo. O servidor verifica a permissão de criação ou a de edição conforme a autoria.
 

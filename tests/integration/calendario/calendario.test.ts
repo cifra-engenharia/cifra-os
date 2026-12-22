@@ -166,9 +166,9 @@ it.each(["envio", "inicio", "intervalo", "desconexao", "publico", "legado"])(
         await inserir("encerrado", "2000-01-01T08:00", hoje() + "T00:00");
         await inserir("cancelado", data.inicio, data.fim, [alvo], true);
         await inserir("restrito", data.inicio, data.fim, [outro]);
-        expect(await proxima()).toEqual({ eventos: [] });
+        expect(await proxima()).toEqual({ eventos: [], restantes: 0 });
         const eventos = [];
-        for (const ano of [2001, 2097, 2096, 2095]) {
+        for (const ano of [2001, 2097, 2096, 2095, 2094, 2093]) {
           const { id, titulo, categoria, inicio, diaInteiro } = await inserir(
             String(ano),
             ano + "-04-01T10:00",
@@ -178,7 +178,8 @@ it.each(["envio", "inicio", "intervalo", "desconexao", "publico", "legado"])(
           expect(await proxima()).toEqual({
             eventos: [...eventos]
               .sort((a, b) => a.inicio.localeCompare(b.inicio))
-              .slice(0, 3),
+              .slice(0, 2),
+            restantes: Math.max(0, eventos.length - 2),
           });
         }
         return;

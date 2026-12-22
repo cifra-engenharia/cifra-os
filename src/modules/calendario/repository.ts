@@ -142,24 +142,31 @@ function vigente(limite: string): Prisma.EventoCalendarioWhereInput {
 }
 export async function proximos(usuarioId: string) {
   const [eu] = await pessoas(prisma, usuarioId);
-  if (!eu) return { eventos: [] };
-  const eventos = await prisma.eventoCalendario.findMany({
-    where: {
-      cancelado: false,
-      OR: audiencia(eu),
-      AND: vigente(agoraBrasilia()),
-    },
-    select: {
-      id: true,
-      titulo: true,
-      inicio: true,
-      categoria: true,
-      diaInteiro: true,
-    },
-    orderBy: [{ inicio: "asc" }, { id: "asc" }],
-    take: 3,
-  });
-  return { eventos };
+  if (!eu) return { eventos: [], restantes: 0 };
+  const where: Prisma.EventoCalendarioWhereInput = {
+    cancelado: false,
+    OR: audiencia(eu),
+    AND: vigente(agoraBrasilia()),
+  };
+  const [eventos, total] = await prisma.$transaction(
+    [
+      prisma.eventoCalendario.findMany({
+        where,
+        select: {
+          id: true,
+          titulo: true,
+          inicio: true,
+          categoria: true,
+          diaInteiro: true,
+        },
+        orderBy: [{ inicio: "asc" }, { id: "asc" }],
+        take: 2,
+      }),
+      prisma.eventoCalendario.count({ where }),
+    ],
+    { isolationLevel: "RepeatableRead" },
+  );
+  return { eventos, restantes: total - eventos.length };
 }
 export async function consultar(
   usuarioId: string,

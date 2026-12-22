@@ -6,7 +6,7 @@ A rota inicial autenticada (`/`) exibe uma saudação, um mapa interativo em **L
 
 ## Próximos eventos
 
-O Início exibe até três eventos atuais ou futuros do [Calendário](../calendario/README.md), filtrados pelo público do funcionário. O acesso de gestão não inclui eventos de terceiros nessa lista.
+O Início exibe até dois eventos atuais ou futuros do [Calendário](../calendario/README.md), filtrados pelo público do funcionário. Se houver outros, o cartão informa a quantidade restante acima de “Ver calendário”. No computador, a altura do mapa acompanha a coluna dos dois cartões. O acesso de gestão não inclui eventos de terceiros nessa lista.
 
 ## Saudação e aniversariantes
 
