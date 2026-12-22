@@ -65,14 +65,14 @@ it("abre a lista sem esperar nem repetir a foto que já está carregando no cart
   expect(painel.getByText("Ana")).toBeVisible();
   expect(foto).toHaveBeenCalledTimes(1);
 });
-it("resume cinco pessoas, lista todas, pesquisa sem acento e mantém o mês ao fechar", async () => {
+it("resume três pessoas, lista todas, pesquisa sem acento e mantém o mês ao fechar", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => resposta(url.endsWith("=12") ? pessoas : [])),
   );
   const user = montar();
   expect(await screen.findByText("Parabéns!")).toBeVisible();
-  expect(screen.getAllByRole("listitem")).toHaveLength(5);
+  expect(screen.getAllByRole("listitem")).toHaveLength(3);
   const abrir = screen.getByRole("button", { name: "Ver todos" });
   await user.click(abrir);
   const painel = within(await screen.findByRole("dialog"));
@@ -91,7 +91,7 @@ it("resume cinco pessoas, lista todas, pesquisa sem acento e mantém o mês ao f
   await user.click(screen.getByText("Voltar ao mês atual"));
   expect(await screen.findByText("Parabéns!")).toBeVisible();
 }, 20000);
-it("ignora resposta atrasada ao mudar de mês e sinaliza mais de cinco hoje", async () => {
+it("ignora resposta atrasada ao mudar de mês e sinaliza mais de três hoje", async () => {
   const atrasada = Promise.withResolvers<ReturnType<typeof resposta>>();
   vi.stubGlobal(
     "fetch",
@@ -102,10 +102,10 @@ it("ignora resposta atrasada ao mudar de mês e sinaliza mais de cinco hoje", as
     ),
   );
   const user = montar();
-  await screen.findByText("+7 hoje");
+  await screen.findByText("+9 hoje");
   await user.click(screen.getByLabelText("Próximo mês"));
   await user.click(screen.getByLabelText("Mês anterior"));
   atrasada.resolve(resposta([]));
-  expect(await screen.findByText("+7 hoje")).toBeVisible();
-  expect(screen.getAllByRole("listitem")).toHaveLength(5);
+  expect(await screen.findByText("+9 hoje")).toBeVisible();
+  expect(screen.getAllByRole("listitem")).toHaveLength(3);
 });

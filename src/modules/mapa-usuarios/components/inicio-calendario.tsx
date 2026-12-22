@@ -41,7 +41,7 @@ export function InicioCalendario({
       </header>
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)]">
         {children}
-        <div className="grid content-start gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-rows-[auto_1fr]">
           <Aniversariantes dia={dia} mesAtual={mes} />
           <Proximos />
         </div>

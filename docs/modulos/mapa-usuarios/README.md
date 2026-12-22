@@ -14,7 +14,7 @@ A saudação usa o primeiro nome do perfil em uso, quando disponível, e a data 
 
 Quem tem acesso ao Início, inclusive com apenas Portais básicos, pode consultar os aniversariantes de todas as UFs. Aparecem somente contas regulares ativas com vínculo de RH ativo (`data_desligamento IS NULL`), independentemente de localização e presença. A participação é automática. A preferência de foto continua valendo e, sem foto, o cartão usa iniciais.
 
-O cartão mostra o total e até cinco pessoas. No mês atual, aniversariantes de hoje têm prioridade, seguidos dos próximos e dos já celebrados. Nos demais meses, a ordem é por dia e nome. A lista reflete os vínculos atuais, sem histórico por ano. O dia 29/02 aparece em fevereiro, com destaque apenas na própria data.
+O cartão mostra o total e até três pessoas. No mês atual, aniversariantes de hoje têm prioridade, seguidos dos próximos e dos já celebrados. Nos demais meses, a ordem é por dia e nome. A lista reflete os vínculos atuais, sem histórico por ano. O dia 29/02 aparece em fevereiro, com destaque apenas na própria data.
 
 As setas percorrem os meses de forma circular. Também é possível escolher um mês diretamente ou voltar ao atual. **Ver todos** abre o painel com o mesmo mês e busca por nome sem distinguir acentos e maiúsculas. Trocar o mês ou fechar limpa a busca. O painel fecha pelo X, por Esc ou por clique externo e preserva o mês escolhido.
 

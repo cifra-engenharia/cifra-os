@@ -34,6 +34,7 @@ import { useAccessContext } from "@/modules/auth/incorporacao/incorporacao.clien
 import { gruposDoMes, type Aniversariante } from "../calendario";
 import { aniversariantesQueryOptions } from "../mapa-usuarios.queries";
 
+const limiteResumo = 3;
 const meses = [
   "Janeiro",
   "Fevereiro",
@@ -68,7 +69,11 @@ function Pessoas({
 }) {
   if (!lista.length) return null;
   return (
-    <div className={hoje ? "rounded-xl bg-accent-soft px-3 py-2" : "px-3"}>
+    <div
+      className={
+        hoje ? "rounded-xl bg-accent-soft px-3 py-2" : titulo ? "px-3" : ""
+      }
+    >
       {hoje ? (
         <h3 className="flex items-center justify-between font-bold text-accent-foreground">
           Parabéns!
@@ -222,24 +227,24 @@ export function Aniversariantes({
   ) : null;
   const restantes = [...grupos.proximos, ...grupos.passados].slice(
     0,
-    Math.max(0, 5 - grupos.hoje.length),
+    Math.max(0, limiteResumo - grupos.hoje.length),
   );
 
   return (
     <GrupoAvatares key={contexto}>
       <section
         aria-label="Aniversariantes"
-        className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-3 shadow-xs sm:p-4"
+        className="flex min-w-0 flex-col gap-3 [&_li]:min-h-15 rounded-2xl border border-border bg-surface p-3 shadow-xs sm:p-4"
       >
         <h2>{titulo}</h2>
         {seletor}
         <div className="flex-1" aria-live="polite">
           {aviso ?? (
             <>
-              <Pessoas lista={grupos.hoje.slice(0, 5)} hoje />
-              {grupos.hoje.length > 5 && (
+              <Pessoas lista={grupos.hoje.slice(0, limiteResumo)} hoje />
+              {grupos.hoje.length > limiteResumo && (
                 <p className="px-3 pt-1 text-sm text-secondary">
-                  +{grupos.hoje.length - 5} hoje
+                  +{grupos.hoje.length - limiteResumo} hoje
                 </p>
               )}
               <Pessoas lista={restantes} />
