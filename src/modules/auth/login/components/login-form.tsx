@@ -114,7 +114,7 @@ export function LoginForm({
       }}
     >
       <h1 className="text-3xl font-semibold tracking-tight lg:text-4xl">
-        Acesso ao sistema
+        Entrar no CIFRA OS
       </h1>
       <p className="mt-3 text-sm leading-6 text-secondary">
         Informe seu e-mail e sua senha para continuar.
@@ -144,6 +144,7 @@ export function LoginForm({
                   ref={emailInputRef}
                   id={field.name}
                   type="email"
+                  placeholder="nome@cifraengenharia.com.br"
                   autoComplete="email"
                   value={field.state.value}
                   aria-invalid={hasError}
@@ -182,6 +183,7 @@ export function LoginForm({
                     ref={passwordInputRef}
                     id={field.name}
                     type={isPasswordVisible ? "text" : "password"}
+                    placeholder="Digite sua senha"
                     autoComplete="current-password"
                     value={field.state.value}
                     aria-invalid={hasError}
@@ -235,7 +237,7 @@ export function LoginForm({
             </Button>
           )}
         </form.Subscribe>
-        <p className="text-sm text-secondary">
+        <p className="text-center text-sm text-secondary">
           Ainda não tem acesso?{" "}
           <Link
             href="/cadastro"

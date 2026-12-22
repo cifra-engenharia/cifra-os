@@ -29,6 +29,7 @@ const fields = [
     autoComplete: "email",
     placeholder: "nome@cifraengenharia.com.br",
   },
+  { name: "ufLotacao" },
   {
     name: "senha",
     label: "Senha",
@@ -44,7 +45,7 @@ const fields = [
   },
 ] as const;
 
-type Credentials = Record<(typeof fields)[number]["name"] | "ufLotacao", string>;
+type Credentials = Record<(typeof fields)[number]["name"], string>;
 
 function validateCredentials(value: Credentials): Partial<Credentials> {
   const errors: Partial<Credentials> = {};
@@ -94,8 +95,7 @@ export function CadastroPublicoForm({
     },
     onSubmitInvalid: ({ value }) => {
       const errors = validateCredentials(value);
-      const firstInvalid = [...fields.map(({ name }) => name), "ufLotacao" as const]
-        .find((name) => errors[name]);
+      const [firstInvalid] = Object.keys(errors);
       if (firstInvalid) {
         document.getElementById(firstInvalid)?.focus();
       }
@@ -128,78 +128,92 @@ export function CadastroPublicoForm({
       <h1 className="text-3xl font-semibold tracking-tight lg:text-4xl">
         Criar cadastro
       </h1>
-      <div className="mt-6 grid gap-4">
-        {fields.map((config) => (
-          <form.Field key={config.name} name={config.name}>
-            {(field) => {
-              const error = field.state.meta.errors.find(
-                (value) => typeof value === "string",
-              );
-              const errorId = field.name + "-error";
-              const description =
-                "description" in config ? config.description : undefined;
-              const descriptionId = description
-                ? field.name + "-description"
-                : undefined;
-              const describedBy = [descriptionId, error ? errorId : undefined]
-                .filter(Boolean)
-                .join(" ");
-
-              return (
-                <div className="grid gap-2">
-                  <label
-                    htmlFor={field.name}
-                    className="text-sm font-semibold text-secondary"
-                  >
-                    {config.label}
-                  </label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    type={config.type}
-                    autoComplete={config.autoComplete}
-                    placeholder={
-                      "placeholder" in config ? config.placeholder : undefined
-                    }
-                    maxLength={
-                      "maxLength" in config ? config.maxLength : undefined
-                    }
-                    required
+      <p className="mt-2 text-sm text-secondary">
+        Use seu e-mail corporativo para solicitar acesso.
+      </p>
+      <div className="mt-5 grid gap-x-4 gap-y-3 sm:grid-cols-2">
+        {fields.map((config) =>
+          config.name === "ufLotacao" ? (
+            <div key={config.name} className="sm:col-span-2">
+              <form.Field name="ufLotacao">
+                {(field) => (
+                  <EstadoLotacaoSelect
                     value={field.state.value}
-                    aria-invalid={Boolean(error)}
-                    aria-describedby={describedBy || undefined}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    className="aria-invalid:border-danger"
+                    onChange={field.handleChange}
+                    error={field.state.meta.errors.find(
+                      (error) => typeof error === "string",
+                    )}
                   />
-                  {description ? (
-                    <p id={descriptionId} className="text-sm text-secondary">
-                      {description}
-                    </p>
-                  ) : null}
-                  {error ? (
-                    <p
-                      id={errorId}
-                      role="alert"
-                      className="text-sm font-medium text-danger-foreground"
+                )}
+              </form.Field>
+            </div>
+          ) : (
+            <form.Field key={config.name} name={config.name}>
+              {(field) => {
+                const error = field.state.meta.errors.find(
+                  (value) => typeof value === "string",
+                );
+                const errorId = field.name + "-error";
+                const description =
+                  "description" in config ? config.description : undefined;
+                const descriptionId = description
+                  ? field.name + "-description"
+                  : undefined;
+                const describedBy = [descriptionId, error ? errorId : undefined]
+                  .filter(Boolean)
+                  .join(" ");
+
+                return (
+                  <div
+                    className={`grid min-w-0 content-start gap-2 ${config.type === "password" ? "" : "sm:col-span-2"}`}
+                  >
+                    <label
+                      htmlFor={field.name}
+                      className="text-sm font-semibold text-secondary"
                     >
-                      {error}
-                    </p>
-                  ) : null}
-                </div>
-              );
-            }}
-          </form.Field>
-        ))}
-        <form.Field name="ufLotacao">
-          {(field) => (
-            <EstadoLotacaoSelect
-              value={field.state.value}
-              onChange={field.handleChange}
-              error={field.state.meta.errors.find((error) => typeof error === "string")}
-            />
-          )}
-        </form.Field>
+                      {config.label}
+                    </label>
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      type={config.type}
+                      autoComplete={config.autoComplete}
+                      placeholder={
+                        "placeholder" in config ? config.placeholder : undefined
+                      }
+                      maxLength={
+                        "maxLength" in config ? config.maxLength : undefined
+                      }
+                      required
+                      value={field.state.value}
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={describedBy || undefined}
+                      onBlur={field.handleBlur}
+                      onChange={(event) =>
+                        field.handleChange(event.target.value)
+                      }
+                      className="aria-invalid:border-danger"
+                    />
+                    {description ? (
+                      <p id={descriptionId} className="text-sm text-secondary">
+                        {description}
+                      </p>
+                    ) : null}
+                    {error ? (
+                      <p
+                        id={errorId}
+                        role="alert"
+                        className="text-sm font-medium text-danger-foreground"
+                      >
+                        {error}
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              }}
+            </form.Field>
+          ),
+        )}
       </div>
 
       {publicError ? (
@@ -211,11 +225,15 @@ export function CadastroPublicoForm({
         </p>
       ) : null}
 
-      <div className="mt-6 grid gap-4">
+      <div className="mt-5 grid gap-2">
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? <LoadingLabel>Criando cadastro...</LoadingLabel> : "Criar cadastro"}
+              {isSubmitting ? (
+                <LoadingLabel>Criando cadastro...</LoadingLabel>
+              ) : (
+                "Criar cadastro"
+              )}
             </Button>
           )}
         </form.Subscribe>
@@ -226,7 +244,7 @@ export function CadastroPublicoForm({
           onMouseDown={(event) => {
             if (event.button === 0) event.preventDefault();
           }}
-          className="inline-flex min-h-11 items-center justify-self-start pe-4 text-sm font-semibold text-foreground underline underline-offset-4 hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="inline-flex min-h-11 items-center justify-self-center text-sm font-semibold text-foreground underline underline-offset-4 hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           Voltar ao login
         </Link>

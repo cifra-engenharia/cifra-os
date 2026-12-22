@@ -1,5 +1,21 @@
 # Cadastro público, login e estados do usuário
 
+## Carrossel institucional
+
+Em `/login` e `/cadastro`, o formulário vem primeiro no celular. O carrossel
+alterna a cada cinco segundos. A linha amarela sob o indicador ativo mostra
+o tempo decorrido e acompanha a pausa e a retomada. A navegação manual pausa a rotação e a
+preferência por movimento reduzido inicia a página com a rotação desligada.
+
+O mapa em `public/images/cifra-nordeste.svg` destaca PI, PE, AL e SE.
+Os cartões de clientes e os avatares são ilustrativos. Para substituí-los,
+atualize `Clients` e `Team` em
+`src/modules/auth/components/institutional-carousel.tsx`, incluindo textos
+alternativos e removendo o atributo `aria-hidden` das imagens informativas.
+Use apenas materiais autorizados para exposição pública, sem identificadores
+pessoais em arquivos ou metadados. A capa `VideoCover` reserva o quarto
+slide sem carregar mídia.
+
 ## Autocadastro
 
 Em `/cadastro`, o visitante informa o nome completo (obrigatório), o e-mail
