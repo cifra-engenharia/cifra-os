@@ -1,0 +1,113 @@
+.page {
+  --graphite: #151e2b;
+  --highlight: #ffe052;
+  min-height: 100dvh;
+  display: grid;
+  padding: clamp(1rem, 3.4vw, 4rem);
+  background:
+    radial-gradient(
+      circle at 29% 48%,
+      var(--graphite) 0 22vw,
+      transparent 29vw
+    ),
+    repeating-radial-gradient(
+        circle at 29% 48%,
+        transparent 0 15px,
+        #ffffff0c 15px 16px
+      )
+      var(--graphite);
+}
+
+.card {
+  background: var(--surface);
+  color: var(--foreground);
+  border-radius: 1.5rem;
+  width: min(100%, 32rem);
+  justify-self: center;
+  padding: clamp(1.25rem, 3.6vw, 3rem);
+  display: flex;
+  flex-direction: column;
+}
+
+.card button[type="submit"] {
+  background: var(--foreground);
+  color: var(--surface);
+}
+.card button[type="submit"]:hover {
+  background: var(--secondary);
+}
+
+.carousel {
+  --focus: var(--highlight);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: white;
+  width: min(100%, 42rem);
+  justify-self: center;
+  gap: 1.5rem;
+  padding: 1rem 0;
+}
+
+.art {
+  container-type: size;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: min(65vw, 26rem);
+  margin-bottom: 1.5rem;
+}
+
+.art > div {
+  max-width: min(100%, 130cqh);
+}
+
+@media (min-width: 64rem) {
+  .page {
+    padding-block: min(5.5dvh, 2.75rem);
+  }
+  .card {
+    padding-block: 1.75rem;
+  }
+  .card,
+  .carousel {
+    min-height: clamp(39rem, 89dvh, 50rem);
+  }
+  .carousel {
+    grid-area: 1 / 1;
+    padding-inline: 1rem;
+  }
+  .art {
+    height: clamp(20rem, 53dvh, 30rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress {
+    position: absolute;
+    inset: 0.45rem 0 auto;
+    height: 3px;
+    border-radius: inherit;
+    background: var(--highlight);
+    transform-origin: left;
+    animation: fillProgress linear both;
+  }
+  @keyframes fillProgress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  .slide {
+    animation: reveal 420ms ease-out;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
