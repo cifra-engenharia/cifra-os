@@ -32,6 +32,7 @@ export async function GET(request: Request) {
       totalPages: result.totalPages,
       filters: result.filters,
       capabilities: {
+        importar: can(FUNCIONARIO_PERMISSIONS.importar),
         criar: can(FUNCIONARIO_PERMISSIONS.criar),
         editar: can(FUNCIONARIO_PERMISSIONS.editar),
         desligar: can(FUNCIONARIO_PERMISSIONS.desligar),

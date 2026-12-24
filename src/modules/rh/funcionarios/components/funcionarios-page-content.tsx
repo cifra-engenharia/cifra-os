@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PageContainer } from "@/core/layout/page-container";
+import { ImportarFuncionarios } from "./importar-funcionarios";
 
 import {
   FuncionarioDialog,
@@ -89,6 +90,7 @@ export type FuncionarioReferencePresentation = {
 };
 
 export type FuncionarioCapabilities = {
+  importar: boolean;
   criar: boolean;
   editar: boolean;
   desligar: boolean;
@@ -160,15 +162,18 @@ export function FuncionariosPageContent({
             Gerencie pessoas, vínculos e o histórico de lotação.
           </p>
         </div>
-        {capabilities.criar ? (
-          <button
-            type="button"
-            onClick={() => setDialog({ type: "NOVO" })}
-            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35 active:translate-y-px"
-          >
-            <IconPlus aria-hidden="true" size={19} /> Novo funcionário
-          </button>
-        ) : null}
+        <div className="flex flex-col gap-2 lg:flex-row">
+          {capabilities.importar && <ImportarFuncionarios />}
+          {capabilities.criar ? (
+            <button
+              type="button"
+              onClick={() => setDialog({ type: "NOVO" })}
+              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35 active:translate-y-px"
+            >
+              <IconPlus aria-hidden="true" size={19} /> Novo funcionário
+            </button>
+          ) : null}
+        </div>
       </header>
 
       <form

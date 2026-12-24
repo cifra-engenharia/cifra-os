@@ -46,6 +46,7 @@ const capabilities = {
   editar: true,
   desligar: true,
   readmitir: true,
+  importar: false,
 };
 
 beforeAll(() => {
