@@ -5,8 +5,8 @@
 O módulo está implementado na rota privada `/rh-dp/funcionarios`, com listagem,
 busca, filtros, paginação, cadastro, consulta, edição, desligamento, readmissão,
 alteração de lotação e histórico. O CRUD não possui exclusão física: vínculos e
-movimentações permanecem preservados. Importação CSV e exportação continuam
-pendentes.
+movimentações permanecem preservados. A [importação por Excel e CSV](IMPORTACAO_FUNCIONARIOS.md)
+inclui prévia, confirmação e relatório. A exportação continua pendente.
 
 ## Pessoa
 
@@ -210,8 +210,7 @@ realizada durante a implementação do módulo.
 
 ## Fora deste ciclo
 
-- importação CSV;
 - exportação;
 - criação automática de Cargo ou Contrato;
-- resolução ou correspondência aproximada por nome;
+- correspondência aproximada por nome;
 - gestão de usuários, perfis ou permissões.

@@ -20,5 +20,5 @@ paginação, criação, edição, inativação e reativação. Consulte
 A modelagem de funcionários, vínculos empregatícios e movimentações foi concluída
 e o módulo está implementado em `/rh-dp/funcionarios`, com cadastro, consulta,
 edição, desligamento, readmissão, lotação e histórico. Consulte
-`docs/modulos/rh/FUNCIONARIOS.md`. Importação CSV e exportação continuam
-pendentes.
+[Funcionários](FUNCIONARIOS.md). A [importação por Excel e CSV](IMPORTACAO_FUNCIONARIOS.md)
+aceita a planilha original de 27 colunas e o modelo de 20. A exportação continua pendente.

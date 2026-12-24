@@ -109,10 +109,7 @@ Em caso de divergência entre documentação de estado e o sistema executável, 
 - [Cargos](modulos/rh/CARGOS.md)
 - [Modelagem de funcionários](modulos/rh/FUNCIONARIOS.md)
 - [Permissões](modulos/rh/PERMISSOES.md)
-
-## Escopo futuro com regras ainda abertas
-
-- [Importação de funcionários — não implementada](modulos/rh/IMPORTACAO_FUNCIONARIOS.md)
+- [Importação de funcionários por Excel ou CSV](modulos/rh/IMPORTACAO_FUNCIONARIOS.md)
 
 ## Decisões arquiteturais
 

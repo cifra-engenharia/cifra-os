@@ -10,8 +10,6 @@ de contrato, acesso a produção ou implementação fora de uma tarefa aprovada.
 - Alteração de e-mail da conta Admin, fora do contrato de contas regulares.
 - Eventual garantia de revogação global de tokens no provedor. O contrato atual
   garante encerramento do acesso pelo backend da aplicação.
-- Layout final do CSV de funcionários, resolução de Cargo/Contrato por nome e
-  política de CPF duplicado no mesmo arquivo; ver [Importação](modulos/rh/IMPORTACAO_FUNCIONARIOS.md).
 - Fonte consultável dos logs administrativos da DAN-60, ainda sem serviço
   selecionado no [contrato administrativo](modulos/admin/README.md).
 
