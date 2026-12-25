@@ -68,7 +68,7 @@ it("revisa o lote, filtra erros e só grava após confirmação explícita", asy
   ];
   const fetch = vi
     .fn()
-    .mockResolvedValueOnce(Response.json({ linhas }))
+    .mockResolvedValueOnce(Response.json({ linhas: linhas.slice(1) }))
     .mockResolvedValueOnce(
       Response.json({
         linhas: [
@@ -124,7 +124,17 @@ it("revisa o lote, filtra erros e só grava após confirmação explícita", asy
   expect(opcao).not.toBeChecked();
   fireEvent.click(opcao);
   await screen.findByRole("button", { name: "Importar 1" });
-  expect(screen.getByRole("checkbox")).toBeChecked();
+  expect(opcao).toBeChecked();
+  const importar = screen.getByRole("button", { name: "Importar 1" });
+  const parcial = screen.getByRole("checkbox", {
+    name: /Importar apenas as linhas válidas/,
+  });
+  expect(parcial).not.toBeChecked();
+  expect(importar).toBeDisabled();
+  fireEvent.click(parcial);
+  expect(importar).toBeEnabled();
+  fireEvent.click(parcial);
+  expect(importar).toBeDisabled();
   expect(fetch.mock.calls[2][1].headers).toMatchObject({
     "X-Importacao": "previa",
     "X-Ignorar-Prazo-Experiencia": "1",
@@ -146,6 +156,7 @@ it("revisa o lote, filtra erros e só grava após confirmação explícita", asy
   await click("Todas 5");
   expect(screen.getByText("Vínculo ativo")).toBeVisible();
   await click("Erros 3");
+  fireEvent.click(parcial);
   await click("Importar 1");
   expect(await screen.findByText("Resultado da importação")).toBeVisible();
   expect(screen.getByText("1 linha importada")).toBeVisible();
@@ -166,4 +177,16 @@ it("revisa o lote, filtra erros e só grava após confirmação explícita", asy
   await click("Voltar ao resultado");
   await click("Concluir");
   expect(fetch).toHaveBeenCalledTimes(4);
+  fetch.mockResolvedValueOnce(
+    Response.json({ linhas: [linhas[0]], token: "sem-erros" }),
+  );
+  await click("Importar funcionários");
+  fireEvent.change(await screen.findByLabelText("Planilha de funcionários"), {
+    target: { files: [file] },
+  });
+  await click("Ver prévia");
+  expect(
+    await screen.findByRole("button", { name: "Importar 1" }),
+  ).toBeEnabled();
+  expect(screen.queryByRole("checkbox")).toBeNull();
 });

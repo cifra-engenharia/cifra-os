@@ -89,10 +89,17 @@ export function ImportarFuncionarios() {
   const [error, setError] = useState("");
   const [result, setResult] = useState<Relatorio & { ignorarPrazo: boolean }>();
   const [ignorarPrazo, setIgnorarPrazo] = useState(false);
+  const [aceitaParcial, setAceitaParcial] = useState(false);
   const recalculando = busy && result && result.ignorarPrazo !== ignorarPrazo;
   const [revisando, setRevisando] = useState(false);
   const seletor = useRef<HTMLInputElement>(null);
   const resumo = useMemo(() => resumir(result?.linhas ?? []), [result]);
+  const parcial =
+    !!result?.token &&
+    !result.lote &&
+    resumo.erros > 0 &&
+    resumo.quantidade > 0;
+  const faltaConfirmar = parcial && !aceitaParcial;
   function escolher(f?: File) {
     setIgnorarPrazo(false);
     setRevisando(false);
@@ -106,6 +113,8 @@ export function ImportarFuncionarios() {
   }
   async function enviar(token?: string, ignorar = ignorarPrazo) {
     if (!file || busy || result?.lote) return;
+    if (token && faltaConfirmar) return;
+    if (!token) setAceitaParcial(false);
     setBusy(true);
     setError("");
     try {
@@ -382,14 +391,41 @@ export function ImportarFuncionarios() {
             )}
           </div>
           <footer className="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-border bg-background/40 p-3 [&_button]:min-h-10! [&_button]:px-2! [&_button]:text-xs! sm:gap-2 sm:px-6 sm:py-4 sm:[&_button]:px-4! sm:[&_button]:text-sm!">
-            {etapa === 1 && (
-              <p
-                role="status"
-                className="mr-auto flex w-full items-center gap-1.5 pb-1 text-xs text-muted sm:w-auto sm:pb-0"
-              >
-                <IconInfoCircle size={16} aria-hidden className="shrink-0" />
-                {recalculando ? "Recalculando prévia…" : aviso}
-              </p>
+            {parcial ? (
+              <div className="mr-auto flex w-full items-center gap-2.5 pb-2 sm:w-auto sm:pb-0">
+                <Checkbox
+                  id="importar-apenas-validas"
+                  checked={aceitaParcial}
+                  onCheckedChange={setAceitaParcial}
+                  disabled={busy}
+                  aria-describedby="aviso-importacao-parcial"
+                />
+                <div>
+                  <label
+                    htmlFor="importar-apenas-validas"
+                    className="block cursor-pointer text-sm font-medium"
+                  >
+                    Importar apenas as linhas válidas
+                  </label>
+                  <p
+                    id="aviso-importacao-parcial"
+                    role="status"
+                    className="mt-0.5 text-xs text-muted"
+                  >
+                    {recalculando ? "Recalculando prévia…" : aviso}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              etapa === 1 && (
+                <p
+                  role="status"
+                  className="mr-auto flex w-full items-center gap-1.5 pb-1 text-xs text-muted sm:w-auto sm:pb-0"
+                >
+                  <IconInfoCircle size={16} aria-hidden className="shrink-0" />
+                  {recalculando ? "Recalculando prévia…" : aviso}
+                </p>
+              )
             )}
             {confirmado ? (
               <>
@@ -442,7 +478,7 @@ export function ImportarFuncionarios() {
                   result.token &&
                   resumo.quantidade > 0 && (
                     <Button
-                      disabled={busy}
+                      disabled={busy || faltaConfirmar}
                       onClick={() => enviar(result.token)}
                     >
                       {busy ? (

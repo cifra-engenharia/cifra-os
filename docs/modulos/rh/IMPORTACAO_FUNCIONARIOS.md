@@ -22,6 +22,10 @@ nas colunas importadas. Fórmulas nessas colunas geram erro na linha.
    do Excel recebem um aviso. O valor exibido não é incluído na mensagem salva no histórico.
    Use os filtros por situação ou busque
    por nome ou código. O percentual de linhas válidas inclui as que não precisam de alteração.
+   Quando houver linhas com erro e alterações válidas, marque **Importar apenas as linhas válidas**
+   para habilitar a confirmação. A revisão informa quantas linhas com erro ficarão de fora.
+   Se preferir corrigir tudo primeiro, escolha **Outro arquivo** e envie a planilha corrigida.
+   Cada nova prévia exige uma nova escolha se ainda houver erros.
    O botão **Importar** mostra quantas linhas serão gravadas no arquivo inteiro, independentemente
    da busca, do filtro ou da página. Erros e linhas sem alteração ficam de fora.
    Sem alterações válidas, não há botão de importação. Se os dados mudarem ou passarem 15 minutos,
