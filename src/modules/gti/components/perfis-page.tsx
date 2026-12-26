@@ -1,6 +1,10 @@
 "use client";
 
-import { LoadingIndicator, LoadingLabel, LoadingOrbit } from "@/components/ui/loading-indicator";
+import {
+  LoadingIndicator,
+  LoadingLabel,
+  LoadingOrbit,
+} from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 
 import { useEffect, useRef, useState } from "react";
@@ -9,6 +13,11 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconPlus,
+  IconApps,
+  IconBan,
+  IconCircleCheck,
+  IconEdit,
+  IconShieldLock,
   IconRefresh,
   IconSearch,
   IconShield,
@@ -24,6 +33,7 @@ import {
   QueryPageLoading,
 } from "@/core/query/query-page-state";
 import { withCorrelationId } from "@/core/http/correlation-message";
+import { TableRowActions } from "@/components/ui/table-row-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClassName } from "@/components/ui/button";
 import {
@@ -245,56 +255,57 @@ export function PerfisPage({
   const data = query.data;
   const { capabilities } = data;
   function renderActions(perfil: Perfil) {
+    const status = perfil.ativo ? "Inativar" : "Reativar";
     return (
-      <div className="flex flex-wrap gap-2 @min-[44rem]:justify-end">
-        {podeConsultarAcessos && (
-          <Link
-            className={buttonClassName("outline")}
-            href={`/gti/perfis-permissoes/${perfil.id}/portais?origem=perfis`}
-            prefetch={false}
-            aria-label={`Portais do perfil ${perfil.nome}`}
-          >
-            Portais
-          </Link>
-        )}
-        {capabilities.gerenciarPermissoes && (
-          <Button
-            variant="outline"
-            aria-label={`Permissões de ${perfil.nome}`}
-            onClick={(event) => {
-              dialogTrigger.current = event.currentTarget;
+      <TableRowActions
+        name={perfil.nome}
+        primary={
+          podeConsultarAcessos && (
+            <Link
+              className={buttonClassName(
+                "ghost",
+                "min-h-9! px-2.5! rounded-lg! text-xs! text-secondary pointer-coarse:min-h-11!",
+              )}
+              href={`/gti/perfis-permissoes/${perfil.id}/portais?origem=perfis`}
+              prefetch={false}
+              aria-label={`Portais do perfil ${perfil.nome}`}
+            >
+              <IconApps size={17} aria-hidden /> Portais
+            </Link>
+          )
+        }
+        actions={[
+          capabilities.gerenciarPermissoes && {
+            label: "Permissões",
+            accessibleLabel: "Permissões de " + perfil.nome,
+            icon: IconShieldLock,
+            onSelect: (trigger) => {
+              dialogTrigger.current = trigger;
               setPermissionsEditor(perfil);
-            }}
-          >
-            Permissões
-          </Button>
-        )}
-        {capabilities.gerenciar && (
-          <Button
-            variant="outline"
-            aria-label={`Editar ${perfil.nome}`}
-            onClick={(event) => {
-              dialogTrigger.current = event.currentTarget;
+            },
+          },
+          capabilities.gerenciar && {
+            label: "Editar",
+            accessibleLabel: "Editar " + perfil.nome,
+            icon: IconEdit,
+            onSelect: (trigger) => {
+              dialogTrigger.current = trigger;
               startEdit(perfil);
-            }}
-          >
-            Editar
-          </Button>
-        )}
-        {capabilities.alterarStatus && (
-          <Button
-            variant="outline"
-            disabled={pending}
-            onClick={(event) => {
-              dialogTrigger.current = event.currentTarget;
+            },
+          },
+          capabilities.alterarStatus && {
+            label: status,
+            accessibleLabel: status + " " + perfil.nome,
+            icon: perfil.ativo ? IconBan : IconCircleCheck,
+            danger: perfil.ativo,
+            disabled: pending,
+            onSelect: (trigger) => {
+              dialogTrigger.current = trigger;
               void loadPreview(perfil);
-            }}
-            aria-label={`${perfil.ativo ? "Inativar" : "Reativar"} ${perfil.nome}`}
-          >
-            {perfil.ativo ? "Inativar" : "Reativar"}
-          </Button>
-        )}
-      </div>
+            },
+          },
+        ]}
+      />
     );
   }
 
@@ -443,7 +454,10 @@ export function PerfisPage({
                 </thead>
                 <tbody className="divide-y divide-border">
                   {data.items.map((perfil) => (
-                    <tr key={perfil.id}>
+                    <tr
+                      key={perfil.id}
+                      className="has-[[aria-haspopup=menu][aria-expanded=true]]:bg-surface-muted"
+                    >
                       <th
                         scope="row"
                         className="max-w-md px-5 py-4 text-left font-semibold [overflow-wrap:anywhere]"
@@ -469,7 +483,7 @@ export function PerfisPage({
               {data.items.map((perfil) => (
                 <article
                   key={perfil.id}
-                  className="space-y-3 px-4 py-4 sm:px-5"
+                  className="space-y-3 px-4 py-4 sm:px-5 has-[[aria-haspopup=menu][aria-expanded=true]]:bg-surface-muted"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 [overflow-wrap:anywhere]">
@@ -735,7 +749,11 @@ export function PerfisPage({
               disabled={pending || !preview}
               onClick={() => void confirm()}
             >
-              {pending && preview ? <LoadingLabel>Confirmando…</LoadingLabel> : "Confirmar alteração"}
+              {pending && preview ? (
+                <LoadingLabel>Confirmando…</LoadingLabel>
+              ) : (
+                "Confirmar alteração"
+              )}
             </Button>
           </div>
         </DialogContent>

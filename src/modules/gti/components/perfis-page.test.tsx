@@ -54,6 +54,27 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("gerenciamento de perfis", () => {
+  it("mantém Portais visível e abre a edição pelo menu da linha", async () => {
+    const user = userEvent.setup();
+    setup(true, true, true, true);
+    const tabela = within(await screen.findByRole("table"));
+    expect(
+      tabela.getByRole("link", { name: "Portais do perfil Operador" }),
+    ).toBeVisible();
+    const trigger = tabela.getByRole("button", {
+      name: "Mais ações de Operador",
+    });
+    await user.click(trigger);
+    expect(
+      screen.getByRole("menuitem", { name: "Permissões de Operador" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("menuitem", { name: "Editar Operador" }));
+    expect(await screen.findByRole("textbox", { name: "Nome" })).toHaveValue(
+      "Operador",
+    );
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
   it("oferece nova tentativa quando a consulta de perfis falha", async () => {
     const browserUser = userEvent.setup();
     const fetch = vi
