@@ -174,9 +174,16 @@ describe("FuncionariosPageContent", () => {
 
     expect(screen.getAllByText("Analista").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Obra Recife").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Desligar" })).toBeNull();
+    const more = screen.getAllByRole("button", { name: /Mais ações/ })[0]!;
+    more.focus();
+    await browserUser.keyboard("{Enter}");
     expect(
-      screen.getAllByRole("button", { name: "Desligar" }).length,
-    ).toBeGreaterThan(0);
+      await screen.findByRole("menuitem", { name: "Desligar" }),
+    ).toBeVisible();
+    expect(screen.getByRole("separator")).toBeInTheDocument();
+    await browserUser.keyboard("{Escape}");
+    await waitFor(() => expect(more).toHaveFocus());
   });
 
   it("abre e opera os campos padronizados no drawer de cadastro", async () => {
@@ -270,12 +277,15 @@ describe("FuncionariosPageContent", () => {
     ).toHaveAttribute("type", "hidden");
   }, 10_000);
 
-  it("mostra histórico e oferece readmissão somente sem vínculo ativo", () => {
+  it("mostra histórico e oferece readmissão somente sem vínculo ativo", async () => {
     renderPage(employee(false));
     expect(screen.queryByRole("button", { name: "Desligar" })).toBeNull();
-    fireEvent.click(screen.getAllByRole("button", { name: "Readmitir" })[0]!);
+    const user = userEvent.setup();
+    await user.click(screen.getAllByRole("button", { name: /Mais ações/ })[0]!);
+    expect(screen.queryByRole("menuitem", { name: "Desligar" })).toBeNull();
+    await user.click(screen.getByRole("menuitem", { name: "Readmitir" }));
     expect(
-      screen.getByRole("heading", { name: "Readmitir funcionário" }),
+      await screen.findByRole("heading", { name: "Readmitir funcionário" }),
     ).toBeInTheDocument();
     cleanup();
     renderPage(employee(false));
@@ -339,9 +349,7 @@ describe("FuncionariosPageContent", () => {
         "Rua do Futuro",
       ),
     );
-    expect(screen.getByLabelText("Bairro (opcional)")).toHaveValue(
-      "Madalena",
-    );
+    expect(screen.getByLabelText("Bairro (opcional)")).toHaveValue("Madalena");
     expect(screen.getByLabelText("Cidade (opcional)")).toHaveValue("Recife");
     expect(screen.getByLabelText("Endereço (opcional)")).toHaveValue("");
   });

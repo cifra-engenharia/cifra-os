@@ -4,7 +4,8 @@ import { useCallback, useState } from "react";
 
 import {
   IconArrowsExchange,
-  IconEdit,
+  IconUserEdit,
+  IconFilePencil,
   IconEye,
   IconPlus,
   IconSearch,
@@ -13,6 +14,7 @@ import {
   IconUsersGroup,
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { TableRowActions } from "@/components/ui/table-row-actions";
 import { useRouter } from "next/navigation";
 
 import {
@@ -345,7 +347,7 @@ function DesktopRow({
   const active = activeLink(employee);
   const movement = active?.movimentacoes.find((item) => !item.fimEm);
   return (
-    <tr>
+    <tr className="has-[[aria-haspopup=menu][aria-expanded=true]]:bg-surface-muted">
       <td className="px-5 py-4">
         <p className="font-semibold text-foreground">{employee.nome}</p>
         <p className="mt-1 text-xs text-muted">
@@ -387,7 +389,7 @@ function MobileCard({
   const active = activeLink(employee);
   const movement = active?.movimentacoes.find((item) => !item.fimEm);
   return (
-    <article className="space-y-4 p-5">
+    <article className="space-y-4 p-5 has-[[aria-haspopup=menu][aria-expanded=true]]:bg-surface-muted">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold text-foreground">{employee.nome}</h2>
@@ -441,82 +443,58 @@ function EmployeeActions({
 }) {
   const active = activeLink(employee);
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1">
-      <Action
-        icon={IconEye}
-        label="Visualizar"
-        onClick={() => open({ type: "DETALHES", funcionario: employee })}
-      />
-      {capabilities.editar ? (
-        <Action
-          icon={IconEdit}
-          label="Editar pessoa"
-          onClick={() => open({ type: "EDITAR_PESSOA", funcionario: employee })}
-        />
-      ) : null}
-      {active && capabilities.editar ? (
-        <>
-          <Action
-            icon={IconEdit}
-            label="Editar vínculo"
-            onClick={() =>
+    <TableRowActions
+      name={employee.nome}
+      actions={[
+        {
+          label: "Visualizar",
+          icon: IconEye,
+          onSelect: () => open({ type: "DETALHES", funcionario: employee }),
+        },
+        capabilities.editar && {
+          label: "Editar pessoa",
+          icon: IconUserEdit,
+          onSelect: () =>
+            open({ type: "EDITAR_PESSOA", funcionario: employee }),
+        },
+        active &&
+          capabilities.editar && {
+            label: "Editar vínculo",
+            icon: IconFilePencil,
+            onSelect: () =>
               open({
                 type: "EDITAR_VINCULO",
                 funcionario: employee,
                 vinculo: active,
-              })
-            }
-          />
-          <Action
-            icon={IconArrowsExchange}
-            label="Alterar lotação"
-            onClick={() =>
-              open({ type: "LOTACAO", funcionario: employee, vinculo: active })
-            }
-          />
-        </>
-      ) : null}
-      {active && capabilities.desligar ? (
-        <Action
-          icon={IconUserMinus}
-          label="Desligar"
-          onClick={() =>
-            open({ type: "DESLIGAR", funcionario: employee, vinculo: active })
-          }
-          danger
-        />
-      ) : null}
-      {!active && capabilities.readmitir ? (
-        <Action
-          icon={IconUserCheck}
-          label="Readmitir"
-          onClick={() => open({ type: "READMITIR", funcionario: employee })}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-function Action({
-  icon: Icon,
-  label,
-  onClick,
-  danger = false,
-}: {
-  icon: typeof IconEye;
-  label: string;
-  onClick(): void;
-  danger?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold hover:bg-surface-strong active:translate-y-px ${danger ? "text-danger-foreground" : "text-secondary"}`}
-    >
-      <Icon aria-hidden="true" size={16} />
-      {label}
-    </button>
+              }),
+          },
+        active &&
+          capabilities.editar && {
+            label: "Alterar lotação",
+            icon: IconArrowsExchange,
+            onSelect: () =>
+              open({ type: "LOTACAO", funcionario: employee, vinculo: active }),
+          },
+        active &&
+          capabilities.desligar && {
+            label: "Desligar",
+            icon: IconUserMinus,
+            danger: true,
+            onSelect: () =>
+              open({
+                type: "DESLIGAR",
+                funcionario: employee,
+                vinculo: active,
+              }),
+          },
+        !active &&
+          capabilities.readmitir && {
+            label: "Readmitir",
+            icon: IconUserCheck,
+            onSelect: () => open({ type: "READMITIR", funcionario: employee }),
+          },
+      ]}
+    />
   );
 }
 
