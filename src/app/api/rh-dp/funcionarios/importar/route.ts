@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -67,6 +68,7 @@ async function conteudo(request: Request) {
   return Buffer.concat(chunks);
 }
 export async function POST(request: Request) {
+  let etapa = "autorizacao";
   try {
     const { usuarioId } = await requirePermission(
       FUNCIONARIO_PERMISSIONS.importar,
@@ -83,7 +85,9 @@ export async function POST(request: Request) {
     }
     if (!nome || nome.length > 255 || nome.includes("\0"))
       throw new ErroImportacao("Nome de arquivo inválido.");
+    etapa = "leitura";
     const rows = await lerArquivo(nome, await conteudo(request));
+    etapa = token ? "confirmacao" : "previa";
     return privateApiJson(
       await importar(prisma, rows, {
         usuarioId,
@@ -98,14 +102,39 @@ export async function POST(request: Request) {
     if (e instanceof ErroImportacao)
       return privateApiJson({ mensagem: e.message }, { status: e.status });
     const res = privateApiError(e);
-    return res.status === 500
-      ? privateApiJson(
-          {
-            mensagem:
-              "Não foi possível concluir a importação. Revise a prévia e tente novamente.",
-          },
-          { status: 500 },
-        )
-      : res;
+    if (res.status !== 500) return res;
+    const correlationId = randomUUID();
+    const erro = e as {
+      code?: unknown;
+      meta?: {
+        code?: unknown;
+        driverAdapterError?: { cause?: { originalCode?: unknown } };
+      };
+    } | null;
+    const codigo = (valor: unknown) =>
+      typeof valor === "string" && /^[A-Z0-9]{5}$/.test(valor)
+        ? valor
+        : undefined;
+    // As mensagens do Prisma podem conter parâmetros da consulta e dados pessoais.
+    console.error(
+      JSON.stringify({
+        event: "rh.importacao.falha",
+        correlationId,
+        etapa,
+        code: codigo(erro?.code),
+        sqlState: codigo(
+          erro?.meta?.code ??
+            erro?.meta?.driverAdapterError?.cause?.originalCode,
+        ),
+      }),
+    );
+    return privateApiJson(
+      {
+        mensagem:
+          "Não foi possível concluir a importação. Confira a listagem antes de tentar novamente.",
+        correlationId,
+      },
+      { status: 500, headers: { "X-Correlation-ID": correlationId } },
+    );
   }
 }

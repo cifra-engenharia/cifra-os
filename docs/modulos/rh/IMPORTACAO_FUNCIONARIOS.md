@@ -90,7 +90,13 @@ Repetir o arquivo deve manter esse resultado.
 O servidor exige `rh.funcionarios.importar` nos modelos, na prévia e na confirmação.
 O arquivo é lido em memória. O navegador o reenvia ao confirmar e o servidor confere
 a assinatura da prévia, vinculada ao usuário, ao conteúdo relevante e à situação no banco.
-As linhas rejeitadas não impedem linhas independentes. Falha técnica reverte o lote inteiro,
+As linhas rejeitadas não impedem linhas independentes. A confirmação usa um bloqueio exclusivo
+por importação, compartilhado em modo de leitura pelos cadastros manuais que reservam CPF ou
+código. Se outra operação já ocupar o bloqueio, aguarde e gere outra prévia. As inserções
+são divididas em grupos de até 500 dentro de uma única transação. Em caso de erro inesperado,
+informe ao suporte o código de rastreamento exibido na tela. O evento `rh.importacao.falha`
+registra a etapa e códigos técnicos, sem incluir dados da planilha.
+Falha técnica reverte o lote inteiro,
 inclusive os itens do relatório e a auditoria. Uma nova movimentação recebe origem
 `IMPORTACAO` e início no instante da importação. Para vínculos históricos já encerrados,
 a movimentação também é encerrada nesse instante. As datas trabalhistas ficam no vínculo.

@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
+import { withCorrelationId } from "@/core/http/correlation-message";
 import {
   IconUpload,
   IconUsersPlus,
@@ -130,7 +131,7 @@ export function ImportarFuncionarios() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.mensagem);
+        setError(withCorrelationId(data.mensagem, data.correlationId));
         setIgnorarPrazo(false);
         setResult(undefined);
         return;
