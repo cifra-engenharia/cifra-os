@@ -5,6 +5,11 @@ import { expect, it, afterEach, afterAll } from "vitest";
 import { prismaTest as db } from "@/core/database/prisma-test";
 import { createFuncionarioPessoaData } from "../funcionario-fixtures";
 import { importar } from "@/modules/rh/funcionarios/importacao/importacao.service";
+import { PrismaFuncionarioRepository } from "@/modules/rh/funcionarios/funcionarios.repository";
+import {
+  consultar,
+  transacao,
+} from "@/modules/rh/funcionarios/importacao/importacao.repository";
 import { isValidCpf } from "@/core/forms/cpf";
 const secret = randomBytes(32);
 const prefix = randomUUID();
@@ -222,3 +227,64 @@ it("reverte o lote inteiro se a gravação do relatório falhar", async () => {
   await expect(run(token, id)).rejects.toThrow();
   expect(await db.funcionario.count({ where: { cpf: documento } })).toBe(0);
 });
+
+it("evita espera entre uma confirmação e cadastros manuais concorrentes", async () => {
+  const { rows, run, documento } = await setup();
+  const { token } = await run();
+  const repo = new PrismaFuncionarioRepository(db);
+  const chave = "funcionario:cpf:" + documento;
+  await repo.withTransaction(async (tx) => {
+    await tx.acquireLocks([chave]);
+    await expect(run(token)).rejects.toMatchObject({ status: 409 });
+  });
+  await transacao(db, async (tx) => {
+    await consultar(tx, rows, true);
+    await expect(
+      repo.withTransaction(async (manual) => manual.acquireLocks([chave])),
+    ).rejects.toMatchObject({ code: "IMPORTACAO_EM_ANDAMENTO" });
+  });
+});
+it("confirma planilha grande com erros sem reservar milhares de bloqueios", async () => {
+  const { rows, run } = await setup();
+  const [novo, anterior, invalido] = rows;
+  rows.length = 0;
+  const usados = new Set(
+    (await db.funcionario.findMany({ select: { cpf: true } })).map(
+      (p) => p.cpf,
+    ),
+  );
+  function adicionar(modelo: typeof novo, documento: string) {
+    const valores = [...modelo.valores];
+    valores[0] = prefix + rows.length;
+    valores[18] = documento;
+    rows.push({ numero: rows.length + 2, valores });
+  }
+  for (let i = 0; i < 4081; i++) {
+    let documento = cpf();
+    while (usados.has(documento)) documento = cpf();
+    usados.add(documento);
+    if (i < 420) adicionar(anterior, documento);
+    adicionar(i < 3817 ? novo : invalido, documento);
+  }
+  const previa = await run();
+  expect(previa.token).toBeTruthy();
+  const resultado = await run(previa.token);
+  expect(
+    await db.itemImportacaoFuncionario.count({
+      where: { importacaoId: resultado.lote, resultado: "IMPORTADO" },
+    }),
+  ).toBe(4237);
+  expect(
+    await db.itemImportacaoFuncionario.count({
+      where: { importacaoId: resultado.lote, resultado: "REJEITADO" },
+    }),
+  ).toBe(264);
+  const bloqueios = await transacao(db, async (tx) => {
+    await consultar(tx, rows, true);
+    const [registro] = await tx.$queryRaw<
+      { total: number }[]
+    >`SELECT count(*)::int AS total FROM pg_locks WHERE pid=pg_backend_pid() AND locktype='advisory'`;
+    return registro.total;
+  });
+  expect(bloqueios).toBe(1);
+}, 120000);

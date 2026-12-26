@@ -155,6 +155,22 @@ class PrismaFuncionarioTransaction implements FuncionarioTransaction {
   constructor(private readonly transaction: Prisma.TransactionClient) {}
 
   async acquireLocks(keys: string[]): Promise<void> {
+    // Cadastros manuais podem ocorrer em paralelo, mas não durante a confirmação de um lote.
+    if (
+      keys.some(
+        (key) =>
+          key.startsWith("funcionario:cpf:") ||
+          key.startsWith("vinculo:codigo:"),
+      )
+    ) {
+      const [lock] = await this.transaction.$queryRaw<
+        { disponivel: boolean }[]
+      >`
+        SELECT pg_try_advisory_xact_lock_shared(hashtextextended('rh:importacao:funcionarios',0)) AS disponivel
+      `;
+      if (!lock.disponivel)
+        throw new FuncionarioError("IMPORTACAO_EM_ANDAMENTO");
+    }
     for (const key of [...new Set(keys)].sort()) {
       await this.transaction.$queryRaw`
         SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))::text AS acquired

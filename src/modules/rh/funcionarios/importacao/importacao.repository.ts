@@ -4,7 +4,7 @@ import { currentAuditIncorporation } from "@/modules/auth/incorporacao/request-c
 import { attributedAudit } from "@/core/audit/audit-attribution.server";
 import { normalizeDigits } from "../funcionarios.schemas";
 import type { Base, Operacao } from "./planejar";
-import type { Linha, Registro } from "./tipos";
+import { ErroImportacao, type Linha, type Registro } from "./tipos";
 
 type Tx = Prisma.TransactionClient;
 export function transacao<T>(db: PrismaClient, fn: (tx: Tx) => Promise<T>) {
@@ -33,12 +33,15 @@ export async function consultar(
     ),
   ];
   if (confirmar) {
-    const keys = [
-      ...cpfs.map((c) => "funcionario:cpf:" + c),
-      ...codes.map((c) => "vinculo:codigo:" + c),
-    ].sort();
-    if (keys.length)
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(k,0))::text FROM unnest(ARRAY[${Prisma.join(keys)}]::text[]) AS t(k)`;
+    // Um bloqueio por transação, independentemente da quantidade de CPFs e códigos.
+    const [lock] = await tx.$queryRaw<{ disponivel: boolean }[]>`
+      SELECT pg_try_advisory_xact_lock(hashtextextended('rh:importacao:funcionarios',0)) AS disponivel
+    `;
+    if (!lock.disponivel)
+      throw new ErroImportacao(
+        "Outro cadastro ou importação está em andamento. Aguarde e gere uma nova prévia.",
+        409,
+      );
   }
   const pessoas = await tx.funcionario.findMany({
     where: { cpf: { in: cpfs } },
@@ -72,6 +75,15 @@ function preenchidos<T extends object>(data: T) {
   return Object.fromEntries(
     Object.entries(data).filter(([, v]) => v != null),
   ) as Partial<T>;
+}
+async function inserirEmLotes<T>(
+  dados: T[],
+  inserir: (lote: T[]) => Promise<unknown>,
+) {
+  // As consultas menores continuam na mesma transação, inclusive relatório e auditoria.
+  const tamanho = 500;
+  for (let i = 0; i < dados.length; i += tamanho)
+    await inserir(dados.slice(i, i + tamanho));
 }
 export async function gravar(
   tx: Tx,
@@ -203,11 +215,13 @@ export async function gravar(
       );
     }
   }
-  if (pessoas.length) await tx.funcionario.createMany({ data: pessoas });
-  if (vinculos.length)
-    await tx.vinculoFuncionario.createMany({ data: vinculos });
-  if (movimentos.length)
-    await tx.movimentacaoFuncionario.createMany({ data: movimentos });
+  await inserirEmLotes(pessoas, (data) => tx.funcionario.createMany({ data }));
+  await inserirEmLotes(vinculos, (data) =>
+    tx.vinculoFuncionario.createMany({ data }),
+  );
+  await inserirEmLotes(movimentos, (data) =>
+    tx.movimentacaoFuncionario.createMany({ data }),
+  );
   await tx.importacaoFuncionario.create({
     data: {
       id: lote,
@@ -224,22 +238,24 @@ export async function gravar(
       ).length,
     },
   });
-  await tx.itemImportacaoFuncionario.createMany({
-    data: linhas.map((l) => ({
-      importacaoId: lote,
-      numeroLinha: l.numero,
-      resultado:
-        l.acao === "Erro"
-          ? "REJEITADO"
-          : l.acao === "Sem alteração"
-            ? encerrados.has(l.numero)
-              ? "JA_CADASTRADO_INATIVO"
-              : "JA_CADASTRADO_ATIVO"
-            : "IMPORTADO",
-      mensagem: [l.acao, l.mensagem].filter(Boolean).join(" — "),
-    })),
-  });
+  await inserirEmLotes(linhas, (grupo) =>
+    tx.itemImportacaoFuncionario.createMany({
+      data: grupo.map((l) => ({
+        importacaoId: lote,
+        numeroLinha: l.numero,
+        resultado:
+          l.acao === "Erro"
+            ? "REJEITADO"
+            : l.acao === "Sem alteração"
+              ? encerrados.has(l.numero)
+                ? "JA_CADASTRADO_INATIVO"
+                : "JA_CADASTRADO_ATIVO"
+              : "IMPORTADO",
+        mensagem: [l.acao, l.mensagem].filter(Boolean).join(" — "),
+      })),
+    }),
+  );
   auditar("IMPORTACAO_FUNCIONARIO", lote, "IMPORTAR", []);
-  await tx.auditoria.createMany({ data: auditorias });
+  await inserirEmLotes(auditorias, (data) => tx.auditoria.createMany({ data }));
   return lote;
 }

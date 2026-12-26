@@ -11,6 +11,7 @@ export type FuncionarioErrorCode =
   | "CARGO_INATIVO_OU_INEXISTENTE"
   | "CONTRATO_INATIVO_OU_INEXISTENTE"
   | "CONFLITO_VERSAO"
+  | "IMPORTACAO_EM_ANDAMENTO"
   | "MOVIMENTACAO_ATUAL_INEXISTENTE"
   | "DATAS_INCOERENTES";
 
@@ -29,6 +30,8 @@ const messages: Record<FuncionarioErrorCode, string> = {
   CONTRATO_INATIVO_OU_INEXISTENTE: "Selecione um centro de custo ativo.",
   CONFLITO_VERSAO:
     "Os dados foram alterados por outra pessoa. Atualize a página e tente novamente.",
+  IMPORTACAO_EM_ANDAMENTO:
+    "Uma importação de funcionários está em andamento. Aguarde e tente novamente.",
   MOVIMENTACAO_ATUAL_INEXISTENTE:
     "A lotação atual do vínculo não foi encontrada.",
   DATAS_INCOERENTES:
