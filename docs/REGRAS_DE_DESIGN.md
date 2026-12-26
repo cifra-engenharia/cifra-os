@@ -12,6 +12,19 @@ confirmações. Preserve rótulos acessíveis, navegação por teclado e foco vi
 Use as cores semânticas de `src/app/globals.css`, com suporte aos temas claro
 e escuro. Status devem ter texto, mesmo quando acompanhados de cor ou ícone.
 
+### Ações por linha
+
+Use `TableRowActions` de `src/components/ui/table-row-actions.tsx` nas tabelas
+com várias ações e nos cartões equivalentes. Considere apenas as ações permitidas
+para aquela pessoa e aquele registro. Com uma ou duas ações, mantenha os atalhos
+visíveis. A partir de três, deixe a principal à direita da linha, ao lado do
+botão de três pontos **Mais ações**. Prefira a consulta do registro como principal.
+
+Identifique o registro no nome acessível do botão. Coloque ações como **Desligar**
+e **Inativar** no fim do menu, separadas e com a cor de risco. Preserve as
+confirmações existentes. Ao fechar o menu com Esc ou sair de uma janela aberta
+por ele, devolva o foco ao botão da linha.
+
 ### Carregamento de informações
 
 Use `LoadingIndicator` de `src/components/ui/loading-indicator.tsx` nas áreas
