@@ -3,9 +3,16 @@
 import Link from "next/link";
 import { parametrosListaUsuarios } from "../usuarios-lista-parametros";
 import { useRouter } from "next/navigation";
-import { IncorporacaoAction } from "@/modules/auth/incorporacao/incorporacao.client";
-import { UsuarioPerfisAction } from "@/modules/gti/components/usuario-perfis-editor";
-import { IconSearch } from "@tabler/icons-react";
+import { useIncorporacao } from "@/modules/auth/incorporacao/incorporacao.client";
+import { useUsuarioPerfisAction } from "@/modules/gti/components/usuario-perfis-editor";
+import { TableRowActions } from "@/components/ui/table-row-actions";
+import {
+  IconSearch,
+  IconUserShield,
+  IconMail,
+  IconUserCog,
+  IconArrowsExchange,
+} from "@tabler/icons-react";
 
 import { PageContainer } from "@/core/layout/page-container";
 import { Combobox } from "@/components/ui/combobox";
@@ -22,8 +29,8 @@ import type { UsuarioPresentation } from "../usuarios.presentation";
 import { UsuarioDetailDrawer } from "./usuario-detail-drawer";
 import { UltimoLogin } from "./ultimo-login";
 import { CriarUsuarioDialog } from "./criar-usuario-dialog";
-import { UsuarioStatusAction } from "./usuario-status-dialog";
-import { UsuarioEmailAction } from "./usuario-email-dialog";
+import { useUsuarioStatusAction } from "./usuario-status-dialog";
+import { useUsuarioEmailAction } from "./usuario-email-dialog";
 
 export type UsuariosPageData = {
   items: UsuarioPresentation[];
@@ -198,7 +205,10 @@ export function UsuariosPageContent({
               </thead>
               <tbody className="divide-y divide-border">
                 {items.map((item) => (
-                  <tr key={item.id}>
+                  <tr
+                    key={item.id}
+                    className="has-[[aria-haspopup=menu][aria-expanded=true]]:bg-surface-muted"
+                  >
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         <UsuarioAvatar
@@ -235,27 +245,7 @@ export function UsuariosPageContent({
                       <UltimoLogin value={item.ultimoLogin} />
                     </td>
                     <td className="px-5 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <UsuarioDetailDrawer
-                          id={item.id}
-                          label={item.nome ?? item.email}
-                        />
-                        {capabilities.gerenciarPerfis && (
-                          <UsuarioPerfisAction id={item.id} />
-                        )}
-                        {capabilities.alterarStatus &&
-                          item.tipo === "REGULAR" && (
-                            <UsuarioStatusAction id={item.id} />
-                          )}
-                        {item.podeIncorporar ? (
-                          <IncorporacaoAction targetId={item.id} />
-                        ) : (
-                          <Actions capabilities={capabilities} />
-                        )}
-                        {capabilities.editar && item.tipo === "REGULAR" && (
-                          <UsuarioEmailAction id={item.id} />
-                        )}
-                      </div>
+                      <UserActions item={item} capabilities={capabilities} />
                     </td>
                   </tr>
                 ))}
@@ -323,23 +313,62 @@ function labelStatus(status: UsuariosPageData["filters"]["status"]) {
       ? "Ativo"
       : "Inativo";
 }
-function Actions({
+function UserActions({
+  item,
   capabilities,
 }: {
+  item: UsuarioPresentation;
   capabilities: UsuariosPageData["capabilities"];
 }) {
-  const labels = [capabilities.editar ? "Editar" : null].filter(Boolean);
-  if (
-    !labels.length &&
-    (capabilities.gerenciarPerfis || capabilities.alterarStatus)
-  )
-    return null;
+  const profiles = useUsuarioPerfisAction(item.id);
+  const status = useUsuarioStatusAction(item.id);
+  const email = useUsuarioEmailAction(item.id);
+  const access = useIncorporacao(item.id);
+  const regular = item.tipo === "REGULAR";
+  const name = item.nome ?? item.email;
   return (
-    <span className="text-xs text-muted">
-      {labels.length ? labels.join(" · ") : "Somente consulta"}
-    </span>
+    <>
+      <TableRowActions
+        name={name}
+        primary={<UsuarioDetailDrawer id={item.id} label={name} />}
+        actions={[
+          capabilities.gerenciarPerfis && {
+            label: "Gerenciar perfis",
+            icon: IconUserShield,
+            onSelect: profiles.onSelect,
+          },
+          regular &&
+            capabilities.editar && {
+              label: "Alterar e-mail",
+              icon: IconMail,
+              onSelect: email.onSelect,
+            },
+          item.podeIncorporar && {
+            label: "Incorporar",
+            icon: IconArrowsExchange,
+            disabled: access.pending,
+            onSelect: () => void access.change(),
+          },
+          regular &&
+            capabilities.alterarStatus && {
+              label: "Alterar status",
+              icon: IconUserCog,
+              onSelect: status.onSelect,
+            },
+        ]}
+      />
+      {capabilities.gerenciarPerfis && profiles.content}
+      {regular && capabilities.editar && email.content}
+      {regular && capabilities.alterarStatus && status.content}
+      {item.podeIncorporar && access.error && (
+        <p role="alert" className="mt-1 text-sm text-danger-foreground">
+          {access.error}
+        </p>
+      )}
+    </>
   );
 }
+
 function Pagination({
   caminhoLista,
   pagina,

@@ -25,13 +25,16 @@ type RequestFn = (
 const button =
   "min-h-11 cursor-pointer rounded-xl border border-border px-5 py-2 text-sm font-semibold hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35 disabled:cursor-not-allowed disabled:opacity-50";
 async function request(path: string, method = "GET", body?: unknown) {
-  const response = await fetchWithAccessContext(`/api/administracao/usuarios${path}`, {
-    method,
-    credentials: "same-origin",
-    cache: "no-store",
-    headers: { "Content-Type": "application/json" },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  const response = await fetchWithAccessContext(
+    `/api/administracao/usuarios${path}`,
+    {
+      method,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    },
+  );
   const result = await response.json();
   if (!response.ok)
     throw new Error(
@@ -42,7 +45,7 @@ async function request(path: string, method = "GET", body?: unknown) {
     );
   return result;
 }
-export function UsuarioEmailAction({ id }: { id: string }) {
+export function useUsuarioEmailAction(id: string) {
   const [open, setOpen] = useState(false),
     [saved, setSaved] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -52,39 +55,36 @@ export function UsuarioEmailAction({ id }: { id: string }) {
     setOpen(false);
     trigger.current?.focus();
   };
-  return (
-    <>
-      <button
-        ref={trigger}
-        type="button"
-        onClick={() => {
-          setSaved(false);
-          setOpen(true);
-        }}
-        className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 text-xs font-semibold text-secondary hover:bg-surface-strong focus-visible:outline-2 focus-visible:outline-focus"
-      >
-        Alterar e-mail
-      </button>
-      {saved && (
-        <span role="status" className="sr-only">
-          E-mail atualizado. É necessário entrar novamente com o novo endereço.
-        </span>
-      )}
-      {open && (
-        <UsuarioEmailDialog
-          id={id}
-          request={request}
-          onClose={close}
-          onSaved={() => {
-            close();
-            setSaved(true);
-            void client.invalidateQueries({ queryKey: usuarioQueryKeys.all });
-            router.refresh();
-          }}
-        />
-      )}
-    </>
-  );
+  return {
+    onSelect(button: HTMLButtonElement) {
+      trigger.current = button;
+      setSaved(false);
+      setOpen(true);
+    },
+    content: (
+      <>
+        {saved && (
+          <span role="status" className="sr-only">
+            E-mail atualizado. É necessário entrar novamente com o novo
+            endereço.
+          </span>
+        )}
+        {open && (
+          <UsuarioEmailDialog
+            id={id}
+            request={request}
+            onClose={close}
+            onSaved={() => {
+              close();
+              setSaved(true);
+              void client.invalidateQueries({ queryKey: usuarioQueryKeys.all });
+              router.refresh();
+            }}
+          />
+        )}
+      </>
+    ),
+  };
 }
 export function UsuarioEmailDialog({
   id,
@@ -192,7 +192,9 @@ export function UsuarioEmailDialog({
         >
           <div className="min-h-0 space-y-4 overflow-y-auto p-5 sm:p-7">
             {pending && (
-              <LoadingIndicator label={data ? "Alterando e-mail…" : "Carregando usuário…"} />
+              <LoadingIndicator
+                label={data ? "Alterando e-mail…" : "Carregando usuário…"}
+              />
             )}
             {error && (
               <p

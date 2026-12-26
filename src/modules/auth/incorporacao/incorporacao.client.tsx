@@ -157,7 +157,7 @@ export function AccessContextProvider({
 export function IncorporacaoBanner({ email }: { email: string }) {
   return (
     <div className="grid shrink-0 grid-cols-[3.75rem_minmax(0,1fr)_3.75rem] items-center gap-x-2 border-b border-border bg-accent-soft px-3 text-accent-foreground sm:grid-cols-[10rem_minmax(0,1fr)_10rem] sm:px-4 lg:px-7">
-      <IncorporacaoAction targetId={null} />
+      <SairDaIncorporacao />
       <p
         role="status"
         className="col-start-2 min-w-0 py-1 text-center text-xs leading-tight sm:text-sm"
@@ -169,7 +169,7 @@ export function IncorporacaoBanner({ email }: { email: string }) {
   );
 }
 
-export function IncorporacaoAction({ targetId }: { targetId: string | null }) {
+export function useIncorporacao(targetId: string | null) {
   const revision = useContext(RevisionContext);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -207,29 +207,24 @@ export function IncorporacaoAction({ targetId }: { targetId: string | null }) {
     }
   }
 
+  return { pending, error, change };
+}
+
+function SairDaIncorporacao() {
+  const { pending, error, change } = useIncorporacao(null);
   return (
-    <div className={targetId ? undefined : "min-w-0 justify-self-start"}>
+    <div className="min-w-0 justify-self-start">
       <Button
         type="button"
         variant="ghost"
-        className={
-          targetId
-            ? "whitespace-nowrap text-secondary"
-            : "min-h-11! gap-1.5 whitespace-nowrap px-1.5! py-0! text-xs sm:min-h-9! sm:text-sm pointer-coarse:min-h-11!"
-        }
-        aria-label={targetId ? undefined : "Sair da incorporação"}
+        className="min-h-11! gap-1.5 whitespace-nowrap px-1.5! py-0! text-xs sm:min-h-9! sm:text-sm pointer-coarse:min-h-11!"
+        aria-label="Sair da incorporação"
         disabled={pending}
         onClick={() => void change()}
       >
-        {targetId ? (
-          "Incorporar"
-        ) : (
-          <>
-            <IconArrowLeft size={18} aria-hidden="true" />
-            <span className="sm:hidden">Sair</span>
-            <span className="hidden sm:inline">Sair da incorporação</span>
-          </>
-        )}
+        <IconArrowLeft size={18} aria-hidden="true" />
+        <span className="sm:hidden">Sair</span>
+        <span className="hidden sm:inline">Sair da incorporação</span>
       </Button>
       {error ? (
         <p role="alert" className="mt-1 text-sm text-danger">

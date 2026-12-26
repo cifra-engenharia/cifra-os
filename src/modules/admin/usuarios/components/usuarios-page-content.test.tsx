@@ -61,6 +61,56 @@ afterEach(() => {
 });
 
 describe("gerenciar perfis na lista de usuários", () => {
+  it("agrupa apenas ações permitidas e mantém detalhes visíveis", async () => {
+    request
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          usuario: {
+            email,
+            tipoUsuario: "REGULAR",
+            status: "ATIVO",
+            perfilIds: [],
+          },
+          catalogo: [{ id: "operador", nome: "Operador", ativo: true }],
+        }),
+      );
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <UsuariosPageContent
+          {...page}
+          capabilities={{ ...page.capabilities, editar: true }}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Detalhes" })).toBeVisible();
+    const trigger = screen.getByRole("button", { name: "Mais ações de Ana" });
+    trigger.focus();
+    await user.keyboard("{ArrowDown}");
+    expect(
+      screen.getByRole("menuitem", { name: "Alterar e-mail" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("menuitem", { name: "Alterar status" }),
+    ).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Incorporar" })).toBeNull();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("menuitem", { name: "Gerenciar perfis" }),
+      ).toHaveFocus(),
+    );
+    await user.keyboard("{ArrowDown}");
+    expect(
+      screen.getByRole("menuitem", { name: "Alterar e-mail" }),
+    ).toHaveFocus();
+    await user.keyboard("{ArrowUp}{Enter}");
+    expect(
+      await screen.findByRole("dialog", { name: "Gerenciar perfis" }),
+    ).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
   it.each(["gti", "administracao"] as const)(
     "mantém a lista, os filtros e a página ao abrir e fechar em %s",
     async (origem) => {

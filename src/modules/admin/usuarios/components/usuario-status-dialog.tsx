@@ -25,13 +25,16 @@ type RequestFn = (
 const button =
   "min-h-11 cursor-pointer rounded-xl border border-border px-5 py-2 text-sm font-semibold hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35 disabled:cursor-not-allowed disabled:opacity-50";
 async function request(path: string, method = "GET", body?: unknown) {
-  const response = await fetchWithAccessContext(`/api/administracao/usuarios${path}`, {
-    method,
-    credentials: "same-origin",
-    cache: "no-store",
-    headers: { "Content-Type": "application/json" },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  const response = await fetchWithAccessContext(
+    `/api/administracao/usuarios${path}`,
+    {
+      method,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    },
+  );
   const result = await response.json();
   if (!response.ok)
     throw new Error(
@@ -42,7 +45,7 @@ async function request(path: string, method = "GET", body?: unknown) {
     );
   return result;
 }
-export function UsuarioStatusAction({ id }: { id: string }) {
+export function useUsuarioStatusAction(id: string) {
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -52,39 +55,35 @@ export function UsuarioStatusAction({ id }: { id: string }) {
     setOpen(false);
     trigger.current?.focus();
   }
-  return (
-    <>
-      <button
-        ref={trigger}
-        type="button"
-        onClick={() => {
-          setSaved(false);
-          setOpen(true);
-        }}
-        className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 text-xs font-semibold text-secondary hover:bg-surface-strong focus-visible:outline-2 focus-visible:outline-focus"
-      >
-        Alterar status
-      </button>
-      {saved && (
-        <span role="status" className="sr-only">
-          Status atualizado.
-        </span>
-      )}
-      {open && (
-        <UsuarioStatusDialog
-          id={id}
-          request={request}
-          onClose={close}
-          onSaved={() => {
-            close();
-            setSaved(true);
-            void client.invalidateQueries({ queryKey: usuarioQueryKeys.all });
-            router.refresh();
-          }}
-        />
-      )}
-    </>
-  );
+  return {
+    onSelect(button: HTMLButtonElement) {
+      trigger.current = button;
+      setSaved(false);
+      setOpen(true);
+    },
+    content: (
+      <>
+        {saved && (
+          <span role="status" className="sr-only">
+            Status atualizado.
+          </span>
+        )}
+        {open && (
+          <UsuarioStatusDialog
+            id={id}
+            request={request}
+            onClose={close}
+            onSaved={() => {
+              close();
+              setSaved(true);
+              void client.invalidateQueries({ queryKey: usuarioQueryKeys.all });
+              router.refresh();
+            }}
+          />
+        )}
+      </>
+    ),
+  };
 }
 export function UsuarioStatusDialog({
   id,
@@ -177,7 +176,9 @@ export function UsuarioStatusDialog({
         >
           <div className="min-h-0 space-y-4 overflow-y-auto p-5 sm:p-7">
             {pending && (
-              <LoadingIndicator label={data ? "Salvando alteração…" : "Carregando usuário…"} />
+              <LoadingIndicator
+                label={data ? "Salvando alteração…" : "Carregando usuário…"}
+              />
             )}
             {error && (
               <p

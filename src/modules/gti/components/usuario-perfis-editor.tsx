@@ -71,30 +71,22 @@ export function AtribuicoesUsuario({
   );
 }
 
-export function UsuarioPerfisAction({ id }: { id: string }) {
+export function useUsuarioPerfisAction(id: string) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-
-  return (
-    <>
-      <button
-        ref={trigger}
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 text-xs font-semibold text-secondary hover:bg-surface-strong focus-visible:outline-2 focus-visible:outline-focus"
-      >
-        Gerenciar perfis
-      </button>
-      {open && (
-        <UsuarioPerfisDialog
-          id={id}
-          finalFocus={trigger}
-          onClose={() => setOpen(false)}
-        />
-      )}
-    </>
-  );
+  return {
+    onSelect(button: HTMLButtonElement) {
+      trigger.current = button;
+      setOpen(true);
+    },
+    content: open && (
+      <UsuarioPerfisDialog
+        id={id}
+        finalFocus={trigger}
+        onClose={() => setOpen(false)}
+      />
+    ),
+  };
 }
 
 function UsuarioPerfisDialog({
@@ -246,7 +238,9 @@ export function UsuarioPerfisEditor({
               </p>
             )}
             {pending && (
-              <LoadingIndicator label={data ? "Processando alteração…" : "Carregando perfis…"} />
+              <LoadingIndicator
+                label={data ? "Processando alteração…" : "Carregando perfis…"}
+              />
             )}
             {data?.usuario.tipoUsuario === "ADMIN" && (
               <p className="text-sm text-muted">
