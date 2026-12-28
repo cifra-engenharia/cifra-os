@@ -94,7 +94,7 @@ inicial do **Mapa de usuários** (`/`). O menu **Portais** (`/portais`) continua
 disponível para todos os usuários autenticados (o Admin escolhe o estado e as
 contas regulares seguem para o estado de lotação). Quando **Portais básicos** é
 o único perfil ativo de uma conta regular e está sem permissões de módulos, a
-navegação principal oferece **Início** e **Portais** na sidebar expandida,
+navegação principal oferece **Início**, **Calendário**, **Portais** e **Endereços** na sidebar expandida,
 compacta e no menu móvel. A visibilidade de cada portal continua vinculada aos
 perfis e locais cadastrados.
 
@@ -145,19 +145,21 @@ desabilitar um item visual não substitui autorização de rota e de service.
 Na sidebar expandida, os módulos com subdivisões iniciam recolhidos, exceto o
 módulo que contém a rota atual. A seta posicionada no extremo direito abre ou
 fecha somente aquele módulo, permitindo manter vários grupos abertos ao mesmo tempo.
-As subdivisões aparecem abaixo do item principal, sem linha vertical de conexão.
+As subdivisões aparecem abaixo do item principal.
 Na sidebar expandida e no menu móvel, elas abrem e fecham com uma transição
 breve que respeita a preferência por movimento reduzido.
-O módulo da rota atual é identificado por uma faixa amarela de 6 px na borda
-esquerda da sidebar, sem fundo persistente no botão. Abrir ou recolher um grupo
-não altera essa identificação.
+Na sidebar expandida e no menu móvel, **Acesso direto** reúne Início, Calendário,
+Portais e Endereços. **Módulos** aparece apenas quando há grupos disponíveis.
+A navegação mantém os emojis e usa as cores de superfície do tema atual.
+No computador, a largura e a posição dos ícones mudam juntas em 360 ms.
+Os textos desaparecem antes de faltar espaço e reaparecem durante a expansão.
+A preferência por movimento reduzido desativa essa animação.
 
-A subdivisão ativa recebe fundo amarelo suave, cantos de 8 px e uma bolinha de
-8 px antes do texto. As demais reservam esse espaço para manter os rótulos
-alinhados. O padrão também se aplica ao drawer móvel e aos subitens do painel
-flutuante compacto; no modo compacto, a faixa continua indicando o módulo ativo.
-As cores usam os tokens semânticos dos temas claro e escuro, preservando os
-efeitos de hover, foco e a identificação acessível da página atual.
+O grupo aberto recebe fundo neutro. Linhas conectam as subdivisões e um ponto
+amarelo marca a página atual, que também recebe fundo amarelo suave. O mesmo
+fundo identifica o acesso direto ativo ou o módulo atual quando recolhido.
+Na sidebar compacta, o destaque permanece no ícone do módulo e o painel
+flutuante conserva o indicador junto ao rótulo da página ativa.
 
 Na sidebar compacta, itens diretos apresentam tooltip ao receber hover ou foco.
 Ao clicar em um módulo com subdivisões, o sistema abre um único painel flutuante
@@ -177,7 +179,7 @@ privadas. As subdivisões são:
   permissões.
 
 A marca e o controle não ocupam espaço dentro da sidebar. Por isso, o título
-`Módulos` e os links começam no topo útil da navegação.
+`Acesso direto` e os links começam no topo útil da navegação.
 
 ## Barra institucional
 

@@ -2,6 +2,72 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+.sidebar-shell {
+  --sidebar-motion: 360ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-shell {
+    transition: width var(--sidebar-motion);
+  }
+
+  .sidebar-shell .sidebar-row {
+    transition:
+      padding-left var(--sidebar-motion),
+      background-color 150ms,
+      color 150ms;
+  }
+
+  .sidebar-shell .sidebar-label {
+    transition: opacity 150ms ease-out 130ms;
+  }
+
+  .sidebar-shell .sidebar-heading {
+    transition:
+      height var(--sidebar-motion),
+      opacity 150ms ease-out 130ms;
+  }
+
+  .sidebar-shell [data-compact] :is(.sidebar-label, .sidebar-heading) {
+    transition-delay: 0ms;
+  }
+}
+
+.sidebar-shell [data-compact] :is(.sidebar-label, .sidebar-heading) {
+  opacity: 0;
+}
+
+.sidebar-shell [data-compact] .sidebar-heading {
+  height: 0;
+}
+
+/* Each branch ends at the label's midpoint, including wrapped labels. */
+.sidebar-tree > li::before,
+.sidebar-tree > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: -1.375rem;
+  border-left: 1px solid var(--border-strong);
+  pointer-events: none;
+}
+
+.sidebar-tree > li::before {
+  top: -0.25rem;
+  bottom: 50%;
+  width: 1rem;
+  border-bottom: 1px solid var(--border-strong);
+  border-bottom-left-radius: 0.375rem;
+}
+
+.sidebar-tree > li:not(:last-child)::after {
+  top: 0;
+  bottom: 0;
+}
+
+.sidebar-tree > li:not(:last-child)::before {
+  border-bottom-left-radius: 0;
+}
+
 /* Keep both snapshots opaque: only the curved mask reveals the new theme. */
 html[data-theme-transition]::view-transition-group(root) {
   animation: none;

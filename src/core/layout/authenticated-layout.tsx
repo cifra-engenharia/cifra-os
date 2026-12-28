@@ -244,14 +244,14 @@ function SidebarToggleIcon({ expanded }: { expanded: boolean }) {
       <IconLayoutSidebarLeftExpand
         size={20}
         stroke={1.8}
-        className={`absolute inset-0 transition-[opacity,transform] duration-200 ease-out ${
+        className={`absolute inset-0 motion-safe:transition-[opacity,transform] duration-200 ease-out ${
           expanded ? "-rotate-12 opacity-0" : "rotate-0 opacity-100"
         }`}
       />
       <IconLayoutSidebarLeftCollapse
         size={20}
         stroke={1.8}
-        className={`absolute inset-0 transition-[opacity,transform] duration-200 ease-out ${
+        className={`absolute inset-0 motion-safe:transition-[opacity,transform] duration-200 ease-out ${
           expanded ? "rotate-0 opacity-100" : "rotate-12 opacity-0"
         }`}
       />
@@ -395,6 +395,7 @@ function Navigation({
     isAdmin,
     somentePortais,
   );
+  const firstModule = navigationItems.find((item) => !item.href);
   const submenuIdPrefix = useId();
   const compactButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const [compactFlyout, setCompactFlyout] = useState<CompactFlyoutState | null>(
@@ -484,14 +485,10 @@ function Navigation({
 
   return (
     <nav aria-label="Navegação principal" className="mt-1">
-      <p
-        className={`text-[11px] font-semibold uppercase tracking-[0.14em] text-muted ${
-          compact ? "sr-only" : "px-3"
-        }`}
-      >
-        Módulos
+      <p className="sidebar-heading h-6 overflow-hidden whitespace-nowrap px-3 text-xs font-semibold text-muted">
+        Acesso direto
       </p>
-      <ul className={`${compact ? "mt-0" : "mt-3"} grid gap-1.5`}>
+      <ul className="grid grid-cols-1 gap-0.5">
         {navigationItems.map((item) => {
           const itemEmoji = (
             <span
@@ -506,19 +503,25 @@ function Navigation({
               ? pathname === "/"
               : pathname === item.href || pathname.startsWith(`${item.href}/`)
             : hasActiveSubitem(item, pathname);
-          const itemIsExpanded = expandedItems.has(item.label);
+          const itemIsExpanded = compact
+            ? compactFlyout?.label === item.label
+            : expandedItems.has(item.label);
+          const showSubmenu = !compact && itemIsExpanded;
+          const showsCurrentPage =
+            showSubmenu &&
+            item.children?.some((child) => child.href === pathname);
           const submenuId = `${submenuIdPrefix}-${item.label
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, "-")}`;
 
           return (
             <li key={item.label} className="group/nav relative">
-              {itemIsActive ? (
-                <span
-                  data-active-module-indicator
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute top-0 h-11 w-1.5 bg-accent ${compact ? "-left-3" : "-left-5 sm:-left-6"}`}
-                />
+              {item === firstModule ? (
+                <div className="sidebar-heading h-12 overflow-hidden">
+                  <p className="mx-3 mt-3 border-t border-border pt-3 text-xs font-semibold text-muted">
+                    Módulos
+                  </p>
+                </div>
               ) : null}
               {item.href ? (
                 <Link
@@ -531,14 +534,14 @@ function Navigation({
                       : undefined
                   }
                   onClick={onNavigate}
-                  className={`flex min-h-11 items-center rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                  className={`sidebar-row flex min-h-10 items-center rounded-xl text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                     itemIsActive
-                      ? "text-foreground hover:bg-accent-soft hover:text-accent-foreground"
-                      : "text-secondary hover:bg-accent-soft hover:text-accent-foreground"
-                  } ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
+                      ? "bg-accent-soft font-semibold text-accent-foreground"
+                      : "font-medium text-secondary hover:bg-accent-soft hover:text-accent-foreground"
+                  } ${compact ? "pl-[1.375rem]" : "pl-3"}`}
                 >
                   {itemEmoji}
-                  <span className={compact ? "sr-only" : "flex-1"}>
+                  <span className="sidebar-label ml-3 min-w-0 flex-1 overflow-hidden whitespace-nowrap">
                     {item.label}
                   </span>
                 </Link>
@@ -557,11 +560,7 @@ function Navigation({
                       ? `${item.label}, em breve`
                       : item.label
                   }
-                  aria-expanded={
-                    compact
-                      ? compactFlyout?.label === item.label
-                      : itemIsExpanded
-                  }
+                  aria-expanded={itemIsExpanded}
                   aria-controls={submenuId}
                   aria-haspopup={compact ? "menu" : undefined}
                   onClick={
@@ -569,43 +568,36 @@ function Navigation({
                       ? () => toggleCompactItem(item.label)
                       : () => toggleItem(item.label)
                   }
-                  className={`flex min-h-11 w-full cursor-pointer items-center rounded-xl text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-                    itemIsActive
-                      ? "font-semibold text-foreground hover:bg-accent-soft hover:text-accent-foreground"
-                      : "text-muted hover:bg-accent-soft hover:text-accent-foreground"
-                  } ${compact ? "justify-center px-0" : "gap-3 px-3"}`}
+                  className={`sidebar-row relative flex min-h-10 w-full cursor-pointer items-center rounded-xl text-left text-sm transition-colors hover:bg-accent-soft hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                    itemIsActive && !showsCurrentPage
+                      ? "bg-accent-soft font-semibold text-accent-foreground"
+                      : itemIsExpanded
+                        ? "bg-surface-muted font-semibold text-foreground"
+                        : "font-medium text-secondary"
+                  } ${compact ? "pl-[1.375rem]" : "pl-3"}`}
                 >
                   {itemEmoji}
-                  <span className={compact ? "sr-only" : "flex-1"}>
+                  <span className="sidebar-label ml-3 min-w-0 flex-1 overflow-hidden whitespace-nowrap">
                     {item.label}
                   </span>
-                  {!compact ? (
-                    <IconChevronRight
-                      data-testid={`navigation-disclosure-${item.label.toLowerCase()}`}
-                      aria-hidden="true"
-                      size={16}
-                      stroke={2}
-                      className={`ml-auto shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out ${
-                        itemIsExpanded ? "rotate-90" : "rotate-0"
-                      }`}
-                    />
-                  ) : (
-                    <IconChevronRight
-                      aria-hidden="true"
-                      size={13}
-                      stroke={2}
-                      className="absolute right-1.5 text-disabled"
-                    />
-                  )}
+                  <IconChevronRight
+                    data-testid={`navigation-disclosure-${item.label.toLowerCase()}`}
+                    aria-hidden="true"
+                    size={16}
+                    stroke={2}
+                    className={`absolute motion-safe:transition-[right,transform] motion-safe:duration-300 motion-safe:ease-in-out ${
+                      compact ? "right-0 scale-75 text-muted" : "right-3"
+                    } ${!compact && itemIsExpanded ? "rotate-90" : "rotate-0"}`}
+                  />
                 </button>
               )}
-              {!compact && item.children ? (
+              {item.children ? (
                 <div
-                  id={submenuId}
-                  inert={!itemIsExpanded}
-                  aria-hidden={!itemIsExpanded}
-                  className={`grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 motion-safe:ease-out ${
-                    itemIsExpanded
+                  id={compact ? undefined : submenuId}
+                  inert={!showSubmenu}
+                  aria-hidden={!showSubmenu}
+                  className={`grid grid-cols-1 motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-300 motion-safe:ease-in-out ${
+                    showSubmenu
                       ? "grid-rows-[1fr] opacity-100"
                       : "grid-rows-[0fr] opacity-0"
                   }`}
@@ -613,10 +605,10 @@ function Navigation({
                   <div className="min-h-0 overflow-clip">
                     <ul
                       data-testid={`navigation-submenu-${item.label.toLowerCase()}`}
-                      className="ml-8 mt-1 grid gap-1"
+                      className="sidebar-tree ml-11 mt-1 grid gap-0.5 lg:min-w-52"
                     >
                       {item.children.map((child) => (
-                        <li key={child.label}>
+                        <li key={child.label} className="relative">
                           {child.href ? (
                             <Link
                               href={child.href}
@@ -626,13 +618,17 @@ function Navigation({
                               onClick={onNavigate}
                               className={`group/subitem flex min-h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors hover:text-accent-foreground ${
                                 pathname === child.href
-                                  ? "bg-accent-soft font-semibold text-foreground"
+                                  ? "bg-accent-soft font-semibold text-accent-foreground"
                                   : "text-secondary"
                               }`}
                             >
-                              <ActiveRouteIndicator
-                                active={pathname === child.href}
-                              />
+                              {pathname === child.href ? (
+                                <span
+                                  data-active-route-indicator
+                                  aria-hidden="true"
+                                  className="absolute top-1/2 -left-[1.625rem] z-10 size-2 -translate-y-1/2 rounded-full bg-accent"
+                                />
+                              ) : null}
                               <SubitemHoverLabel>
                                 {child.label}
                               </SubitemHoverLabel>
@@ -703,15 +699,15 @@ function CurrentUser({
   const displayName = user.nome?.trim() || typeLabel;
 
   return (
-    <div className="border-t border-border pt-5">
+    <div className="border-t border-border pt-3">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             aria-label={`Perfil: ${displayName}`}
             ref={profileTrigger}
-            className={`flex min-h-11 w-full min-w-0 cursor-pointer items-center rounded-xl text-left transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-              compact ? "justify-center px-0" : "gap-3 px-2"
+            className={`sidebar-row relative flex min-h-11 w-full min-w-0 cursor-pointer overflow-hidden items-center rounded-xl text-left transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+              compact ? "pl-3" : "pl-2"
             }`}
           >
             <UsuarioAvatar
@@ -720,7 +716,7 @@ function CurrentUser({
               fallback={accessInitials(user.tipoUsuario)}
               size="md"
             />
-            <span className={compact ? "sr-only" : "min-w-0 flex-1"}>
+            <span className="sidebar-label ml-3 min-w-0 flex-1 pr-8">
               <span className="block truncate text-sm font-semibold text-foreground">
                 {displayName}
               </span>
@@ -728,15 +724,13 @@ function CurrentUser({
                 {user.identificacao}
               </span>
             </span>
-            {!compact ? (
-              <IconSelector
-                data-profile-menu-disclosure
-                aria-hidden="true"
-                size={18}
-                stroke={1.8}
-                className="ml-auto shrink-0 text-muted"
-              />
-            ) : null}
+            <IconSelector
+              data-profile-menu-disclosure
+              aria-hidden="true"
+              size={18}
+              stroke={1.8}
+              className="sidebar-label absolute right-2 text-muted"
+            />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -830,9 +824,8 @@ function SidebarContent({
 }) {
   return (
     <div
-      className={`flex h-full min-h-0 flex-col overflow-hidden pt-5 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:pt-6 ${
-        compact ? "px-3" : "px-5 sm:px-6"
-      }`}
+      data-compact={compact || undefined}
+      className="flex h-full min-h-0 flex-col overflow-hidden px-4 pt-3"
     >
       {onClose ? (
         <div className="flex min-h-10 items-center justify-end">
@@ -848,7 +841,7 @@ function SidebarContent({
       ) : null}
       <div
         data-testid="sidebar-navigation-scroll"
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${compact ? "-mx-3 px-3" : "-mx-5 px-5 sm:-mx-6 sm:px-6"}`}
+        className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
         <Navigation
           isAdmin={user.tipoUsuario === "ADMIN"}
@@ -860,7 +853,7 @@ function SidebarContent({
       </div>
       <div
         data-testid="sidebar-fixed-footer"
-        className="relative z-30 shrink-0 bg-surface pb-5 pt-3 sm:pb-6"
+        className="relative z-30 shrink-0 bg-surface py-3"
       >
         <CurrentUser
           user={user}
@@ -994,7 +987,7 @@ export function AuthenticatedLayout({
         <div className="flex min-h-0 flex-1">
           <aside
             data-testid="desktop-sidebar"
-            className={`relative z-40 hidden h-full shrink-0 border-r border-border bg-surface transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block ${
+            className={`sidebar-shell relative z-40 hidden h-full shrink-0 border-r border-border bg-surface lg:block ${
               isSidebarExpanded ? "w-72" : "w-24"
             }`}
           >

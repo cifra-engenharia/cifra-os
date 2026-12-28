@@ -139,6 +139,9 @@ describe("AuthenticatedLayout", () => {
       "aria-expanded",
       "true",
     );
+    expect(sidebar.getByRole("button", { name: "GTI" })).toHaveClass(
+      "bg-accent-soft",
+    );
     expect(
       sidebar.getByRole("link", { name: "Usuários" }),
     ).toHaveAttribute("href", "/gti/usuarios");
@@ -525,7 +528,7 @@ describe("AuthenticatedLayout", () => {
       const disclosure = screen.getByTestId(
         `navigation-disclosure-${moduleName.toLowerCase()}`,
       );
-      expect(disclosure).toHaveClass("ml-auto");
+      expect(disclosure).toHaveClass("absolute", "right-3");
       expect(moduleButton.lastElementChild).toBe(disclosure);
     }
 
@@ -670,13 +673,15 @@ describe("AuthenticatedLayout", () => {
 
     expect(funcionariosLink).toHaveAttribute("aria-current", "page");
     expect(funcionariosLink).toHaveClass("bg-accent-soft");
-    expect(funcionariosLink).toHaveClass("font-semibold", "text-foreground");
+    expect(funcionariosLink).toHaveClass(
+      "font-semibold",
+      "text-accent-foreground",
+    );
     expect(activeIndicator).toHaveClass("size-2", "rounded-full", "bg-accent");
     expect(funcionariosLink.firstElementChild).toBe(activeIndicator);
     expect(activeIndicator).toHaveAttribute("aria-hidden", "true");
-    expect(cargosLink.firstElementChild).toHaveClass("size-2", "shrink-0");
-    expect(screen.getByTestId("navigation-submenu-rh/dp")).not.toHaveClass(
-      "border-l",
+    expect(screen.getByTestId("navigation-submenu-rh/dp")).toHaveClass(
+      "sidebar-tree",
     );
     expect(cargosLink).not.toHaveAttribute("aria-current");
     expect(
@@ -699,7 +704,7 @@ describe("AuthenticatedLayout", () => {
     expect(compactLink).toHaveClass("bg-accent-soft", "rounded-lg");
   });
 
-  it("mantém a faixa no módulo da rota ao recolher e abrir outro grupo", async () => {
+  it("destaca o módulo da rota ao recolher e abrir outro grupo", async () => {
     navigationMocks.pathname = "/rh-dp/funcionarios";
     const browserUser = userEvent.setup();
     render(
@@ -712,26 +717,22 @@ describe("AuthenticatedLayout", () => {
       </AuthenticatedLayout>,
     );
     const moduleButton = screen.getByRole("button", { name: "RH/DP" });
-    const indicator = () =>
-      moduleButton.parentElement?.querySelector(
-        "[data-active-module-indicator]",
-      );
-    expect(indicator()).toHaveClass("w-1.5", "bg-accent");
+    expect(screen.getByText("Acesso direto")).toBeInTheDocument();
+    expect(screen.getByText("Módulos")).toBeInTheDocument();
+    expect(moduleButton).toHaveClass("bg-surface-muted");
     expect(moduleButton).not.toHaveClass("bg-accent-soft");
     await browserUser.click(moduleButton);
     await browserUser.click(
       screen.getByRole("button", { name: "Administração" }),
     );
-    expect(indicator()).toBeInTheDocument();
+    expect(moduleButton).toHaveClass("bg-accent-soft");
     expect(
-      screen
-        .getByRole("button", { name: "Administração" })
-        .parentElement?.querySelector("[data-active-module-indicator]"),
-    ).toBeNull();
+      screen.getByRole("button", { name: "Administração" }),
+    ).toHaveClass("bg-surface-muted");
     await browserUser.click(
       screen.getByRole("button", { name: "Recolher sidebar" }),
     );
-    expect(indicator()).toBeInTheDocument();
+    expect(moduleButton).toHaveClass("bg-accent-soft");
     await browserUser.click(screen.getByRole("button", { name: "Abrir menu" }));
     const mobileMenu = screen.getByRole("dialog", {
       name: "Navegação principal",
@@ -745,7 +746,7 @@ describe("AuthenticatedLayout", () => {
     );
   });
 
-  it("identifica Portais com faixa lateral sem fundo persistente", () => {
+  it("destaca Portais e omite o título de módulos sem grupos disponíveis", () => {
     navigationMocks.pathname = "/portais";
     render(
       <AuthenticatedLayout user={user} logoutAction={vi.fn()}>
@@ -754,10 +755,8 @@ describe("AuthenticatedLayout", () => {
     );
     const link = screen.getByRole("link", { name: "Portais" });
     expect(link).toHaveAttribute("aria-current", "page");
-    expect(link).not.toHaveClass("bg-accent-soft");
-    expect(
-      link.parentElement?.querySelector("[data-active-module-indicator]"),
-    ).toHaveAttribute("aria-hidden", "true");
+    expect(link).toHaveClass("bg-accent-soft");
+    expect(screen.queryByText("Módulos")).toBeNull();
   });
 
   it("abre o submenu compacto por clique alinhado ao item e controla seu fechamento", async () => {
@@ -941,7 +940,7 @@ describe("AuthenticatedLayout", () => {
     ).toHaveTextContent("AD");
     expect(
       profileTrigger.querySelector("[data-profile-menu-disclosure]"),
-    ).toHaveClass("ml-auto", "text-muted");
+    ).toHaveClass("absolute", "right-2", "text-muted");
 
     await browserUser.click(profileTrigger);
 
