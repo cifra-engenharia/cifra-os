@@ -105,6 +105,7 @@ export function LoginForm({
 
   return (
     <form
+      method="post"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -142,7 +143,6 @@ export function LoginForm({
                 <Input
                   ref={emailInputRef}
                   id={field.name}
-                  name={field.name}
                   type="email"
                   autoComplete="email"
                   value={field.state.value}
@@ -181,7 +181,6 @@ export function LoginForm({
                   <Input
                     ref={passwordInputRef}
                     id={field.name}
-                    name={field.name}
                     type={isPasswordVisible ? "text" : "password"}
                     autoComplete="current-password"
                     value={field.state.value}

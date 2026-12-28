@@ -9,6 +9,14 @@ afterEach(() => {
 });
 
 describe("LoginForm", () => {
+  it("não envia credenciais pela URL mesmo antes de o JavaScript carregar", () => {
+    render(<LoginForm loginAction={vi.fn()} />);
+    const form = screen.getByLabelText("Senha").closest("form");
+    expect(form?.method).toBe("post");
+    expect(new FormData(form!).has("senha")).toBe(false);
+    expect(new FormData(form!).has("email")).toBe(false);
+  });
+
   it("exibe campos, cadastro e mensagem pública genérica", async () => {
     const user = userEvent.setup();
     const loginAction = vi.fn().mockResolvedValue({

@@ -5,6 +5,11 @@
 O login e o logout estão implementados por Server Actions. O navegador envia o
 formulário ao servidor Next.js e não autentica diretamente pelo Supabase Client.
 
+O formulário declara `method="post"` e os campos de credenciais não possuem
+o atributo HTML `name`. Assim, mesmo antes de o JavaScript carregar, o navegador
+não inclui o e-mail nem a senha na URL ou no corpo de um envio nativo.
+Após o carregamento, a ação de login recebe os valores do estado do formulário.
+
 Entrada do login:
 
 ```text
