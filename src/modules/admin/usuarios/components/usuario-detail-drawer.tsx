@@ -22,11 +22,14 @@ import {
 } from "@/components/ui/drawer";
 import { usuarioDetailQueryOptions, usuarioQueryKeys } from "../usuarios.queries";
 import { UsuarioSenhaDialog } from "./usuario-senha-dialog";
+import { UsuarioVinculoField, type FuncionarioOpcao } from "./usuario-vinculo-field";
 
 export function UsuarioDetailDrawer({
   id,
   label,
+  funcionarios,
 }: {
+  funcionarios?: FuncionarioOpcao[];
   id: string;
   label: string;
 }) {
@@ -72,7 +75,7 @@ export function UsuarioDetailDrawer({
         </DrawerHeader>
         <DrawerBody>
           {open ? (
-            <UsuarioDetailContent id={id} onRedefinirSenha={setSenhaEmail} />
+            <UsuarioDetailContent id={id} funcionarios={funcionarios} onRedefinirSenha={setSenhaEmail} />
           ) : null}
         </DrawerBody>
       </DrawerContent>
@@ -82,8 +85,10 @@ export function UsuarioDetailDrawer({
 
 function UsuarioDetailContent({
   id,
+  funcionarios,
   onRedefinirSenha,
 }: {
+  funcionarios?: FuncionarioOpcao[];
   id: string;
   onRedefinirSenha: (email: string) => void;
 }) {
@@ -116,7 +121,10 @@ function UsuarioDetailContent({
         <Field label="E-mail" value={user.email} />
         <Field
           label="Funcionário vinculado"
-          value={user.funcionario?.nome ?? "Não vinculado"}
+          wide
+          value={funcionarios && user.tipo === "REGULAR" && user.versao ? (
+            <UsuarioVinculoField key={user.versao} user={user} versao={user.versao} funcionarios={funcionarios} />
+          ) : user.funcionario?.nome ?? "Não vinculado"}
         />
         <Field
           label="Telefone funcional"

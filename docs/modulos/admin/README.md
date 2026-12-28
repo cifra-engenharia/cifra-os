@@ -116,6 +116,11 @@ O primeiro perfil ativo libera o regular; remover o último leva a
 `AGUARDANDO_ACESSO`. Usuários inativos não recebem novas atribuições e o Admin
 preserva sua exceção. Veja o [contrato de autorização e persistência](AUTORIZACAO_POR_CAMADA.md#gerenciamento-dos-perfis-do-usuário--adm-009).
 
+Em **Usuários → Detalhes**, a permissão `admin.usuarios.editar` permite
+[vincular, trocar ou desvincular o funcionário](../../autenticacao/VINCULO_CADASTRO_FUNCIONARIO.md)
+de uma conta regular. A rota é `PATCH /api/administracao/usuarios/[id]/funcionario`
+e exige a versão atual e o campo `funcionarioId` (UUID ou `null` para remover).
+
 A criação manual exige `admin.usuarios.criar` no backend. O Admin informa um
 funcionário existente, e-mail do domínio `cifraengenharia.com.br` e um perfil
 ativo opcional. Funcionário já vinculado e e-mail em uso são rejeitados.

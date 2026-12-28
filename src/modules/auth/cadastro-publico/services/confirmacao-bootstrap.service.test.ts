@@ -103,6 +103,19 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+it("usa o vínculo administrado só para reconciliar uma conta existente", async () => {
+  const transaction = createTransaction();
+  const service = new BootstrapUsuarioLocalService(createRepository(transaction));
+  const input = { ...confirmationInput, vinculoAdministrado: true as const, funcionarioId: null };
+  await expect(service.execute(input)).rejects.toMatchObject({ code: "PENDENCIA_NAO_ENCONTRADA" });
+  expect(transaction.createLocalUser).not.toHaveBeenCalled();
+  vi.mocked(transaction.findLocalUserByAuthUserId).mockResolvedValue({
+    ...createUser(), funcionarioId: null,
+  });
+  await expect(service.execute(input)).resolves.toMatchObject({ usuarioId: userId, criado: false });
+  expect(transaction.findPendingByAuthUserId).not.toHaveBeenCalled();
+});
+
 describe("ConfirmarCadastroPendenteService", () => {
   it("confirma PENDENTE e audita na mesma transação", async () => {
     const transaction = createTransaction();

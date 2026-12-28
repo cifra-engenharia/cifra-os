@@ -50,6 +50,10 @@ export class BootstrapUsuarioLocalService {
       const result = await this.repository.withTransaction(
         async (transaction) => {
           await this.confirmationService.acquireLocks(transaction, identity);
+          // A pendência histórica registra o cadastro original, não o vínculo atual.
+          if (input.vinculoAdministrado) {
+            return this.bootstrapInTransaction(transaction, identity, false);
+          }
 
           const confirmation =
             await this.confirmationService.executeInTransaction(

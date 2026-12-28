@@ -66,7 +66,7 @@ export type UsuarioDetailResult = {
 
 export type UsuarioReferenceData = {
   perfis: Array<{ id: string; nome: string }>;
-  funcionarios: Array<{ id: string; nome: string }>;
+  funcionarios: Array<{ id: string; nome: string; disponivel: boolean }>;
 };
 
 export interface UsuarioRepository {
@@ -136,11 +136,11 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
         orderBy: { nome: "asc" },
       }),
       this.prisma.funcionario.findMany({
-        select: { id: true, nome: true },
+        select: { id: true, nome: true, usuario: { select: { id: true } } },
         orderBy: [{ nome: "asc" }, { id: "asc" }],
       }),
     ]);
-    return { perfis, funcionarios };
+    return { perfis, funcionarios: funcionarios.map(({ id, nome, usuario }) => ({ id, nome, disponivel: !usuario })) };
   }
 
   async findDetail(id: string): Promise<UsuarioDetailSnapshot | null> {

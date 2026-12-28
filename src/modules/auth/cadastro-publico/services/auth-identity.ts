@@ -12,6 +12,7 @@ type AuthIdentitySource = {
 export type AuthenticatedCadastroIdentity = {
   authUserId: string;
   funcionarioId: string | null;
+  vinculoAdministrado?: true;
   email: string;
 };
 
@@ -25,6 +26,11 @@ function readFuncionarioId(appMetadata: unknown): string | null {
   }
 
   if (!("funcionario_id" in appMetadata)) {
+    if (
+      "vinculo_administrado" in appMetadata &&
+      appMetadata.vinculo_administrado === true
+    )
+      return null;
     if (
       "cadastro_publico_email" in appMetadata &&
       appMetadata.cadastro_publico_email === true
@@ -77,6 +83,12 @@ export function extractAuthenticatedCadastroIdentity(
   return {
     authUserId,
     funcionarioId: readFuncionarioId(source.app_metadata),
+    ...(source.app_metadata &&
+    typeof source.app_metadata === "object" &&
+    "vinculo_administrado" in source.app_metadata &&
+    source.app_metadata.vinculo_administrado === true
+      ? { vinculoAdministrado: true as const }
+      : {}),
     email,
   };
 }

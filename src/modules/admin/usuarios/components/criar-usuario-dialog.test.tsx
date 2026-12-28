@@ -6,7 +6,7 @@ import { QueryProvider } from "@/core/query/query-provider";
 
 import { CriarUsuarioDialog } from "./criar-usuario-dialog";
 
-const funcionario = { id: crypto.randomUUID(), nome: "Maria da Silva" };
+const funcionario = { id: crypto.randomUUID(), nome: "Maria da Silva", disponivel: true };
 const perfil = { id: crypto.randomUUID(), nome: "Operador" };
 const references = { funcionarios: [funcionario], perfis: [perfil] };
 

@@ -137,6 +137,7 @@ export type ConfirmarCadastroPendenteOutput = {
 };
 
 export type BootstrapUsuarioLocalInput = ConfirmarCadastroPendenteInput & {
+  vinculoAdministrado?: true;
   sessaoConfirmada?: InitialApplicationSession;
 };
 

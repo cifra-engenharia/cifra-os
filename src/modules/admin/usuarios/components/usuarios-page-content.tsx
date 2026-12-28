@@ -36,7 +36,7 @@ export type UsuariosPageData = {
   items: UsuarioPresentation[];
   references: {
     perfis: Array<{ id: string; nome: string }>;
-    funcionarios: Array<{ id: string; nome: string }>;
+    funcionarios: Array<{ id: string; nome: string; disponivel: boolean }>;
   };
   total: number;
   pagina: number;
@@ -245,7 +245,7 @@ export function UsuariosPageContent({
                       <UltimoLogin value={item.ultimoLogin} />
                     </td>
                     <td className="px-5 py-4 text-right">
-                      <UserActions item={item} capabilities={capabilities} />
+                      <UserActions item={item} capabilities={capabilities} funcionarios={references.funcionarios} />
                     </td>
                   </tr>
                 ))}
@@ -314,9 +314,11 @@ function labelStatus(status: UsuariosPageData["filters"]["status"]) {
       : "Inativo";
 }
 function UserActions({
+  funcionarios,
   item,
   capabilities,
 }: {
+  funcionarios: UsuariosPageData["references"]["funcionarios"];
   item: UsuarioPresentation;
   capabilities: UsuariosPageData["capabilities"];
 }) {
@@ -330,7 +332,7 @@ function UserActions({
     <>
       <TableRowActions
         name={name}
-        primary={<UsuarioDetailDrawer id={item.id} label={name} />}
+        primary={<UsuarioDetailDrawer id={item.id} label={name} funcionarios={regular && capabilities.editar ? funcionarios : undefined} />}
         actions={[
           capabilities.gerenciarPerfis && {
             label: "Gerenciar perfis",
