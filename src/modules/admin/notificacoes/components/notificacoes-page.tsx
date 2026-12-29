@@ -1,4 +1,5 @@
 "use client";
+import { IconArchive, IconMailOpened } from "@tabler/icons-react";
 import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -81,11 +82,27 @@ export function NotificacoesPage() {
   return (
     <PageContainer>
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Notificações
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Notificações
+          </h1>{" "}
+          <button
+            type="button"
+            className={actionClass}
+            disabled={query.isFetching}
+            onClick={() =>
+              void client.invalidateQueries({ queryKey: notificacaoKeys })
+            }
+          >
+            {query.isFetching && !mutation.isPending ? (
+              <LoadingLabel>Atualizar</LoadingLabel>
+            ) : (
+              "Atualizar"
+            )}
+          </button>
+        </div>
         <p className="mt-1 text-sm text-muted">
-          Acompanhe seus avisos. Marque como lido antes de arquivar.
+          Marque os avisos como lidos antes de arquivá-los.
         </p>
       </header>
       <form
@@ -93,7 +110,7 @@ export function NotificacoesPage() {
         onSubmit={filter}
         className="flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-surface p-4"
       >
-        <div className="w-full sm:w-56">
+        <div className="min-w-36 flex-1 sm:max-w-56">
           <label
             htmlFor="notificacao-status"
             className="mb-1 block text-sm font-medium"
@@ -115,18 +132,6 @@ export function NotificacoesPage() {
         <button type="submit" className={actionClass}>
           Filtrar
         </button>
-        <button
-          type="button"
-          className={actionClass}
-          disabled={query.isFetching}
-          onClick={() =>
-            void client.invalidateQueries({ queryKey: notificacaoKeys })
-          }
-        >
-          {query.isFetching && !mutation.isPending ? (
-            <LoadingLabel>Atualizar</LoadingLabel>
-          ) : "Atualizar"}
-        </button>
       </form>
       {data.items.length === 0 ? (
         <p className="rounded-2xl border border-border bg-surface p-8 text-center text-sm text-muted">
@@ -138,40 +143,48 @@ export function NotificacoesPage() {
           className="divide-y divide-border rounded-2xl border border-border bg-surface"
         >
           {data.items.map((item) => (
-            <li key={item.id} className="p-4 sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
+            <li
+              key={item.id}
+              className="flex min-w-0 flex-col gap-3 p-4 sm:flex-row sm:items-start sm:gap-5 sm:p-5"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                   <h2
-                    className={`break-words text-base text-foreground ${item.status === "NOVA" ? "font-bold" : "font-medium"}`}
+                    className={
+                      item.status === "NOVA"
+                        ? "wrap-anywhere text-base font-bold"
+                        : "wrap-anywhere text-base font-semibold"
+                    }
                   >
                     {item.titulo}
                   </h2>
-                  <p className="mt-1 text-xs text-muted">
+                  <span
+                    className={`rounded-full px-2 py-1 text-xs font-semibold ${item.criticidade === "ALTA" ? "bg-accent-soft text-accent-foreground" : "bg-surface-muted text-secondary"}`}
+                  >
+                    Criticidade{" "}
+                    {item.criticidade === "ALTA" ? "alta" : "normal"}
+                  </span>
+                  <p className="text-xs text-muted">
                     <time dateTime={item.createdAt}>
                       {formatDate(item.createdAt)}
                     </time>{" "}
                     · {labels[item.status]}
                   </p>
                 </div>
-                <span
-                  className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${item.criticidade === "ALTA" ? "bg-accent-soft text-accent-foreground" : "bg-surface-muted text-secondary"}`}
-                >
-                  Criticidade {item.criticidade === "ALTA" ? "alta" : "normal"}
-                </span>
-              </div>
-              <p className="mt-3 whitespace-pre-wrap break-words text-sm text-secondary">
-                {item.conteudo}
-              </p>
-              {item.lidaEm ? (
-                <p className="mt-3 text-xs text-muted">
-                  Lida em {formatDate(item.lidaEm)}
-                  {item.arquivadaEm
-                    ? ` · Arquivada em ${formatDate(item.arquivadaEm)}`
-                    : ""}
+                <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm text-secondary">
+                  {item.conteudo}
                 </p>
-              ) : null}
+                {item.lidaEm && (
+                  <p className="mt-2 text-xs text-muted">
+                    Lida em {formatDate(item.lidaEm)}
+                    {item.arquivadaEm
+                      ? ` · Arquivada em ${formatDate(item.arquivadaEm)}`
+                      : ""}
+                  </p>
+                )}
+              </div>
               {item.status !== "ARQUIVADA" ? (
-                <div className="mt-4">
+                <div className="shrink-0">
                   <button
                     type="button"
                     className={actionClass}
@@ -184,11 +197,19 @@ export function NotificacoesPage() {
                       })
                     }
                   >
-                    {mutation.isPending && mutation.variables?.id === item.id
-                      ? <LoadingLabel>Salvando…</LoadingLabel>
-                      : item.status === "NOVA"
-                        ? "Marcar como lida"
-                        : "Arquivar"}
+                    {item.status === "NOVA" ? (
+                      <IconMailOpened aria-hidden size={17} className="mr-2" />
+                    ) : (
+                      <IconArchive aria-hidden size={17} className="mr-2" />
+                    )}
+                    {mutation.isPending &&
+                    mutation.variables?.id === item.id ? (
+                      <LoadingLabel>Salvando…</LoadingLabel>
+                    ) : item.status === "NOVA" ? (
+                      "Marcar como lida"
+                    ) : (
+                      "Arquivar"
+                    )}
                   </button>
                 </div>
               ) : null}
@@ -196,33 +217,35 @@ export function NotificacoesPage() {
           ))}
         </ul>
       )}
-      <nav
-        aria-label="Paginação de notificações"
-        className="flex flex-wrap items-center justify-between gap-3 text-sm"
-      >
-        <span>
-          {data.total} notificação(ões) · Página {data.pagina} de{" "}
-          {data.totalPages}
-        </span>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            className={actionClass}
-            disabled={data.pagina <= 1}
-            onClick={() => paginate(data.pagina - 1)}
-          >
-            Anterior
-          </button>
-          <button
-            type="button"
-            className={actionClass}
-            disabled={data.pagina >= data.totalPages}
-            onClick={() => paginate(data.pagina + 1)}
-          >
-            Próxima
-          </button>
-        </div>
-      </nav>
+      {data.totalPages > 1 && (
+        <nav
+          aria-label="Paginação de notificações"
+          className="flex flex-wrap items-center justify-between gap-3 text-sm"
+        >
+          <span>
+            {data.total} notificações · Página {data.pagina} de{" "}
+            {data.totalPages}
+          </span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className={actionClass}
+              disabled={data.pagina <= 1}
+              onClick={() => paginate(data.pagina - 1)}
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              className={actionClass}
+              disabled={data.pagina >= data.totalPages}
+              onClick={() => paginate(data.pagina + 1)}
+            >
+              Próxima
+            </button>
+          </div>
+        </nav>
+      )}
     </PageContainer>
   );
 }

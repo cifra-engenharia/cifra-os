@@ -4,7 +4,6 @@ import {
   IconUsers,
   IconClipboardList,
   IconDatabase,
-  IconAlertTriangle,
   IconUserPlus,
   IconShieldCheck,
   IconRefresh,
@@ -68,22 +67,18 @@ function Metric({
   icon: ReactNode;
 }) {
   return (
-    <Card aria-labelledby={id} className="min-w-0">
-      <CardHeader className="flex items-center gap-3">
-        <span className="rounded-xl bg-accent-soft p-2.5 text-accent-foreground">
-          {icon}
-        </span>
-        <CardTitle id={id} className="text-sm">
+    <section aria-labelledby={id} className="min-w-0 bg-surface px-4 py-3">
+      <div className="flex items-center gap-2 text-secondary">
+        {icon}
+        <h2 id={id} className="text-sm font-medium">
           {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-3">
-        <p className="text-4xl font-semibold tracking-tight tabular-nums text-foreground">
-          {value.toLocaleString("pt-BR")}
-        </p>
-        <div className="mt-2 text-xs leading-5 text-secondary">{children}</div>
-      </CardContent>
-    </Card>
+        </h2>
+      </div>
+      <p className="mt-1 text-2xl font-bold tabular-nums">
+        {value.toLocaleString("pt-BR")}
+      </p>
+      <div className="mt-1 text-xs leading-5 text-secondary">{children}</div>
+    </section>
   );
 }
 function Panel({
@@ -94,7 +89,7 @@ function Panel({
   children,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   href: string;
   label: string;
   children: ReactNode;
@@ -103,7 +98,7 @@ function Panel({
     <Card className="flex min-w-0 flex-col">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <CardDescription>{subtitle}</CardDescription>
+        {subtitle && <CardDescription>{subtitle}</CardDescription>}
       </CardHeader>
       <CardContent className="flex-1 pt-4">{children}</CardContent>
       <footer className="border-t border-border px-3 py-2">
@@ -145,7 +140,7 @@ function UserDistribution({
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-wrap items-center justify-center gap-6 pt-6">
-        <div className="relative size-44 shrink-0">
+        <div className="relative size-32 shrink-0">
           <svg
             viewBox="0 0 120 120"
             role="img"
@@ -221,11 +216,6 @@ function UserDistribution({
             </div>
           ))}
         </dl>
-        {!usuarios.total ? (
-          <p className="w-full text-sm text-muted">
-            Nenhum usuário cadastrado.
-          </p>
-        ) : null}
       </CardContent>
     </Card>
   );
@@ -260,7 +250,7 @@ function AuditDistribution({
         <div
           role="img"
           aria-label={`Auditoria: ${auditoria.alta} eventos de alta criticidade e ${demais} demais eventos`}
-          className="flex h-9 w-full rounded-lg bg-surface-strong"
+          className="flex h-4 w-full rounded-lg bg-surface-strong"
         >
           {auditoria.total ? (
             <>
@@ -305,11 +295,7 @@ function AuditDistribution({
             </dd>
           </div>
         </dl>
-        {!auditoria.total ? (
-          <p className="mt-4 text-sm text-muted">
-            Nenhum evento administrativo nos últimos sete dias.
-          </p>
-        ) : null}
+
         <p className="mt-4 text-xs leading-5 text-muted">
           Alta criticidade não representa incidentes confirmados.
         </p>
@@ -333,18 +319,16 @@ export function DashboardContent({ data }: { data: DashboardData }) {
             </span>
             Dashboard Administrativo
           </h1>
-          <p className="mt-1 text-sm text-muted">
-            Acessos, pendências e atividade administrativa.
-          </p>
+
           <p className="mt-2 text-xs text-muted">
             Atualizado em <DateLabel value={data.atualizadoEm} /> (horário de
             Brasília).
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-start gap-2">
           <Reload />
           {hasActions ? (
-            <nav aria-label="Ações rápidas" className="flex flex-wrap gap-2">
+            <nav aria-label="Ações rápidas" className="flex flex-wrap gap-1">
               {capabilities.criarUsuario ? (
                 <Link
                   href="/administracao/usuarios?acao=criar"
@@ -395,135 +379,141 @@ export function DashboardContent({ data }: { data: DashboardData }) {
           administrativos.
         </p>
       ) : null}
-      {hasData ? (
-        <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-4">
-          {usuarios ? (
+      {hasData && (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-px overflow-hidden rounded-2xl border border-border bg-border">
+          {pendencias && (
             <Metric
-              id="metric-users"
-              title="Usuários"
-              value={usuarios.total}
-              icon={<IconUsers size={22} aria-hidden="true" />}
-            >
-              <p>
-                {usuarios.porStatus.ATIVO} ativos · {usuarios.porStatus.INATIVO}{" "}
-                inativos · {usuarios.porStatus.AGUARDANDO_ACESSO} aguardando
-                acesso
-              </p>
-            </Metric>
-          ) : null}
-          {pendencias ? (
-            <Metric
-              icon={<IconClipboardList size={22} aria-hidden="true" />}
+              icon={<IconClipboardList size={18} aria-hidden />}
               id="metric-pending"
               title="Pendências em aberto"
               value={pendencias.abertas + pendencias.emAnalise}
             >
               <p>
-                {pendencias.abertas} abertas; {pendencias.emAnalise} em análise.
+                {pendencias.abertas}{" "}
+                {pendencias.abertas === 1 ? "aberta" : "abertas"} ·{" "}
+                {pendencias.emAnalise} em análise
               </p>
-              <p className="font-medium text-foreground">
-                {pendencias.criticas} de prioridade crítica.
-              </p>
-            </Metric>
-          ) : null}
-          {auditoria ? (
-            <>
-              <Metric
-                icon={<IconDatabase size={22} aria-hidden="true" />}
-                id="metric-audit"
-                title="Eventos de auditoria"
-                value={auditoria.total}
-              >
-                <p>Atividade administrativa nos últimos sete dias.</p>
-              </Metric>
-              <Metric
-                icon={<IconAlertTriangle size={22} aria-hidden="true" />}
-                id="metric-security"
-                title="Eventos de alta criticidade"
-                value={auditoria.alta}
-              >
-                <p>
-                  Nos últimos sete dias. Não representa incidentes confirmados.
+              {pendencias.criticas > 0 && (
+                <p className="font-semibold text-danger">
+                  {pendencias.criticas} de prioridade crítica
                 </p>
-              </Metric>
-            </>
-          ) : null}
-        </div>
-      ) : null}
-      {usuarios || auditoria ? (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))] gap-4">
-          {usuarios ? <UserDistribution usuarios={usuarios} /> : null}
-          {auditoria ? <AuditDistribution auditoria={auditoria} /> : null}
-        </div>
-      ) : null}
-      {hasData ? (
-        <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))] gap-4">
-          {usuarios || pendencias ? (
-            <div className="min-w-0 space-y-4">
-              {pendencias ? (
-                <Panel
-                  title="Pendências críticas"
-                  subtitle="Até cinco registros em aberto, mais recentes primeiro."
-                  href="/administracao/pendencias"
-                  label="Ver central de pendências"
-                >
-                  {pendencias.recentes.length ? (
-                    <ul className={listClass}>
-                      {pendencias.recentes.map((p) => (
-                        <li
-                          key={p.id}
-                          className="rounded-xl border border-accent-border/60 bg-accent-soft/50 p-4 [overflow-wrap:anywhere]"
-                        >
-                          <p className="font-medium text-foreground">
-                            {p.descricao}
-                          </p>
-                          <p className="mt-1 text-xs text-muted">
-                            {p.modulo} —{" "}
-                            {p.status === "ABERTA" ? "Aberta" : "Em análise"}
-                          </p>
-                          <p className="mt-1 text-xs text-muted">
-                            <DateLabel value={p.createdAt} />
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-muted">
-                      Nenhuma pendência crítica em aberto.
-                    </p>
-                  )}
-                </Panel>
-              ) : null}
-              {usuarios ? (
-                <Panel
-                  title="Aguardando acesso"
-                  subtitle="Até cinco cadastros, dos mais antigos aos mais recentes."
+              )}
+            </Metric>
+          )}
+          {usuarios && (
+            <Metric
+              icon={<IconUsers size={18} aria-hidden />}
+              id="metric-users"
+              title="Usuários"
+              value={usuarios.total}
+            >
+              {usuarios.total ? (
+                <p>
+                  {usuarios.porStatus.ATIVO} ativos ·{" "}
+                  {usuarios.porStatus.INATIVO} inativos ·{" "}
+                  {usuarios.porStatus.AGUARDANDO_ACESSO} aguardando acesso
+                </p>
+              ) : (
+                <p>Nenhum usuário cadastrado.</p>
+              )}
+              {!usuarios.aguardando.length && (
+                <Link
                   href="/administracao/usuarios?status=AGUARDANDO_ACESSO"
-                  label="Ver usuários aguardando acesso"
+                  prefetch={false}
+                  className="inline-block py-1 font-semibold hover:underline"
                 >
-                  {usuarios.aguardando.length ? (
-                    <ul className={listClass}>
-                      {usuarios.aguardando.map((u) => (
-                        <li key={u.id} className={itemClass}>
-                          <p className="font-medium text-foreground">
-                            {u.nome}
-                          </p>
-                          <p className="mt-1 text-xs text-muted">
-                            Cadastro em <DateLabel value={u.createdAt} />
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-muted">
-                      Nenhum usuário aguardando acesso.
-                    </p>
-                  )}
-                </Panel>
-              ) : null}
-            </div>
+                  Ver usuários aguardando acesso
+                </Link>
+              )}
+            </Metric>
+          )}
+          {auditoria && (
+            <Metric
+              icon={<IconDatabase size={18} aria-hidden />}
+              id="metric-audit"
+              title="Eventos de auditoria"
+              value={auditoria.total}
+            >
+              {auditoria.total ? (
+                <p>
+                  {auditoria.alta} de alta criticidade nos últimos sete dias
+                </p>
+              ) : (
+                <p>Nenhum evento administrativo nos últimos sete dias.</p>
+              )}
+              {!auditoria.total && (
+                <Link
+                  href="/administracao/auditoria?criticidade=ALTA"
+                  prefetch={false}
+                  className="inline-block py-1 font-semibold hover:underline"
+                >
+                  Ver auditoria de alta criticidade
+                </Link>
+              )}
+            </Metric>
+          )}
+        </div>
+      )}
+      {pendencias || usuarios?.aguardando.length || auditoria?.total ? (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-4">
+          {pendencias ? (
+            <Panel
+              title="Pendências críticas"
+              subtitle={
+                pendencias.recentes.length
+                  ? "Até cinco registros em aberto, mais recentes primeiro."
+                  : undefined
+              }
+              href="/administracao/pendencias"
+              label="Ver central de pendências"
+            >
+              {pendencias.recentes.length ? (
+                <ul className="space-y-2 text-sm">
+                  {pendencias.recentes.map((p) => (
+                    <li
+                      key={p.id}
+                      className="rounded-xl border border-accent-border/60 bg-accent-soft/50 p-4 [overflow-wrap:anywhere]"
+                    >
+                      <p className="font-medium text-foreground">
+                        {p.descricao}
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        {p.modulo} —{" "}
+                        {p.status === "ABERTA" ? "Aberta" : "Em análise"}
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        <DateLabel value={p.createdAt} />
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted">
+                  Nenhuma pendência crítica em aberto.
+                </p>
+              )}
+            </Panel>
           ) : null}
-          {auditoria ? (
+          {usuarios && usuarios.aguardando.length > 0 ? (
+            <Panel
+              title="Aguardando acesso"
+              subtitle="Até cinco cadastros, dos mais antigos aos mais recentes."
+              href="/administracao/usuarios?status=AGUARDANDO_ACESSO"
+              label="Ver usuários aguardando acesso"
+            >
+              <ul className={listClass}>
+                {usuarios.aguardando.map((u) => (
+                  <li key={u.id} className={itemClass}>
+                    <p className="font-medium text-foreground">{u.nome}</p>
+                    <p className="mt-1 text-xs text-muted">
+                      Cadastro em <DateLabel value={u.createdAt} />
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          ) : null}
+          {auditoria && auditoria.total > 0 ? (
             <Panel
               title="Atividade de alta criticidade"
               subtitle="Até cinco eventos administrativos dos últimos sete dias."
@@ -554,6 +544,17 @@ export function DashboardContent({ data }: { data: DashboardData }) {
                 </p>
               )}
             </Panel>
+          ) : null}
+        </div>
+      ) : null}
+      {(usuarios && usuarios.total > 0) ||
+      (auditoria && auditoria.total > 0) ? (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))] gap-4">
+          {usuarios && usuarios.total > 0 ? (
+            <UserDistribution usuarios={usuarios} />
+          ) : null}
+          {auditoria && auditoria.total > 0 ? (
+            <AuditDistribution auditoria={auditoria} />
           ) : null}
         </div>
       ) : null}

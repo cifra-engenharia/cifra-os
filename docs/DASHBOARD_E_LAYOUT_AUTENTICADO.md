@@ -282,12 +282,18 @@ e tokens do sistema, mantém ordem de teclado e adapta as colunas ao espaço dis
 
 ### Visão executiva
 
-Revisão visual aprovada em 12/11/2026: quatro indicadores compactos, atalhos no
-cabeçalho, distribuição de usuários, composição da auditoria e listas operacionais.
+O resumo começa pelas pendências em aberto e destaca quantas são críticas.
+Agrupa os totais de usuários por situação e os eventos de alta criticidade
+com o total de auditoria dos últimos sete dias. Cada fonte exige a permissão
+correspondente. Os atalhos permanecem no cabeçalho.
+
+As pendências críticas vêm antes das listas de acessos e de atividade, seguidas
+pelos gráficos. Quando não há cadastros aguardando acesso ou registros de
+auditoria, os respectivos atalhos ficam no resumo.
 A rosca divide cada status pelo total de usuários. A barra divide `ALTA` e
 `total - ALTA` pelo total de eventos ADMIN da mesma janela. Não são séries
-históricas, metas ou novos indicadores. Total zero mantém fundo neutro e mensagem
-explicativa, sem segmentos ou divisão por zero.
+históricas, metas ou novos indicadores. Com total zero, o resumo informa a
+ausência de registros e o gráfico dessa fonte fica oculto.
 
 Gráficos usam SVG/CSS no componente de servidor, sem dependências adicionais.
 Legendas numéricas e nomes acessíveis acompanham as cores; cada gráfico é

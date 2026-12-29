@@ -92,8 +92,11 @@ aplicação em `public` depende de autorização e do
 
 ## Interface e validação manual
 
-A central usa o `PageContainer`, o `Select` compartilhado, paginação e estados
-de carregamento, vazio e erro. Conteúdo é exibido como texto, sem HTML fornecido
+A central usa o `PageContainer`, o `Select` compartilhado e estados de
+carregamento, vazio e erro. Só há paginação quando a consulta tem mais de
+uma página. Criticidade, horário e situação ficam junto ao título. **Marcar
+como lida** dá lugar a **Arquivar** após a leitura. Avisos arquivados não
+exibem essas ações. Conteúdo é exibido como texto, sem HTML fornecido
 pelo produtor. Após uma ação, listagem e contador são consultados novamente.
 O contador também atualiza ao recuperar o foco da janela; não há polling ou
 garantia de atualização em tempo real. Falha de contagem é identificada no sino

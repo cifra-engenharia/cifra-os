@@ -1,5 +1,11 @@
 "use client";
 
+import Link from "next/link";
+import { IconArrowLeft, IconLock } from "@tabler/icons-react";
+import { buttonClassName } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageContainer } from "@/core/layout/page-container";
+import { QueryRequestError } from "@/core/query/query-request";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 
@@ -22,6 +28,35 @@ export function FuncionariosQueryPage() {
   }
 
   if (query.isError) {
+    const status =
+      query.error instanceof QueryRequestError ? query.error.status : undefined;
+    if (status === 403 || status === 401) {
+      const negado = status === 403;
+      return (
+        <PageContainer>
+          <Card className="max-w-xl space-y-4 p-6" role="alert">
+            <span className="inline-flex rounded-xl bg-accent-soft p-3 text-accent-foreground">
+              <IconLock aria-hidden size={22} />
+            </span>
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                {negado ? "Acesso negado" : "Sessão expirada"}
+              </h1>
+              <p className="mt-1 text-sm leading-6 text-secondary">
+                {negado
+                  ? "Seu perfil não tem permissão para consultar funcionários. Se precisar de acesso, procure o administrador do sistema."
+                  : "Entre novamente para consultar os funcionários."}
+              </p>
+            </div>
+            <Link href={negado ? "/" : "/login"} className={buttonClassName()}>
+              {negado && <IconArrowLeft aria-hidden size={18} />}
+              {negado ? "Voltar ao início" : "Entrar novamente"}
+            </Link>
+          </Card>
+        </PageContainer>
+      );
+    }
+
     return (
       <QueryPageError
         message={query.error.message}

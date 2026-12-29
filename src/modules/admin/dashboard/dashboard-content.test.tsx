@@ -104,16 +104,17 @@ describe("dashboard visual", () => {
       screen.getByRole("heading", { name: "Dashboard Administrativo" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Nenhum usuário aguardando acesso."),
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: "Ver usuários aguardando acesso" }),
+    ).toHaveAttribute(
+      "href",
+      "/administracao/usuarios?status=AGUARDANDO_ACESSO",
+    );
     expect(
       screen.getByText("Nenhuma pendência crítica em aberto."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Nenhum evento de alta criticidade nos últimos sete dias.",
-      ),
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: "Ver auditoria de alta criticidade" }),
+    ).toHaveAttribute("href", "/administracao/auditoria?criticidade=ALTA");
     expect(screen.getByText(/12\/11\/2026.*12:00/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Criar usuário" })).toHaveAttribute(
       "href",
@@ -126,13 +127,45 @@ describe("dashboard visual", () => {
       within(screen.getByRole("region", { name: "Usuários" })).getByText("0"),
     ).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Usuários" })).toHaveTextContent(
-      "0 ativos · 0 inativos · 0 aguardando acesso",
+      "Nenhum usuário cadastrado.",
+    );
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Distribuição de usuários"),
+    ).not.toBeInTheDocument();
+  });
+  it("prioriza pendências críticas antes das distribuições", () => {
+    render(
+      <DashboardContent
+        data={{
+          ...empty,
+          pendencias: {
+            abertas: 1,
+            emAnalise: 2,
+            criticas: 1,
+            recentes: [
+              {
+                id: "p",
+                modulo: "RH",
+                status: "ABERTA",
+                descricao: "Revisar acesso",
+                createdAt: empty.atualizadoEm,
+              },
+            ],
+          },
+          auditoria: { total: 8, alta: 0, eventos: [] },
+        }}
+      />,
+    );
+    expect(screen.getByText("Revisar acesso")).toAppearBefore(
+      screen.getByRole("img"),
     );
     expect(
-      within(
-        screen.getByRole("region", { name: "Distribuição de usuários" }),
-      ).getAllByText("0"),
-    ).toHaveLength(4);
+      screen.getByRole("region", { name: "Pendências em aberto" }),
+    ).toHaveTextContent("3");
+    expect(
+      screen.queryByText("Distribuição de usuários"),
+    ).not.toBeInTheDocument();
   });
   it("acesso somente ao dashboard não mostra fontes nem atalhos protegidos", () => {
     render(

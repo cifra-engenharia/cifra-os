@@ -15,11 +15,13 @@ vi.mock("@/components/ui/toast", () => ({
 }));
 import { NotificacoesPage } from "./notificacoes-page";
 import { NotificacaoBell } from "./notificacao-bell";
+let total = 21;
 let status = "NOVA",
   failure = false,
   empty = false;
 const fetchMock = vi.fn();
 beforeEach(() => {
+  total = 21;
   vi.clearAllMocks();
   status = "NOVA";
   failure = empty = false;
@@ -50,9 +52,9 @@ beforeEach(() => {
                 status === "ARQUIVADA" ? "2026-10-07T12:02:00Z" : null,
             },
           ],
-      total: empty ? 0 : 21,
+      total: empty ? 0 : total,
       pagina: 1,
-      totalPages: empty ? 1 : 2,
+      totalPages: empty || total === 1 ? 1 : 2,
       filters: { pagina: 1 },
     });
   });
@@ -120,7 +122,9 @@ it("exibe estado vazio sem dados fictícios", async () => {
   expect(
     await screen.findByText("Nenhuma notificação encontrada."),
   ).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Próxima" })).toBeDisabled();
+  expect(
+    screen.queryByRole("navigation", { name: "Paginação de notificações" }),
+  ).toBeNull();
   expect(screen.queryByText("Aviso importante")).not.toBeInTheDocument();
 });
 it("exibe falha e permite tentar novamente; sino não inventa contador", async () => {
@@ -155,4 +159,16 @@ it("falha de mutação preserva aviso e contador", async () => {
   expect(
     screen.getByRole("link", { name: "Notificações, 1 nova" }),
   ).toBeInTheDocument();
+});
+
+it("mantém Arquivar sem paginação para um único aviso lido", async () => {
+  total = 1;
+  status = "LIDA";
+  setup();
+  expect(
+    await screen.findByRole("button", { name: "Arquivar Aviso importante" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("navigation", { name: "Paginação de notificações" }),
+  ).toBeNull();
 });

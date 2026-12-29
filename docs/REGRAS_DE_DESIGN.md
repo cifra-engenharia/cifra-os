@@ -35,6 +35,11 @@ o assunto. Exiba aniversários depois dos compromissos, com ponto colorido,
 nome e identificação acessível. Na lista, mantenha a data em uma coluna
 estável e separe Hoje dos próximos dias no mês atual.
 
+No painel administrativo, exiba os totais autorizados em um resumo e coloque
+as pendências críticas antes dos gráficos. Omita o gráfico quando o total
+for zero. Em Notificações, agrupe título, criticidade, horário e situação.
+Exiba a paginação apenas quando houver mais de uma página.
+
 ### Ações por linha
 
 Use `TableRowActions` de `src/components/ui/table-row-actions.tsx` nas tabelas

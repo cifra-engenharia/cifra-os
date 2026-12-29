@@ -8,6 +8,10 @@ alteração de lotação e histórico. O CRUD não possui exclusão física: ví
 movimentações permanecem preservados. A [importação por Excel e CSV](IMPORTACAO_FUNCIONARIOS.md)
 inclui prévia, confirmação e relatório. A exportação continua pendente.
 
+Na consulta da lista, uma resposta 403 explica a falta de permissão e oferece
+**Voltar ao início**. A resposta 401 indica sessão expirada e oferece
+**Entrar novamente**. Falhas temporárias mantêm **Tentar novamente**.
+
 ## Ficha do funcionário
 
 **Novo funcionário** reúne Identificação, Endereço, Contato e Vínculo no mesmo
