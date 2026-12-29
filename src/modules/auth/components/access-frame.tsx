@@ -22,7 +22,7 @@ export function AccessFrame({ children }: { children: ReactNode }) {
               </span>
             </div>
           </div>
-          <div className="my-auto pt-7">{children}</div>
+          {children}
         </div>
         <InstitutionalCarousel />
       </div>

@@ -1,5 +1,11 @@
 # Cadastro público, login e estados do usuário
 
+## Alinhamento dos formulários
+
+Login e cadastro usam o mesmo espaçamento entre a marca e o título.
+Em telas de computador com pouca altura, as margens diminuem para acomodar
+as ações. As mensagens de validação podem aumentar a altura da página.
+
 ## Carrossel institucional
 
 Em `/login` e `/cadastro`, o formulário vem primeiro no celular. O carrossel

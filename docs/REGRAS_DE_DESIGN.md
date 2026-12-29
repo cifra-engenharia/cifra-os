@@ -12,6 +12,9 @@ confirmações. Preserve rótulos acessíveis, navegação por teclado e foco vi
 Use as cores semânticas de `src/app/globals.css`, com suporte aos temas claro
 e escuro. Status devem ter texto, mesmo quando acompanhados de cor ou ícone.
 
+Na navegação principal e no menu do perfil, preserve os emojis decorativos
+com `aria-hidden="true"` e mantenha o nome acessível no link ou botão.
+
 ### Busca e filtros de listagens
 
 Contratos, Clientes, Funcionários e Perfis usam `ListFilters` de

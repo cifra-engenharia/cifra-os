@@ -150,7 +150,9 @@ Na sidebar expandida e no menu móvel, elas abrem e fecham com uma transição
 breve que respeita a preferência por movimento reduzido.
 Na sidebar expandida e no menu móvel, **Acesso direto** reúne Início, Calendário,
 Portais e Endereços. **Módulos** aparece apenas quando há grupos disponíveis.
-A navegação mantém os emojis e usa as cores de superfície do tema atual.
+A navegação e o menu do perfil mantêm os emojis decorativos.
+Os leitores de tela anunciam o nome do controle sem ler o emoji.
+Os rótulos continuam disponíveis mesmo com a barra recolhida.
 No computador, a largura e a posição dos ícones mudam juntas em 360 ms.
 Os textos desaparecem antes de faltar espaço e reaparecem durante a expansão.
 A preferência por movimento reduzido desativa essa animação.
