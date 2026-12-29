@@ -189,6 +189,7 @@ export class BootstrapUsuarioLocalService {
       ],
     });
 
+    await transaction.notificarCadastro(created.id, input.requestId, now);
     return {
       status: "CONCLUIDO",
       output: {

@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { EventoNotificacaoService } from "./eventos.service";
+import {
+  EventoNotificacaoService,
+  notificarCadastroConfirmado,
+} from "./eventos.service";
 import { EVENTOS_NOTIFICACAO, canaisHabilitados } from "./eventos.catalog";
 import type {
   EventoNotificacaoTransaction,
@@ -47,6 +50,39 @@ function fixture() {
 }
 
 describe("política de eventos", () => {
+  it.each([
+    [[], "SEM_DESTINATARIOS_EMAIL", 0],
+    [["invalido"], "SEM_DESTINATARIOS_EMAIL", 1],
+    [["invalido", "gestor@example.test"], "EMAIL_PARCIAL", 3],
+  ] as const)(
+    "registra destinos de cadastro %j sem interromper a confirmação",
+    async (emails, situacaoConfiguracao, total) => {
+      const { tx, input, context } = fixture();
+      await notificarCadastroConfirmado(
+        {
+          ...tx,
+          buscarCadastro: vi
+            .fn()
+            .mockResolvedValue({ nome: "Ana", email: "ana@example.test" }),
+          listarGestores: vi
+            .fn()
+            .mockResolvedValue(
+              emails.map((email) => ({ id: randomUUID(), email })),
+            ),
+        },
+        input.alvoId,
+        context.requestId,
+        input.ocorridoEm,
+      );
+      expect(tx.criarAviso).toHaveBeenCalledTimes(emails.length);
+      expect(tx.create).toHaveBeenCalledWith(
+        expect.objectContaining({ situacaoConfiguracao }),
+        expect.any(Array),
+      );
+      expect(tx.create.mock.calls[0][1]).toHaveLength(total);
+      expect(tx.audit).toHaveBeenCalledOnce();
+    },
+  );
   it("cria entregas na transação do evento novo e nunca em repetições antigas", async () => {
     const { service, tx, input, context } = fixture();
     const first = await service.registrar(input, context);

@@ -17,6 +17,12 @@ const obrigatoria = {
 } as const;
 
 export const EVENTOS_NOTIFICACAO = {
+  CADASTRO_CONFIRMADO: {
+    ...obrigatoria,
+    titulo: "Novo usuário cadastrado",
+    conteudo: (nome: string, email: string) =>
+      `Um novo usuário confirmou seu cadastro no CIFRA OS. Nome: ${nome}\nE-mail: ${email}\n\nAvalie e libere os perfis e as permissões necessários em GTI → Usuários.`,
+  },
   ADMIN_RECUPERADO: {
     ...obrigatoria,
     titulo: "Recuperação do acesso do Admin realizada",

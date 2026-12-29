@@ -13,6 +13,7 @@ import {
   PrismaPendenciaTransaction,
 } from "../pendencias/pendencias.repository";
 import type { MensagemEntrega, ResultadoSMTP } from "./entregas.service";
+import { gestoresDePerfis } from "./eventos.repository";
 
 export interface EntregaRepository {
   adquirir(owner: string): Promise<boolean>;
@@ -24,7 +25,7 @@ export interface EntregaRepository {
     token: string,
     owner: string,
     smtpRevisao?: number | null,
-  ): Promise<boolean>;
+  ): Promise<boolean | "BLOQUEADA">;
   concluir(
     id: string,
     token: string,
@@ -156,6 +157,9 @@ export class PrismaEntregaRepository implements EntregaRepository {
         email: item.destinatario.email!,
         titulo: item.destinatario.evento.titulo,
         conteudo: item.destinatario.evento.conteudo,
+        ...(item.destinatario.evento.tipo === "CADASTRO_CONFIRMADO" && {
+          cadastroUsuarioId: item.destinatario.evento.alvoId,
+        }),
       };
     });
   }
@@ -190,6 +194,7 @@ export class PrismaEntregaRepository implements EntregaRepository {
           execucaoId: token,
           reservaAte: { gt: now },
         },
+        include,
       });
       if (!item) return false;
       const manual = await tx.reenvioNotificacao.findUnique({
@@ -224,6 +229,17 @@ export class PrismaEntregaRepository implements EntregaRepository {
           ultimaTentativaEm: now,
         },
       });
+      const { evento, usuarioId, email } = item.destinatario;
+      if (evento.tipo === "CADASTRO_CONFIRMADO") {
+        const autorizado =
+          usuarioId &&
+          email &&
+          (await tx.usuario.findFirst({
+            where: { ...gestoresDePerfis, id: usuarioId, email },
+            select: { id: true },
+          }));
+        if (!autorizado) return "BLOQUEADA" as const;
+      }
       return true;
     });
   }

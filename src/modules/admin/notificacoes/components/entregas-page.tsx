@@ -51,6 +51,7 @@ const labels: Record<string, string> = {
   INTERROMPIDA: "Interrompida — conferir",
   AGENDADA: "Agendada",
   ADMIN_RECUPERADO: "Recuperação do Admin",
+  CADASTRO_CONFIRMADO: "Novo usuário cadastrado",
   VINCULO_ENCERRADO_USUARIO_ATIVO: "Vínculo encerrado com acesso ativo",
 };
 const label = (value: string | null) =>

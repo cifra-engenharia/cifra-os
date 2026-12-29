@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { limparAvisosCadastro } from "./limpar-avisos-cadastro";
 import { describe, expect, it } from "vitest";
 
 import { prismaTest } from "@/core/database/prisma-test";
@@ -209,6 +210,12 @@ describe("cadastro com e-mail corporativo no schema test", () => {
         sessoesAplicacao: perfilId ? [sessaoConfirmada] : [],
       });
 
+      const eventos = await prismaTest.eventoNotificacao.findMany({
+        where: { alvoId: created.usuarioId, tipo: "CADASTRO_CONFIRMADO" },
+      });
+      expect(eventos).toHaveLength(1);
+      expect(eventos[0].conteudo).toContain("Maria Silva");
+      expect(eventos[0].conteudo).toContain(email);
       const audit = await prismaTest.auditoria.findMany({
         where: { entidadeId: { in: [pending.id, created.usuarioId] } },
       });
@@ -274,6 +281,7 @@ describe("cadastro com e-mail corporativo no schema test", () => {
         where: { email },
         select: { id: true },
       });
+      if (user) await limparAvisosCadastro([user.id]);
       await prismaTest.auditoria.deleteMany({
         where: {
           entidadeId: {

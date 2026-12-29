@@ -83,6 +83,7 @@ function createTransaction() {
     createLocalUser: vi.fn().mockResolvedValue(createUser()),
     updateLocalUserStatus: vi.fn(),
     createUserAudit: vi.fn().mockResolvedValue(undefined),
+    notificarCadastro: vi.fn(),
   } as unknown as CadastroPublicoTransaction;
 }
 
@@ -114,6 +115,7 @@ it("usa o vínculo administrado só para reconciliar uma conta existente", async
   });
   await expect(service.execute(input)).resolves.toMatchObject({ usuarioId: userId, criado: false });
   expect(transaction.findPendingByAuthUserId).not.toHaveBeenCalled();
+  expect(transaction.notificarCadastro).not.toHaveBeenCalled();
 });
 
 describe("ConfirmarCadastroPendenteService", () => {
@@ -299,6 +301,11 @@ describe("BootstrapUsuarioLocalService", () => {
       email,
     });
 
+    expect(transaction.notificarCadastro).toHaveBeenCalledExactlyOnceWith(
+      userId,
+      requestId,
+      now,
+    );
     expect(transaction.createLocalUser).toHaveBeenCalledWith(
       expect.objectContaining({
         email,

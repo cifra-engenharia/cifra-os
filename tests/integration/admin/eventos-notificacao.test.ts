@@ -5,7 +5,13 @@ import { prismaTest as baseDatabase } from "@/core/database/prisma-test";
 import { createRollbackTestDatabase } from "../admin-transfer-fixture";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { PrismaEventoNotificacaoRepository } from "@/modules/admin/notificacoes/eventos.repository";
-import { EventoNotificacaoService } from "@/modules/admin/notificacoes/eventos.service";
+import {
+  EventoNotificacaoService,
+  notificarCadastroConfirmado,
+} from "@/modules/admin/notificacoes/eventos.service";
+import { PrismaEntregaRepository } from "@/modules/admin/notificacoes/entregas.repository";
+import { EntregaNotificacaoService } from "@/modules/admin/notificacoes/entregas.service";
+import { PrismaNotificacaoRepository } from "@/modules/admin/notificacoes/notificacoes.repository";
 import {
   CONFIGURACOES_CATALOGO,
   NOTIFICACOES_RH_EMAILS,
@@ -115,6 +121,92 @@ afterEach(async () => {
 afterAll(() => baseDatabase.$disconnect());
 
 describe("eventos congelados no Docker / test", () => {
+  it("avisa o Admin e cada gestor uma vez e impede envio após revogação", async () => {
+    const admin = await user(true);
+    const gestor = await user();
+    const alvo = await user();
+    const inativo = await user();
+    const semAcesso = await user();
+    await prismaTest.usuario.update({
+      where: { id: inativo },
+      data: { status: "INATIVO" },
+    });
+    for (const ativo of [true, true, false]) {
+      await prismaTest.perfil.create({
+        data: {
+          nome: randomUUID(),
+          ativo,
+          permissoes: {
+            create: {
+              permissao: {
+                connect: { codigo: "admin.usuarios.gerenciar_perfis" },
+              },
+            },
+          },
+          usuarios: {
+            create: (ativo ? [gestor, inativo] : [semAcesso]).map(
+              (usuarioId) => ({ usuarioId }),
+            ),
+          },
+        },
+      });
+    }
+    const avisos = new PrismaNotificacaoRepository(prismaTest);
+    const antes = await avisos.countNew(gestor);
+    const repo = new PrismaEventoNotificacaoRepository(prismaTest);
+    await prismaTest.$transaction((tx) =>
+      notificarCadastroConfirmado(
+        repo.transaction(tx),
+        alvo,
+        randomUUID(),
+        new Date(),
+      ),
+    );
+    expect(await avisos.countNew(gestor)).toBe(antes + 1);
+    const evento = await prismaTest.eventoNotificacao.findFirstOrThrow({
+      where: { alvoId: alvo },
+      include: {
+        destinatarios: { include: { notificacao: true, entrega: true } },
+      },
+    });
+    for (const id of [admin, gestor]) {
+      const destinos = evento.destinatarios.filter((d) => d.usuarioId === id);
+      expect(destinos).toHaveLength(2);
+      expect(
+        destinos.find((d) => d.canal === "ERP")?.notificacao,
+      ).toMatchObject({
+        status: "NOVA",
+        conteudo: evento.conteudo,
+        destinatarioId: id,
+      });
+      expect(destinos.find((d) => d.canal === "EMAIL")).toMatchObject({
+        email: `${id}@cifraengenharia.com.br`,
+        entrega: { status: "PENDENTE" },
+      });
+    }
+    expect(
+      evento.destinatarios.some((d) =>
+        [inativo, semAcesso, alvo].some((id) => id === d.usuarioId),
+      ),
+    ).toBe(false);
+    await prismaTest.usuarioPerfil.deleteMany({ where: { usuarioId: gestor } });
+    const enviados: string[] = [];
+    const fila = new EntregaNotificacaoService(
+      new PrismaEntregaRepository(prismaTest),
+      {
+        async enviar(item) {
+          expect(item.cadastroUsuarioId).toBe(alvo);
+          enviados.push(item.email);
+          return "ACEITA";
+        },
+      },
+      () => 0,
+    );
+    const resultado = await fila.processarEvento(evento.id);
+    expect(resultado.falhas).toBe(1);
+    expect(enviados).toContain(`${admin}@cifraengenharia.com.br`);
+    expect(enviados).not.toContain(`${gestor}@cifraengenharia.com.br`);
+  });
   it("registra recuperação e alerta de RH enquanto o Admin precisa trocar a senha temporária", async () => {
     const admin = await user(true),
       target = await user();

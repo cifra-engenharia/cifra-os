@@ -11,6 +11,21 @@ const parse = (html: string) =>
   new DOMParser().parseFromString(html, "text/html");
 
 describe("template institucional de e-mail", () => {
+  it("direciona ao cadastro correto e escapa o nome informado", () => {
+    const cadastroUsuarioId = "44444444-4444-4444-8444-444444444444";
+    const doc = parse(
+      renderEmailInstitucional({
+        ...input,
+        cadastroUsuarioId,
+        conteudo: "Cadastro confirmado. Ana <script>teste</script>",
+      }),
+    );
+    expect(doc.querySelector("script")).toBeNull();
+    expect(doc.querySelector("a")?.href).toBe(
+      `${input.appUrl}/gti/usuarios/${cadastroUsuarioId}/perfis`,
+    );
+    expect(doc.querySelector("a")?.textContent).toBe("Gerenciar permissões");
+  });
   it("apresenta a marca, o título congelado, o conteúdo e o acesso ao sistema", () => {
     const doc = parse(renderEmailInstitucional(input));
     expect(doc.documentElement.lang).toBe("pt-BR");

@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
+import { limparAvisosCadastro } from "./limpar-avisos-cadastro";
 
 import {
   StatusCadastroPendente,
@@ -115,6 +116,7 @@ async function createUser(input: {
 async function cleanupOwnRecords() {
   const pendingIds = [...trackedPendingIds];
   const userIds = [...trackedUserIds];
+  await limparAvisosCadastro(userIds);
   const employeeIds = [...trackedEmployeeIds];
   const requestIds = [...trackedRequestIds];
 

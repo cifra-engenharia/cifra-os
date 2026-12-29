@@ -78,6 +78,14 @@ conta entra direto no catálogo, com acesso aos portais ativos vinculados ao
 perfil. Sem perfil elegível ou com a concessão desligada, a conta fica em
 `AGUARDANDO_ACESSO`. Veja o [roteiro de implantação](../modulos/gti/IMPLANTACAO_PORTAIS_BASICOS.md)
 para habilitar a concessão em produção.
+
+Ao criar a conta confirmada, o sistema avisa pelo sininho e por e-mail cada
+pessoa autorizada a atribuir perfis. O aviso inclui nome e e-mail e pede a
+liberação dos acessos. Isso vale também para quem recebeu **Portais básicos**.
+Reenviar o link, repetir a confirmação ou entrar novamente não gera outro aviso.
+O envio ocorre pela [fila de notificações](../modulos/admin/NOTIFICACOES.md),
+independentemente do e-mail de confirmação do Supabase.
+
 Uma inconsistência leva a `/auth/confirmacao-invalida` e encerra a sessão atual.
 Mais detalhes em [Bootstrap e sessão](BOOTSTRAP_E_SESSAO.md).
 

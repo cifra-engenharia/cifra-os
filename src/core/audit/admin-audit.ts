@@ -79,10 +79,18 @@ const snapshots = {
     pendenciaId: uuid.nullable(),
   }),
   EVENTO_NOTIFICACAO: z.object({
-    tipo: z.enum(["ADMIN_RECUPERADO", "VINCULO_ENCERRADO_USUARIO_ATIVO"]),
+    tipo: z.enum([
+      "ADMIN_RECUPERADO",
+      "VINCULO_ENCERRADO_USUARIO_ATIVO",
+      "CADASTRO_CONFIRMADO",
+    ]),
     usuarioId: uuid,
     politicaVersao: z.number().int().positive(),
-    situacaoConfiguracao: z.enum(["COMPLETA", "SEM_DESTINATARIOS_EMAIL"]),
+    situacaoConfiguracao: z.enum([
+      "COMPLETA",
+      "SEM_DESTINATARIOS_EMAIL",
+      "EMAIL_PARCIAL",
+    ]),
     pendenciaId: uuid.nullable(),
   }),
   USUARIO: z.object({

@@ -38,6 +38,19 @@ function fixture() {
 }
 
 describe("processamento de entregas", () => {
+  it("não envia após perda de autorização", async () => {
+    const { repository, transport, service } = fixture();
+    repository.iniciar.mockResolvedValue("BLOQUEADA");
+    repository.concluir.mockResolvedValue("FALHA");
+    expect((await service.processar()).falhas).toBe(1);
+    expect(transport.enviar).not.toHaveBeenCalled();
+    expect(repository.concluir).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+      "DEFINITIVA",
+    );
+  });
   it("credencial indisponível impede iniciar tentativa e SMTP", async () => {
     const { repository, transport } = fixture();
     const preparar = vi

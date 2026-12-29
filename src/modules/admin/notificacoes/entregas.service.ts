@@ -11,6 +11,7 @@ export type MensagemEntrega = {
   email: string;
   titulo: string;
   conteudo: string;
+  cadastroUsuarioId?: string;
 };
 export interface TransporteEmail {
   preparar?(): Promise<{
@@ -65,19 +66,20 @@ export class EntregaNotificacaoService {
           : null;
         // No SMTP until the attempt has committed. A crash from this point is uncertain.
         if (deadline - this.clock() < 16_000) break;
-        if (
-          !(await this.repository.iniciar(
-            item.id,
-            item.execucaoId,
-            owner,
-            prepared?.smtpRevisao,
-          ))
-        )
-          break;
+        const inicio = await this.repository.iniciar(
+          item.id,
+          item.execucaoId,
+          owner,
+          prepared?.smtpRevisao,
+        );
+        if (!inicio) break;
         if (deadline - this.clock() < 14_000) break;
-        const outcome = await (prepared
-          ? prepared.enviar(item)
-          : this.transporte.enviar(item));
+        const outcome =
+          inicio === "BLOQUEADA"
+            ? "DEFINITIVA"
+            : await (prepared
+                ? prepared.enviar(item)
+                : this.transporte.enviar(item));
         const state = await this.repository.concluir(
           item.id,
           item.execucaoId,

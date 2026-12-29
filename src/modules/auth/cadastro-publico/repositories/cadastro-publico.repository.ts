@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { PrismaEventoNotificacaoRepository } from "@/modules/admin/notificacoes/eventos.repository";
+import { notificarCadastroConfirmado } from "@/modules/admin/notificacoes/eventos.service";
 import { writeAdminAudit } from "@/core/audit/admin-audit";
 import { acquirePerfisLock } from "@/modules/admin/perfis/perfis-lock";
 import type { InitialApplicationSession } from "@/modules/auth/session/session-policy.repository";
@@ -160,6 +162,7 @@ export interface CadastroPublicoTransaction {
     now: Date;
   }): Promise<UsuarioLocalRecord | null>;
   createUserAudit(input: CriarAuditoriaUsuarioInput): Promise<void>;
+  notificarCadastro(id: string, requestId: string, now: Date): Promise<void>;
   createTechnicalAuthAudit(input: {
     requestId: string;
     codigo: CodigoInconsistenciaVinculoAuth;
@@ -221,7 +224,19 @@ function toLocalUserRecord(record: Usuario): UsuarioLocalRecord {
 }
 
 class PrismaCadastroPublicoTransaction implements CadastroPublicoTransaction {
-  constructor(private readonly transaction: Prisma.TransactionClient) {}
+  constructor(
+    private readonly transaction: Prisma.TransactionClient,
+    private readonly eventos: PrismaEventoNotificacaoRepository,
+  ) {}
+
+  notificarCadastro(id: string, requestId: string, now: Date) {
+    return notificarCadastroConfirmado(
+      this.eventos.transaction(this.transaction),
+      id,
+      requestId,
+      now,
+    );
+  }
 
   async acquireAdvisoryLocks(keys: string[]): Promise<void> {
     const orderedKeys = [...new Set(keys)].sort();
@@ -722,7 +737,12 @@ export class PrismaCadastroPublicoRepository implements CadastroPublicoRepositor
   ): Promise<T> {
     return this.prisma.$transaction(
       (transaction) =>
-        operation(new PrismaCadastroPublicoTransaction(transaction)),
+        operation(
+          new PrismaCadastroPublicoTransaction(
+            transaction,
+            new PrismaEventoNotificacaoRepository(this.prisma),
+          ),
+        ),
       {
         maxWait: 5_000,
         timeout: 30_000,

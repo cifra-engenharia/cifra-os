@@ -18,6 +18,27 @@ import { PendenciaService } from "../pendencias/pendencias.service";
 import type { EventoContext, EventoNotificacaoInput } from "./eventos.service";
 import { EventoNotificacaoError } from "./eventos.service";
 import { politicaRetry } from "./entregas.config";
+import { atribuirPerfis } from "@/modules/gti/navigation";
+
+export const gestoresDePerfis = {
+  status: "ATIVO",
+  bloqueioTecnicoEmail: false,
+  trocaSenhaObrigatoria: false,
+  OR: [
+    { tipoUsuario: "ADMIN", funcionarioId: null },
+    {
+      tipoUsuario: "REGULAR",
+      perfis: {
+        some: {
+          perfil: {
+            ativo: true,
+            permissoes: { some: { permissao: { codigo: atribuirPerfis } } },
+          },
+        },
+      },
+    },
+  ],
+} satisfies Prisma.UsuarioWhereInput;
 
 const include = { destinatarios: { orderBy: { id: "asc" as const } } };
 export type EventoNotificacaoRecord = Prisma.EventoNotificacaoGetPayload<{
@@ -89,6 +110,22 @@ export class PrismaEventoNotificacaoTransaction implements EventoNotificacaoTran
         status: "ATIVO",
         bloqueioTecnicoEmail: false,
       },
+      select: { id: true, email: true },
+    });
+  }
+  buscarCadastro(id: string) {
+    return this.tx.usuario.findUniqueOrThrow({
+      where: { id },
+      select: {
+        nome: true,
+        email: true,
+        funcionario: { select: { nome: true } },
+      },
+    });
+  }
+  listarGestores() {
+    return this.tx.usuario.findMany({
+      where: gestoresDePerfis,
       select: { id: true, email: true },
     });
   }
@@ -189,9 +226,7 @@ export class PrismaEventoNotificacaoRepository implements EventoNotificacaoRepos
   findById(id: string) {
     return this.prisma.eventoNotificacao.findUnique({ where: { id }, include });
   }
-  withTransaction<T>(
-    operation: (tx: EventoNotificacaoTransaction) => Promise<T>,
-  ) {
+  transaction(tx: Prisma.TransactionClient) {
     // Internal producer methods do not invoke session authorizers. These fail closed
     // if a consumer method is accidentally called from this internal composition.
     const unauthorized = async (): Promise<never> => {
@@ -205,16 +240,15 @@ export class PrismaEventoNotificacaoRepository implements EventoNotificacaoRepos
       new PrismaPendenciaRepository(this.prisma),
       unauthorized,
     );
-    return this.prisma.$transaction(
-      (tx) =>
-        operation(
-          new PrismaEventoNotificacaoTransaction(tx, avisos, pendencias),
-        ),
-      {
-        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
-        maxWait: 10000,
-        timeout: 30000,
-      },
-    );
+    return new PrismaEventoNotificacaoTransaction(tx, avisos, pendencias);
+  }
+  withTransaction<T>(
+    operation: (tx: EventoNotificacaoTransaction) => Promise<T>,
+  ) {
+    return this.prisma.$transaction((tx) => operation(this.transaction(tx)), {
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      maxWait: 10000,
+      timeout: 30000,
+    });
   }
 }

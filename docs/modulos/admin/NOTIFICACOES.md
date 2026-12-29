@@ -43,7 +43,7 @@ essa opção, o repository abre a transação da criação e auditoria. Configur
 de eventos e deduplicação por ocorrência estão descritas abaixo (DAN-55).
 Entrega de e-mail e retry estão descritos abaixo (DAN-57); tratamento manual de
 falhas de envio pertence à DAN-56.
-Os produtores de negócio continuam fora dessas bases internas.
+O autocadastro confirmado usa esse fluxo na transação de criação da conta.
 
 ## Consulta e operações do destinatário
 
@@ -111,13 +111,14 @@ concorrência, rollback e RLS no schema `test`.
 
 ## Catálogo de eventos — ADM-029 / DAN-55
 
-O catálogo `eventos.catalog.ts` publica somente dois eventos. Ambos são
+Os eventos do catálogo `eventos.catalog.ts` são
 obrigatórios, usam criticidade `ALTA`, política versão 1 e exigem pendência após
 falha definitiva de envio. Não existe controle para desativar evento ou canal.
 
 | Tipo | ERP | E-mail | Avaliação administrativa |
 | --- | --- | --- | --- |
 | `ADMIN_RECUPERADO` | Próprio Admin recuperado | E-mail capturado desse Admin | Pendência após falha definitiva. |
+| `CADASTRO_CONFIRMADO` | Gestores de perfis | Individual para os mesmos gestores | Pendência após falha definitiva. |
 | `VINCULO_ENCERRADO_USUARIO_ATIVO` | Admin ativo elegível | Lista corporativa configurada | Pendência de acesso mesmo se o envio funcionar; também após falha definitiva. |
 
 A recuperação não recebe senha, token, credencial ou texto livre. As mensagens
@@ -125,7 +126,28 @@ vêm de modelos fixos. O alerta de RH preserva o status da conta e agrupa pendê
 por módulo `RH`, tipo, origem `EVENTO_NOTIFICACAO` e UUID do usuário afetado.
 Ocorrências distintas criam avisos distintos e incrementam a pendência aberta.
 
-### Contrato interno para os futuros produtores
+### Autocadastro confirmado
+
+`notificarCadastroConfirmado` registra o evento, os avisos e a fila junto com
+a criação da conta. A migration `0045_aviso_cadastro_confirmado` permite esse
+tipo e limita o registro a um evento por usuário. Não há disparo retroativo.
+Os dois canais informam nome e e-mail e solicitam a liberação de acessos.
+O botão do e-mail abre a atribuição de perfis do usuário após autorização.
+
+Recebem o aviso o Admin e as contas regulares com ao menos um perfil ativo
+que conceda `admin.usuarios.gerenciar_perfis`. A conta precisa estar ativa,
+sem bloqueio técnico de e-mail ou troca obrigatória de senha. O servidor
+confere novamente autorização e endereço antes de cada tentativa. Se houver
+divergência, registra falha definitiva sem enviar. Avisos internos já
+gravados permanecem na central do destinatário.
+
+Sem endereço válido, o gestor ainda recebe o aviso interno. A auditoria do
+evento registra `EMAIL_PARCIAL` quando só parte dos gestores tem endereço
+válido e `SEM_DESTINATARIOS_EMAIL` quando nenhum envio é possível, inclusive
+na ausência de gestores. O cadastro prossegue nesses casos. O envio depende
+da fila de notificações habilitada e do processador periódico.
+
+### Contrato interno para recuperação do Admin e encerramento de vínculo
 
 `createEventoNotificacaoRuntime().registrar(input, context, transaction?)` é
 exclusivo do servidor. O produtor **autoriza a operação de origem** e fornece:
@@ -181,7 +203,7 @@ ou `null` se inexistente. A DAN-57 deve consumir esses destinatários, respeitar
 O contrato original da DAN-55 não cria estados SMTP ou reenvio. A DAN-57 acrescenta
 a criação transacional de entregas, conforme a seção abaixo. A avaliação de
 preferências opcionais existe como função pura testada com evento sintético;
-nenhum terceiro evento, tabela ou tela de preferências foi publicado.
+não há tabela nem tela de preferências.
 
 A migration aditiva `0021_eventos_notificacao` tem FKs restritivas, constraints de
 política/canal, unicidade dos destinatários e RLS sem policies nas duas tabelas.

@@ -1,4 +1,6 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
+import type { PrismaEventoNotificacaoTransaction } from "./eventos.repository";
 import { z } from "zod";
 import { EVENTOS_NOTIFICACAO } from "./eventos.catalog";
 import type {
@@ -19,6 +21,84 @@ const contextSchema = z.strictObject({
 });
 export type EventoNotificacaoInput = z.output<typeof inputSchema>;
 export type EventoContext = z.output<typeof contextSchema>;
+
+// Only called inside the transaction that creates the confirmed local account.
+export async function notificarCadastroConfirmado(
+  tx: Pick<
+    PrismaEventoNotificacaoTransaction,
+    | "buscarCadastro"
+    | "listarGestores"
+    | "criarAviso"
+    | "create"
+    | "audit"
+    | "criarEntregas"
+  >,
+  alvoId: string,
+  requestId: string,
+  ocorridoEm: Date,
+) {
+  const policy = EVENTOS_NOTIFICACAO.CADASTRO_CONFIRMADO;
+  const usuario = await tx.buscarCadastro(alvoId);
+  const nome =
+    usuario.nome ?? usuario.funcionario?.nome ?? "Nome não informado";
+  const conteudo = policy.conteudo(
+    nome.replace(/\s+/g, " ").trim(),
+    usuario.email,
+  );
+  const context = { actorId: null, requestId };
+  const gestores = await tx.listarGestores();
+  const recipients: DestinatarioEventoInput[] = [];
+  let emails = 0;
+  for (const { id, email } of gestores) {
+    const aviso = await tx.criarAviso(
+      {
+        destinatarioId: id,
+        titulo: policy.titulo,
+        conteudo,
+        criticidade: policy.criticidade,
+      },
+      context,
+    );
+    recipients.push({
+      canal: "ERP",
+      usuarioId: id,
+      email: null,
+      notificacaoId: aviso.id,
+    });
+    if (z.email().safeParse(email).success) {
+      recipients.push({
+        canal: "EMAIL",
+        usuarioId: id,
+        email,
+        notificacaoId: null,
+      });
+      emails++;
+    }
+  }
+  const saved = await tx.create(
+    {
+      id: randomUUID(),
+      tipo: "CADASTRO_CONFIRMADO",
+      alvoId,
+      ocorridoEm,
+      ...context,
+      politicaVersao: policy.versao,
+      obrigatorio: policy.obrigatorio,
+      pendenciaEmFalha: policy.pendenciaEmFalha,
+      situacaoConfiguracao: !emails
+        ? "SEM_DESTINATARIOS_EMAIL"
+        : emails === gestores.length
+          ? "COMPLETA"
+          : "EMAIL_PARCIAL",
+      titulo: policy.titulo,
+      conteudo,
+      pendenciaId: null,
+    },
+    recipients,
+  );
+  await tx.audit(saved, context);
+  await tx.criarEntregas(saved);
+}
 export class EventoNotificacaoError extends Error {
   constructor(
     readonly code:

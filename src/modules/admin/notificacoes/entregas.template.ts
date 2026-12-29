@@ -19,6 +19,7 @@ export function renderEmailInstitucional(input: {
   titulo: string;
   conteudo: string;
   appUrl: string;
+  cadastroUsuarioId?: string;
 }): string {
   let appUrl: URL;
   try {
@@ -32,6 +33,12 @@ export function renderEmailInstitucional(input: {
     }
   } catch {
     throw new Error("URL do CIFRA OS inválida.");
+  }
+  if (input.cadastroUsuarioId) {
+    appUrl = new URL(
+      `/gti/usuarios/${encodeURIComponent(input.cadastroUsuarioId)}/perfis`,
+      appUrl,
+    );
   }
   const text = (value: string) => escapeHtml(value).replace(/\r?\n/g, "<br>");
   const separator = input.conteudo.indexOf(". ");
@@ -79,7 +86,7 @@ export function renderEmailInstitucional(input: {
           }
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 32px;"><tr>
             <td align="center" bgcolor="#f2c541" style="background-color:#f2c541;border-radius:6px;mso-padding-alt:16px 24px;">
-              <a href="${escapeHtml(appUrl.toString())}" style="display:inline-block;padding:16px 24px;border:1px solid #f2c541;border-radius:6px;font-size:15px;line-height:20px;font-weight:700;color:#242424;text-decoration:none;">Acessar o CIFRA OS</a>
+              <a href="${escapeHtml(appUrl.toString())}" style="display:inline-block;padding:16px 24px;border:1px solid #f2c541;border-radius:6px;font-size:15px;line-height:20px;font-weight:700;color:#242424;text-decoration:none;">${input.cadastroUsuarioId ? "Gerenciar permissões" : "Acessar o CIFRA OS"}</a>
             </td>
           </tr></table>
           <p style="margin:0;padding-top:24px;border-top:1px solid #e7e8eb;font-size:12px;line-height:20px;color:#737373;">Envio automático do CIFRA OS.</p>
