@@ -23,6 +23,7 @@ import {
   FuncionariosPageContent,
   type FuncionarioPresentation,
 } from "./funcionarios-page-content";
+import { createFuncionarioAction } from "../funcionarios.actions";
 import { FuncionarioDialog } from "./funcionario-dialog";
 
 vi.mock("../funcionarios.actions", () => ({
@@ -450,3 +451,53 @@ describe("FuncionariosPageContent", () => {
     expect(logradouro).toHaveValue("Rua manual");
   });
 });
+it("mantém a ficha montada e foca o primeiro campo inválido", async () => {
+  renderPage();
+  await userEvent.click(
+    screen.getByRole("button", { name: "Novo funcionário" }),
+  );
+  const nome = screen.getByLabelText(/^Nome/);
+  await userEvent.type(nome, "Ana");
+  await userEvent.click(screen.getByRole("button", { name: "Vínculo" }));
+  expect(screen.getByRole("heading", { name: "Vínculo" })).toHaveFocus();
+  await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  expect(nome).toHaveValue("Ana");
+  expect(screen.getByLabelText(/^CPF/)).toHaveFocus();
+  expect(screen.getByText(/Informe um CPF com 11 dígitos/)).toBeVisible();
+});
+
+it("corrige a data obrigatória, preserva as máscaras e envia uma única vez", async () => {
+  const user = userEvent.setup();
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(JSON.stringify({ cidade: "Recife" })),
+  );
+  const create = vi
+    .mocked(createFuncionarioAction)
+    .mockResolvedValue({
+      status: "SUCESSO",
+      mensagem: "Funcionário admitido com sucesso.",
+    });
+  renderPage();
+  await user.click(screen.getByRole("button", { name: "Novo funcionário" }));
+  await user.type(screen.getByLabelText(/^Nome/), "Pessoa Exemplo");
+  await user.type(screen.getByLabelText(/^CPF/), "12345678901");
+  await user.type(screen.getByLabelText(/^CEP/), "50000000");
+  await user.type(screen.getByLabelText(/^Código do vínculo/), "SINT-123");
+  const save = screen.getByRole("button", { name: "Salvar" });
+  await user.click(save);
+  expect(
+    screen.getByRole("button", { name: "Data de nascimento" }),
+  ).toHaveFocus();
+  expect(create).not.toHaveBeenCalled();
+  for (const name of ["Data de nascimento", "Data de admissão"]) {
+    await user.click(screen.getByRole("button", { name }));
+    await user.click(screen.getByRole("grid").querySelectorAll("button")[12]!);
+  }
+  await user.dblClick(save);
+  await waitFor(() => expect(create).toHaveBeenCalledOnce());
+  const data = create.mock.calls[0]![1];
+  expect(data.get("nome")).toBe("Pessoa Exemplo");
+  expect(data.get("cpf")).toBe("123.456.789-01");
+  expect(data.get("codigo")).toBe("SINT-123");
+  expect(data.get("dataAdmissao")).toBeTruthy();
+}, 15000);

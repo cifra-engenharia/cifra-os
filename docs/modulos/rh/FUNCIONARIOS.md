@@ -8,6 +8,14 @@ alteração de lotação e histórico. O CRUD não possui exclusão física: ví
 movimentações permanecem preservados. A [importação por Excel e CSV](IMPORTACAO_FUNCIONARIOS.md)
 inclui prévia, confirmação e relatório. A exportação continua pendente.
 
+## Ficha do funcionário
+
+**Novo funcionário** reúne Identificação, Endereço, Contato e Vínculo no mesmo
+formulário. Os atalhos movem o foco sem apagar o que já foi digitado. A edição
+dos dados pessoais compartilha as três primeiras seções. O asterisco indica
+campo obrigatório. **Salvar** aponta o primeiro erro identificável e mantém os
+dados para correção. **Cancelar** fecha a ficha sem enviar alterações.
+
 ## Pessoa
 
 `Funcionario` representa a pessoa e mantém o CPF único. Seus atributos são:
