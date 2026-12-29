@@ -69,11 +69,7 @@ function Pessoas({
 }) {
   if (!lista.length) return null;
   return (
-    <div
-      className={
-        hoje ? "rounded-xl bg-accent-soft px-3 py-2" : titulo ? "px-3" : ""
-      }
-    >
+    <div className={hoje ? "rounded-xl bg-accent-soft px-3 py-2" : "px-3"}>
       {hoje ? (
         <h3 className="flex items-center justify-between font-bold text-accent-foreground">
           Parabéns!
