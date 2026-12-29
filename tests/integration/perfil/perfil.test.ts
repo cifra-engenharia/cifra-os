@@ -156,3 +156,55 @@ it("uma reserva para duas abas, sem sobrescrever perfil ou repetir a troca", asy
   ).toBe("SUPERADA");
   expect(auth.updatePassword).toHaveBeenCalledTimes(2);
 });
+
+it("consulta a foto pelo CPF atual do RH e respeita a desvinculação", async () => {
+  const { createFuncionarioPessoaData } =
+    await import("../funcionario-fixtures");
+  const user = await createRegularUser();
+  const pessoa = await prismaTest.funcionario.create({
+    data: { ...createFuncionarioPessoaData(), cpf: "01234567890" },
+  });
+  try {
+    vi.stubEnv("FOTOS_RH_ORIGEM", "netlify");
+    vi.doMock("@/core/database/prisma", () => ({ prisma: prismaTest }));
+
+    const origem = vi.fn<(url: URL) => Promise<Response>>(
+      async () =>
+        new Response(new Uint8Array([255, 216, 255]), {
+          headers: { "Content-Type": "image/jpeg" },
+        }),
+    );
+    vi.doMock("@/modules/perfil/foto-netlify.server", () => ({
+      consultarAcervo: origem,
+    }));
+    const { obterFoto } = await import("@/modules/perfil/foto.server");
+    const consultar = () => obterFoto(user.id, user.id, async () => false);
+    await prismaTest.usuario.update({
+      where: { id: user.id },
+      data: { funcionarioId: pessoa.id },
+    });
+    await prismaTest.usuario.update({
+      where: { id: user.id },
+      data: { exibirFoto: true },
+    });
+    expect((await consultar())?.type).toBe("image/jpeg");
+    expect(origem.mock.calls[0][0].pathname).toBe(
+      "/funcionarios/01234567890.jpeg",
+    );
+    await prismaTest.usuario.update({
+      where: { id: user.id },
+      data: { funcionarioId: null },
+    });
+    expect(await consultar()).toBeNull();
+    expect(origem).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllEnvs();
+    vi.doUnmock("@/modules/perfil/foto-netlify.server");
+    vi.doUnmock("@/core/database/prisma");
+    await prismaTest.usuario.update({
+      where: { id: user.id },
+      data: { funcionarioId: null },
+    });
+    await prismaTest.funcionario.delete({ where: { id: pessoa.id } });
+  }
+});

@@ -213,7 +213,7 @@ O sino consulta somente os avisos do usuário autorizado, inclusive para Admin.
 A central permite leitura e arquivamento e atualiza o contador após ações,
 conforme [Notificações internas](modulos/admin/NOTIFICACOES.md).
 O perfil abre um menu acessível com a opção **Editar perfil** (exclusiva para
-contas regulares), as opções explícitas Claro e Escuro e a ação Sair. A ação **Salvar perfil** grava nome, telefone funcional e a opção “Exibir minha foto do RH”. A foto depende do vínculo atual, da preferência salva e da disponibilidade da origem privada. Sem imagem, o avatar mostra iniciais. O e-mail é somente leitura.
+contas regulares), as opções explícitas Claro e Escuro e a ação Sair. A ação **Salvar perfil** grava nome, telefone funcional e a opção “Exibir minha foto do RH”. A foto depende do vínculo atual, da preferência salva e da disponibilidade da [origem configurada](AMBIENTES.md#origem-de-fotos-do-rh). Sem imagem, o avatar mostra iniciais. O e-mail é somente leitura.
 
 **Alterar senha** exige a senha atual e uma nova senha válida. É uma operação separada, bloqueada durante a incorporação, que preserva edições pessoais ainda não salvas. **Consultar última troca** recupera o resultado após perda da resposta. Veja a [operação de senha](modulos/admin/OPERACOES_CRITICAS.md#troca-de-senha-do-próprio-perfil).
 

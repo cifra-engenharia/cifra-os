@@ -32,4 +32,20 @@ it("protege o acesso direto e a troca de contexto", async () => {
   const result = await consultar();
   expect(result.headers.get("Cache-Control")).toBe("private, no-store");
   expect(result.headers.get("Content-Type")).toBe("image/png");
+  expect(result.headers.get("X-Content-Type-Options")).toBe("nosniff");
+  expect(result.headers.has("Location")).toBe(false);
+  expect(new Uint8Array(await result.arrayBuffer())).toEqual(
+    new Uint8Array([1]),
+  );
+});
+
+it("rejeita CPF no lugar do ID de usuário sem consultar a origem", async () => {
+  auth.mockResolvedValue({ usuarioId: "eu" });
+  obterFoto.mockClear();
+  const result = await GET(new Request("http://localhost"), {
+    params: Promise.resolve({ id: "01234567890" }),
+  });
+  expect(result.status).toBe(404);
+  expect(await result.text()).toBe("");
+  expect(obterFoto).not.toHaveBeenCalled();
 });

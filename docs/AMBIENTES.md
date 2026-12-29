@@ -136,4 +136,13 @@ database; ele continua necessário para workflows de geração que o exijam.
 
 ## Origem de fotos do RH
 
-O servidor lê `FOTOS_RH_URL` e `FOTOS_RH_TOKEN` somente no ambiente privado. No arquivo local, use os prefixos do ambiente, como `DEV_FOTOS_RH_URL` e `DEV_FOTOS_RH_TOKEN`. Configure uma origem HTTPS autorizada com acesso por token Bearer, sem parâmetros ou redirecionamento. O serviço deve responder em até quatro segundos ao GET no caminho base seguido de `/<id interno do funcionário>` com JPEG ou PNG de até 2 MiB. O caminho não contém CPF. A configuração pública antiga não é usada. Sem origem ou credencial, as telas mostram iniciais. A origem anterior precisa de revisão independente pelo responsável pelo acervo.
+O servidor escolhe uma origem por ambiente. Nenhuma falha no serviço autenticado ativa o Netlify automaticamente. Uma opção desconhecida desativa a busca.
+
+- **Serviço por ID (padrão)**. Deixe `FOTOS_RH_ORIGEM` ausente. Configure `FOTOS_RH_URL` e `FOTOS_RH_TOKEN` no servidor para consultar por HTTPS o caminho base seguido de `/<id interno do funcionário>`, com token Bearer e sem parâmetros nem redirecionamentos. Sem configuração completa, aparecem as iniciais.
+- **Acervo da intranet por CPF**. Após revisão do responsável pelo acervo, defina `FOTOS_RH_ORIGEM=netlify` no servidor e publique a configuração. No arquivo local, as variáveis têm prefixo `DEV_`. Nunca use prefixo público. Esse modo ignora URL e token do serviço por ID. Para desativá-lo, retire a opção e reinicie ou publique novamente.
+
+O modo Netlify transmite os 11 dígitos do CPF do funcionário vinculado no caminho HTTPS de `intranet-cifra.netlify.app/funcionarios/`. A hospedagem pode registrar esse caminho. Os arquivos são públicos mesmo quando o usuário desativa a exibição no CIFRA OS. A rota interna não entrega o endereço ao navegador. Não capture URLs de saída nos registros ou ferramentas de monitoramento. Use apenas origem simulada durante testes com dados fictícios.
+
+Publique a pasta como de costume. Mantenha um arquivo por CPF, sem pontuação, preservando zeros iniciais. A primeira imagem válida vence na ordem `.jpeg`, `.jpg`, `.png`. Ao trocar de extensão, retire a versão antiga. O servidor aceita JPEG ou PNG de até 2 MiB, sem redirecionamento, com quatro segundos para o conjunto das tentativas. Uma resposta 404 ou imagem inválida permite tentar a próxima extensão. Falhas de rede e outros erros HTTP interrompem a consulta.
+
+Cada instância guarda em memória até 32 MiB de fotos válidas do Netlify, por até uma hora desde a consulta. Falhas não são armazenadas. Após publicar, recarregue a tela depois desse prazo. Se as iniciais persistirem, confira vínculo, preferência, configuração, nome, extensão e tamanho do arquivo. Os avisos de transporte e HTTP omitem identificadores.
