@@ -71,7 +71,32 @@ afterAll(async () => {
 });
 
 describe("Mapa de usuários, presença e telefone funcional (integração)", () => {
-  it("limita aniversários a contas e vínculos ativos sem revelar a data completa", async () => {
+  it("inclui aniversariantes com vínculo ativo mesmo sem conta", async () => {
+    const repo = new PrismaMapaUsuariosRepository(prisma);
+    const nome = "Bia " + randomUUID();
+    const pessoa = await prisma.funcionario.create({
+      data: {
+        ...createFuncionarioPessoaData(),
+        nome,
+        cpf: randomCpf(),
+        dataNascimento: new Date("1990-12-15"),
+      },
+    });
+    createdFuncionarioIds.push(pessoa.id);
+    await prisma.vinculoFuncionario.create({
+      data: {
+        funcionarioId: pessoa.id,
+        codigo: randomUUID(),
+        dataAdmissao: new Date("2024-01-01"),
+      },
+    });
+    const pessoas = await repo.listarAniversariantes(12);
+    expect(pessoas.filter((row) => row.nome === nome)).toEqual([
+      { nome, fotoId: null, dia: 15, mes: 12 },
+    ]);
+  });
+
+  it("exige vínculo ativo e só exibe foto autorizada de conta ativa", async () => {
     const repo = new PrismaMapaUsuariosRepository(prisma);
     const nome = "Ana " + randomUUID();
     const user = await createRegularUser({ nome, status: "ATIVO" });
@@ -104,7 +129,7 @@ describe("Mapa de usuários, presença e telefone funcional (integração)", () 
       where: { id: user.id },
       data: { status: "INATIVO" },
     });
-    expect(await dados()).toEqual([]);
+    expect(await dados()).toEqual([{ nome, fotoId: null, dia: 29, mes: 2 }]);
     await prisma.usuario.update({
       where: { id: user.id },
       data: { status: "ATIVO" },

@@ -12,7 +12,7 @@ O Início exibe até dois eventos atuais ou futuros do [Calendário](../calendar
 
 A saudação usa o primeiro nome do perfil em uso, quando disponível, e a data por extenso em português. O relógio segue Brasília (`America/Sao_Paulo`). O dia começa com “Bom dia” às 5h, “Boa tarde” às 12h e “Boa noite” às 18h.
 
-Quem tem acesso ao Início, inclusive com apenas Portais básicos, pode consultar os aniversariantes de todas as UFs. Aparecem somente contas regulares ativas com vínculo de RH ativo (`data_desligamento IS NULL`), independentemente de localização e presença. A participação é automática. A preferência de foto continua valendo e, sem foto, o cartão usa iniciais.
+Quem tem acesso ao Início, inclusive com apenas Portais básicos, pode consultar os aniversariantes de todas as UFs. O Início e o Calendário incluem todos os funcionários com vínculo ativo no RH (`data_desligamento IS NULL`), mesmo sem conta ou com conta inativa, independentemente de localização e presença. Apenas contas regulares ativas podem fornecer o nome de exibição e a foto autorizada. Na ausência desses dados, o cartão usa o nome do RH e as iniciais.
 
 O cartão mostra o total e até três pessoas. No mês atual, aniversariantes de hoje têm prioridade, seguidos dos próximos e dos já celebrados. Nos demais meses, a ordem é por dia e nome. A lista reflete os vínculos atuais, sem histórico por ano. O dia 29/02 aparece em fevereiro, com destaque apenas na própria data.
 
