@@ -63,6 +63,53 @@
   max-width: min(100%, 130cqh);
 }
 
+.art:has(.clients) {
+  min-height: 19rem;
+}
+
+.clients {
+  --gap: clamp(4px, 1cqw, 8px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  width: 100%;
+  height: 100%;
+}
+
+.clients li {
+  width: calc((100% - 4 * var(--gap)) / 5);
+  height: calc((100% - 5 * var(--gap)) / 6);
+  padding: clamp(4px, 1.3cqw, 9px);
+  background: white;
+  border-radius: clamp(5px, 1.5cqw, 12px);
+}
+
+.trio video {
+  width: 100%;
+  aspect-ratio: 27 / 16;
+  mask: url("/videos/trio.svg") center / contain no-repeat;
+}
+
+.timeline {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.timeline > span {
+  flex: 1;
+  height: 3px;
+  background: #ffffff40;
+  border-radius: 2px;
+}
+
+@media (width < 64rem) {
+  .carousel {
+    padding-bottom: max(3.5rem, env(safe-area-inset-bottom));
+  }
+}
+
 @media (min-width: 64rem) {
   .page {
     --page-inset: clamp(0.75rem, 20dvh - 8.25rem, 2.75rem);
@@ -86,10 +133,17 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .fill {
+    display: block;
+    height: 100%;
+  }
   .progress {
     position: absolute;
     inset: 0.45rem 0 auto;
     height: 3px;
+  }
+  .fill,
+  .progress {
     border-radius: inherit;
     background: var(--highlight);
     transform-origin: left;

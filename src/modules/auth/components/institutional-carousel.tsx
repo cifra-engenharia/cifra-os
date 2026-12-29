@@ -3,15 +3,10 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
-  IconBuilding,
-  IconBuildingFactory2,
-  IconBuildingSkyscraper,
-  IconBuildingBank,
   IconChevronLeft,
   IconChevronRight,
   IconPlayerPause,
   IconPlayerPlay,
-  IconMovie,
 } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import styles from "./access.module.css";
@@ -28,23 +23,54 @@ function Presence() {
   );
 }
 
+const clients = [
+  ["compesa", "Compesa"],
+  ["cagece", "Cagece"],
+  ["casal", "Casal"],
+  ["cosanpa", "Cosanpa"],
+  ["aegea", "Aegea"],
+  ["caern", "Caern"],
+  ["deso", "Deso"],
+  ["brk", "BRK"],
+  ["igua", "Iguá"],
+  ["verde-alagoas", "Verde Alagoas"],
+  ["fundaj", "Fundação Joaquim Nabuco"],
+  ["fundarpe", "Fundarpe"],
+  ["iphan", "Iphan"],
+  ["porto-recife", "Porto do Recife"],
+  ["upe", "Universidade de Pernambuco"],
+  ["ifpe", "Instituto Federal de Pernambuco"],
+  ["cclf", "Centro de Cultura Luiz Freire"],
+  ["senai", "Senai Pernambuco"],
+  ["pernambuco", "Governo de Pernambuco"],
+  ["exercito", "Exército Brasileiro"],
+  ["recife", "Prefeitura do Recife"],
+  ["caruaru", "Prefeitura de Caruaru"],
+  ["ipojuca", "Prefeitura de Ipojuca"],
+  ["paulista", "Prefeitura do Paulista"],
+  ["escada", "Prefeitura da Escada"],
+  ["olinda", "Prefeitura de Olinda"],
+  ["sao-lourenco", "Prefeitura de São Lourenço da Mata"],
+  ["vitoria", "Prefeitura de Vitória de Santo Antão"],
+  ["belo-jardim", "Prefeitura de Belo Jardim"],
+] as const;
+
 function Clients() {
   return (
-    <div aria-hidden="true" className="grid w-[92%] max-w-xl grid-cols-2 gap-3">
-      {[
-        IconBuilding,
-        IconBuildingFactory2,
-        IconBuildingSkyscraper,
-        IconBuildingBank,
-      ].map((Icon, i) => (
-        <div
-          key={i}
-          className="flex aspect-[1.85] items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-slate-600 sm:text-xl"
-        >
-          <Icon className="size-6 sm:size-9" stroke={1.5} /> Cliente 0{i + 1}
-        </div>
+    <ul aria-label="Clientes da Cifra" className={styles.clients}>
+      {clients.map(([slug, name]) => (
+        <li key={slug}>
+          <Image
+            src={`/images/clientes/${slug}.webp`}
+            alt={name}
+            width={300}
+            height={160}
+            unoptimized
+            className="h-full w-full object-contain"
+          />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -110,27 +136,50 @@ function Team() {
   );
 }
 
-function VideoCover() {
+const videoDuration = 10000;
+
+function VideoTrio({ playing }: { playing: boolean }) {
+  const video = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const player = video.current;
+    if (!player) return;
+    if (playing) {
+      // A capa permanece visível se o navegador bloquear a reprodução.
+      void player.play().catch(() => {});
+    } else {
+      player.pause();
+    }
+  }, [playing]);
+
   return (
-    <div
-      aria-hidden="true"
-      className="relative grid aspect-video w-[92%] max-w-xl place-items-center overflow-hidden rounded-2xl bg-[#09151f]"
-    >
-      <svg className="absolute w-full" viewBox="0 0 580 320">
-        {Array.from({ length: 25 }, (_, i) => (
-          <path
-            key={i}
-            d={`M0 ${95 + i * 6} C230 ${370 - i * 8} 300 ${-120 + i * 7} 580 ${100 + i * 6}`}
-            fill="none"
-            stroke="var(--highlight)"
-            opacity=".45"
-          />
-        ))}
-      </svg>
-      <IconMovie
-        className="relative size-16 rounded-2xl bg-[#09151f] p-3"
-        stroke={1.4}
+    <div className={styles.trio}>
+      <video
+        ref={video}
+        muted
+        playsInline
+        preload="none"
+        poster="/videos/cifra-engenharia.webp"
+        src="/videos/cifra-engenharia.mp4"
+        aria-label="Equipe da Cifra em obras, atividades de campo e encontros de liderança"
       />
+      <div className={styles.timeline} aria-hidden="true">
+        {[0, 1].map((group) => (
+          <span key={group}>
+            <span
+              className={styles.fill}
+              style={{
+                animationDuration: `${videoDuration / 2}ms`,
+                animationDelay: `${(group * videoDuration) / 2}ms`,
+                animationPlayState: playing ? "running" : "paused",
+              }}
+            />
+          </span>
+        ))}
+      </div>
+      <h2 className="mt-3 text-center text-lg font-semibold">
+        @cifraengenharia
+      </h2>
     </div>
   );
 }
@@ -145,7 +194,7 @@ const slides = [
   {
     label: "Clientes",
     title: "Nossos clientes",
-    description: "Em breve, conheça nossos clientes.",
+    description: "Saneamento, infraestrutura e patrimônio histórico",
     Art: Clients,
   },
   {
@@ -156,22 +205,29 @@ const slides = [
   },
   {
     label: "Vídeo",
-    title: "Cifra em vídeo",
-    description: "Vídeo institucional em breve.",
-    Art: VideoCover,
+    title: "Vídeos da Cifra",
+    duration: videoDuration,
+    playOnSelect: true,
   },
 ];
 
-const slideDuration = 5000;
+const defaultDuration = 5000;
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
 export function InstitutionalCarousel() {
-  const remaining = useRef(slideDuration);
+  const remaining = useRef(defaultDuration);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const { label, title, description, Art } = slides[index];
+  const {
+    label,
+    title,
+    description,
+    Art,
+    duration = defaultDuration,
+  } = slides[index];
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const media = window.matchMedia(reducedMotionQuery);
     const sync = () => setPlaying(!media.matches);
     sync();
     media.addEventListener("change", sync);
@@ -179,14 +235,14 @@ export function InstitutionalCarousel() {
   }, []);
 
   useEffect(() => {
-    remaining.current = slideDuration;
-  }, [index]);
+    remaining.current = duration;
+  }, [index, duration]);
 
   useEffect(() => {
     if (!playing) return;
     const started = performance.now();
     const timer = window.setTimeout(() => {
-      setIndex((i) => (i + 1) % slides.length);
+      setIndex((index + 1) % slides.length);
     }, remaining.current);
     return () => {
       window.clearTimeout(timer);
@@ -196,8 +252,12 @@ export function InstitutionalCarousel() {
   }, [playing, index]);
 
   function select(next: number) {
-    setPlaying(false);
-    setIndex((next + slides.length) % slides.length);
+    const target = (next + slides.length) % slides.length;
+    setPlaying(
+      slides[target].playOnSelect === true &&
+        !window.matchMedia(reducedMotionQuery).matches,
+    );
+    setIndex(target);
   }
 
   const control =
@@ -218,13 +278,19 @@ export function InstitutionalCarousel() {
       </div>
       <div aria-live={playing ? "off" : "polite"} aria-atomic="true">
         <div key={index} className={styles.slide}>
-          <div className={styles.art}>
-            <Art />
-          </div>
-          <h2 className="text-3xl font-semibold tracking-tight xl:text-5xl">
-            {title}
-          </h2>
-          <p className="mt-3 text-white/80 lg:text-lg">{description}</p>
+          {Art ? (
+            <>
+              <div className={styles.art}>
+                <Art />
+              </div>
+              <h2 className="text-3xl font-semibold tracking-tight xl:text-5xl">
+                {title}
+              </h2>
+              <p className="mt-3 text-white/80 lg:text-lg">{description}</p>
+            </>
+          ) : (
+            <VideoTrio playing={playing} />
+          )}
         </div>
       </div>
       <div className="flex items-center justify-between gap-1">
@@ -258,7 +324,7 @@ export function InstitutionalCarousel() {
                     aria-hidden="true"
                     className={styles.progress}
                     style={{
-                      animationDuration: `${slideDuration}ms`,
+                      animationDuration: `${duration}ms`,
                       animationPlayState: playing ? "running" : "paused",
                     }}
                   />

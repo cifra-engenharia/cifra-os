@@ -8,19 +8,28 @@ as ações. As mensagens de validação podem aumentar a altura da página.
 
 ## Carrossel institucional
 
-Em `/login` e `/cadastro`, o formulário vem primeiro no celular. O carrossel
-alterna a cada cinco segundos. A linha amarela sob o indicador ativo mostra
-o tempo decorrido e acompanha a pausa e a retomada. A navegação manual pausa a rotação e a
-preferência por movimento reduzido inicia a página com a rotação desligada.
+Em `/login` e `/cadastro`, o formulário vem primeiro no celular. Os três
+primeiros slides duram cinco segundos cada. O quarto dura dez segundos
+e exibe dois trios de cinco segundos, sem áudio. A linha amarela sob o indicador
+ativo acompanha a pausa e a retomada. Selecionar um dos três primeiros slides
+pausa a rotação. Entrar no quarto pelas setas ou pelo indicador inicia o vídeo
+e retoma a rotação. Com movimento reduzido, a reprodução exige acionamento manual.
 
 O mapa em `public/images/cifra-nordeste.svg` destaca PI, PE, AL e SE.
-Os cartões de clientes e os avatares são ilustrativos. Para substituí-los,
-atualize `Clients` e `Team` em
-`src/modules/auth/components/institutional-carousel.tsx`, incluindo textos
-alternativos e removendo o atributo `aria-hidden` das imagens informativas.
-Use apenas materiais autorizados para exposição pública, sem identificadores
-pessoais em arquivos ou metadados. A capa `VideoCover` reserva o quarto
-slide sem carregar mídia.
+O segundo slide reúne as 29 marcas da seção “Nossos principais clientes” do
+[site da Cifra](https://cifraengenharia.com.br/), sem repetir as versões de
+celular e computador. As imagens otimizadas ficam em `public/images/clientes/`.
+Para atualizar a lista, edite `clients` em
+`src/modules/auth/components/institutional-carousel.tsx` e mantenha o nome
+de cada arquivo igual ao identificador da marca, com extensão `.webp`.
+
+O terceiro slide mantém as 12 ilustrações da equipe.
+
+O quarto slide usa um único compilado
+de até seis vídeos em `public/videos/cifra-engenharia.mp4` (1080 × 640),
+com capa de mesmo nome em WebP e máscaras em `public/videos/trio.svg`.
+O navegador só solicita o MP4 ao reproduzir o slide. Não há conexão com
+o Instagram.
 
 ## Autocadastro
 
