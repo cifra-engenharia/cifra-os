@@ -224,3 +224,18 @@ describe("ClientesPageContent", () => {
     expect(screen.queryByRole("button", { name: "Inativar" })).toBeNull();
   });
 });
+it("orienta quem só consulta sem sugerir cadastro", () => {
+  renderWithQuery(
+    <ClientesPageContent
+      items={[]}
+      total={0}
+      pagina={1}
+      totalPages={1}
+      busca=""
+      status="TODOS"
+      capabilities={{ ...fullCapabilities, criar: false }}
+    />,
+  );
+  expect(screen.queryByText(/Cadastre o primeiro/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Novo cliente" })).toBeNull();
+});

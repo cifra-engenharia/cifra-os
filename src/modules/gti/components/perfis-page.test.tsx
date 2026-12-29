@@ -286,3 +286,41 @@ describe("gerenciamento de perfis", () => {
     ).toBe(false);
   });
 });
+it("mantém a consulta mais recente quando a anterior termina depois", async () => {
+  const fetch = setup(false, false);
+  await screen.findByRole("table");
+  const result = (nome: string) =>
+    response({
+      items: [{ ...perfil, nome }],
+      total: 1,
+      pagina: 1,
+      totalPages: 1,
+      capabilities: {
+        gerenciar: false,
+        alterarStatus: false,
+        gerenciarPermissoes: false,
+      },
+    });
+  let finish!: (value: Response) => void;
+  const slow = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  fetch
+    .mockImplementationOnce(() => slow)
+    .mockImplementationOnce(() => result("Mais recente"));
+  const user = userEvent.setup();
+  const input = screen.getByRole("searchbox");
+  await user.type(input, "antigo{enter}");
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  const next = screen.getByRole("searchbox");
+  await user.clear(next);
+  await user.type(next, "recente{enter}");
+  await screen.findAllByText("Mais recente");
+  finish(await result("Anterior atrasado"));
+  await slow;
+  await waitFor(() =>
+    expect(screen.getByRole("searchbox")).toHaveValue("recente"),
+  );
+  expect(screen.queryByText("Anterior atrasado")).not.toBeInTheDocument();
+  expect(screen.getAllByText("Mais recente").length).toBeGreaterThan(0);
+}, 15000);

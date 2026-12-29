@@ -1,4 +1,5 @@
 "use client";
+import { Badge } from "@/components/ui/badge";
 
 import { useCallback, useState } from "react";
 
@@ -8,7 +9,6 @@ import {
   IconFilePencil,
   IconEye,
   IconPlus,
-  IconSearch,
   IconUserCheck,
   IconUserMinus,
   IconUsersGroup,
@@ -24,14 +24,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Combobox } from "@/components/ui/combobox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
+import { ListFilters } from "@/components/ui/list-filters";
 import { PageContainer } from "@/core/layout/page-container";
 import { ImportarFuncionarios } from "./importar-funcionarios";
 
@@ -126,18 +120,7 @@ export function FuncionariosPageContent({
   const [dialog, setDialog] = useState<FuncionarioDialogMode | null>(null);
   const closeDialog = useCallback(() => setDialog(null), []);
 
-  const submitFilters = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const params = new URLSearchParams();
-    const busca = String(data.get("busca") ?? "").trim();
-    const situacao = String(data.get("situacao") ?? "TODOS");
-    const cargoId = String(data.get("cargoId") ?? "");
-    const contratoId = String(data.get("contratoId") ?? "");
-    if (busca) params.set("busca", busca);
-    if (situacao !== "TODOS") params.set("situacao", situacao);
-    if (cargoId) params.set("cargoId", cargoId);
-    if (contratoId) params.set("contratoId", contratoId);
+  const submitFilters = (params: URLSearchParams) => {
     const query = params.toString();
     router.push(`/rh-dp/funcionarios${query ? `?${query}` : ""}`);
   };
@@ -164,7 +147,7 @@ export function FuncionariosPageContent({
             Gerencie pessoas, vínculos e o histórico de lotação.
           </p>
         </div>
-        <div className="flex flex-col gap-2 lg:flex-row">
+        <div className="flex flex-col gap-2 empty:hidden lg:flex-row">
           {capabilities.importar && <ImportarFuncionarios />}
           {capabilities.criar ? (
             <button
@@ -178,71 +161,54 @@ export function FuncionariosPageContent({
         </div>
       </header>
 
-      <form
-        onSubmit={submitFilters}
-        className="grid gap-3 rounded-2xl border border-border bg-surface p-4 md:grid-cols-2 xl:grid-cols-[minmax(260px,1fr)_190px_220px_240px_auto]"
-      >
-        <label className="relative md:col-span-2 xl:col-span-1">
-          <span className="sr-only">Buscar por nome, CPF ou código</span>
-          <IconSearch
-            aria-hidden="true"
-            size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-          />
-          <input
-            name="busca"
-            defaultValue={filters.busca}
-            placeholder="Nome, CPF ou código do vínculo"
-            className={`${filterClass} pl-10`}
-          />
-        </label>
-        <Select name="situacao" defaultValue={filters.situacao}>
-          <SelectTrigger aria-label="Filtrar por situação">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="TODOS">Todas as situações</SelectItem>
-            <SelectItem value="ATIVO">Com vínculo ativo</SelectItem>
-            <SelectItem value="SEM_VINCULO_ATIVO">Sem vínculo ativo</SelectItem>
-          </SelectContent>
-        </Select>
-        <Combobox
-          key={`cargo-${filters.cargoId ?? "todos"}`}
-          name="cargoId"
-          ariaLabel="Filtrar por cargo"
-          defaultValue={filters.cargoId ?? ""}
-          placeholder="Todos os cargos"
-          searchPlaceholder="Buscar cargo..."
-          emptyMessage="Nenhum cargo encontrado."
-          options={[
-            { value: "", label: "Todos os cargos" },
-            ...references.cargos.map((item) => ({
-              value: item.id,
-              label: item.nome,
-            })),
-          ]}
-        />
-        <Combobox
-          key={`contrato-${filters.contratoId ?? "todos"}`}
-          name="contratoId"
-          ariaLabel="Filtrar por centro de custo"
-          defaultValue={filters.contratoId ?? ""}
-          placeholder="Todos os centros de custo"
-          searchPlaceholder="Buscar centro de custo..."
-          emptyMessage="Nenhum centro de custo encontrado."
-          options={[
-            { value: "", label: "Todos os centros de custo" },
-            ...references.contratos.map((item) => ({
-              value: item.id,
-              label: `${item.nome} | ${item.codigo}`,
-              keywords: [item.codigo, item.nome],
-            })),
-          ]}
-        />
-        <button className="h-11 cursor-pointer rounded-xl border border-border-strong px-5 text-sm font-semibold text-secondary hover:bg-surface-muted active:translate-y-px">
-          Filtrar
-        </button>
-      </form>
+      <ListFilters
+        search={filters.busca}
+        label="Buscar por nome, CPF ou código"
+        placeholder="Nome, CPF ou código do vínculo"
+        compactPlaceholder="Nome, CPF ou código"
+        fields={[
+          {
+            name: "situacao",
+            label: "Situação",
+            value: filters.situacao,
+            options: [
+              { value: "TODOS", label: "Todas as situações" },
+              { value: "ATIVO", label: "Com vínculo ativo" },
+              { value: "SEM_VINCULO_ATIVO", label: "Sem vínculo ativo" },
+            ],
+          },
+          {
+            name: "cargoId",
+            label: "Cargo",
+            value: filters.cargoId ?? "",
+            searchPlaceholder: "Buscar cargo...",
+            emptyMessage: "Nenhum cargo encontrado.",
+            options: [
+              { value: "", label: "Todos os cargos" },
+              ...references.cargos.map((item) => ({
+                value: item.id,
+                label: item.nome,
+              })),
+            ],
+          },
+          {
+            name: "contratoId",
+            label: "Centro de custo",
+            value: filters.contratoId ?? "",
+            searchPlaceholder: "Buscar centro de custo...",
+            emptyMessage: "Nenhum centro de custo encontrado.",
+            options: [
+              { value: "", label: "Todos os centros de custo" },
+              ...references.contratos.map((item) => ({
+                value: item.id,
+                label: `${item.nome} | ${item.codigo}`,
+                keywords: [item.codigo, item.nome],
+              })),
+            ],
+          },
+        ]}
+        onApply={submitFilters}
+      />
 
       <section className="overflow-hidden rounded-2xl border border-border bg-surface">
         <div className="flex items-center gap-3 border-b border-border px-5 py-4">
@@ -268,7 +234,14 @@ export function FuncionariosPageContent({
                 Nenhum funcionário encontrado
               </h2>
               <p className="mt-1 text-sm text-muted">
-                Ajuste os filtros ou cadastre um novo funcionário.
+                {filters.busca ||
+                filters.contratoId ||
+                filters.cargoId ||
+                filters.situacao !== "TODOS"
+                  ? "Limpe os filtros para ver todos os funcionários."
+                  : capabilities.criar
+                    ? "Use Novo funcionário para cadastrar a primeira pessoa."
+                    : "Os funcionários aparecerão aqui após o cadastro."}
               </p>
             </div>
           </div>
@@ -276,7 +249,7 @@ export function FuncionariosPageContent({
           <>
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[1050px] text-left text-sm">
-                <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
+                <thead className="bg-surface-muted text-xs text-muted">
                   <tr>
                     <th className="px-5 py-3 font-semibold">Funcionário</th>
                     <th className="px-5 py-3 font-semibold">Vínculo</th>
@@ -332,9 +305,6 @@ export function FuncionariosPageContent({
   );
 }
 
-const filterClass =
-  "h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-sm text-secondary outline-none focus:border-focus focus:ring-4 focus:ring-focus/25";
-
 function DesktopRow({
   employee,
   capabilities,
@@ -349,7 +319,9 @@ function DesktopRow({
   return (
     <tr className="has-[[aria-haspopup=menu][aria-expanded=true]]:bg-surface-muted">
       <td className="px-5 py-4">
-        <p className="font-semibold text-foreground">{employee.nome}</p>
+        <p className="font-semibold text-foreground [overflow-wrap:anywhere]">
+          {employee.nome}
+        </p>
         <p className="mt-1 text-xs text-muted">
           {formatCpf(employee.cpf)} · {employee.idade} anos
         </p>
@@ -389,10 +361,12 @@ function MobileCard({
   const active = activeLink(employee);
   const movement = active?.movimentacoes.find((item) => !item.fimEm);
   return (
-    <article className="space-y-4 p-5 has-[[aria-haspopup=menu][aria-expanded=true]]:bg-surface-muted">
+    <article className="space-y-3 p-4 [overflow-wrap:anywhere] has-[[aria-haspopup=menu][aria-expanded=true]]:bg-surface-muted">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold text-foreground">{employee.nome}</h2>
+          <h2 className="font-semibold text-foreground [overflow-wrap:anywhere]">
+            {employee.nome}
+          </h2>
           <p className="mt-1 text-sm text-muted">
             {formatCpf(employee.cpf)} · {active?.codigo ?? "Sem vínculo ativo"}
           </p>
@@ -424,11 +398,9 @@ function MobileCard({
 
 function StatusBadge({ active }: { active: boolean }) {
   return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${active ? "bg-accent-soft text-accent-foreground" : "bg-surface-strong text-secondary"}`}
-    >
+    <Badge variant={active ? "success" : "neutral"} className="shrink-0">
       {active ? "Ativo" : "Sem vínculo ativo"}
-    </span>
+    </Badge>
   );
 }
 

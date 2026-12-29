@@ -127,6 +127,9 @@ export function ClienteFormDialog({
     <div className="fixed inset-0 z-[80] grid place-items-center bg-overlay p-4">
       <section
         role="dialog"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && !event.defaultPrevented) onClose();
+        }}
         aria-modal="true"
         aria-labelledby="cliente-dialog-title"
         className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-6 shadow-2xl shadow-slate-950/20"

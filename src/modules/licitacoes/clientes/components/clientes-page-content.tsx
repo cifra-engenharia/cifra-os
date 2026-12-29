@@ -1,9 +1,11 @@
 "use client";
+import { Badge } from "@/components/ui/badge";
 
 import { LoadingLabel } from "@/components/ui/loading-indicator";
 import { AccessContextField } from "@/modules/auth/incorporacao/incorporacao.client";
 
-import { useActionState, useEffect, useState } from "react";
+import { TableRowActions } from "@/components/ui/table-row-actions";
+import { useRef, useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import {
@@ -12,7 +14,6 @@ import {
   IconPlus,
   IconPower,
   IconRefresh,
-  IconSearch,
 } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -25,13 +26,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ListFilters, statusCriterion } from "@/components/ui/list-filters";
 import { PageContainer } from "@/core/layout/page-container";
 import { toast } from "@/components/ui/toast";
 
@@ -71,6 +66,12 @@ export function ClientesPageContent({
   capabilities,
 }: ClientesPageData & { capabilities: ClienteCapabilities }) {
   const router = useRouter();
+  const trigger = useRef<HTMLButtonElement>(null);
+  function closeDialog() {
+    setFormCliente(false);
+    setStatusCliente(null);
+    trigger.current?.focus();
+  }
   const [formCliente, setFormCliente] = useState<
     EditableCliente | null | false
   >(false);
@@ -78,14 +79,7 @@ export function ClientesPageContent({
     null,
   );
 
-  const submitFilters = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const params = new URLSearchParams();
-    const nextSearch = String(data.get("busca") ?? "").trim();
-    const nextStatus = String(data.get("status") ?? "TODOS");
-    if (nextSearch) params.set("busca", nextSearch);
-    if (nextStatus !== "TODOS") params.set("status", nextStatus);
+  const submitFilters = (params: URLSearchParams) => {
     const query = params.toString();
     router.push(`/licitacoes/clientes${query ? `?${query}` : ""}`);
   };
@@ -121,7 +115,10 @@ export function ClientesPageContent({
         {capabilities.criar ? (
           <button
             type="button"
-            onClick={() => setFormCliente(null)}
+            onClick={(event) => {
+              trigger.current = event.currentTarget;
+              setFormCliente(null);
+            }}
             className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/35"
           >
             <IconPlus aria-hidden="true" size={19} />
@@ -130,39 +127,12 @@ export function ClientesPageContent({
         ) : null}
       </header>
 
-      <form
-        onSubmit={submitFilters}
-        className="grid gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-[1fr_180px_auto]"
-      >
-        <label className="relative">
-          <span className="sr-only">Buscar por nome</span>
-          <IconSearch
-            aria-hidden="true"
-            size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-          />
-          <input
-            name="busca"
-            defaultValue={busca}
-            placeholder="Buscar por nome"
-            maxLength={200}
-            className="h-11 w-full rounded-xl border border-border-strong pl-10 pr-3 text-sm outline-none focus:border-focus focus:ring-4 focus:ring-focus/25"
-          />
-        </label>
-        <Select name="status" defaultValue={status}>
-          <SelectTrigger aria-label="Filtrar por status">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="TODOS">Todos os status</SelectItem>
-            <SelectItem value="ATIVO">Ativos</SelectItem>
-            <SelectItem value="INATIVO">Inativos</SelectItem>
-          </SelectContent>
-        </Select>
-        <button className="h-11 cursor-pointer rounded-xl border border-border-strong px-5 text-sm font-semibold text-secondary hover:bg-surface-muted">
-          Filtrar
-        </button>
-      </form>
+      <ListFilters
+        search={busca}
+        placeholder="Buscar por nome"
+        fields={[statusCriterion(status)]}
+        onApply={submitFilters}
+      />
 
       <section className="overflow-hidden rounded-2xl border border-border bg-surface">
         <div className="flex items-center gap-3 border-b border-border px-5 py-4">
@@ -191,7 +161,9 @@ export function ClientesPageContent({
               <p className="mt-1 text-sm text-muted">
                 {hasFilters
                   ? "Ajuste a busca ou o filtro de status."
-                  : "Cadastre o primeiro cliente para começar."}
+                  : capabilities.criar
+                    ? "Use Novo cliente para cadastrar o primeiro cliente."
+                    : "Os clientes aparecerão aqui após o cadastro."}
               </p>
             </div>
           </div>
@@ -199,7 +171,7 @@ export function ClientesPageContent({
           <>
             <div className="hidden overflow-x-auto md:block">
               <table className="table-auto w-full min-w-[620px] text-left text-sm">
-                <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
+                <thead className="bg-surface-muted text-xs text-muted">
                   <tr>
                     <th className="w-auto px-5 py-3 font-semibold">Nome</th>
                     <th className="w-auto px-5 py-3 font-semibold">Status</th>
@@ -214,8 +186,14 @@ export function ClientesPageContent({
                       key={cliente.id}
                       cliente={cliente}
                       capabilities={capabilities}
-                      onEdit={() => setFormCliente(cliente)}
-                      onChangeStatus={() => setStatusCliente(cliente)}
+                      onEdit={(button) => {
+                        trigger.current = button;
+                        setFormCliente(cliente);
+                      }}
+                      onChangeStatus={(button) => {
+                        trigger.current = button;
+                        setStatusCliente(cliente);
+                      }}
                     />
                   ))}
                 </tbody>
@@ -227,8 +205,14 @@ export function ClientesPageContent({
                   key={cliente.id}
                   cliente={cliente}
                   capabilities={capabilities}
-                  onEdit={() => setFormCliente(cliente)}
-                  onChangeStatus={() => setStatusCliente(cliente)}
+                  onEdit={(button) => {
+                    trigger.current = button;
+                    setFormCliente(cliente);
+                  }}
+                  onChangeStatus={(button) => {
+                    trigger.current = button;
+                    setStatusCliente(cliente);
+                  }}
                 />
               ))}
             </div>
@@ -249,7 +233,7 @@ export function ClientesPageContent({
         <ClienteFormDialog
           key={formCliente?.id ?? "new"}
           cliente={formCliente}
-          onClose={() => setFormCliente(false)}
+          onClose={closeDialog}
           onSuccess={completeAction}
         />
       ) : null}
@@ -258,7 +242,7 @@ export function ClientesPageContent({
         <ClienteStatusDialog
           key={`${statusCliente.id}-${statusCliente.versao}`}
           cliente={statusCliente}
-          onClose={() => setStatusCliente(null)}
+          onClose={closeDialog}
           onSuccess={completeAction}
         />
       ) : null}
@@ -274,7 +258,7 @@ function ClienteRow({
 }: ClienteItemProps) {
   return (
     <tr>
-      <td className="px-5 py-4 font-semibold text-foreground">
+      <td className="px-5 py-4 font-semibold text-foreground [overflow-wrap:anywhere]">
         {cliente.nome}
       </td>
       <td className="px-5 py-4">
@@ -301,7 +285,7 @@ function ClienteMobileCard({
   onChangeStatus,
 }: ClienteItemProps) {
   return (
-    <article className="space-y-3 p-5">
+    <article className="space-y-3 p-4 [overflow-wrap:anywhere]">
       <div className="flex items-start justify-between gap-3">
         <h2 className="font-semibold text-foreground">{cliente.nome}</h2>
         <StatusBadge active={cliente.ativo} />
@@ -319,17 +303,15 @@ function ClienteMobileCard({
 type ClienteItemProps = {
   cliente: ClienteListItem;
   capabilities: ClienteCapabilities;
-  onEdit(): void;
-  onChangeStatus(): void;
+  onEdit(button: HTMLButtonElement): void;
+  onChangeStatus(button: HTMLButtonElement): void;
 };
 
 function StatusBadge({ active }: { active: boolean }) {
   return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${active ? "bg-accent-soft text-accent-foreground" : "bg-surface-strong text-secondary"}`}
-    >
+    <Badge variant={active ? "success" : "neutral"} className="shrink-0">
       {active ? "Ativo" : "Inativo"}
-    </span>
+    </Badge>
   );
 }
 
@@ -343,35 +325,25 @@ function ClienteActions({
     ? capabilities.inativar
     : capabilities.reativar;
   return (
-    <div className="flex items-center justify-end gap-2">
-      {cliente.ativo && capabilities.editar ? (
-        <button
-          type="button"
-          onClick={onEdit}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-secondary hover:bg-surface-strong"
-        >
-          <IconEdit aria-hidden="true" size={16} />
-          Editar
-        </button>
-      ) : null}
-      {canChange ? (
-        <button
-          type="button"
-          onClick={onChangeStatus}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-secondary hover:bg-surface-strong"
-        >
-          {cliente.ativo ? (
-            <IconPower aria-hidden="true" size={17} />
-          ) : (
-            <IconRefresh aria-hidden="true" size={16} />
-          )}
-          {cliente.ativo ? "Inativar" : "Reativar"}
-        </button>
-      ) : null}
-    </div>
+    <TableRowActions
+      name={cliente.nome}
+      actions={[
+        cliente.ativo &&
+          capabilities.editar && {
+            label: "Editar",
+            icon: IconEdit,
+            onSelect: onEdit,
+          },
+        canChange && {
+          label: cliente.ativo ? "Inativar" : "Reativar",
+          icon: cliente.ativo ? IconPower : IconRefresh,
+          danger: cliente.ativo,
+          onSelect: onChangeStatus,
+        },
+      ]}
+    />
   );
 }
-
 function ClienteStatusDialog({
   cliente,
   onClose,
@@ -407,6 +379,9 @@ function ClienteStatusDialog({
     <div className="fixed inset-0 z-[85] grid place-items-center bg-overlay p-4">
       <section
         role="alertdialog"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") onClose();
+        }}
         aria-modal="true"
         aria-labelledby="cliente-status-title"
         aria-describedby="cliente-status-description"
@@ -420,7 +395,7 @@ function ClienteStatusDialog({
         </h2>
         <p
           id="cliente-status-description"
-          className="mt-3 text-sm text-secondary"
+          className="mt-3 text-sm text-secondary [overflow-wrap:anywhere]"
         >
           Confirme a {operation} de <strong>{cliente.nome}</strong>.
         </p>
@@ -432,6 +407,7 @@ function ClienteStatusDialog({
             <button
               type="button"
               onClick={onClose}
+              autoFocus
               className="h-10 cursor-pointer rounded-xl px-4 text-sm font-semibold text-secondary hover:bg-surface-strong"
             >
               Cancelar

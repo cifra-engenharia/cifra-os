@@ -19,7 +19,6 @@ import {
   IconEdit,
   IconShieldLock,
   IconRefresh,
-  IconSearch,
   IconShield,
 } from "@tabler/icons-react";
 import {
@@ -45,13 +44,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ListFilters, statusCriterion } from "@/components/ui/list-filters";
 import { toast } from "@/components/ui/toast";
 import type { PerfilService } from "@/modules/admin/perfis/perfis.service";
 import { PermissoesEditor } from "./permissoes-editor";
@@ -335,48 +328,19 @@ export function PerfisPage({
         )}
       </header>
 
-      <form
-        className="grid gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,12rem)_auto]"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const form = new FormData(event.currentTarget);
+      <ListFilters
+        search={filters.busca}
+        maxLength={100}
+        placeholder="Buscar por nome"
+        fields={[statusCriterion(filters.status)]}
+        onApply={(params) =>
           setFilters({
-            busca: String(form.get("busca") ?? "").trim(),
-            status: String(form.get("status") ?? "TODOS"),
+            busca: params.get("busca") ?? "",
+            status: params.get("status") ?? "TODOS",
             pagina: 1,
-          });
-        }}
-      >
-        <label className="relative min-w-0">
-          <span className="sr-only">Buscar por nome</span>
-          <IconSearch
-            aria-hidden="true"
-            size={18}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-          />
-          <Input
-            type="search"
-            className="pl-10 sm:text-sm"
-            name="busca"
-            maxLength={100}
-            defaultValue={filters.busca}
-            placeholder="Buscar por nome"
-          />
-        </label>
-        <Select name="status" defaultValue={filters.status}>
-          <SelectTrigger aria-label="Filtrar por status" className="min-h-12">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="TODOS">Todos os status</SelectItem>
-            <SelectItem value="ATIVO">Ativos</SelectItem>
-            <SelectItem value="INATIVO">Inativos</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button type="submit" variant="outline">
-          Filtrar
-        </Button>
-      </form>
+          })
+        }
+      />
 
       <section
         aria-busy={query.isFetching}
@@ -394,6 +358,7 @@ export function PerfisPage({
             >
               Perfis cadastrados
             </h2>
+            <span className="text-sm text-muted">{data.total}</span>
           </div>
           <Button
             variant="outline"
@@ -422,9 +387,11 @@ export function PerfisPage({
                 Nenhum perfil encontrado
               </h3>
               <p className="mt-1 text-sm text-muted">
-                {data.capabilities.gerenciar
-                  ? "Ajuste os filtros ou crie um perfil."
-                  : "Ajuste os filtros para buscar novamente."}
+                {filters.busca || filters.status !== "TODOS"
+                  ? "Limpe os filtros para ver todos os perfis."
+                  : data.capabilities.gerenciar
+                    ? "Use Criar perfil para cadastrar o primeiro perfil."
+                    : "Os perfis aparecerão aqui após o cadastro."}
               </p>
             </div>
           </div>
