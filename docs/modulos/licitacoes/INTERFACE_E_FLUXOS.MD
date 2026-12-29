@@ -110,13 +110,16 @@ Placeholder sugerido:
 Buscar por código, nome fantasia ou contrato...
 ```
 
+No celular, abra **Filtros** para definir os critérios e confirme em **Aplicar**.
+A exportação fica ao lado do total quando autorizada. O CSV considera a consulta
+aplicada em todas as páginas. Alterações ainda em edição ficam de fora.
+
 ### 4.2 Filtros principais
 
 Disponibilizar diretamente:
 
 - Status do registro;
 - Situação;
-- Estado;
 - Cliente;
 - Gestor.
 
@@ -143,6 +146,7 @@ RESCINDIDO
 
 Disponibilizar através de `Mais filtros`:
 
+- Estado;
 - Diretor;
 - Status de vigência;
 - Semáforo.

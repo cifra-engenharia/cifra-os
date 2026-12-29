@@ -363,3 +363,91 @@ describe("ContratosPageContent", () => {
     ).toBeInTheDocument();
   });
 });
+it("preserva estado e vigência ao recolher e pesquisar, sem reenviar a página", async () => {
+  render(
+    <ContratosPageContent
+      {...baseProps}
+      canViewValues={false}
+      filters={{
+        ...baseProps.filters,
+        estadoId: "estado-id",
+        statusVigencia: "REGULAR",
+        pagina: 2,
+      }}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: /Mais filtros/ }));
+  await userEvent.type(screen.getByLabelText("Buscar contratos"), "agreste");
+  await userEvent.click(screen.getByRole("button", { name: "Filtrar" }));
+  expect(navigation.push).toHaveBeenCalledWith(
+    "/licitacoes/contratos?busca=agreste&estadoId=estado-id&statusVigencia=REGULAR",
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: /Remover.*Pernambuco/ }),
+  );
+  expect(navigation.push).toHaveBeenLastCalledWith(
+    "/licitacoes/contratos?statusVigencia=REGULAR",
+  );
+});
+it("descarta a edição móvel ao cancelar e aplica só os critérios confirmados", async () => {
+  const previous = window.matchMedia;
+  window.matchMedia = vi.fn(
+    () =>
+      ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }) as unknown as MediaQueryList,
+  );
+  try {
+    const user = userEvent.setup();
+    render(<ContratosPageContent {...baseProps} canViewValues={false} />);
+    const open = screen.getByRole("button", { name: "Filtros" });
+    await user.click(open);
+    await user.click(screen.getByLabelText("Filtrar por status de vigência"));
+    await user.click(screen.getByRole("option", { name: "Regular" }));
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(navigation.push).not.toHaveBeenCalled();
+    await user.click(open);
+    expect(
+      screen.getByLabelText("Filtrar por status de vigência"),
+    ).toHaveTextContent("Todos os status de vigência");
+    await user.click(screen.getByLabelText("Filtrar por estado"));
+    await user.click(screen.getByRole("option", { name: "Pernambuco" }));
+    await user.click(screen.getByRole("button", { name: "Aplicar" }));
+    expect(navigation.push).toHaveBeenCalledWith(
+      "/licitacoes/contratos?estadoId=estado-id",
+    );
+  } finally {
+    window.matchMedia = previous;
+  }
+}, 15000);
+it("exporta a consulta confirmada sem incluir página e edições pendentes", async () => {
+  const fetch = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response(null, { status: 403 }));
+  try {
+    render(
+      <ContratosPageContent
+        {...baseProps}
+        canViewValues
+        filters={{
+          ...baseProps.filters,
+          busca: "agreste",
+          estadoId: "estado-id",
+          pagina: 2,
+        }}
+      />,
+    );
+    await userEvent.type(
+      screen.getByLabelText("Buscar contratos"),
+      " pendente",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Exportar CSV" }));
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/licitacoes/contratos/exportacao?busca=agreste&estadoId=estado-id",
+    );
+  } finally {
+    fetch.mockRestore();
+  }
+});

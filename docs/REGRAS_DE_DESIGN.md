@@ -12,6 +12,19 @@ confirmações. Preserve rótulos acessíveis, navegação por teclado e foco vi
 Use as cores semânticas de `src/app/globals.css`, com suporte aos temas claro
 e escuro. Status devem ter texto, mesmo quando acompanhados de cor ou ícone.
 
+### Busca e filtros de listagens
+
+Contratos, Clientes, Funcionários e Perfis usam `ListFilters` de
+`src/components/ui/list-filters.tsx`. A primeira opção de cada critério representa
+a consulta sem aquela restrição. A grade considera a largura do painel. Abaixo
+de 768 px, a busca fica ao lado de **Filtros** e os critérios abrem no painel
+lateral. **Aplicar** confirma a busca e os critérios na primeira página.
+**Cancelar** ou fechar descarta as alterações do painel. Para retirar um critério,
+use o botão com o valor aplicado. **Limpar filtros** remove também a busca.
+
+Cada página mantém sua própria consulta. Perfis usa o estado local e limita a
+busca a 100 caracteres. As outras três usam a URL e aceitam até 200 caracteres.
+
 ### Ações por linha
 
 Use `TableRowActions` de `src/components/ui/table-row-actions.tsx` nas tabelas

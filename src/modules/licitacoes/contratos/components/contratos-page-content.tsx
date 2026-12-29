@@ -1,14 +1,7 @@
 "use client";
 import { contratoLabel } from "../contratos.presentation";
 
-import { useState } from "react";
-
-import {
-  IconBriefcase,
-  IconChevronDown,
-  IconEye,
-  IconSearch,
-} from "@tabler/icons-react";
+import { IconBriefcase, IconEye } from "@tabler/icons-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -19,14 +12,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Combobox } from "@/components/ui/combobox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
+import { ListFilters, useCompactFilters } from "@/components/ui/list-filters";
 import { PageContainer } from "@/core/layout/page-container";
 import { ContratoStatusActions } from "./contrato-status-actions";
 import { ContratosExportButton } from "./contratos-export-button";
@@ -53,29 +40,10 @@ export function ContratosPageContent({
   canReactivate = false,
 }: ContratosQueryData) {
   const router = useRouter();
-  const [showMoreFilters, setShowMoreFilters] = useState(
-    Boolean(
-      filters.estadoId ||
-      filters.diretorId ||
-      filters.statusVigencia !== "TODOS" ||
-      filters.semaforo !== "TODOS",
-    ),
-  );
+  const compact = useCompactFilters();
   const hasFilters = hasActiveFilters(filters);
 
-  const submitFilters = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const params = new URLSearchParams();
-    appendFilter(params, "busca", data.get("busca"));
-    appendFilter(params, "status", data.get("status"), "TODOS");
-    appendFilter(params, "situacao", data.get("situacao"), "TODAS");
-    appendFilter(params, "estadoId", data.get("estadoId"), "TODOS");
-    appendFilter(params, "clienteId", data.get("clienteId"), "TODOS");
-    appendFilter(params, "gestorId", data.get("gestorId"), "TODOS");
-    appendFilter(params, "diretorId", data.get("diretorId"), "TODOS");
-    appendFilter(params, "statusVigencia", data.get("statusVigencia"), "TODOS");
-    appendFilter(params, "semaforo", data.get("semaforo"), "TODOS");
+  const submitFilters = (params: URLSearchParams) => {
     const query = params.toString();
     router.push(`/licitacoes/contratos${query ? `?${query}` : ""}`);
   };
@@ -99,11 +67,13 @@ export function ContratosPageContent({
             Contratos
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Consulte contratos, responsáveis, vigência e situação operacional.
+            Consulte contratos, responsáveis e vigência.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {canViewValues ? <ContratosExportButton filters={filters} /> : null}
+        <div className="flex flex-wrap gap-2 empty:hidden">
+          {canViewValues && !compact ? (
+            <ContratosExportButton filters={filters} />
+          ) : null}
           {canCreate ? (
             <Link
               href="/licitacoes/contratos/novo"
@@ -115,170 +85,136 @@ export function ContratosPageContent({
         </div>
       </header>
 
-      <form
-        onSubmit={submitFilters}
-        className="space-y-3 rounded-2xl border border-border bg-surface p-4"
-      >
-        <div className="grid gap-3 xl:grid-cols-[minmax(260px,1.5fr)_repeat(4,minmax(150px,1fr))_auto]">
-          <label className="relative">
-            <span className="sr-only">Buscar contratos</span>
-            <IconSearch
-              aria-hidden="true"
-              size={18}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-            />
-            <input
-              name="busca"
-              defaultValue={filters.busca}
-              placeholder="Buscar por código, nome fantasia ou contrato..."
-              maxLength={200}
-              className="h-11 w-full rounded-xl border border-border-strong pl-10 pr-3 text-sm outline-none focus:border-focus focus:ring-4 focus:ring-focus/25"
-            />
-          </label>
-          <FilterSelect
-            name="status"
-            label="Filtrar por status do registro"
-            defaultValue={filters.status}
-            options={[
+      <ListFilters
+        search={filters.busca}
+        label="Buscar contratos"
+        placeholder={
+          compact
+            ? "Buscar contratos"
+            : "Buscar por código, nome fantasia ou contrato..."
+        }
+        fields={[
+          {
+            name: "status",
+            label: "Status do registro",
+            value: filters.status,
+            options: [
               { value: "TODOS", label: "Todos os status" },
               { value: "ATIVO", label: "Ativos" },
               { value: "INATIVO", label: "Inativos" },
-            ]}
-          />
-          <FilterSelect
-            name="situacao"
-            label="Filtrar por situação"
-            defaultValue={filters.situacao}
-            options={[
+            ],
+          },
+          {
+            name: "situacao",
+            label: "Situação",
+            value: filters.situacao,
+            options: [
               { value: "TODAS", label: "Todas as situações" },
               { value: "ATIVO", label: "Ativo" },
               { value: "SUSPENSO", label: "Suspenso" },
               { value: "ENCERRADO", label: "Encerrado" },
               { value: "RESCINDIDO", label: "Rescindido" },
-            ]}
-          />
-          <FilterSelect
-            name="clienteId"
-            label="Filtrar por cliente"
-            defaultValue={filters.clienteId ?? "TODOS"}
-            options={[
+            ],
+          },
+          {
+            name: "clienteId",
+            label: "Cliente",
+            value: filters.clienteId ?? "TODOS",
+            searchPlaceholder: "Buscar cliente...",
+            options: [
               { value: "TODOS", label: "Todos os clientes" },
               ...references.clientes.map((cliente) => ({
                 value: cliente.id,
                 label: cliente.nome,
               })),
-            ]}
-          />
-          <FilterSelect
-            name="gestorId"
-            label="Filtrar por gestor"
-            defaultValue={filters.gestorId ?? "TODOS"}
-            options={[
+            ],
+          },
+          {
+            name: "gestorId",
+            label: "Gestor",
+            value: filters.gestorId ?? "TODOS",
+            searchPlaceholder: "Buscar gestor...",
+            options: [
               { value: "TODOS", label: "Todos os gestores" },
               ...references.gestores.map((gestor) => ({
                 value: gestor.id,
                 label: gestor.nome,
               })),
-            ]}
-          />
-          <button
-            type="submit"
-            className="h-11 cursor-pointer rounded-xl border border-border-strong px-5 text-sm font-semibold text-secondary hover:bg-surface-muted"
-          >
-            Filtrar
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            aria-expanded={showMoreFilters}
-            onClick={() => setShowMoreFilters((current) => !current)}
-            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-secondary hover:bg-surface-muted"
-          >
-            Mais filtros
-            <IconChevronDown
-              aria-hidden="true"
-              size={17}
-              className={showMoreFilters ? "rotate-180" : undefined}
-            />
-          </button>
-          {hasFilters ? (
-            <Link
-              href="/licitacoes/contratos"
-              className="text-sm font-semibold text-accent-foreground hover:text-accent-foreground"
-            >
-              Limpar filtros
-            </Link>
-          ) : null}
-        </div>
-
-        {showMoreFilters ? (
-          <div className="grid max-w-5xl gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Combobox
-              name="estadoId"
-              ariaLabel="Filtrar por estado"
-              defaultValue={filters.estadoId ?? ""}
-              placeholder="Todos os estados"
-              searchPlaceholder="Buscar por nome do Estado..."
-              emptyMessage="Nenhum Estado encontrado."
-              options={[
-                { value: "", label: "Todos os estados" },
-                ...references.estados.map((estado) => ({
-                  value: estado.id,
-                  label: estado.nome,
-                  keywords: [estado.uf],
-                })),
-              ]}
-            />
-            <FilterSelect
-              name="diretorId"
-              label="Filtrar por diretor"
-              defaultValue={filters.diretorId ?? "TODOS"}
-              options={[
-                { value: "TODOS", label: "Todos os diretores" },
-                ...references.diretores.map((diretor) => ({
-                  value: diretor.id,
-                  label: diretor.nome,
-                })),
-              ]}
-            />
-            <FilterSelect
-              name="statusVigencia"
-              label="Filtrar por status de vigência"
-              defaultValue={filters.statusVigencia}
-              options={[
-                { value: "TODOS", label: "Todos os status de vigência" },
-                { value: "NAO_INICIADO", label: "Não iniciado" },
-                { value: "REGULAR", label: "Regular" },
-                { value: "A_VENCER", label: "A vencer" },
-                { value: "VENCIDO", label: "Vencido" },
-              ]}
-            />
-            <FilterSelect
-              name="semaforo"
-              label="Filtrar por semáforo"
-              defaultValue={filters.semaforo}
-              options={[
-                { value: "TODOS", label: "Todos os semáforos" },
-                { value: "VERDE", label: "Verde" },
-                { value: "AMARELO", label: "Amarelo" },
-                { value: "VERMELHO", label: "Vermelho" },
-              ]}
-            />
-          </div>
-        ) : null}
-      </form>
+            ],
+          },
+          {
+            name: "estadoId",
+            label: "Estado",
+            value: filters.estadoId ?? "",
+            additional: true,
+            searchPlaceholder: "Buscar por nome do Estado...",
+            emptyMessage: "Nenhum Estado encontrado.",
+            options: [
+              { value: "", label: "Todos os estados" },
+              ...references.estados.map((estado) => ({
+                value: estado.id,
+                label: estado.nome,
+                keywords: [estado.uf],
+              })),
+            ],
+          },
+          {
+            name: "diretorId",
+            label: "Diretor",
+            value: filters.diretorId ?? "TODOS",
+            additional: true,
+            searchPlaceholder: "Buscar diretor...",
+            options: [
+              { value: "TODOS", label: "Todos os diretores" },
+              ...references.diretores.map((diretor) => ({
+                value: diretor.id,
+                label: diretor.nome,
+              })),
+            ],
+          },
+          {
+            name: "statusVigencia",
+            label: "Status de vigência",
+            value: filters.statusVigencia,
+            additional: true,
+            options: [
+              { value: "TODOS", label: "Todos os status de vigência" },
+              { value: "NAO_INICIADO", label: "Não iniciado" },
+              { value: "REGULAR", label: "Regular" },
+              { value: "A_VENCER", label: "A vencer" },
+              { value: "VENCIDO", label: "Vencido" },
+            ],
+          },
+          {
+            name: "semaforo",
+            label: "Semáforo",
+            value: filters.semaforo,
+            additional: true,
+            options: [
+              { value: "TODOS", label: "Todos os semáforos" },
+              { value: "VERDE", label: "Verde" },
+              { value: "AMARELO", label: "Amarelo" },
+              { value: "VERMELHO", label: "Vermelho" },
+            ],
+          },
+        ]}
+        onApply={submitFilters}
+      />
 
       <section className="overflow-hidden rounded-2xl border border-border bg-surface">
-        <div className="flex items-center gap-3 border-b border-border px-5 py-4">
-          <span className="grid size-9 place-items-center rounded-lg bg-accent-soft text-accent-foreground">
+        <div className="flex items-center gap-2 border-b border-border px-3 py-3 sm:px-5">
+          <span className="hidden size-9 place-items-center sm:grid rounded-lg bg-accent-soft text-accent-foreground">
             <IconBriefcase aria-hidden="true" size={19} />
           </span>
           <p className="text-sm font-semibold text-foreground">
             {total}{" "}
             {total === 1 ? "contrato encontrado" : "contratos encontrados"}
           </p>
+          {canViewValues && compact && (
+            <div className="ml-auto shrink-0">
+              <ContratosExportButton filters={filters} />
+            </div>
+          )}
         </div>
 
         {items.length === 0 ? (
@@ -287,7 +223,7 @@ export function ContratosPageContent({
           <>
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[1320px] text-left text-sm">
-                <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
+                <thead className="bg-surface-muted text-xs text-muted">
                   <tr>
                     {[
                       "Código",
@@ -431,7 +367,7 @@ function ContratoMobileCard({
   canReactivate: boolean;
 }) {
   return (
-    <article className="space-y-4 p-5">
+    <article className="space-y-3 p-4 [overflow-wrap:anywhere]">
       <div className="flex items-start justify-between gap-3">
         <div>
           <Link
@@ -564,7 +500,7 @@ function Vigencia({ contrato }: { contrato: ContratoListItem }) {
           />
         ) : null}
         <span
-          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${status.style}`}
+          className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${status.style}`}
         >
           {status.label}
         </span>
@@ -611,7 +547,7 @@ function SituationBadge({ situacao }: Pick<ContratoListItem, "situacao">) {
 
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${styles[situacao]}`}
+      className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${styles[situacao]}`}
     >
       {labels[situacao]}
     </span>
@@ -650,35 +586,6 @@ function EmptyState({ filtered }: { filtered: boolean }) {
         </p>
       </div>
     </div>
-  );
-}
-
-function FilterSelect({
-  name,
-  label,
-  defaultValue,
-  options,
-  disabled = false,
-}: {
-  name: string;
-  label: string;
-  defaultValue: string;
-  options: Array<{ value: string; label: string }>;
-  disabled?: boolean;
-}) {
-  return (
-    <Select name={name} defaultValue={defaultValue} disabled={disabled}>
-      <SelectTrigger aria-label={label}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }
 
@@ -732,16 +639,6 @@ function Pagination({
       </div>
     </div>
   );
-}
-
-function appendFilter(
-  params: URLSearchParams,
-  name: string,
-  value: FormDataEntryValue | null,
-  emptyValue?: string,
-) {
-  const normalized = String(value ?? "").trim();
-  if (normalized && normalized !== emptyValue) params.set(name, normalized);
 }
 
 function hasActiveFilters(filters: ContratoListInput) {
