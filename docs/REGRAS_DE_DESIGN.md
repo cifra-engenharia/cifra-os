@@ -25,6 +25,11 @@ use o botão com o valor aplicado. **Limpar filtros** remove também a busca.
 Cada página mantém sua própria consulta. Perfis usa o estado local e limita a
 busca a 100 caracteres. As outras três usam a URL e aceitam até 200 caracteres.
 
+No Início, a busca e os filtros de presença ficam visíveis acima do mapa e
+atualizam a lista imediatamente. Em telas estreitas, o mapa vem antes dos
+cartões. Aplique ajustes de contraste apenas à camada de ruas, preservando
+as cores dos marcadores, os controles e os créditos do provedor.
+
 ### Ações por linha
 
 Use `TableRowActions` de `src/components/ui/table-row-actions.tsx` nas tabelas

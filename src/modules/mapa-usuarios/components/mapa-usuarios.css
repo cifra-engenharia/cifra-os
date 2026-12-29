@@ -5,8 +5,28 @@
   font-family: inherit;
 }
 
+.cifra-map-container .leaflet-tile-pane {
+  filter: saturate(75%) contrast(106%);
+}
+
 .dark .cifra-map-container .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);
+  filter: invert(92%) hue-rotate(180deg) saturate(70%) brightness(115%) contrast(88%);
+}
+
+.cifra-map-container .leaflet-control-zoom a,
+.cifra-map-container .leaflet-control-attribution {
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+.cifra-map-container .leaflet-control-zoom a:hover,
+.cifra-map-container .leaflet-control-zoom a:focus {
+  background: var(--surface-muted);
+}
+
+.cifra-map-container .leaflet-control-attribution a {
+  color: var(--foreground);
+  text-decoration: underline;
 }
 
 .cifra-map-marker-icon {
@@ -25,11 +45,11 @@
 .cifra-map-dot {
   position: relative;
   z-index: 2;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   border-radius: 9999px;
   border: 2.5px solid var(--surface);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.32);
+  box-shadow: 0 0 0 1px var(--foreground), 0 2px 6px rgba(15, 23, 42, 0.32);
   transition: transform 160ms ease-out, box-shadow 160ms ease-out;
 }
 

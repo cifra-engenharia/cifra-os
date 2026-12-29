@@ -83,6 +83,26 @@ afterEach(() => {
 });
 
 describe("InicioMapaView", () => {
+  it("apresenta busca e presença antes do mapa e combina os filtros da lista", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true, json: async () => sampleResponse,
+    }));
+    const user = userEvent.setup();
+    render(<QueryProvider><InicioMapaView /></QueryProvider>);
+    const busca = screen.getByRole("searchbox");
+    const grupo = screen.getByRole("group", { name: "Filtrar por status" });
+    const mapa = screen.getByTestId("mock-mapa-canvas");
+    expect(busca).toAppearBefore(mapa);
+    expect(grupo).toAppearBefore(mapa);
+
+    await user.click(await screen.findByRole("button", { name: /Offline.*2/ }));
+    await user.type(busca, "joao");
+    expect(screen.getByText(/Nenhum usuário encontrado/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Online.*1/ }));
+    expect(screen.getByText("João Pedro")).toBeInTheDocument();
+    expect(screen.queryByText("Maria Clara")).not.toBeInTheDocument();
+  });
+
   it("mantém a lista visível durante a consulta automática", async () => {
     const client = createPrivateQueryClient();
     client.setQueryData(mapaUsuariosQueryKeys.list(), sampleResponse, { updatedAt: 1 });

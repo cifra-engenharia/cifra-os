@@ -2,7 +2,9 @@
 
 ## Objetivo
 
-A rota inicial autenticada (`/`) exibe uma saudação, um mapa interativo em **Leaflet** e o cartão de aniversariantes. Em telas largas o cartão fica à direita do mapa. Em telas estreitas fica acima dele. Os filtros, a busca e a lista de usuários continuam abaixo do conjunto.
+A rota inicial autenticada (`/`) exibe a saudação e, acima do mapa, a busca por nome ou telefone funcional, os filtros de presença e o botão de atualização. A busca e a presença filtram a lista abaixo do conjunto. O mapa mantém os pontos disponíveis e os contadores mostram os totais gerais.
+
+Em telas largas, os cartões de aniversariantes e próximos eventos ficam à direita do mapa. Em telas estreitas, vêm depois dele. Quando o navegador bloqueia a localização, uma faixa abaixo do mapa permite tentar novamente ou dispensar o aviso. Na lista, selecione o nome de uma pessoa com localização disponível para centralizar e ampliar seu ponto no mapa.
 
 ## Próximos eventos
 

@@ -123,148 +123,152 @@ export function InicioMapaView({ inicial = new Date() }: { inicial?: Date }) {
     });
   }
 
+  const filtros = (
+    <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+      <div className="relative min-w-0 flex-1">
+        <IconSearch
+          aria-hidden="true"
+          size={18}
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+        />
+        <Input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
+          placeholder="Buscar pessoa por nome ou telefone"
+          aria-label="Pesquisar usuários por nome ou telefone funcional"
+          className="h-11 w-full pl-10 pr-10"
+        />
+        {search ? (
+          <button
+            type="button"
+            aria-label="Limpar pesquisa"
+            onClick={() => setSearch("")}
+            className="absolute right-2.5 top-1/2 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          >
+            <IconX aria-hidden="true" size={16} />
+          </button>
+        ) : null}
+      </div>
+
+      <div className="flex min-w-0 items-center gap-2">
+        <div
+          role="group"
+          aria-label="Filtrar por status"
+          className="flex min-w-0 flex-1 rounded-xl border border-border bg-surface p-1"
+        >
+          {(
+            [
+              { id: "TODOS", label: `Todos (${resumo.total})` },
+              { id: "ONLINE", label: `Online (${resumo.online})` },
+              { id: "OFFLINE", label: `Offline (${resumo.offline})` },
+            ] as const
+          ).map((option) => {
+            const active = statusFilter === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setStatusFilter(option.id)}
+                className={`inline-flex flex-auto cursor-pointer items-center justify-center gap-1 rounded-lg px-1 py-2 sm:px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                  active
+                    ? "bg-accent-soft text-accent-foreground"
+                    : "text-secondary hover:bg-surface-muted hover:text-foreground"
+                }`}
+              >
+                {option.id !== "TODOS" && (
+                  <span
+                    aria-hidden="true"
+                    className={`hidden size-2 rounded-full min-[390px]:block ${option.id === "ONLINE" ? "bg-success" : "bg-muted"}`}
+                  />
+                )}
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={refreshUsers}
+          title="Atualizar mapa e listagem"
+          disabled={query.isFetching || refreshing}
+          aria-label="Atualizar mapa e listagem"
+          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl border border-border-strong bg-surface text-xs font-semibold text-secondary transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <IconRefresh aria-hidden="true" size={16} />
+        </button>
+      </div>
+    </div>
+  );
   return (
     <div className="w-full min-w-0">
-      <InicioCalendario inicial={inicial}>
+      <InicioCalendario inicial={inicial} filtros={filtros}>
         <section
           ref={mapSectionRef}
           aria-label="Mapa de usuários"
-          className="order-last min-h-[clamp(320px,48vh,560px)] overflow-hidden rounded-2xl border border-border lg:order-first lg:min-h-[clamp(420px,52vh,580px)]"
+          className="flex min-w-0 scroll-mt-16 flex-col overflow-hidden rounded-2xl border border-border"
         >
-          <MapaUsuariosCanvas
-            usuarios={usuarios}
-            selectedUserId={selectedUserId}
-            focusRequestId={focusRequestId}
-            onSelectUser={(id) => setSelectedUserId(id)}
-          />
+          <div className="relative min-h-[clamp(320px,45svh,480px)] flex-1 lg:min-h-[400px]">
+            <div className="absolute inset-0">
+              <MapaUsuariosCanvas
+                usuarios={usuarios}
+                selectedUserId={selectedUserId}
+                focusRequestId={focusRequestId}
+                onSelectUser={(id) => setSelectedUserId(id)}
+              />
+            </div>
+          </div>
+          {localizacaoStatus === "PERMISSAO_NEGADA" && !dismissedGeoNotice ? (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-3 py-2 text-xs text-secondary"
+            >
+              <div className="flex min-w-[12rem] flex-1 items-center gap-2">
+                <IconCurrentLocation
+                  aria-hidden="true"
+                  size={18}
+                  className="shrink-0"
+                />
+                <span>
+                  Localização bloqueada. Libere o acesso para mostrar sua
+                  posição.
+                </span>
+              </div>
+              <div className="ml-auto flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={solicitarLocalizacaoNovamente}
+                  className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                >
+                  Tentar novamente
+                </button>
+                <button
+                  type="button"
+                  aria-label="Dispensar aviso de localização"
+                  onClick={() => setDismissedGeoNotice(true)}
+                  className="grid size-8 cursor-pointer place-items-center rounded-lg text-secondary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                >
+                  <IconX aria-hidden="true" size={16} />
+                </button>
+              </div>
+            </div>
+          ) : null}
         </section>
       </InicioCalendario>
-
       <section
         aria-label="Listagem de usuários"
-        className="w-full space-y-5 px-4 py-6 sm:px-6 lg:px-8"
+        className="w-full space-y-4 px-4 py-5 sm:px-6 lg:px-8"
       >
-        {localizacaoStatus === "PERMISSAO_NEGADA" && !dismissedGeoNotice ? (
-          <div
-            role="status"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/35 bg-warning-soft px-4 py-3 text-sm text-warning-foreground"
-          >
-            <div className="flex items-center gap-2.5">
-              <IconCurrentLocation
-                aria-hidden="true"
-                size={18}
-                className="shrink-0"
-              />
-              <span>
-                A permissão de localização está bloqueada no seu navegador.
-                Libere o acesso para exibir sua posição no mapa.
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={solicitarLocalizacaoNovamente}
-                className="cursor-pointer rounded-lg border border-warning/40 bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-              >
-                Tentar novamente
-              </button>
-              <button
-                type="button"
-                aria-label="Dispensar aviso de localização"
-                onClick={() => setDismissedGeoNotice(true)}
-                className="grid size-8 cursor-pointer place-items-center rounded-lg text-warning-foreground hover:bg-surface/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-              >
-                <IconX aria-hidden="true" size={16} />
-              </button>
-            </div>
-          </div>
-        ) : null}
-
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              Usuários no mapa
-            </h1>
-            <p className="mt-1 text-sm text-secondary">
-              Clique em um funcionário com localização disponível para focar e
-              dar zoom no mapa.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="group"
-              aria-label="Filtrar por status"
-              className="inline-flex rounded-xl border border-border bg-surface p-1"
-            >
-              {(
-                [
-                  { id: "TODOS", label: `Todos (${resumo.total})` },
-                  { id: "ONLINE", label: `Online (${resumo.online})` },
-                  { id: "OFFLINE", label: `Offline (${resumo.offline})` },
-                ] as const
-              ).map((option) => {
-                const active = statusFilter === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setStatusFilter(option.id)}
-                    className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-                      active
-                        ? "bg-accent-soft text-accent-foreground"
-                        : "text-secondary hover:bg-surface-muted hover:text-foreground"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={refreshUsers}
-              disabled={query.isFetching || refreshing}
-              aria-label="Atualizar mapa e listagem"
-              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-border-strong bg-surface px-3.5 text-xs font-semibold text-secondary transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <IconRefresh
-                aria-hidden="true"
-                size={16}
-              />
-              Atualizar
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold tracking-tight text-foreground">
+            Usuários no mapa
+          </h2>
+          <p className="text-sm text-secondary">
+            Selecione uma pessoa com localização disponível para vê-la no mapa.
+          </p>
         </div>
-
-        <div className="relative w-full">
-          <IconSearch
-            aria-hidden="true"
-            size={18}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
-          />
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-            placeholder="Pesquisar por nome ou telefone funcional..."
-            aria-label="Pesquisar usuários por nome ou telefone funcional"
-            className="h-11 w-full pl-10 pr-10"
-          />
-          {search ? (
-            <button
-              type="button"
-              aria-label="Limpar pesquisa"
-              onClick={() => setSearch("")}
-              className="absolute right-2.5 top-1/2 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              <IconX aria-hidden="true" size={16} />
-            </button>
-          ) : null}
-        </div>
-
         {query.isError ? (
           <div
             role="alert"
@@ -283,7 +287,11 @@ export function InicioMapaView({ inicial = new Date() }: { inicial?: Date }) {
           </div>
         ) : query.isPending || refreshing ? (
           <LoadingIndicator
-            label={refreshing ? "Atualizando usuários…" : "Carregando lista de usuários"}
+            label={
+              refreshing
+                ? "Atualizando usuários…"
+                : "Carregando lista de usuários"
+            }
             className="min-h-64 rounded-2xl border border-border bg-surface"
           />
         ) : filteredUsers.length === 0 ? (
