@@ -38,6 +38,31 @@ function fixture() {
 }
 
 describe("processamento de entregas", () => {
+  it("inicia os quatro envios do cadastro sem aguardar o agendador ou o fim dos primeiros", async () => {
+    const { service, repository, entrega, advance, transport } = fixture();
+    const eventoId = randomUUID();
+    const fila = Array.from({ length: 4 }, () => ({
+      ...entrega,
+      id: randomUUID(),
+    }));
+    repository.reservar
+      .mockReset()
+      .mockImplementation(async () => fila.shift() ?? null);
+    let ativos = 0,
+      pico = 0;
+    transport.enviar.mockImplementation(async () => {
+      pico = Math.max(pico, ++ativos);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      advance(1500);
+      ativos--;
+      return "ACEITA";
+    });
+    const resultado = await service.processarCadastro(eventoId);
+    expect(resultado.enviadas).toBe(4);
+    expect(pico).toBe(4);
+    expect(repository.adquirir).not.toHaveBeenCalled();
+    expect(repository.reservar).toHaveBeenCalledWith({ cadastroId: eventoId });
+  });
   it("não envia após perda de autorização", async () => {
     const { repository, transport, service } = fixture();
     repository.iniciar.mockResolvedValue("BLOQUEADA");

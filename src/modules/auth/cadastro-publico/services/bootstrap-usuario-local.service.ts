@@ -1,4 +1,5 @@
 import { Prisma, StatusUsuario, TipoUsuario } from "@/generated/prisma/client";
+import { createAdminLogger } from "@/modules/admin/logging";
 
 import { InconsistenciaVinculoAuthError } from "../domain/errors";
 import type {
@@ -14,6 +15,7 @@ import { ConfirmarCadastroPendenteService } from "./confirmar-cadastro-pendente.
 
 type ResultadoBootstrapTransacional = {
   status: "CONCLUIDO";
+  eventoId?: string | null;
   output: BootstrapUsuarioLocalOutput;
 };
 
@@ -37,6 +39,7 @@ export class BootstrapUsuarioLocalService {
   constructor(
     private readonly repository: CadastroPublicoRepository,
     private readonly habilitarPerfilBasico = false,
+    private readonly agendarEnvio?: (eventoId: string) => void,
   ) {
     this.confirmationService = new ConfirmarCadastroPendenteService(repository);
   }
@@ -92,6 +95,17 @@ export class BootstrapUsuarioLocalService {
         throw new InconsistenciaVinculoAuthError(result.codigo);
       }
 
+      if (result.eventoId) {
+        // Only after commit. A scheduling failure must not invalidate the account.
+        try {
+          this.agendarEnvio?.(result.eventoId);
+        } catch {
+          createAdminLogger("notificacoes.cadastro", result.eventoId).log(
+            "ERROR",
+            "failed",
+          );
+        }
+      }
       return result.output;
     } catch (error) {
       if (isUniqueConstraintError(error)) {
@@ -189,9 +203,14 @@ export class BootstrapUsuarioLocalService {
       ],
     });
 
-    await transaction.notificarCadastro(created.id, input.requestId, now);
+    const eventoId = await transaction.notificarCadastro(
+      created.id,
+      input.requestId,
+      now,
+    );
     return {
       status: "CONCLUIDO",
+      eventoId,
       output: {
         usuarioId: created.id,
         status: created.status,

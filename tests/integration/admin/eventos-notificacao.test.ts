@@ -121,9 +121,10 @@ afterEach(async () => {
 afterAll(() => baseDatabase.$disconnect());
 
 describe("eventos congelados no Docker / test", () => {
-  it("avisa o Admin e cada gestor uma vez e impede envio após revogação", async () => {
+  it("avisa cada gestor uma vez e impede envio após revogação ou troca de e-mail", async () => {
     const admin = await user(true);
     const gestor = await user();
+    const alterado = await user();
     const alvo = await user();
     const inativo = await user();
     const semAcesso = await user();
@@ -144,7 +145,7 @@ describe("eventos congelados no Docker / test", () => {
             },
           },
           usuarios: {
-            create: (ativo ? [gestor, inativo] : [semAcesso]).map(
+            create: (ativo ? [gestor, alterado, inativo] : [semAcesso]).map(
               (usuarioId) => ({ usuarioId }),
             ),
           },
@@ -169,7 +170,7 @@ describe("eventos congelados no Docker / test", () => {
         destinatarios: { include: { notificacao: true, entrega: true } },
       },
     });
-    for (const id of [admin, gestor]) {
+    for (const id of [admin, gestor, alterado]) {
       const destinos = evento.destinatarios.filter((d) => d.usuarioId === id);
       expect(destinos).toHaveLength(2);
       expect(
@@ -190,6 +191,10 @@ describe("eventos congelados no Docker / test", () => {
       ),
     ).toBe(false);
     await prismaTest.usuarioPerfil.deleteMany({ where: { usuarioId: gestor } });
+    await prismaTest.usuario.update({
+      where: { id: alterado },
+      data: { email: `novo-${alterado}@cifraengenharia.com.br` },
+    });
     const enviados: string[] = [];
     const fila = new EntregaNotificacaoService(
       new PrismaEntregaRepository(prismaTest),
@@ -202,8 +207,9 @@ describe("eventos congelados no Docker / test", () => {
       },
       () => 0,
     );
-    const resultado = await fila.processarEvento(evento.id);
-    expect(resultado.falhas).toBe(1);
+    const resultado = await fila.processarCadastro(evento.id);
+    expect(resultado.falhas).toBe(2);
+    expect(enviados.some((email) => email.includes(alterado))).toBe(false);
     expect(enviados).toContain(`${admin}@cifraengenharia.com.br`);
     expect(enviados).not.toContain(`${gestor}@cifraengenharia.com.br`);
   });

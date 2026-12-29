@@ -192,6 +192,42 @@ describe("ConfirmarCadastroPendenteService", () => {
 });
 
 describe("BootstrapUsuarioLocalService", () => {
+  it("preserva a conta quando a tarefa de envio não pode ser agendada", async () => {
+    const tx = createTransaction();
+    vi.mocked(tx.notificarCadastro).mockResolvedValue(pendingId);
+    const agendar = vi.fn(() => {
+      throw new Error("indisponível");
+    });
+    const service = new BootstrapUsuarioLocalService(
+      createRepository(tx),
+      false,
+      agendar,
+    );
+    await expect(service.execute(confirmationInput)).resolves.toMatchObject({
+      criado: true,
+    });
+    expect(agendar).toHaveBeenCalledOnce();
+  });
+  it("agenda o evento uma única vez após a confirmação da transação", async () => {
+    const tx = createTransaction();
+    const agendar = vi.fn();
+    vi.mocked(tx.notificarCadastro).mockResolvedValue(pendingId);
+    let commit = false;
+    const repository: CadastroPublicoRepository = {
+      async withTransaction(operation) {
+        const result = await operation(tx);
+        expect(agendar).not.toHaveBeenCalled();
+        if (!commit) throw new Error("rollback");
+        return result;
+      },
+    };
+    const service = new BootstrapUsuarioLocalService(repository, false, agendar);
+    await expect(service.execute(confirmationInput)).rejects.toThrow("rollback");
+    expect(agendar).not.toHaveBeenCalled();
+    commit = true;
+    await service.execute(confirmationInput);
+    expect(agendar).toHaveBeenCalledExactlyOnceWith(pendingId);
+  });
   it.each([StatusUsuario.AGUARDANDO_ACESSO, StatusUsuario.INATIVO])(
     "reutiliza conta manual %s sem pendência de autocadastro",
     async (status) => {

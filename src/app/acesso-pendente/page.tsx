@@ -21,6 +21,9 @@ import { extractAuthenticatedCadastroIdentity } from "@/modules/auth/cadastro-pu
 import type { SessionClaims } from "@/modules/auth/session/session-auth.gateway";
 import type { InitialApplicationSession } from "@/modules/auth/session/session-policy.repository";
 
+// Includes the post-response task that starts registration e-mails.
+export const maxDuration = 60;
+
 type AccessPendingSupabaseClient = {
   auth: {
     getClaims(): Promise<{

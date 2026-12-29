@@ -1,10 +1,34 @@
 import "server-only";
 import { getAppUrl } from "@/core/config/env-server";
+import { createAdminLogger } from "../logging";
 import { configuracaoEntrega } from "./entregas.config";
 import {
   contadoresVazios,
   EntregaNotificacaoService,
 } from "./entregas.service";
+
+export async function processarCadastro(eventoId: string) {
+  const logger = createAdminLogger("notificacoes.cadastro", eventoId);
+  const inicio = performance.now();
+  const tempo = () => Math.round(performance.now() - inicio);
+  logger.log("INFO", "started");
+  try {
+    const config = configuracaoEntrega();
+    if (!config.habilitado) {
+      logger.log("WARN", "failed");
+      return;
+    }
+    const service = await createEntregaRuntime(config);
+    const result = await service.processarCadastro(eventoId);
+    const context = { count: result.enviadas, durationMs: tempo() };
+    if (result.falhas || result.reagendadas)
+      logger.log("WARN", "failed", undefined, context);
+    else logger.log("INFO", "completed", undefined, context);
+  } catch {
+    // No direct resend. The periodic worker reconciles the persisted attempts.
+    logger.log("ERROR", "failed", undefined, { durationMs: tempo() });
+  }
+}
 
 /** Internal producers with their own transaction call this only AFTER commit. */
 export async function processarEvento(eventoId: string) {

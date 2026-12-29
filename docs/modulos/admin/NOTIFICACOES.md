@@ -144,8 +144,26 @@ gravados permanecem na central do destinatário.
 Sem endereço válido, o gestor ainda recebe o aviso interno. A auditoria do
 evento registra `EMAIL_PARCIAL` quando só parte dos gestores tem endereço
 válido e `SEM_DESTINATARIOS_EMAIL` quando nenhum envio é possível, inclusive
-na ausência de gestores. O cadastro prossegue nesses casos. O envio depende
-da fila de notificações habilitada e do processador periódico.
+na ausência de gestores. O cadastro prossegue nesses casos.
+
+Com o envio habilitado, após a confirmação da transação, a página
+`/acesso-pendente` usa `after` do Next.js para iniciar as entregas assim que
+responde ao navegador, inclusive quando redireciona para os portais. O servidor
+processa até quatro mensagens em paralelo e busca as próximas conforme libera
+capacidade. A tarefa se limita ao evento recém-criado e a entregas sem tentativa.
+Cada mensagem tem uma reserva própria. O disparo e o agendador usam a mesma
+trava curta no banco para reservar, iniciar e concluir entregas. A trava fica
+livre durante a comunicação com o provedor de e-mail.
+
+A página tem limite de 60 segundos. O processamento imediato usa até 40 segundos
+de orçamento e deixa de admitir trabalho quando restam menos de 18 segundos.
+Os registros de `notificacoes.cadastro` indicam horário, identificador do evento,
+quantidade aceita e duração da rodada concluída. A aceitação pelo provedor
+não comprova recebimento na caixa de entrada.
+
+O agendador de cinco minutos continua recuperando entregas pendentes, inclusive
+se a tarefa não começar, e respeita o prazo de nova tentativa de falhas temporárias.
+Uma tentativa interrompida após o início não é repetida automaticamente.
 
 ### Contrato interno para recuperação do Admin e encerramento de vínculo
 

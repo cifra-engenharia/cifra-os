@@ -150,6 +150,71 @@ afterAll(async () => {
 });
 
 describe("entregas SMTP no Docker / test", () => {
+  it("disputa o mesmo cadastro com o agendador e deixa apenas a falha temporária para recuperação", async () => {
+    const { id, repository, input } = await fixture();
+    const eventoId = randomUUID();
+    events.push(eventoId);
+    await db.eventoNotificacao.create({
+      data: {
+        id: eventoId,
+        tipo: "CADASTRO_CONFIRMADO",
+        alvoId: id,
+        ocorridoEm: new Date(),
+        ...context(),
+        politicaVersao: 1,
+        obrigatorio: true,
+        pendenciaEmFalha: true,
+        situacaoConfiguracao: "COMPLETA",
+        titulo: "Novo usuário cadastrado",
+        conteudo: "Cadastro sintético",
+        destinatarios: {
+          create: [
+            {
+              canal: "EMAIL",
+              usuarioId: id,
+              email: `${id}@example.test`,
+              entrega: {
+                create: { maxTentativas: 3, intervalosMinutos: [5, 15] },
+              },
+            },
+          ],
+        },
+      },
+    });
+    const enviar = vi
+      .fn()
+      .mockResolvedValueOnce("TEMPORARIA")
+      .mockResolvedValue("ACEITA");
+    const service = new EntregaNotificacaoService(
+      repository,
+      { enviar },
+      () => 0,
+    );
+    await service.processarCadastro(input.eventoId);
+    expect(enviar).not.toHaveBeenCalled();
+    await Promise.all([
+      service.processarCadastro(eventoId),
+      service.processarEvento(eventoId),
+    ]);
+    expect(enviar).toHaveBeenCalledOnce();
+    const entrega = await db.entregaNotificacao.findFirstOrThrow({
+      where: { destinatario: { eventoId } },
+    });
+    expect(entrega).toMatchObject({
+      status: "PENDENTE",
+      tentativas: 1,
+      resultado: "TEMPORARIA",
+    });
+    expect(entrega.proximaTentativaEm.getTime()).toBeGreaterThan(Date.now());
+    await db.entregaNotificacao.update({
+      where: { id: entrega.id },
+      data: { proximaTentativaEm: new Date(Date.now() - 1000) },
+    });
+    await service.processarCadastro(eventoId);
+    expect(enviar).toHaveBeenCalledOnce();
+    expect((await service.processarEvento(eventoId)).enviadas).toBe(1);
+    expect(enviar).toHaveBeenCalledTimes(2);
+  });
   const manualService = (actor: string, client: PrismaClient = db) =>
     new ReenvioService(new PrismaReenvioRepository(client), async () => ({
       usuarioId: actor,

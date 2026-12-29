@@ -15,21 +15,27 @@ import {
 import type { MensagemEntrega, ResultadoSMTP } from "./entregas.service";
 import { gestoresDePerfis } from "./eventos.repository";
 
+// The scheduled batch holds a lease. Immediate work is scoped to one signup
+// and owns only the individual delivery tokens it claims.
+export type ExecucaoEntrega = string | { cadastroId: string };
 export interface EntregaRepository {
   adquirir(owner: string): Promise<boolean>;
   liberar(owner: string): Promise<void>;
   recuperar(owner: string, limit: number): Promise<number>;
-  reservar(owner: string, eventoId?: string): Promise<MensagemEntrega | null>;
+  reservar(
+    owner: ExecucaoEntrega,
+    eventoId?: string,
+  ): Promise<MensagemEntrega | null>;
   iniciar(
     id: string,
     token: string,
-    owner: string,
+    owner: ExecucaoEntrega,
     smtpRevisao?: number | null,
   ): Promise<boolean | "BLOQUEADA">;
   concluir(
     id: string,
     token: string,
-    owner: string,
+    owner: ExecucaoEntrega,
     outcome: ResultadoSMTP,
   ): Promise<StatusEntregaNotificacao | null>;
 }
@@ -70,8 +76,14 @@ export class PrismaEntregaRepository implements EntregaRepository {
     return row.now;
   }
 
-  private async owns(tx: Prisma.TransactionClient, owner: string) {
-    // Lock the singleton until the short transaction commits. Every mutation is fenced.
+  private async owns(tx: Prisma.TransactionClient, owner: ExecucaoEntrega) {
+    // Serialize short mutations with cron (including expired lease recovery).
+    // Never hold the row lock during SMTP. A signup does not take the global lease.
+    if (typeof owner !== "string") {
+      const rows = await tx.$queryRaw<{ id: number }[]>`
+        SELECT id FROM reserva_processamento_notificacao WHERE id = 1 FOR UPDATE`;
+      return rows.length === 1;
+    }
     const rows = await tx.$queryRaw<{ id: number }[]>`
       SELECT id FROM reserva_processamento_notificacao
       WHERE id = 1 AND execucao_id = ${owner}::uuid AND reserva_ate > clock_timestamp()
@@ -128,15 +140,37 @@ export class PrismaEntregaRepository implements EntregaRepository {
     });
   }
 
-  reservar(owner: string, eventoId?: string) {
-    return this.transaction(async (tx) => {
+  private mutate<T>(
+    owner: ExecucaoEntrega,
+    fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  ) {
+    // Parallel first attempts share the instance's single database connection.
+    return this.transaction(fn, typeof owner === "string" ? 500 : 5000);
+  }
+
+  reservar(owner: ExecucaoEntrega, eventoId?: string) {
+    return this.mutate(owner, async (tx) => {
       if (!(await this.owns(tx, owner))) return null;
       const now = await this.now(tx);
       const item = await tx.entregaNotificacao.findFirst({
         where: {
           status: "PENDENTE",
           proximaTentativaEm: { lte: now },
-          destinatario: { canal: "EMAIL", ...(eventoId ? { eventoId } : {}) },
+          ...(typeof owner === "string"
+            ? {
+                destinatario: {
+                  canal: "EMAIL",
+                  ...(eventoId ? { eventoId } : {}),
+                },
+              }
+            : {
+                tentativas: 0,
+                destinatario: {
+                  canal: "EMAIL",
+                  eventoId: owner.cadastroId,
+                  evento: { tipo: "CADASTRO_CONFIRMADO" },
+                },
+              }),
         },
         include,
         orderBy: [{ proximaTentativaEm: "asc" }, { id: "asc" }],
@@ -167,10 +201,10 @@ export class PrismaEntregaRepository implements EntregaRepository {
   iniciar(
     id: string,
     token: string,
-    owner: string,
+    owner: ExecucaoEntrega,
     smtpRevisao?: number | null,
   ) {
-    return this.transaction(async (tx) => {
+    return this.mutate(owner, async (tx) => {
       if (smtpRevisao !== undefined) {
         const chave = "notificacoes.smtp.senha";
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${chave}))`;
@@ -197,6 +231,13 @@ export class PrismaEntregaRepository implements EntregaRepository {
         include,
       });
       if (!item) return false;
+      if (
+        typeof owner !== "string" &&
+        (item.destinatario.eventoId !== owner.cadastroId ||
+          item.destinatario.evento.tipo !== "CADASTRO_CONFIRMADO" ||
+          item.tentativas !== 0)
+      )
+        return false;
       const manual = await tx.reenvioNotificacao.findUnique({
         where: {
           entregaId_numero: { entregaId: id, numero: item.tentativas + 1 },
@@ -244,8 +285,13 @@ export class PrismaEntregaRepository implements EntregaRepository {
     });
   }
 
-  concluir(id: string, token: string, owner: string, outcome: ResultadoSMTP) {
-    return this.transaction(async (tx) => {
+  concluir(
+    id: string,
+    token: string,
+    owner: ExecucaoEntrega,
+    outcome: ResultadoSMTP,
+  ) {
+    return this.mutate(owner, async (tx) => {
       if (!(await this.owns(tx, owner))) return null;
       const now = await this.now(tx);
       const item = await tx.entregaNotificacao.findFirst({
@@ -262,7 +308,18 @@ export class PrismaEntregaRepository implements EntregaRepository {
         where: { execucaoId: token },
       });
       if (!attempt || attempt.resultado) return null;
-      return this.finish(tx, item, owner, outcome, now);
+      if (
+        typeof owner !== "string" &&
+        item.destinatario.eventoId !== owner.cadastroId
+      )
+        return null;
+      return this.finish(
+        tx,
+        item,
+        typeof owner === "string" ? owner : token,
+        outcome,
+        now,
+      );
     });
   }
 

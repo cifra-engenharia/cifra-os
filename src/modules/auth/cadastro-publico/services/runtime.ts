@@ -1,4 +1,6 @@
 import "server-only";
+import { after } from "next/server";
+import { processarCadastro } from "@/modules/admin/notificacoes/entregas.runtime";
 
 import { isBasicPortalsSignupEnabled } from "@/core/config/env-server";
 import { prisma } from "@/core/database/prisma";
@@ -27,6 +29,7 @@ export function createCadastroPublicoRuntime() {
     bootstrapUsuarioLocal: new BootstrapUsuarioLocalService(
       repository,
       isBasicPortalsSignupEnabled(),
+      (eventoId) => after(() => processarCadastro(eventoId)),
     ),
     confirmarCadastroPendente: new ConfirmarCadastroPendenteService(repository),
     orquestrarCadastro: new OrquestrarCadastroPublicoService(

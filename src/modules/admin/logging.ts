@@ -49,6 +49,7 @@ const OPERATIONS = new Set([
   "notificacoes.count",
   "notificacoes.update",
   "notificacoes.processar",
+  "notificacoes.cadastro",
 ]);
 const LEVELS = new Set<AdminLogLevel>(["INFO", "WARN", "ERROR", "CRITICAL"]);
 const OUTCOMES = new Set<AdminLogOutcome>(["started", "completed", "failed"]);

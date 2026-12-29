@@ -92,8 +92,11 @@ Ao criar a conta confirmada, o sistema avisa pelo sininho e por e-mail cada
 pessoa autorizada a atribuir perfis. O aviso inclui nome e e-mail e pede a
 liberação dos acessos. Isso vale também para quem recebeu **Portais básicos**.
 Reenviar o link, repetir a confirmação ou entrar novamente não gera outro aviso.
-O envio ocorre pela [fila de notificações](../modulos/admin/NOTIFICACOES.md),
-independentemente do e-mail de confirmação do Supabase.
+Após a confirmação da transação, o servidor agenda a primeira tentativa para
+logo após a resposta da página, sem fazer o usuário esperar pelo e-mail.
+A [fila de notificações](../modulos/admin/NOTIFICACOES.md) mantém as entregas
+pendentes para recuperação a cada cinco minutos. Esse fluxo é independente
+do e-mail de confirmação do Supabase.
 
 Uma inconsistência leva a `/auth/confirmacao-invalida` e encerra a sessão atual.
 Mais detalhes em [Bootstrap e sessão](BOOTSTRAP_E_SESSAO.md).

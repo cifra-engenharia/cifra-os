@@ -98,6 +98,7 @@ export async function notificarCadastroConfirmado(
   );
   await tx.audit(saved, context);
   await tx.criarEntregas(saved);
+  return emails ? saved.id : null;
 }
 export class EventoNotificacaoError extends Error {
   constructor(

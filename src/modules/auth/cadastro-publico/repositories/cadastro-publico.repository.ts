@@ -162,7 +162,11 @@ export interface CadastroPublicoTransaction {
     now: Date;
   }): Promise<UsuarioLocalRecord | null>;
   createUserAudit(input: CriarAuditoriaUsuarioInput): Promise<void>;
-  notificarCadastro(id: string, requestId: string, now: Date): Promise<void>;
+  notificarCadastro(
+    id: string,
+    requestId: string,
+    now: Date,
+  ): Promise<string | null>;
   createTechnicalAuthAudit(input: {
     requestId: string;
     codigo: CodigoInconsistenciaVinculoAuth;

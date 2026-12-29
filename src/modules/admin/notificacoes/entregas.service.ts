@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { getAdminDiagnosticCode } from "../logging";
-import type { EntregaRepository } from "./entregas.repository";
+import type { EntregaRepository, ExecucaoEntrega } from "./entregas.repository";
 
 export type ResultadoSMTP = "ACEITA" | "TEMPORARIA" | "DEFINITIVA" | "INCERTA";
 export type MensagemEntrega = {
@@ -37,6 +37,66 @@ export class EntregaNotificacaoService {
     private readonly clock: () => number = () => performance.now(),
   ) {}
 
+  private async enviarReserva(
+    item: MensagemEntrega,
+    owner: ExecucaoEntrega,
+    deadline: number,
+    counters: ReturnType<typeof contadoresVazios>,
+  ) {
+    const prepared = this.transporte.preparar
+      ? await this.transporte.preparar()
+      : null;
+    // No SMTP until the attempt has committed. A crash from this point is uncertain.
+    if (deadline - this.clock() < 16_000) return false;
+    const inicio = await this.repository.iniciar(
+      item.id,
+      item.execucaoId,
+      owner,
+      prepared?.smtpRevisao,
+    );
+    if (!inicio) return false;
+    if (deadline - this.clock() < 14_000) return false;
+    const outcome =
+      inicio === "BLOQUEADA"
+        ? "DEFINITIVA"
+        : await (prepared
+            ? prepared.enviar(item)
+            : this.transporte.enviar(item));
+    const state = await this.repository.concluir(
+      item.id,
+      item.execucaoId,
+      owner,
+      outcome,
+    );
+    if (!state) throw new Error("Reserva expirada.");
+    counters.processadas++;
+    if (state === "ENVIADA") counters.enviadas++;
+    if (state === "PENDENTE") counters.reagendadas++;
+    if (state === "FALHA") counters.falhas++;
+    if (state === "FALHA" && outcome === "INCERTA") counters.incertas++;
+    return true;
+  }
+
+  /** Post-commit first attempts only. Never consume another signup or a retry. */
+  async processarCadastro(eventoId: string) {
+    const owner = { cadastroId: z.uuid().parse(eventoId).toLowerCase() };
+    const counters = contadoresVazios();
+    const deadline = this.clock() + 40_000;
+    const enviar = async () => {
+      while (deadline - this.clock() >= 18_000) {
+        const item = await this.repository.reservar(owner);
+        if (!item) return;
+        if (!(await this.enviarReserva(item, owner, deadline, counters)))
+          return;
+      }
+    };
+    // Wait for all in-flight attempts even if a sibling lost its database connection.
+    const workers = await Promise.allSettled(Array.from({ length: 4 }, enviar));
+    if (workers.some((worker) => worker.status === "rejected"))
+      throw new Error("Processamento de cadastro incompleto.");
+    return counters;
+  }
+
   async processarEvento(eventoId: string) {
     if (!z.uuid().safeParse(eventoId).success)
       throw new Error("Evento inválido.");
@@ -61,37 +121,7 @@ export class EntregaNotificacaoService {
       ) {
         const item = await this.repository.reservar(owner, eventoId);
         if (!item) break;
-        const prepared = this.transporte.preparar
-          ? await this.transporte.preparar()
-          : null;
-        // No SMTP until the attempt has committed. A crash from this point is uncertain.
-        if (deadline - this.clock() < 16_000) break;
-        const inicio = await this.repository.iniciar(
-          item.id,
-          item.execucaoId,
-          owner,
-          prepared?.smtpRevisao,
-        );
-        if (!inicio) break;
-        if (deadline - this.clock() < 14_000) break;
-        const outcome =
-          inicio === "BLOQUEADA"
-            ? "DEFINITIVA"
-            : await (prepared
-                ? prepared.enviar(item)
-                : this.transporte.enviar(item));
-        const state = await this.repository.concluir(
-          item.id,
-          item.execucaoId,
-          owner,
-          outcome,
-        );
-        if (!state) throw new Error("Reserva expirada.");
-        counters.processadas++;
-        if (state === "ENVIADA") counters.enviadas++;
-        if (state === "PENDENTE") counters.reagendadas++;
-        if (state === "FALHA") counters.falhas++;
-        if (state === "FALHA" && outcome === "INCERTA") counters.incertas++;
+        if (!(await this.enviarReserva(item, owner, deadline, counters))) break;
       }
       return counters;
     } catch (error) {
