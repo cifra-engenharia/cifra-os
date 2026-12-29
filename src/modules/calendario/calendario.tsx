@@ -2,11 +2,14 @@
 import { Aniversario, Detalhes } from "./detalhes";
 import type { Aniversariante } from "@/modules/mapa-usuarios/calendario";
 import { useEffect, useState } from "react";
-import { cores, dataBR } from "./visual";
+import { cores, dataBR, marcador } from "./visual";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   IconCalendar,
+  IconChevronUp,
+  IconChevronDown,
+  IconArrowRight,
   IconChevronLeft,
   IconChevronRight,
   IconList,
@@ -36,6 +39,12 @@ const horario = (e: Evento) =>
     ? " até " + dataBR(e.fim)
     : "") +
   (e.diaInteiro ? "" : " às " + e.fim.slice(11));
+function periodoNaLista(ev: Evento) {
+  if (ev.inicio.slice(0, 10) !== ev.fim.slice(0, 10)) return horario(ev);
+  return ev.diaInteiro
+    ? "Dia inteiro"
+    : ev.inicio.slice(11) + " às " + ev.fim.slice(11);
+}
 type Item = {
   titulo: string;
   inicio: string;
@@ -44,6 +53,8 @@ type Item = {
   evento?: Evento;
   aniversariante?: Aniversariante;
 };
+const terminaNaVirada = (item: Item) =>
+  !item.evento?.diaInteiro && item.fim.endsWith("T00:00");
 const diaISO = (ano: number, m: number, d: number) =>
   new Date(Date.UTC(ano, m - 1, d)).toISOString().slice(0, 10);
 function CopiaGoogle({
@@ -140,9 +151,14 @@ export function Calendario() {
   const query = useSearchParams(),
     atual = hoje(),
     inicial = query.get("mes") || "";
-  const [mes, mudar] = useState(
+  const [mes, setMes] = useState(
     /^\d{4}-(0[1-9]|1[0-2])$/.test(inicial) ? inicial : atual.slice(0, 7),
   );
+  const [mostrarAnteriores, setMostrarAnteriores] = useState(false);
+  function mudar(destino: string) {
+    setMostrarAnteriores(false);
+    setMes(destino);
+  }
   const [ano, m] = mes.split("-").map(Number);
   const [popup, mostrar] = useState(
     query.has("google") ? "google" : query.has("evento") ? "detalhes" : "",
@@ -248,7 +264,28 @@ export function Calendario() {
         inicio: diaISO(ano, m, a.dia),
         fim: diaISO(ano, m, a.dia),
       })),
-  ].sort((a, b) => a.inicio.localeCompare(b.inicio));
+  ];
+  itens.sort(
+    (a, b) =>
+      a.inicio.slice(0, 10).localeCompare(b.inicio.slice(0, 10)) ||
+      Number(!!a.aniversariante) - Number(!!b.aniversariante) ||
+      a.inicio.localeCompare(b.inicio),
+  );
+  const mesAtual = mes === atual.slice(0, 7);
+  const anteriores: Item[] = [],
+    deHoje: Item[] = [],
+    proximos: Item[] = [];
+  if (mesAtual) {
+    for (const item of itens) {
+      if (item.inicio.slice(0, 10) > atual) proximos.push(item);
+      else if (
+        item.fim.slice(0, 10) < atual ||
+        (item.fim.startsWith(atual) && terminaNaVirada(item))
+      )
+        anteriores.push(item);
+      else deHoje.push(item);
+    }
+  }
   const porDia: Item[][] = Array.from({ length: dias + 1 }, () => []);
   if (!lista)
     for (const item of itens) {
@@ -257,8 +294,7 @@ export function Calendario() {
       const ultimoDia =
         item.fim.slice(0, 7) > mes
           ? dias
-          : Number(item.fim.slice(8, 10)) -
-            Number(!item.evento?.diaInteiro && item.fim.endsWith("T00:00"));
+          : Number(item.fim.slice(8, 10)) - Number(terminaNaVirada(item));
       for (let d = primeiroDia; d <= ultimoDia; d++) porDia[d].push(item);
     }
   function abrir(item: Item) {
@@ -307,16 +343,45 @@ export function Calendario() {
     ),
   };
 
-  const marca = (i: Item) => (
-    <span
-      className={
-        "inline-block size-3 shrink-0 rounded-full border-4 " +
-        cores[i.categoria]
-      }
-    />
-  );
   const botao = (i: Item, compacto: boolean, k: number) => {
     const ev = i.evento;
+    const hora = ev && !ev.diaInteiro ? i.inicio.slice(11) : "";
+    const base =
+      "w-full min-w-0 cursor-pointer text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus " +
+      (ev?.cancelado ? "line-through " : "");
+    if (compacto)
+      return (
+        <button
+          type="button"
+          title={i.titulo}
+          key={k}
+          onClick={() => abrir(i)}
+          className={
+            base +
+            (ev
+              ? "mt-1 block rounded-md border-l-3 px-1.5 py-1 text-xs hover:brightness-95 dark:bg-surface-muted dark:text-foreground " +
+                cores[i.categoria]
+              : "mt-0.5 flex items-center gap-1.5 rounded px-1 py-0.5 text-xs text-secondary hover:bg-surface-muted")
+          }
+        >
+          {ev ? (
+            <>
+              {hora && (
+                <span className="block font-bold tabular-nums">{hora} </span>
+              )}
+              <span className="line-clamp-2 wrap-anywhere font-medium">
+                {i.titulo}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className={marcador(i.categoria)} />
+              <span className="sr-only">Aniversário de </span>
+              <span className="truncate">{i.titulo}</span>
+            </>
+          )}
+        </button>
+      );
     return (
       <button
         type="button"
@@ -324,44 +389,51 @@ export function Calendario() {
         key={k}
         onClick={() => abrir(i)}
         className={
-          "cursor-pointer hover:brightness-95 " +
-          (ev?.cancelado ? "line-through " : "") +
-          (compacto
-            ? "mt-1 block w-full truncate rounded-md border-l-3 px-2 py-1.5 text-left text-xs font-semibold " +
-              cores[i.categoria]
-            : "flex w-full items-center gap-3 border-t border-border px-4 py-4 text-left enabled:hover:bg-surface-muted")
+          base +
+          "flex items-center gap-3 border-t border-border px-4 hover:bg-surface-muted " +
+          (ev ? "py-3" : "py-2")
         }
       >
-        {compacto ? (
-          (ev && !ev.diaInteiro ? i.inicio.slice(11) + " · " : "") + i.titulo
-        ) : (
-          <>
-            <span className="rounded-xl bg-surface-muted p-2 text-center font-semibold">
-              {dataBR(i.inicio).slice(0, 5)}
-            </span>
-            {marca(i)}
-            <span className="min-w-0 flex-1">
-              <b className="block truncate">{i.titulo}</b>
-              <small className="text-secondary">
-                {ev ? horario(ev) : "Aniversário"}
-              </small>
-            </span>
-            <span
-              className={
-                "hidden rounded-full px-3 py-1 text-xs md:block " +
-                cores[i.categoria]
-              }
-            >
-              {i.categoria}
-            </span>
-            <IconChevronRight size={16} />
-          </>
+        <span className="w-14 shrink-0 rounded-lg bg-surface-muted py-2 text-center text-sm font-semibold tabular-nums">
+          {dataBR(i.inicio).slice(0, 5)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span
+            className={
+              ev
+                ? "block font-semibold wrap-anywhere"
+                : "block truncate text-sm font-medium"
+            }
+          >
+            {i.titulo}
+          </span>
+          <span className="mt-0.5 flex items-center gap-1.5 text-xs text-secondary tabular-nums">
+            <span className={marcador(i.categoria)} />
+            {ev ? periodoNaLista(ev) : "Aniversário"}
+          </span>
+        </span>
+        {ev && (
+          <span
+            className={
+              "hidden rounded-full px-3 py-1 text-xs md:block " +
+              cores[i.categoria]
+            }
+          >
+            {i.categoria}
+          </span>
         )}
+        <IconChevronRight
+          aria-hidden
+          size={16}
+          className="shrink-0 text-muted"
+        />
       </button>
     );
   };
+  const linha = (item: Item, k: number) => botao(item, false, k);
+  const proximoMes = diaISO(ano, m + 1, 1).slice(0, 7);
   return (
-    <section className="min-w-0 space-y-5 p-4 sm:p-7">
+    <section className="min-w-0 space-y-4 p-4 sm:p-6">
       <div className={row + " justify-between"}>
         <h1 className="text-3xl font-bold tracking-tight">Calendário</h1>
         <div className={row}>
@@ -388,7 +460,7 @@ export function Calendario() {
         <p role="alert">Aniversariantes indisponíveis.</p>
       )}
       <div className={card + " overflow-hidden"}>
-        <div className={row + " justify-between p-3 sm:p-5"}>
+        <div className={row + " justify-between p-3 sm:px-4"}>
           <div className={row}>
             <Button variant="outline" onClick={() => mudar(atual.slice(0, 7))}>
               Hoje
@@ -410,7 +482,7 @@ export function Calendario() {
             <button
               className="cursor-pointer"
               aria-label="Próximo mês"
-              onClick={() => mudar(diaISO(ano, m + 1, 1).slice(0, 7))}
+              onClick={() => mudar(proximoMes)}
             >
               <IconChevronRight size={18} />
             </button>
@@ -441,8 +513,80 @@ export function Calendario() {
         <div className={lista ? "" : "md:hidden"} aria-busy={carregando}>
           {carregando ? (
             espera
+          ) : mesAtual ? (
+            <>
+              {anteriores.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    aria-expanded={mostrarAnteriores}
+                    onClick={() => setMostrarAnteriores(!mostrarAnteriores)}
+                    className="flex w-full cursor-pointer items-center justify-center gap-2 border-t border-border py-3 text-sm font-medium hover:bg-surface-muted"
+                  >
+                    {mostrarAnteriores ? (
+                      <IconChevronDown size={16} />
+                    ) : (
+                      <IconChevronUp size={16} />
+                    )}
+                    {mostrarAnteriores
+                      ? "Ocultar eventos anteriores"
+                      : "Ver eventos anteriores"}
+                  </button>
+                  {mostrarAnteriores && anteriores.map(linha)}
+                </>
+              )}
+              <div className="flex items-center gap-3 border-t border-border px-4 py-3">
+                <span className="grid size-10 place-items-center rounded-xl bg-accent-soft font-bold text-accent-foreground">
+                  {Number(atual.slice(-2))}
+                </span>
+                <div>
+                  <h3 className="font-bold">Hoje</h3>
+                  <p className="text-xs text-secondary first-letter:uppercase">
+                    {new Date(atual + "T12:00:00Z").toLocaleDateString(
+                      "pt-BR",
+                      {
+                        weekday: "long",
+                        day: "numeric",
+                        month: "long",
+                        timeZone: "UTC",
+                      },
+                    )}
+                  </p>
+                </div>
+              </div>
+              {deHoje.length ? (
+                deHoje.map(linha)
+              ) : (
+                <p className="px-4 pb-4 text-sm text-secondary">
+                  Nenhum compromisso para hoje.
+                </p>
+              )}
+              <h3 className="bg-surface-muted px-4 py-2 text-sm font-semibold">
+                Próximos dias
+              </h3>
+              {proximos.length ? (
+                proximos.map(linha)
+              ) : (
+                <p className="p-4 text-sm text-secondary">
+                  Nenhum evento nos próximos dias deste mês.
+                </p>
+              )}
+              <button
+                type="button"
+                className="flex w-full cursor-pointer items-center justify-center gap-2 border-t border-border py-3 text-sm font-semibold hover:bg-surface-muted"
+                onClick={() => mudar(proximoMes)}
+              >
+                <span className="first-letter:uppercase">
+                  {new Date(proximoMes + "-01T12:00:00Z").toLocaleDateString(
+                    "pt-BR",
+                    { month: "long", year: "numeric", timeZone: "UTC" },
+                  )}
+                </span>
+                <IconArrowRight size={16} />
+              </button>
+            </>
           ) : itens.length ? (
-            itens.map((i, k) => botao(i, false, k))
+            itens.map(linha)
           ) : (
             <p className="p-6">Nenhum evento neste mês.</p>
           )}
@@ -458,7 +602,7 @@ export function Calendario() {
               {carregando ? (
                 <div
                   className="col-span-7 grid place-items-center"
-                  style={{ minHeight: Math.ceil((dias + inicio) / 7) * 112 }}
+                  style={{ minHeight: Math.ceil((dias + inicio) / 7) * 96 }}
                 >
                   {espera}
                 </div>
@@ -472,7 +616,7 @@ export function Calendario() {
                       <div
                         key={dia}
                         className={
-                          "min-h-28 border-t border-r border-border p-1.5 " +
+                          "min-h-24 min-w-0 [@media(max-height:750px)]:min-h-20 border-t border-r border-border p-1.5 " +
                           (fora
                             ? "bg-surface-muted text-muted"
                             : dia === atual
@@ -480,23 +624,28 @@ export function Calendario() {
                               : "")
                         }
                       >
-                        <button
-                          disabled={!criar || fora}
-                          title={
-                            criar
-                              ? "Criar evento em " + dataBR(dia)
-                              : dataBR(dia)
-                          }
-                          className={
-                            "grid size-7 place-content-center rounded-full text-sm enabled:cursor-pointer enabled:hover:bg-accent " +
-                            (dia === atual
-                              ? "bg-accent font-bold text-accent-contrast"
-                              : "")
-                          }
-                          onClick={() => novo(dia)}
-                        >
-                          {Number(dia.slice(-2))}
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            disabled={!criar || fora}
+                            title={
+                              criar
+                                ? "Criar evento em " + dataBR(dia)
+                                : dataBR(dia)
+                            }
+                            className={
+                              "grid size-6 place-content-center rounded-full text-sm enabled:cursor-pointer enabled:hover:bg-accent " +
+                              (dia === atual
+                                ? "bg-accent font-bold text-accent-contrast"
+                                : "")
+                            }
+                            onClick={() => novo(dia)}
+                          >
+                            {Number(dia.slice(-2))}
+                          </button>
+                          {dia === atual && (
+                            <span className="text-xs font-semibold">Hoje</span>
+                          )}
+                        </div>
                         {!fora &&
                           porDia[k - inicio + 1].map((i, j) =>
                             botao(i, true, j),
@@ -511,7 +660,7 @@ export function Calendario() {
               {[...filtros, ...(data.aniversarios ? ["Aniversário"] : [])].map(
                 (s) => (
                   <span key={s} className={row + " mr-2"}>
-                    {marca({ categoria: s } as Item)}
+                    <span className={marcador(s)} />
                     {s}
                   </span>
                 ),
@@ -549,7 +698,7 @@ export function Calendario() {
                 filtrar(on ? [...filtros, s] : filtros.filter((x) => x !== s))
               }
             >
-              {marca({ categoria: s } as Item)} {s}
+              <span className={marcador(s)} /> {s}
             </Check>
           ))}
           <Check

@@ -9,3 +9,6 @@ export const cores: Record<string, string> = {
 };
 export const dataBR = (d: string) =>
   d.slice(0, 10).split("-").reverse().join("/");
+
+export const marcador = (categoria: string) =>
+  "inline-block size-2 shrink-0 rounded-full border-4 " + cores[categoria];

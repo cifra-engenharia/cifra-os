@@ -2,7 +2,11 @@
 
 O menu geral abre /calendario. Na tela inicial, Próximos eventos mostra até dois compromissos destinados ao usuário. No computador há mês e lista. No celular a lista é a visualização principal. O filtro de aniversariantes usa os dados do Início e salva a preferência na conta. Os aniversários não vão para o Google.
 
-Ao trocar de mês pelas setas ou pelo botão Hoje, o título, os filtros e os controles de navegação permanecem disponíveis. Só a área dos dias ou da lista mostra o carregamento, sem exibir os compromissos do mês anterior.
+Na grade, os compromissos aparecem antes dos aniversários do mesmo dia. O horário de início tem uma linha própria nos eventos com hora marcada. O assunto pode ocupar até duas linhas. Os aniversários aparecem com um ponto rosa e o nome da pessoa.
+
+No mês atual, a lista começa em **Hoje** e segue com **Próximos dias**. Um evento de vários dias que inclui hoje aparece uma vez, em Hoje. **Ver eventos anteriores** permite consultar os itens dos dias passados que atendem aos filtros, inclusive quando não há próximos eventos. Nos demais meses, a lista mostra o mês inteiro em ordem cronológica.
+
+Ao trocar de mês pelas setas ou pelo botão Hoje, o título, os filtros e os controles de navegação permanecem disponíveis. A lista recolhe os dias anteriores. Só a área dos dias ou da lista mostra o carregamento, sem exibir os compromissos do mês anterior.
 
 O retorno do Google e os links diretos de eventos abrem a janela correspondente uma única vez. O calendário remove os parâmetros `google` e `evento` do endereço e preserva o mês indicado no link. Atualizar a página não reabre a janela nem envia eventos ao Google.
 
@@ -25,6 +29,10 @@ O formulário aceita eventos únicos, inclusive de vários dias. Datas locais s�
 A migration 0044_calendario_setores inclui setores, campo opcional no vínculo, eventos, preferências, conexões por conta e cópias, com proteção por linha. Não atribui as novas permissões aos perfis. Escrita, auditoria e avisos de evento usam a mesma transação.
 
 ## Integração opcional com o Google
+
+As páginas públicas do aplicativo são [Sobre](../../../src/app/(publico)/sobre/page.tsx) em `/sobre`, [Política de Privacidade](../../../src/app/(publico)/privacidade/page.tsx) em `/privacidade` e [Termos de Uso](../../../src/app/(publico)/termos/page.tsx) em `/termos`. A raiz e o calendário continuam privados. Antes de usar os endereços na identificação do Google, confirme os textos e o contato, publique as páginas e valide os três links sem sessão. Verifique a propriedade do domínio no Google. O domínio autorizado no cadastro do cliente, por si só, não comprova a propriedade.
+
+O consentimento do Google é compartilhado pelos clientes de desenvolvimento e produção do mesmo projeto. Confira o público e os escopos `userinfo.email` e `calendar.app.created`. Enquanto estiver em teste, somente as contas Google indicadas no console podem autorizar. Para validar o retorno, use uma sessão própria de conta regular com vínculo ativo. Confira a agenda secundária e a conta vinculada sem enviar eventos. Após publicar, repita com uma conta fora da lista de teste.
 
 Configure por ambiente, somente no servidor. No .env local, use o prefixo DEV_ antes dos nomes abaixo, por exemplo DEV_CALENDARIO_ORIGIN. O carregador remove o prefixo. Em hospedagem sem .env, use os nomes diretamente. Não registre valores secretos no repositório ou nos logs.
 

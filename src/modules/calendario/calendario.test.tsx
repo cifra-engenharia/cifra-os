@@ -6,7 +6,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { QueryProvider } from "@/core/query/query-provider";
 import { Calendario } from "./calendario";
 
@@ -14,7 +14,11 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () =>
     new URLSearchParams(window.location.search || "mes=2026-12"),
 }));
+beforeEach(() => {
+  vi.setSystemTime(new Date("2026-12-01T12:00:00Z"));
+});
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   window.history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
@@ -391,3 +395,132 @@ it.each([true, false])(
     ]);
   },
 );
+
+it("prioriza o horário e o assunto antes de dois aniversários do mesmo dia", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      Response.json(
+        url.includes("aniversariantes")
+          ? ["Ana", "Bia"].map((nome) => ({
+              nome,
+              dia: 1,
+              mes: 12,
+              fotoId: null,
+            }))
+          : {
+              grants: [],
+              aniversarios: true,
+              google: null,
+              eventos: [
+                {
+                  titulo: "Pauta",
+                  categoria: "Reunião",
+                  inicio: "2026-12-01T14:00",
+                  fim: "2026-12-01T15:00",
+                },
+              ],
+            },
+      ),
+    ),
+  );
+  render(
+    <QueryProvider>
+      <Calendario />
+    </QueryProvider>,
+  );
+  const reuniao = (await screen.findAllByTitle("Pauta")).at(-1)!;
+  expect(reuniao).toHaveTextContent("14:00");
+  for (const nome of ["Ana", "Bia"]) {
+    expect(reuniao).toAppearBefore(screen.getAllByTitle(nome).at(-1)!);
+  }
+});
+
+it("separa anteriores, mantém eventos em andamento e reinicia em Hoje", async () => {
+  vi.setSystemTime(new Date("2026-12-15T12:00:00Z"));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      Response.json({
+        grants: [],
+        aniversarios: false,
+        google: null,
+        eventos: url.endsWith("2026-12")
+          ? [
+              {
+                titulo: "Encerrado",
+                categoria: "Reunião",
+                inicio: "2026-12-14T15:00",
+                fim: "2026-12-15T00:00",
+              },
+              {
+                titulo: "Plantão",
+                categoria: "Reunião",
+                inicio: "2026-12-14T16:00",
+                fim: "2026-12-15T12:00",
+              },
+            ]
+          : [],
+      }),
+    ),
+  );
+  render(
+    <QueryProvider>
+      <Calendario />
+    </QueryProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Lista" }));
+  expect(screen.queryByTitle("Encerrado")).toBeNull();
+  expect(screen.getByTitle("Plantão")).toBeVisible();
+  expect(
+    screen.getByText("Nenhum evento nos próximos dias deste mês."),
+  ).toBeVisible();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Ver eventos anteriores" }),
+  );
+  expect(screen.getByTitle("Encerrado")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Hoje" }));
+  expect(screen.queryByTitle("Encerrado")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Próximo mês" }));
+  expect(await screen.findByText("Nenhum evento neste mês.")).toBeVisible();
+  expect(screen.queryByText("Ver eventos anteriores")).toBeNull();
+});
+
+it("permite consultar o histórico mesmo sem compromissos a partir de hoje", async () => {
+  vi.setSystemTime(new Date("2026-12-29T12:00:00Z"));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({
+        grants: [],
+        aniversarios: false,
+        google: null,
+        eventos: [
+          {
+            titulo: "Encontro",
+            categoria: "Reunião",
+            inicio: "2026-12-01T14:00",
+            fim: "2026-12-01T15:00",
+          },
+        ],
+      }),
+    ),
+  );
+  render(
+    <QueryProvider>
+      <Calendario />
+    </QueryProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Lista" }));
+  expect(screen.getByText("Nenhum compromisso para hoje.")).toBeVisible();
+  expect(screen.queryByTitle("Encontro")).toBeNull();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Ver eventos anteriores" }),
+  );
+  expect(screen.getByTitle("Encontro")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Reunião" }));
+  fireEvent.click(screen.getByRole("button", { name: "Aplicar filtros" }));
+  expect(screen.queryByTitle("Encontro")).toBeNull();
+  expect(screen.queryByText("Ver eventos anteriores")).toBeNull();
+});

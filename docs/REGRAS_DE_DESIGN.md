@@ -30,6 +30,11 @@ atualizam a lista imediatamente. Em telas estreitas, o mapa vem antes dos
 cartões. Aplique ajustes de contraste apenas à camada de ruas, preservando
 as cores dos marcadores, os controles e os créditos do provedor.
 
+Na grade do Calendário, reserve uma linha para o horário e até duas para
+o assunto. Exiba aniversários depois dos compromissos, com ponto colorido,
+nome e identificação acessível. Na lista, mantenha a data em uma coluna
+estável e separe Hoje dos próximos dias no mês atual.
+
 ### Ações por linha
 
 Use `TableRowActions` de `src/components/ui/table-row-actions.tsx` nas tabelas
