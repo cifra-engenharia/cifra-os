@@ -15,6 +15,12 @@ A atribuição exige `admin.usuarios.gerenciar_perfis`.
 O cadastro manual mantém seu fluxo de perfil inicial. Os endereços anteriores
 da API delegam aos mesmos serviços.
 
+Em **Conferir alteração**, a prévia mostra os perfis adicionados e removidos,
+o status da conta após salvar e as permissões efetivamente ganhas ou perdidas.
+Escolha a área na lateral ou, no celular, no seletor acima da lista. **Mostrar
+códigos** exibe os identificadores técnicos junto às descrições. **Voltar à
+seleção** preserva as escolhas sem salvar.
+
 ## Autorizações
 
 | Operação | Permissão exigida no servidor |

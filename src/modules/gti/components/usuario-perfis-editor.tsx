@@ -1,5 +1,7 @@
 "use client";
 
+import { IconCircleCheck, IconAlertTriangle } from "@tabler/icons-react";
+import { ImpactoPerfis, type Preview } from "./impacto-perfis";
 import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { fetchWithAccessContext } from "@/modules/auth/incorporacao/fetch-with-access-context";
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -21,7 +23,7 @@ import { usuarioQueryKeys } from "@/modules/admin/usuarios/usuarios.queries";
 import type { UsuarioPerfisService } from "@/modules/admin/usuarios/usuario-perfis.service";
 
 type Data = Awaited<ReturnType<UsuarioPerfisService["read"]>>;
-type Preview = Awaited<ReturnType<UsuarioPerfisService["preview"]>>;
+
 type RequestFn = (
   path: string,
   method?: string,
@@ -194,6 +196,13 @@ export function UsuarioPerfisEditor({
       setPending(false);
     }
   }
+  const adicionar = preview && !preview.removidos.length;
+  const remover = preview && !preview.adicionados.length;
+  const unico =
+    preview && preview.adicionados.length + preview.removidos.length === 1;
+  const semAcesso =
+    preview?.usuario.status === "ATIVO" &&
+    preview.statusDepois === "AGUARDANDO_ACESSO";
   const changed =
     data &&
     (selected.length !== data.usuario.perfilIds.length ||
@@ -205,19 +214,53 @@ export function UsuarioPerfisEditor({
         if (!open && !pending) onClose();
       }}
     >
-      <DialogContent initialFocus={title} finalFocus={finalFocus}>
-        <DialogHeader>
-          <div className="min-w-0 space-y-1">
+      <DialogContent
+        className={preview ? "md:max-w-[814px]" : undefined}
+        initialFocus={title}
+        finalFocus={finalFocus}
+      >
+        <DialogHeader
+          className={
+            preview ? "flex-col gap-2! md:flex-row md:items-center" : undefined
+          }
+        >
+          <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
             <DialogTitle ref={title} tabIndex={-1}>
-              Gerenciar perfis
+              {unico
+                ? adicionar
+                  ? "Adicionar perfil " + preview.adicionados[0]
+                  : "Remover perfil " + preview.removidos[0]
+                : preview
+                  ? "Revisar alterações de perfis"
+                  : "Gerenciar perfis"}
             </DialogTitle>
-            <DialogDescription className="break-words">
-              {data?.usuario.email ?? "Carregando usuário…"} —{" "}
-              {preview
-                ? "Confira o impacto antes de confirmar."
-                : "Selecione os perfis associados ao usuário."}
+            <DialogDescription>
+              {data?.usuario.email ?? "Carregando usuário…"}
+              {!preview && " — Selecione os perfis associados ao usuário."}
             </DialogDescription>
           </div>
+          {preview && (
+            <p
+              ref={feedback}
+              tabIndex={-1}
+              className={
+                preview.statusDepois === "ATIVO"
+                  ? "flex shrink-0 items-center gap-2 text-sm text-success-foreground"
+                  : "shrink-0 text-sm text-secondary"
+              }
+            >
+              {preview.statusDepois === "ATIVO" ? (
+                <>
+                  <IconCircleCheck aria-hidden size={18} />
+                  {preview.usuario.status === "ATIVO"
+                    ? "A conta continuará ativa"
+                    : "A conta ficará ativa"}
+                </>
+              ) : (
+                "Status após salvar: " + statuses[preview.statusDepois]
+              )}
+            </p>
+          )}
         </DialogHeader>
         <form
           className="flex min-h-0 flex-col"
@@ -226,7 +269,13 @@ export function UsuarioPerfisEditor({
             void submit();
           }}
         >
-          <div className="min-h-0 space-y-4 overflow-y-auto p-5 sm:p-7">
+          <div
+            className={
+              preview
+                ? "min-h-0 overflow-y-auto"
+                : "min-h-0 space-y-4 overflow-y-auto p-5 sm:p-7"
+            }
+          >
             {error && (
               <p
                 ref={feedback}
@@ -237,23 +286,45 @@ export function UsuarioPerfisEditor({
                 {error}
               </p>
             )}
-            {pending && (
-              <LoadingIndicator
-                label={data ? "Processando alteração…" : "Carregando perfis…"}
-              />
-            )}
-            {data?.usuario.tipoUsuario === "ADMIN" && (
-              <p className="text-sm text-muted">
-                Admin mantém acesso independente de perfis. Esta ação não altera
-                o tipo do usuário.
-              </p>
-            )}
-            {data?.usuario.status === "INATIVO" && (
-              <p className="text-sm text-muted">
-                Não é permitido adicionar perfis a um usuário inativo. Remover
-                associações não reativa a conta.
-              </p>
-            )}
+            <div
+              className={
+                preview
+                  ? "space-y-3 px-5 pt-4 empty:hidden sm:px-7"
+                  : "space-y-4 empty:hidden"
+              }
+            >
+              {pending && (
+                <LoadingIndicator
+                  label={data ? "Processando alteração…" : "Carregando perfis…"}
+                />
+              )}
+              {data?.usuario.tipoUsuario === "ADMIN" && (
+                <p className="text-sm text-muted">
+                  Admin mantém acesso independente de perfis. Esta ação não
+                  altera o tipo do usuário.
+                </p>
+              )}
+              {data?.usuario.status === "INATIVO" && (
+                <p className="text-sm text-muted">
+                  Não é permitido adicionar perfis a um usuário inativo. Remover
+                  associações não reativa a conta.
+                </p>
+              )}
+              {semAcesso && (
+                <p
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl bg-danger-soft p-3 text-sm font-semibold text-danger-foreground"
+                >
+                  <IconAlertTriangle
+                    aria-hidden
+                    size={20}
+                    className="shrink-0"
+                  />
+                  O usuário ficará sem acesso ao ERP após remover o último
+                  perfil ativo.
+                </p>
+              )}
+            </div>
             {!preview && data && (
               <fieldset disabled={pending} className="space-y-1">
                 <legend className="mb-2 font-semibold">
@@ -314,37 +385,15 @@ export function UsuarioPerfisEditor({
                 })}
               </fieldset>
             )}
-            {preview && (
-              <div className="space-y-3 break-words text-sm">
-                <p
-                  ref={error ? undefined : feedback}
-                  tabIndex={-1}
-                  className="font-semibold"
-                >
-                  {preview.usuario.status === "ATIVO" &&
-                  preview.statusDepois === "AGUARDANDO_ACESSO"
-                    ? "O usuário ficará sem acesso ao ERP após remover o último perfil ativo."
-                    : `Status após salvar: ${statuses[preview.statusDepois]}.`}
-                </p>
-                <p>Adicionar: {preview.adicionados.join(", ") || "Nenhum"}</p>
-                <p>Remover: {preview.removidos.join(", ") || "Nenhum"}</p>
-                {preview.usuario.tipoUsuario !== "ADMIN" && (
-                  <>
-                    <p>
-                      Permissões concedidas:{" "}
-                      {preview.concedidas.join(", ") || "Nenhuma"}
-                    </p>
-                    <p>
-                      Permissões perdidas:{" "}
-                      {preview.perdidas.join(", ") || "Nenhuma"}
-                    </p>
-                  </>
-                )}
-              </div>
-            )}
+            {preview && <ImpactoPerfis preview={preview} />}
           </div>
-          <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border p-5 sm:px-7">
-            <Button variant="outline" disabled={pending} onClick={onClose}>
+          <div className="flex shrink-0 flex-wrap justify-between gap-3 border-t border-border p-5 sm:justify-end sm:px-7">
+            <Button
+              variant={preview ? "ghost" : "outline"}
+              className={preview ? "sm:mr-auto" : undefined}
+              disabled={pending}
+              onClick={onClose}
+            >
               Cancelar
             </Button>
             {preview && (
@@ -374,8 +423,18 @@ export function UsuarioPerfisEditor({
                 Recarregar perfis
               </Button>
             )}
-            <Button type="submit" disabled={pending || !changed}>
-              {preview ? "Confirmar alteração" : "Conferir alteração"}
+            <Button
+              type="submit"
+              className={preview ? "w-full sm:w-auto" : undefined}
+              disabled={pending || !changed}
+            >
+              {!preview
+                ? "Conferir alteração"
+                : adicionar
+                  ? "Confirmar adição"
+                  : remover
+                    ? "Confirmar remoção"
+                    : "Confirmar alteração"}
             </Button>
           </div>
         </form>
